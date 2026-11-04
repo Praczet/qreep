@@ -20,12 +20,11 @@ previews can stay outside, where they belong for now.
 
 ## Where To Change Things
 
-Change clutter and display policy in `WorkspacesTheme.qml`:
+Show empty/special workspaces, the numbered range, window indicators and the
+summary length are in QyUI's Workspaces page, saved under `bar.workspaces` in
+`settings.json`. The rest of the display policy is in `WorkspacesTheme.qml`:
 
 ```qml
-readonly property bool showEmptyWorkspaces: false
-readonly property bool showSpecialWorkspaces: true
-readonly property string indicatorMode: "apps"
 readonly property bool useHyprlandEvents: true
 readonly property real hoverOpacity: 1
 readonly property real hoverScale: 1.18

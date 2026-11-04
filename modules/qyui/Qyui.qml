@@ -12,6 +12,8 @@ Scope {
     // Null for a moment while the bar is being rebuilt.
     property var bar: null
     property bool open: false
+    // Stays put between openings, so closing the window does not lose your place.
+    property string page: "bar"
 
     readonly property IpcHandler ipc: IpcHandler {
         target: "qreep-qyui"
@@ -27,6 +29,11 @@ Scope {
         function hideMe() {
             rootQyui.hide();
         }
+
+        function showPage(page: string) {
+            rootQyui.page = page;
+            rootQyui.show();
+        }
     }
 
     LazyLoader {
@@ -35,7 +42,9 @@ Scope {
         QyuiPanel {
             theme: rootQyui.theme
             bar: rootQyui.bar
+            currentPage: rootQyui.page
 
+            onPageRequested: page => rootQyui.page = page
             onCloseRequested: rootQyui.hide()
         }
     }

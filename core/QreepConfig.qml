@@ -59,6 +59,26 @@ QtObject {
         return Array.isArray(value) ? value : (fallback || []);
     }
 
+    // The theme's typed readers. A wrong type or out-of-range number in a hand edit
+    // gets the fallback or the nearest limit, not a broken QML binding.
+    function bool(key, fallback) {
+        const value = get(key, fallback);
+
+        return typeof value === "boolean" ? value : fallback;
+    }
+
+    function int(key, fallback, minimum, maximum) {
+        const value = get(key, fallback);
+
+        return Number.isInteger(value) ? Math.max(minimum, Math.min(maximum, value)) : fallback;
+    }
+
+    function choice(key, fallback, options) {
+        const value = get(key, fallback);
+
+        return options.indexOf(value) >= 0 ? value : fallback;
+    }
+
     function set(key, value) {
         return change(key, () => value);
     }

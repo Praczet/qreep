@@ -25,8 +25,9 @@ QtObject {
     readonly property color agendaSourceBadgeTextColor: qreep.on_surface
     readonly property color footerTextColor: qreep.on_surface_variant
 
-    readonly property bool showUpcomingPersonalEvents: true
-    readonly property int upcomingPersonalEventLimit: 10
+    // Defaults; settings.json overrides them, usually through QyUI.
+    readonly property bool showUpcomingPersonalEvents: qreep.config.bool("bar.calendar.showUpcomingPersonal", true)
+    readonly property int upcomingPersonalEventLimit: qreep.config.int("bar.calendar.upcomingPersonalLimit", 10, 1, 30)
 
     readonly property int popupWidth: 860
     readonly property int popupHeight: 420
@@ -82,8 +83,8 @@ QtObject {
     readonly property int pullConfirmButtonRadius: 8
     readonly property int pullConfirmButtonSpacing: 10
     readonly property int pullConfirmButtonPixelSize: 12
-    readonly property bool useDefaultReminders: true
-    readonly property int defaultReminderMinutes: 10
+    readonly property bool useDefaultReminders: qreep.config.bool("bar.calendar.defaultReminders", true)
+    readonly property int defaultReminderMinutes: qreep.config.int("bar.calendar.defaultReminderMinutes", 10, 0, 240)
     readonly property int reminderCheckInterval: 60000
     readonly property int eventCacheRefreshInterval: 60000
 }

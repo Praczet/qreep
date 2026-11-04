@@ -40,11 +40,33 @@ The bar is the preview: changes land on it immediately, with no Apply button.
 If `settings.json` stops being valid JSON, a banner says so and nothing saves until
 it is fixed.
 
-## Adding a page
+## Other pages
 
-There is one page, so there is no page switcher yet. Add one with the second page,
-and add settings by hand instead of generating them from the theme files. Nobody
-wants 1,500 sliders.
+Workspaces and Calendar are plain settings pages. Tab and Shift+Tab change page.
 
-The shared controls are in `components/`: `QySwitch`, `QyButton`, `QySegmented`.
-They take a `tokens` object for sizes and colours, which is `QyuiTheme` for now.
+| Do | Mouse | Keyboard |
+| --- | --- | --- |
+| Select | click a row | Up, Down |
+| Flip or adjust | the control | Space, Left, Right |
+| Back to default | reset button | R |
+
+The reset button only shows on a setting that is actually saved.
+
+```bash
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qyui showPage calendar
+```
+
+## Adding a setting
+
+1. In the feature's theme file, read it through `qreep.config.bool`, `int` or
+   `choice`, with the default right there.
+2. Add a row in `QyuiCatalog.qml`, naming the key and the theme property.
+3. Check that the consumer reacts when the value changes. A value read once at
+   startup will look broken in the window.
+
+Add settings by hand instead of generating them from the theme files. Nobody wants
+1,500 sliders.
+
+The shared controls are in `components/`: `QySwitch`, `QyButton`, `QySegmented`,
+`QyStepper`. They take a `tokens` object for sizes and colours, which is `QyuiTheme`
+for now.

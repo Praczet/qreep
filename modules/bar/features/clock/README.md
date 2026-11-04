@@ -40,11 +40,12 @@ Personal events are currently recognized by `EventStore.isPersonalEvent()`,
 which matches titles beginning with `AD`, `AD:`, `AD `, or `AD+`. Blunt, but it
 does the job without teaching QML about Adam's entire life.
 
-Reminder defaults live in `CalendarTheme.qml`:
+Reminder defaults are in QyUI's Calendar page, saved under `bar.calendar` in
+`settings.json`, and their fallbacks live in `CalendarTheme.qml`:
 
 * `useDefaultReminders` - when true, events without reminder data still notify.
 * `defaultReminderMinutes` - fallback minutes when `useDefaultReminders` is true.
-* `reminderCheckInterval` - how often Qreep scans upcoming events.
+* `reminderCheckInterval` - how often Qreep scans upcoming events. Theme only.
 
 ## Wiring
 

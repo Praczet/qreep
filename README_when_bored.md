@@ -148,6 +148,11 @@ good values and refuses to overwrite it until you fix the typo.
 `qreep-bar setMode` and friends stay temporary, so a keybind collapsing the bar for a game does not decide the next
 boot. Pill and Vitals IPC changes are saved.
 
+Workspace and calendar settings live under `bar.workspaces`, `bar.calendar` and
+`bar.clock`. The keys are listed in `modules/qyui/QyuiCatalog.qml`, and QyUI shows
+them with their limits. A wrong type falls back to the default, and a number out of
+range goes to the nearest limit.
+
 `bar.slots` decides where things sit. Any slot can be left out, and an item you
 forget returns to the end of its default slot instead of vanishing:
 

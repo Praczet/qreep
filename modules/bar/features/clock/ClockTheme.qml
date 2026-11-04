@@ -15,7 +15,7 @@ QtObject {
     readonly property int personalEventIndicatorSize: 10
     readonly property int personalEventIndicatorRadius: 5
     readonly property int eventIndicatorSpacing: 4
-    readonly property int maxEventIndicators: 5
+    readonly property int maxEventIndicators: qreep.config.int("bar.clock.maxEventDots", 5, 0, 12)
     readonly property int changePulseLoops: 3
     readonly property int changePulseDuration: 140
     readonly property real changePulseScale: 1.5

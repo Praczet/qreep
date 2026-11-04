@@ -5,11 +5,12 @@ QtObject {
 
     required property QtObject qreep
 
-    readonly property bool showEmptyWorkspaces: false
-    readonly property bool showSpecialWorkspaces: true
-    readonly property string indicatorMode: "apps"
-    readonly property int normalWorkspaceStart: 1
-    readonly property int normalWorkspaceEnd: 10
+    // Defaults; settings.json overrides them, usually through QyUI.
+    readonly property bool showEmptyWorkspaces: qreep.config.bool("bar.workspaces.showEmpty", false)
+    readonly property bool showSpecialWorkspaces: qreep.config.bool("bar.workspaces.showSpecial", true)
+    readonly property string indicatorMode: qreep.config.choice("bar.workspaces.indicators", "apps", ["apps", "none"])
+    readonly property int normalWorkspaceStart: qreep.config.int("bar.workspaces.first", 1, 1, 99)
+    readonly property int normalWorkspaceEnd: qreep.config.int("bar.workspaces.last", Math.max(10, normalWorkspaceStart), normalWorkspaceStart, 99)
     readonly property bool useHyprlandEvents: true
     readonly property int refreshInterval: 10000
     readonly property int eventRefreshDelay: 60
@@ -64,5 +65,5 @@ QtObject {
     readonly property int tooltipContentSpacing: 10
     readonly property int tooltipTitlePixelSize: 13
     readonly property int tooltipWindowPixelSize: 12
-    readonly property int tooltipMaxWindows: 8
+    readonly property int tooltipMaxWindows: qreep.config.int("bar.workspaces.popupWindows", 8, 1, 30)
 }

@@ -5,7 +5,7 @@ QtObject {
 
     required property QtObject qreep
 
-    readonly property int windowWidth: 1080
+    readonly property int windowWidth: 1240
     readonly property int windowHeight: 860
     readonly property int panelPadding: 18
     readonly property int panelRadius: 14
@@ -24,6 +24,10 @@ QtObject {
     readonly property int dragGhostWidth: 180
     readonly property int detailHeight: 100
     readonly property int bannerHeight: 34
+    readonly property int railWidth: 170
+    readonly property int railItemHeight: 38
+    readonly property int settingRowHeight: 60
+    readonly property int settingControlWidth: 170
     readonly property int animationDuration: 120
 
     // Shared by the Qy controls in components/.
@@ -32,6 +36,7 @@ QtObject {
     readonly property int buttonHeight: 32
     readonly property int buttonPadding: 12
     readonly property int controlRadius: 8
+    readonly property int stepperValueWidth: 34
 
     readonly property int titlePixelSize: 19
     readonly property int bodyPixelSize: 13

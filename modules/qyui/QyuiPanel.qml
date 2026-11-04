@@ -9,8 +9,24 @@ FloatingWindow {
     property var bar: null
     readonly property QtObject t: theme.modules.qyui
     readonly property QtObject config: theme.config
+    property string currentPage: "bar"
+    readonly property var pages: catalog.pages
+    readonly property var page: pages.find(item => item.id === currentPage) || pages[0]
 
     signal closeRequested
+    signal pageRequested(string page)
+
+    function pageBy(step) {
+        const index = pages.indexOf(page);
+
+        pageRequested(pages[(index + step + pages.length) % pages.length].id);
+    }
+
+    QyuiCatalog {
+        id: catalog
+
+        theme: rootQyuiPanel.theme
+    }
 
     title: "Qreep QyUI"
     implicitWidth: t.windowWidth
@@ -24,6 +40,18 @@ FloatingWindow {
         sequence: "Escape"
         context: Qt.WindowShortcut
         onActivated: rootQyuiPanel.closeRequested()
+    }
+
+    Shortcut {
+        sequence: "Tab"
+        context: Qt.WindowShortcut
+        onActivated: rootQyuiPanel.pageBy(1)
+    }
+
+    Shortcut {
+        sequence: "Backtab"
+        context: Qt.WindowShortcut
+        onActivated: rootQyuiPanel.pageBy(-1)
     }
 
     Rectangle {
@@ -88,16 +116,83 @@ FloatingWindow {
             }
         }
 
-        QyuiBarPage {
+        Column {
+            id: rail
+
             anchors {
                 left: parent.left
+                top: banner.bottom
+                margins: rootQyuiPanel.t.panelPadding
+            }
+            width: rootQyuiPanel.t.railWidth
+            spacing: rootQyuiPanel.t.cardSpacing
+
+            Repeater {
+                model: rootQyuiPanel.pages
+
+                Rectangle {
+                    id: railItem
+
+                    required property var modelData
+                    readonly property bool active: rootQyuiPanel.page.id === modelData.id
+
+                    width: rail.width
+                    height: rootQyuiPanel.t.railItemHeight
+                    radius: rootQyuiPanel.t.controlRadius
+                    color: active ? rootQyuiPanel.t.selectedColor : (railMouse.containsMouse ? rootQyuiPanel.t.hoverColor : "transparent")
+
+                    Text {
+                        anchors {
+                            left: parent.left
+                            leftMargin: rootQyuiPanel.t.cardPadding
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: railItem.modelData.icon + "   " + railItem.modelData.label
+                        color: railItem.active ? rootQyuiPanel.t.accentColor : rootQyuiPanel.t.primaryTextColor
+                        font.family: rootQyuiPanel.t.iconFontFamily
+                        font.pixelSize: rootQyuiPanel.t.bodyPixelSize
+                    }
+
+                    MouseArea {
+                        id: railMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: rootQyuiPanel.pageRequested(railItem.modelData.id)
+                    }
+                }
+            }
+        }
+
+        // Only the open page exists, so only its keyboard shortcuts are live.
+        Loader {
+            anchors {
+                left: rail.right
                 right: parent.right
                 top: banner.bottom
                 bottom: parent.bottom
                 margins: rootQyuiPanel.t.panelPadding
             }
-            theme: rootQyuiPanel.theme
-            bar: rootQyuiPanel.bar
+            sourceComponent: rootQyuiPanel.page.rows ? settingsPage : barPage
+        }
+
+        Component {
+            id: barPage
+
+            QyuiBarPage {
+                theme: rootQyuiPanel.theme
+                bar: rootQyuiPanel.bar
+            }
+        }
+
+        Component {
+            id: settingsPage
+
+            QyuiSettingsPage {
+                theme: rootQyuiPanel.theme
+                rows: rootQyuiPanel.page.rows
+            }
         }
     }
 }
