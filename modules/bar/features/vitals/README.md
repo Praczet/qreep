@@ -68,7 +68,8 @@ between boots and are not to be trusted.
 
 ## IPC
 
-Runtime only. Reloading Qreep resets to `VitalsTheme.defaultIndicators`.
+Changes are saved to `~/.config/qreep/settings.json` as `bar.vitals.indicators`.
+With nothing saved, the pill shows `VitalsTheme.defaultIndicators`.
 
 ```bash
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-vitals listIndicators

@@ -1035,12 +1035,13 @@ v0.1.0 - usable enough to judge Waybar quietly
 Qreep currently has:
 
 - a top `PanelWindow` bar with left, center, right, and overlay slots;
-- bar mode and bar screen runtime state in `modules/bar/BarModeService.qml`, exposed through IPC target `qreep-bar`; the bar starts on Hyprland's focused monitor, re-picks when its screen disappears, and moves on `qreep-bar moveToFocused` (Adam's Hyprland `monitors.lua` calls that after a lid/profile change) instead of following focus around; when Hyprland closes its surface because the output went away, `shell.qml` rebuilds the whole bar, which also resets bar-owned runtime state;
+- bar mode and bar screen runtime state in `modules/bar/BarModeService.qml`, exposed through IPC target `qreep-bar`; the bar starts on Hyprland's focused monitor, re-picks when its screen disappears, and moves on `qreep-bar moveToFocused` (Adam's Hyprland `monitors.lua` calls that after a lid/profile change) instead of following focus around; when Hyprland closes its surface because the output went away, `shell.qml` rebuilds the whole bar, which keeps what `settings.json` holds and resets the rest, including a temporary IPC mode;
 - current bar modes:
   - `reserved`: normal bar, keeps layer-shell exclusive zone;
   - `overlay`: normal bar, no exclusive zone;
   - `collapsed`: compact top strip unless a visible pinned pill needs overlay space;
-- runtime pill state in `modules/bar/BarPillStateService.qml`, exposed through IPC target `qreep-bar-pill`;
+- pill state in `modules/bar/BarPillStateService.qml`, exposed through IPC target `qreep-bar-pill` and saved to `settings.json`;
+- user settings in `~/.config/qreep/settings.json`, read through `core/QreepConfig.qml` (`theme.config`). It holds only what differs from defaults, is watched, keeps the last good values and refuses to write while the file is invalid JSON. Saved so far: `bar.mode` (start mode; IPC mode changes stay temporary, so set it by hand for now), `bar.hiddenPills`, `bar.pinnedPills`, `bar.vitals.indicators`;
 - current runtime pill IDs: `clock`, `workspaces`, `mpris`, `timer`, `upchecker`, `monitorprofile`, `borg`, `potato-fast`, `vitals`, `battery`, `network`, `language`, `volume`, `qreeper`, and `tray`;
 - enabled unpinned pills become 15px collapsed strips in collapsed mode; expanded pinned pills stay full-size, overlay content, use no top padding, and do not reserve Hyprland space;
 - a reusable `QreepModule` wrapper with hover, left/middle/right click, overlay, and shared-tooltip request support;
@@ -1212,7 +1213,7 @@ Current pickup point:
 - The Notification v1 shell module is implemented and documented in `modules/notification/README.md`: popups, notification center, grouping, per-group dismissal, app-specific cards for Color Picker and Hyprshot, action buttons, popup animations, and a test batch script.
 - The Aegis v1 shell module replaces the old AGS Aegis package for the common path: standalone `qreep-aegis` overlay, sysinfo service, dashboard-style enter/leave motion, and independent `modules/dashboard/configs/aegis_dashboard.json` layout. Aegis uses normal dashboard `blocks`, not legacy AGS `widgets`. Keep the main dashboard and Aegis configs separate.
 - Do not continue expanding Clipboard unless Adam asks. The remaining clipboard items are follow-ups, not the next default project direction.
-- Do not rush persistence. Runtime state first, persisted layout second. Past Adam does not need a config file that explains a bug with confidence.
+- Persistence goes through `core/QreepConfig.qml` and only for settings someone actually chooses. Past Adam does not need a config file that explains a bug with confidence.
 
 ## Next-session priority
 

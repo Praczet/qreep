@@ -108,11 +108,14 @@ PanelWindow {
 
     BarModeService {
         id: barModeService
+
+        config: rootBar.theme.config
     }
 
     BarPillStateService {
         id: barPillStateService
 
+        config: rootBar.theme.config
         knownPills: rootBar.runtimePillIds
     }
 

@@ -23,7 +23,13 @@ Scope {
             "cpu-fan": "sensors",
             "disk": "disk"
         })
-    property var enabledIndicators: knownIndicators.filter(id => vitalsTheme.defaultIndicators.indexOf(id) >= 0)
+    // Saved in settings.json. Always in knownIndicators order, so pill order
+    // never depends on toggle order. Nothing saved yet means the theme default.
+    readonly property var enabledIndicators: {
+        const wanted = theme.config.list("bar.vitals.indicators", vitalsTheme.defaultIndicators);
+
+        return knownIndicators.filter(id => wanted.indexOf(id) >= 0);
+    }
     readonly property bool hasIndicators: enabledIndicators.length > 0
     readonly property string tooltipContent: tooltipLines().join("\n")
     readonly property var diskInfo: sensors && sensors.disks.length > 0 ? sensors.disks[0] : null
@@ -103,8 +109,7 @@ Scope {
         if (!isKnown(normalized))
             return "unknown indicator: " + normalized + " (known: " + knownIndicators.join(", ") + ")";
 
-        // Rebuild from knownIndicators so pill order never depends on toggle order.
-        enabledIndicators = knownIndicators.filter(known => known === normalized ? value : isEnabled(known));
+        theme.config.set("bar.vitals.indicators", knownIndicators.filter(known => known === normalized ? value : isEnabled(known)));
         return normalized + " " + (value ? "on" : "off");
     }
 
@@ -119,7 +124,7 @@ Scope {
         if (unknown.length > 0)
             return "unknown indicator: " + unknown.join(", ") + " (known: " + knownIndicators.join(", ") + ")";
 
-        enabledIndicators = knownIndicators.filter(id => wanted.indexOf(id) >= 0);
+        theme.config.set("bar.vitals.indicators", knownIndicators.filter(id => wanted.indexOf(id) >= 0));
         return listIndicators();
     }
 

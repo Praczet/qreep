@@ -4,11 +4,16 @@ import Quickshell.Io
 QtObject {
     id: rootBarPillStateService
 
+    required property QtObject config
     property var knownPills: []
-    property var hiddenPills: ({})
-    property var pinnedPills: ({})
+    // Saved in settings.json, so they survive restarts and bar rebuilds. Hand edits apply live.
+    readonly property var hiddenPills: listToMap(config.list("bar.hiddenPills"))
+    readonly property var pinnedPills: listToMap(config.list("bar.pinnedPills"))
 
     signal pillStateChanged(string id)
+
+    onHiddenPillsChanged: announceAll()
+    onPinnedPillsChanged: announceAll()
 
     readonly property IpcHandler ipc: IpcHandler {
         target: "qreep-bar-pill"
@@ -160,20 +165,34 @@ QtObject {
     }
 
     function setFlag(kind, id, enabled) {
-        const source = kind === "hidden" ? hiddenPills : pinnedPills;
-        const updated = copyMap(source);
+        const key = kind === "hidden" ? "bar.hiddenPills" : "bar.pinnedPills";
+        const updated = copyMap(kind === "hidden" ? hiddenPills : pinnedPills);
 
         if (enabled)
             updated[id] = true;
         else
             delete updated[id];
 
-        if (kind === "hidden")
-            hiddenPills = updated;
-        else
-            pinnedPills = updated;
+        const ids = Object.keys(updated).sort();
 
-        pillStateChanged(id);
+        if (ids.length > 0)
+            config.set(key, ids);
+        else
+            config.unset(key);
+    }
+
+    function listToMap(ids) {
+        const map = {};
+
+        for (let index = 0; index < ids.length; index++)
+            map[normalizeId(ids[index])] = true;
+
+        return map;
+    }
+
+    function announceAll() {
+        for (let index = 0; index < knownPills.length; index++)
+            pillStateChanged(normalizeId(knownPills[index]));
     }
 
     function copyMap(source) {

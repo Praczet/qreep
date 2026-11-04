@@ -5,8 +5,8 @@ QtObject {
 
     required property QtObject qreep
 
-    // Indicators shown at startup. Runtime changes go through qreep-vitals IPC
-    // and are not persisted.
+    // Indicators shown until something is saved. qreep-vitals IPC changes are
+    // saved to settings.json under bar.vitals.indicators.
     readonly property var defaultIndicators: ["cpu-temp", "disk"]
 
     readonly property int cpuInterval: 2000

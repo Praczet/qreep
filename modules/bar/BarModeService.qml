@@ -6,6 +6,10 @@ import Quickshell.Io
 QtObject {
     id: rootBarModeService
 
+    required property QtObject config
+    // The mode the bar starts in. IPC changes `mode` below for now and leaves this
+    // alone: a keybind collapsing the bar for a game should not decide the next boot.
+    readonly property string savedMode: normalizeMode(config.get("bar.mode", "reserved")) || "reserved"
     property string mode: "reserved"
     readonly property bool reserved: mode === "reserved"
     readonly property bool overlay: mode === "overlay"
@@ -62,7 +66,12 @@ QtObject {
         }
     }
 
-    Component.onCompleted: moveToFocused()
+    Component.onCompleted: {
+        mode = savedMode;
+        moveToFocused();
+    }
+
+    onSavedModeChanged: mode = savedMode
 
     // First real focus report after a fallback placement: move once, then stay.
     onFocusedMonitorChanged: {

@@ -27,7 +27,8 @@ That part belongs in the bar. The bar is allowed to be the bar. Brave stance.
 when its output goes away, and re-showing that window on Quickshell 0.3.2 comes
 back as a normal tiled window. So `Bar` closing makes `shell.qml` deactivate its
 `LazyLoader` and activate it again after `surfaceRebuildDelay`. Everything created
-inside `Bar.qml` restarts, including mode and pill state.
+inside `Bar.qml` restarts. Pill state and the saved mode come back from
+`settings.json`; a temporary IPC mode does not.
 
 ## Bar State
 
@@ -96,7 +97,8 @@ full-screen panel's childhood.
 
 ## Runtime Pill State
 
-Runtime pill state has two independent flags:
+Pill state has two independent flags, saved in `~/.config/qreep/settings.json` as
+`bar.hiddenPills` and `bar.pinnedPills`:
 
 | Flag | IPC | Meaning |
 | --- | --- | --- |
