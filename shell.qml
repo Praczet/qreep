@@ -1,3 +1,4 @@
+import QtQuick
 import Quickshell
 import "core" as Core
 import "modules/aegis" as AegisModule
@@ -46,21 +47,38 @@ ShellRoot {
         osd: osd
     }
 
-    BarModule.Bar {
-        id: bar
+    // Not lazy: always active, so the bar still starts with the shell. The loader
+    // exists to rebuild it. Hyprland closes a layer surface when its output goes
+    // away (lid closed, monitor disabled), and re-showing the same window comes
+    // back as a normal tiled window, so the only way back is a new one.
+    LazyLoader {
+        id: barLoader
 
-        theme: qreepTheme
-        timerController: timer
-        timerService: timer.service
-        triageController: triage
-        qreeperController: qreeper
-        aegisController: aegis
-        sensorsService: systemSensors
-        shellFullscreenSurfaceOpen: dashboard.open || expose.open || qreeper.atlasOpen || kip.open || orbit.open
+        active: true
 
-        onVolumeFeedbackRequested: (percent, muted, icon) => {
-            osd.showMessage(percent + "%", qreepTheme.modules.osd.defaultDuration, qreepTheme.modules.osd.defaultPosition, muted ? "Volume (Muted)" : "Volume", icon, qreepTheme.modules.osd.progressIconSize, percent / 100);
+        BarModule.Bar {
+            theme: qreepTheme
+            timerController: timer
+            timerService: timer.service
+            triageController: triage
+            qreeperController: qreeper
+            aegisController: aegis
+            sensorsService: systemSensors
+            shellFullscreenSurfaceOpen: dashboard.open || expose.open || qreeper.atlasOpen || kip.open || orbit.open
+
+            onClosed: barLoader.active = false
+
+            onVolumeFeedbackRequested: (percent, muted, icon) => {
+                osd.showMessage(percent + "%", qreepTheme.modules.osd.defaultDuration, qreepTheme.modules.osd.defaultPosition, muted ? "Volume (Muted)" : "Volume", icon, qreepTheme.modules.osd.progressIconSize, percent / 100);
+            }
         }
+    }
+
+    // Waits for a screen too: a bar with no output to sit on would just close again.
+    Timer {
+        interval: qreepTheme.modules.bar.surfaceRebuildDelay
+        running: !barLoader.active && Quickshell.screens.length > 0
+        onTriggered: barLoader.active = true
     }
 
     QreeperModule.Qreeper {
@@ -143,7 +161,7 @@ ShellRoot {
         id: triage
 
         theme: qreepTheme
-        updaterService: bar.upcheckerService
+        updaterService: barLoader.item ? barLoader.item.upcheckerService : null
     }
 
     PolkitModule.Polkit {

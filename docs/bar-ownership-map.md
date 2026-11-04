@@ -23,6 +23,12 @@ It also owns the slot layout:
 
 That part belongs in the bar. The bar is allowed to be the bar. Brave stance.
 
+`shell.qml` owns one thing about it: the rebuild. Hyprland closes a layer surface
+when its output goes away, and re-showing that window on Quickshell 0.3.2 comes
+back as a normal tiled window. So `Bar` closing makes `shell.qml` deactivate its
+`LazyLoader` and activate it again after `surfaceRebuildDelay`. Everything created
+inside `Bar.qml` restarts, including mode and pill state.
+
 ## Bar State
 
 The bar directly creates these bar-level state objects:

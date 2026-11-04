@@ -28,6 +28,9 @@ QtObject {
     readonly property int backgroundRadius: 0
     readonly property int sideMargin: 4
     readonly property int itemSpacing: 4
+    // Wait before rebuilding a bar whose output vanished. Long enough for
+    // monitors.lua to finish its lid/profile change first.
+    readonly property int surfaceRebuildDelay: 250
 
     readonly property color backgroundColor: "transparent"
     readonly property color moduleBackgroundColor: qreep.background

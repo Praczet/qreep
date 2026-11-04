@@ -290,7 +290,7 @@ Prefer `Scope` plus `Loader`/`LazyLoader` when:
 - the feature needs IPC or shortcuts even when its window is closed;
 - `Bar.qml` is starting to know too much and looking proud of it.
 
-The bar itself should not be lazy-loaded. At least one real shell window must exist normally. Do not put every visible thing behind lazy loaders and then wonder why the desktop became philosophical.
+The bar itself should not be lazy-loaded. `shell.qml` does host it in an always-active `LazyLoader`, but only so it can be rebuilt when its output vanishes; it still starts with the shell. At least one real shell window must exist normally. Do not put every visible thing behind lazy loaders and then wonder why the desktop became philosophical.
 
 ## Feature controller pattern
 
@@ -1035,7 +1035,7 @@ v0.1.0 - usable enough to judge Waybar quietly
 Qreep currently has:
 
 - a top `PanelWindow` bar with left, center, right, and overlay slots;
-- bar mode and bar screen runtime state in `modules/bar/BarModeService.qml`, exposed through IPC target `qreep-bar`; the bar starts on Hyprland's focused monitor, re-picks when its screen disappears, and moves on `qreep-bar moveToFocused` (Adam's Hyprland `monitors.lua` calls that after a lid/profile change) instead of following focus around;
+- bar mode and bar screen runtime state in `modules/bar/BarModeService.qml`, exposed through IPC target `qreep-bar`; the bar starts on Hyprland's focused monitor, re-picks when its screen disappears, and moves on `qreep-bar moveToFocused` (Adam's Hyprland `monitors.lua` calls that after a lid/profile change) instead of following focus around; when Hyprland closes its surface because the output went away, `shell.qml` rebuilds the whole bar, which also resets bar-owned runtime state;
 - current bar modes:
   - `reserved`: normal bar, keeps layer-shell exclusive zone;
   - `overlay`: normal bar, no exclusive zone;
