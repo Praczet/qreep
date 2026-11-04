@@ -79,6 +79,11 @@ QtObject {
         errorColor: rootQreepTheme.logErrorColor
     }
 
+    // ~/.config/qreep/settings.json. Lives here because everything already has the theme.
+    readonly property Core.QreepConfig config: Core.QreepConfig {
+        log: rootQreepTheme.paletteLog
+    }
+
     function paletteColor(propertyName, fallbackColor) {
         const value = palette[propertyName];
         return value === undefined ? fallbackColor : value;
