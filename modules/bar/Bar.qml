@@ -45,9 +45,10 @@ PanelWindow {
     readonly property int activeTopPadding: collapsed ? 0 : rootBar.theme.modules.bar.topPadding
     readonly property int visibleFootprintHeight: collapsed ? rootBar.theme.modules.bar.collapsedHeight : rootBar.activeTopPadding + rootBar.activeBarHeight
     readonly property var runtimePillIds: ["clock", "workspaces", "mpris", "timer", "upchecker", "monitorprofile", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
-    readonly property bool leftSlotActive: rootBar.pillSlotActive("workspaces")
-    readonly property bool centerSlotActive: !collapsed || rootBar.anyPillEnabled(["potato-fast", "timer", "clock", "mpris"])
-    readonly property bool rightSlotActive: !collapsed || rootBar.anyPillEnabled(["upchecker", "monitorprofile", "borg", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"])
+    // Launcher and power are not runtime pills, so they never keep a collapsed slot open.
+    readonly property bool leftSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.left)
+    readonly property bool centerSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.center)
+    readonly property bool rightSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.right)
 
     // What the updates and backup icons show and where they sit, for anyone who wants
     // to walk over to them. Values are what the bar already knows: nothing is checked here.
@@ -60,7 +61,7 @@ PanelWindow {
     }
 
     function attentionIcon(item, amountKey, amount) {
-        const icon = { visible: item.visible && item.width > 0 && rootBar.rightSlotActive, x: 0, width: 0 };
+        const icon = { visible: item.visible && item.width > 0 && item.parent.opacity > 0, x: 0, width: 0 };
         icon[amountKey] = amount;
         if (icon.visible) {
             icon.x = Math.round(item.mapToItem(null, 0, 0).x);
@@ -117,6 +118,13 @@ PanelWindow {
 
         config: rootBar.theme.config
         knownPills: rootBar.runtimePillIds
+    }
+
+    BarLayoutService {
+        id: barLayoutService
+
+        config: rootBar.theme.config
+        onLayoutKeyChanged: rootBar.applyPillLayout()
     }
 
     PowerFeature.Power {
@@ -190,10 +198,6 @@ PanelWindow {
         return rootBar.collapsed && pillEnabled(id) && !pillPinned(id);
     }
 
-    function pillSlotActive(id) {
-        return !rootBar.collapsed || pillEnabled(id);
-    }
-
     function anyPillEnabled(ids) {
         for (let index = 0; index < ids.length; index++) {
             if (pillEnabled(ids[index]))
@@ -202,6 +206,41 @@ PanelWindow {
 
         return false;
     }
+
+    // Pills are declared once in the slots below, in their default order, and moved
+    // from there. A Row lays out its children in the order they arrived, so going
+    // through the holder is what sets the order. No Loaders: popups anchor to these ids.
+    function applyPillLayout() {
+        const rows = { left: leftSlot, center: centerSlot, right: rightSlot };
+        const items = {
+            "launcher": launcherButton,
+            "workspaces": workspaces,
+            "potato-fast": potatoFast,
+            "timer": timerButton,
+            "clock": clock,
+            "mpris": mprisButton,
+            "upchecker": upcheckerButton,
+            "monitorprofile": monitorProfileButton,
+            "borg": borg,
+            "vitals": vitalsButton,
+            "battery": battery,
+            "network": networkButton,
+            "language": languageButton,
+            "volume": volumeButton,
+            "qreeper": qreeperButton,
+            "tray": tray,
+            "power": powerButton
+        };
+
+        for (const slot in rows) {
+            for (const id of barLayoutService.slots[slot]) {
+                items[id].parent = pillHolder;
+                items[id].parent = rows[slot];
+            }
+        }
+    }
+
+    Component.onCompleted: applyPillLayout()
 
     function slotY(slot) {
         return rootBar.collapsed ? 0 : Math.max(0, (slot.parent.height - slot.height) / 2);
@@ -690,6 +729,11 @@ PanelWindow {
             }
         }
 
+        // Not hidden: a hidden parent would report every pill passing through as invisible.
+        Item {
+            id: pillHolder
+        }
+
         Item {
             id: leftSlotMask
 
@@ -793,7 +837,7 @@ PanelWindow {
             events: eventStore
             eventItems: clock.visibleTodayEvents
             suppressed: rootBar.clockEventIndicatorsSuppressed
-            anchorRevision: centerSlot.x + centerSlot.width + clock.x + clock.width + (timerButton.visible ? 1 : 0)
+            anchorRevision: clock.parent.x + clock.parent.width + clock.x + clock.width + (timerButton.visible ? 1 : 0)
         }
 
         MprisFeature.MprisPanel {

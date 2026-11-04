@@ -147,6 +147,19 @@ good values and refuses to overwrite it until you fix the typo.
 temporary, so a keybind collapsing the bar for a game does not decide the next
 boot. Pill and Vitals IPC changes are saved.
 
+`bar.slots` decides where things sit. Any slot can be left out, and an item you
+forget returns to the end of its default slot instead of vanishing:
+
+```json
+{ "bar": { "slots": { "left": ["launcher", "workspaces", "clock"] } } }
+```
+
+```bash
+quickshell ipc call qreep-bar-layout listSlots
+quickshell ipc call qreep-bar-layout movePill clock left 2   # slot, 0-based position
+quickshell ipc call qreep-bar-layout resetLayout
+```
+
 Pill state uses two separate ideas:
 
 ```bash

@@ -95,6 +95,21 @@ Small controls can stay in `Bar.qml` until they need their own controller. The
 crime is not a button in a bar. The crime is making the bar remember every
 full-screen panel's childhood.
 
+## Pill Layout
+
+`BarLayoutService` owns which slot each item sits in and the order, saved as
+`bar.slots` in `settings.json`. IPC target `qreep-bar-layout` has `listSlots`,
+`movePill <id> <slot> <position>`, and `resetLayout`. `Bar.qml` declares each item
+once in its default slot and moves it with `applyPillLayout()`. The ids stay the
+same, so popups keep their anchors.
+
+Leaving an item out of `bar.slots` does not hide it; it returns to the end of its
+default slot. Hiding is pill state. `launcher` and `power` can move but cannot be
+hidden, because they are the escape hatches.
+
+Panels do not follow every pill. The Upchecker and Power panels are standalone
+layer surfaces and stay where they are.
+
 ## Runtime Pill State
 
 Pill state has two independent flags, saved in `~/.config/qreep/settings.json` as
@@ -198,8 +213,7 @@ This is the right direction for surfaces that are not naturally bar-owned.
 Recommended order:
 
 1. Revisit `Mpris` only if the panel/tooltip/service wiring keeps expanding.
-2. Decide whether `launcher` and `power` should join runtime pill state or stay normal-mode-only for now.
-3. Leave small anchored popups alone until there is real pain.
+2. Leave small anchored popups alone until there is real pain.
 
 Keep each split as one reviewable unit. No renaming festival. No opportunistic
 cleanup buffet. We have seen where that road goes.

@@ -1041,7 +1041,8 @@ Qreep currently has:
   - `overlay`: normal bar, no exclusive zone;
   - `collapsed`: compact top strip unless a visible pinned pill needs overlay space;
 - pill state in `modules/bar/BarPillStateService.qml`, exposed through IPC target `qreep-bar-pill` and saved to `settings.json`;
-- user settings in `~/.config/qreep/settings.json`, read through `core/QreepConfig.qml` (`theme.config`). It holds only what differs from defaults, is watched, keeps the last good values and refuses to write while the file is invalid JSON. Saved so far: `bar.mode` (start mode; IPC mode changes stay temporary, so set it by hand for now), `bar.hiddenPills`, `bar.pinnedPills`, `bar.vitals.indicators`;
+- user settings in `~/.config/qreep/settings.json`, read through `core/QreepConfig.qml` (`theme.config`). It holds only what differs from defaults, is watched, keeps the last good values and refuses to write while the file is invalid JSON. Saved so far: `bar.mode` (start mode; IPC mode changes stay temporary, so set it by hand for now), `bar.slots`, `bar.hiddenPills`, `bar.pinnedPills`, `bar.vitals.indicators`;
+- pill slots and order in `modules/bar/BarLayoutService.qml`, exposed through IPC target `qreep-bar-layout`; `launcher` and `power` can move but not hide;
 - current runtime pill IDs: `clock`, `workspaces`, `mpris`, `timer`, `upchecker`, `monitorprofile`, `borg`, `potato-fast`, `vitals`, `battery`, `network`, `language`, `volume`, `qreeper`, and `tray`;
 - enabled unpinned pills become 15px collapsed strips in collapsed mode; expanded pinned pills stay full-size, overlay content, use no top padding, and do not reserve Hyprland space;
 - a reusable `QreepModule` wrapper with hover, left/middle/right click, overlay, and shared-tooltip request support;
@@ -1225,10 +1226,9 @@ instead of inventing a roadmap with confidence.
 
 Known open items, each its own unit:
 
-1. Decide whether `launcher` and `power` should join runtime pill state. Both are easy; both are escape hatches, so hiding them should be a deliberate choice, not a side effect with icons.
-2. Give `qreep-screenshot`, `qreep-qreeper-minimap`, and `qreep-qreeper-atlas` Hyprland layer rules if they need blur or animation; they have none today.
-3. Revisit MPRIS only if its panel/tooltip/service wiring keeps expanding.
-4. Leave Clipboard alone unless a real issue appears. The follow-ups live in `modules/clipboard/README.md`.
+1. Give `qreep-screenshot`, `qreep-qreeper-minimap`, and `qreep-qreeper-atlas` Hyprland layer rules if they need blur or animation; they have none today.
+2. Revisit MPRIS only if its panel/tooltip/service wiring keeps expanding.
+3. Leave Clipboard alone unless a real issue appears. The follow-ups live in `modules/clipboard/README.md`.
 
 Keep the ownership map current when ownership changes. It is only useful if it
 tells the truth, which is apparently a demanding requirement.
