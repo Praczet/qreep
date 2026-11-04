@@ -32,8 +32,7 @@ QtObject {
         }
 
         function resetLayout(): string {
-            rootBarLayoutService.config.unset("bar.slots");
-            return rootBarLayoutService.listSlots();
+            return rootBarLayoutService.reset();
         }
     }
 
@@ -87,6 +86,11 @@ QtObject {
 
         updated[target].splice(index, 0, normalized);
         config.set("bar.slots", updated);
+        return listSlots();
+    }
+
+    function reset() {
+        config.unset("bar.slots");
         return listSlots();
     }
 

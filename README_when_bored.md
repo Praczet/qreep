@@ -70,6 +70,7 @@ Adam's Hyprland `binds.lua`, not something Qreep sets.
 | Polkit | session auth agent, with a demo mode | `qreep-polkit` | — | [README](modules/polkit/README.md) |
 | Prism | colour history, favourites, palettes, harmonies | `qreep-prism` | `SUPER+P` (pick), `SUPER+SHIFT+P` | [README](modules/prism/README.md) |
 | Qreeper | Qreeper map minimap and Atlas, on demand | `qreep-qreeper` | — | [README](modules/qreeper/README.md) |
+| QyUI | settings window: bar layout, pills, start mode | `qreep-qyui` | — | [README](modules/qyui/README.md) |
 | Screenshot | delayed region screenshot panel | `qreep-screenshot` | `Ctrl+Print` | [README](modules/screenshot/README.md) |
 | Timer | count-up and countdown panel | `qreep-timer` | `SUPER+Q` | [README](modules/timer/README.md) |
 | Triage | Arch package triage, read-only against the system | `qreep-triage` | — | [README](modules/triage/README.md) |
@@ -143,8 +144,8 @@ good values and refuses to overwrite it until you fix the typo.
 }
 ```
 
-`bar.mode` is the mode the bar starts in. `qreep-bar setMode` and friends stay
-temporary, so a keybind collapsing the bar for a game does not decide the next
+`bar.mode` is the mode the bar starts in; QyUI or a hand edit sets it.
+`qreep-bar setMode` and friends stay temporary, so a keybind collapsing the bar for a game does not decide the next
 boot. Pill and Vitals IPC changes are saved.
 
 `bar.slots` decides where things sit. Any slot can be left out, and an item you

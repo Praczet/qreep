@@ -51,6 +51,7 @@ QtObject {
             "qreep-qreeper": "󰆋",
             "qreep-screenshot": "󰹑",
             "qreep-timer": "󰔛",
+            "qreep-qyui": "󰒓",
             "qreep-triage": "󰏖",
             "qreep-upchecker": "󰏕",
             "qreep-vitals": "󰓅",
@@ -66,6 +67,7 @@ QtObject {
     // The curated list, in display order inside each group.
     readonly property var actions: [
         // Surfaces
+        { key: "qreep-qyui.toggle", group: "surfaces", label: "QyUI: settings", icon: "󰒓" },
         { key: "qreep-dashboard.toggle", group: "surfaces", label: "Dashboard", icon: "󰕮" },
         { key: "qreep-aegis.toggle", group: "surfaces", label: "Aegis", icon: "󰞀" },
         { key: "qreep-aegis.setMode", group: "surfaces", label: "Aegis mode", icon: "󰞀", choices: ["minimal", "summary", "full"] },

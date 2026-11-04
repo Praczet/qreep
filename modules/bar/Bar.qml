@@ -33,6 +33,30 @@ PanelWindow {
     property alias rightSlotItems: rightSlot.data
     property alias overlayItems: overlayLayer.data
     property alias upcheckerService: upchecker.service
+    // What QyUI drives. Same services the IPC uses, so there is one way to change things.
+    readonly property alias layoutService: barLayoutService
+    readonly property alias pillStateService: barPillStateService
+    readonly property alias modeService: barModeService
+    readonly property alias vitalsController: vitals
+    readonly property var pillItems: ({
+            "launcher": launcherButton,
+            "workspaces": workspaces,
+            "potato-fast": potatoFast,
+            "timer": timerButton,
+            "clock": clock,
+            "mpris": mprisButton,
+            "upchecker": upcheckerButton,
+            "monitorprofile": monitorProfileButton,
+            "borg": borg,
+            "vitals": vitalsButton,
+            "battery": battery,
+            "network": networkButton,
+            "language": languageButton,
+            "volume": volumeButton,
+            "qreeper": qreeperButton,
+            "tray": tray,
+            "power": powerButton
+        })
     property var triageController: null
     property var qreeperController: null
     property var aegisController: null
@@ -212,30 +236,11 @@ PanelWindow {
     // through the holder is what sets the order. No Loaders: popups anchor to these ids.
     function applyPillLayout() {
         const rows = { left: leftSlot, center: centerSlot, right: rightSlot };
-        const items = {
-            "launcher": launcherButton,
-            "workspaces": workspaces,
-            "potato-fast": potatoFast,
-            "timer": timerButton,
-            "clock": clock,
-            "mpris": mprisButton,
-            "upchecker": upcheckerButton,
-            "monitorprofile": monitorProfileButton,
-            "borg": borg,
-            "vitals": vitalsButton,
-            "battery": battery,
-            "network": networkButton,
-            "language": languageButton,
-            "volume": volumeButton,
-            "qreeper": qreeperButton,
-            "tray": tray,
-            "power": powerButton
-        };
 
         for (const slot in rows) {
             for (const id of barLayoutService.slots[slot]) {
-                items[id].parent = pillHolder;
-                items[id].parent = rows[slot];
+                rootBar.pillItems[id].parent = pillHolder;
+                rootBar.pillItems[id].parent = rows[slot];
             }
         }
     }

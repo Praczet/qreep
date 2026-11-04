@@ -1,0 +1,445 @@
+import QtQuick
+import "../../components" as Components
+
+// The bar page: start mode, then one column per slot. Drag a card to move it, or use
+// the keyboard: arrows select, Shift+arrows move, Space shows/hides, P pins. Every
+// change goes through the bar's own services and lands on the bar immediately, so
+// the bar itself is the preview.
+Item {
+    id: rootQyuiBarPage
+
+    required property QtObject theme
+    property var bar: null
+    readonly property QtObject t: theme.modules.qyui
+    readonly property var layoutService: bar ? bar.layoutService : null
+    readonly property var pillState: bar ? bar.pillStateService : null
+    readonly property var modeService: bar ? bar.modeService : null
+    readonly property var vitals: bar ? bar.vitalsController : null
+    readonly property var slotNames: ["left", "center", "right"]
+    readonly property var slots: layoutService ? layoutService.slots : ({ left: [], center: [], right: [] })
+
+    property string selectedId: "clock"
+
+    // Dragging: which card, where the pointer is (page coordinates), where it would land.
+    property string dragId: ""
+    property real dragX: 0
+    property real dragY: 0
+    property string dropSlot: ""
+    property int dropIndex: 0
+
+    // `waiting` says why an enabled pill may not be on the bar right now.
+    readonly property var catalog: ({
+            "launcher": { label: "Launcher", icon: "󰀻", about: "Opens KIP. Always on, so there is always a way in.", waiting: "not shown in collapsed mode" },
+            "workspaces": { label: "Workspaces", icon: "󰕰", about: "Hyprland workspaces, with a client popup." },
+            "potato-fast": { label: "Potato Fast", icon: "󰁪", about: "POTATO state from potato-fast. Keeps polling while hidden." },
+            "timer": { label: "Timer", icon: "󰔛", about: "The running timer.", waiting: "waiting for a timer" },
+            "clock": { label: "Clock", icon: "󰥔", about: "Time, event dots, calendar popup." },
+            "mpris": { label: "Media", icon: "󰎆", about: "Current playback, with a player popup." },
+            "upchecker": { label: "Updates", icon: "󰏕", about: "Pending updates. Its panel stays on the right wherever this sits." },
+            "monitorprofile": { label: "Monitor profile", icon: "󰍹", about: "The monitor layout Hyprland reports." },
+            "borg": { label: "Borg", icon: "󰀼", about: "Backup status. Keeps checking while hidden." },
+            "vitals": { label: "Vitals", icon: "󰓅", about: "System gauges. Stops polling while hidden.", waiting: "no indicators on" },
+            "battery": { label: "Battery", icon: "󰁹", about: "Battery state from UPower." },
+            "network": { label: "Network", icon: "󰤨", about: "Wired, Wi-Fi and Bluetooth, with a panel." },
+            "language": { label: "Language", icon: "󰗊", about: "Keyboard layout. Click cycles." },
+            "volume": { label: "Volume", icon: "󰕾", about: "Output volume. Scroll to change, click to mute." },
+            "qreeper": { label: "Qreeper", icon: "󰍍", about: "Map compass for a Qreeper session.", waiting: "waiting for a Qreeper session" },
+            "tray": { label: "Tray", icon: "󰇘", about: "StatusNotifier items.", waiting: "no tray items" },
+            "power": { label: "Power", icon: "󰐥", about: "Power menu. Always on, so there is always a way out. Its panel stays on the right.", waiting: "not shown in collapsed mode" }
+        })
+
+    function canHide(id) {
+        return pillState !== null && pillState.isKnownPill(id);
+    }
+
+    function statusOf(id) {
+        if (!bar || !bar.pillItems[id])
+            return "";
+
+        if (canHide(id) && !pillState.isVisible(id))
+            return "hidden";
+
+        if (bar.pillItems[id].visible)
+            return "";
+
+        return catalog[id].waiting || "not showing";
+    }
+
+    function slotOf(id) {
+        return slotNames.find(slot => slots[slot].indexOf(id) >= 0) || "";
+    }
+
+    // Arrow keys. dx crosses slots at the same row, dy walks the slot.
+    function selectBy(dx, dy) {
+        const slot = slotOf(selectedId);
+
+        if (!slot)
+            return;
+
+        const index = slots[slot].indexOf(selectedId);
+        const nextSlot = slotNames[slotNames.indexOf(slot) + dx];
+
+        if (dx !== 0 && nextSlot && slots[nextSlot].length > 0)
+            selectedId = slots[nextSlot][Math.min(index, slots[nextSlot].length - 1)];
+        else if (dy !== 0 && slots[slot][index + dy])
+            selectedId = slots[slot][index + dy];
+    }
+
+    function moveBy(dx, dy) {
+        const slot = slotOf(selectedId);
+
+        if (!slot || !layoutService)
+            return;
+
+        const index = slots[slot].indexOf(selectedId);
+        const nextSlot = slotNames[slotNames.indexOf(slot) + dx];
+
+        if (dx !== 0 && nextSlot)
+            layoutService.move(selectedId, nextSlot, index);
+        else if (dy !== 0 && index + dy >= 0)
+            layoutService.move(selectedId, slot, index + dy);
+    }
+
+    function updateDrop() {
+        for (let index = 0; index < columns.count; index++) {
+            const column = columns.itemAt(index);
+            const point = column.mapFromItem(rootQyuiBarPage, dragX, dragY);
+
+            if (point.x < 0 || point.x > column.width)
+                continue;
+
+            const list = slots[column.slot];
+            const rows = list.filter(id => id !== dragId).length;
+            const pitch = t.cardHeight + t.cardSpacing;
+            const y = column.mapToContent(point.y);
+
+            dropSlot = column.slot;
+            // Rows above the dragged card count it, so the marker sits where the eye expects.
+            dropIndex = Math.max(0, Math.min(Math.round(y / pitch), list.length));
+            return;
+        }
+
+        dropSlot = "";
+    }
+
+    function finishDrag() {
+        if (dragId.length > 0 && dropSlot.length > 0 && layoutService) {
+            const list = slots[dropSlot];
+            const from = list.indexOf(dragId);
+
+            // move() takes the position with the card already out of the list.
+            layoutService.move(dragId, dropSlot, from >= 0 && from < dropIndex ? dropIndex - 1 : dropIndex);
+        }
+
+        dragId = "";
+        dropSlot = "";
+    }
+
+    Shortcut { sequence: "Left"; context: Qt.WindowShortcut; onActivated: rootQyuiBarPage.selectBy(-1, 0) }
+    Shortcut { sequence: "Right"; context: Qt.WindowShortcut; onActivated: rootQyuiBarPage.selectBy(1, 0) }
+    Shortcut { sequence: "Up"; context: Qt.WindowShortcut; onActivated: rootQyuiBarPage.selectBy(0, -1) }
+    Shortcut { sequence: "Down"; context: Qt.WindowShortcut; onActivated: rootQyuiBarPage.selectBy(0, 1) }
+    Shortcut { sequence: "Shift+Left"; context: Qt.WindowShortcut; onActivated: rootQyuiBarPage.moveBy(-1, 0) }
+    Shortcut { sequence: "Shift+Right"; context: Qt.WindowShortcut; onActivated: rootQyuiBarPage.moveBy(1, 0) }
+    Shortcut { sequence: "Shift+Up"; context: Qt.WindowShortcut; onActivated: rootQyuiBarPage.moveBy(0, -1) }
+    Shortcut { sequence: "Shift+Down"; context: Qt.WindowShortcut; onActivated: rootQyuiBarPage.moveBy(0, 1) }
+    Shortcut {
+        sequence: "Space"
+        context: Qt.WindowShortcut
+        onActivated: {
+            if (rootQyuiBarPage.canHide(rootQyuiBarPage.selectedId))
+                rootQyuiBarPage.pillState.toggle(rootQyuiBarPage.selectedId);
+        }
+    }
+    Shortcut {
+        sequence: "P"
+        context: Qt.WindowShortcut
+        onActivated: {
+            if (rootQyuiBarPage.canHide(rootQyuiBarPage.selectedId))
+                rootQyuiBarPage.pillState.togglePinned(rootQyuiBarPage.selectedId);
+        }
+    }
+
+    Item {
+        id: modeRow
+
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: parent.top
+        }
+        height: rootQyuiBarPage.t.buttonHeight
+
+        Text {
+            id: modeLabel
+
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Start mode"
+            color: rootQyuiBarPage.t.secondaryTextColor
+            font.pixelSize: rootQyuiBarPage.t.bodyPixelSize
+        }
+
+        Components.QySegmented {
+            id: modePicker
+
+            anchors {
+                left: modeLabel.right
+                leftMargin: 12
+                verticalCenter: parent.verticalCenter
+            }
+            tokens: rootQyuiBarPage.t
+            options: rootQyuiBarPage.modeService ? rootQyuiBarPage.modeService.validModes : []
+            current: rootQyuiBarPage.modeService ? rootQyuiBarPage.modeService.savedMode : ""
+            onPicked: option => rootQyuiBarPage.modeService.saveMode(option)
+        }
+
+        Text {
+            anchors {
+                left: modePicker.right
+                leftMargin: 12
+                right: resetButton.left
+                rightMargin: 12
+                verticalCenter: parent.verticalCenter
+            }
+            visible: rootQyuiBarPage.modeService && rootQyuiBarPage.modeService.mode !== rootQyuiBarPage.modeService.savedMode
+            text: rootQyuiBarPage.modeService ? "running " + rootQyuiBarPage.modeService.mode + " for now" : ""
+            color: rootQyuiBarPage.t.secondaryTextColor
+            font.pixelSize: rootQyuiBarPage.t.metaPixelSize
+            elide: Text.ElideRight
+        }
+
+        Components.QyButton {
+            id: resetButton
+
+            anchors {
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+            }
+            tokens: rootQyuiBarPage.t
+            text: "Reset layout"
+            enabled: rootQyuiBarPage.layoutService !== null
+            onClicked: rootQyuiBarPage.layoutService.reset()
+        }
+    }
+
+    Row {
+        id: columnRow
+
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: modeRow.bottom
+            topMargin: rootQyuiBarPage.t.sectionSpacing
+            bottom: detail.top
+            bottomMargin: rootQyuiBarPage.t.sectionSpacing
+        }
+        spacing: rootQyuiBarPage.t.columnSpacing
+
+        Repeater {
+            id: columns
+
+            model: rootQyuiBarPage.slotNames
+
+            Rectangle {
+                id: slotColumn
+
+                required property string modelData
+                readonly property string slot: modelData
+
+                function mapToContent(columnY) {
+                    return columnY - cardFlick.y + cardFlick.contentY;
+                }
+
+                width: (columnRow.width - columnRow.spacing * 2) / 3
+                height: columnRow.height
+                radius: rootQyuiBarPage.t.columnRadius
+                color: rootQyuiBarPage.t.columnColor
+                border.width: 1
+                border.color: rootQyuiBarPage.dropSlot === slot ? rootQyuiBarPage.t.accentColor : rootQyuiBarPage.t.borderColor
+
+                Text {
+                    id: slotTitle
+
+                    x: rootQyuiBarPage.t.columnPadding + 2
+                    height: rootQyuiBarPage.t.columnTitleHeight + rootQyuiBarPage.t.columnPadding
+                    verticalAlignment: Text.AlignVCenter
+                    text: slotColumn.slot.charAt(0).toUpperCase() + slotColumn.slot.slice(1)
+                    color: rootQyuiBarPage.t.secondaryTextColor
+                    font.pixelSize: rootQyuiBarPage.t.metaPixelSize
+                    font.bold: true
+                }
+
+                Flickable {
+                    id: cardFlick
+
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        top: slotTitle.bottom
+                        bottom: parent.bottom
+                        leftMargin: rootQyuiBarPage.t.columnPadding
+                        rightMargin: rootQyuiBarPage.t.columnPadding
+                        bottomMargin: rootQyuiBarPage.t.columnPadding
+                    }
+                    clip: true
+                    contentHeight: cardColumn.height
+                    interactive: rootQyuiBarPage.dragId.length === 0
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    Column {
+                        id: cardColumn
+
+                        width: cardFlick.width
+                        spacing: rootQyuiBarPage.t.cardSpacing
+
+                        Repeater {
+                            model: rootQyuiBarPage.slots[slotColumn.slot]
+
+                            QyuiPillCard {
+                                required property string modelData
+
+                                width: cardColumn.width
+                                tokens: rootQyuiBarPage.t
+                                pillId: modelData
+                                label: rootQyuiBarPage.catalog[modelData].label
+                                icon: rootQyuiBarPage.catalog[modelData].icon
+                                status: rootQyuiBarPage.statusOf(modelData)
+                                hideable: rootQyuiBarPage.canHide(modelData)
+                                enabledPill: !rootQyuiBarPage.canHide(modelData) || rootQyuiBarPage.pillState.isVisible(modelData)
+                                pinned: rootQyuiBarPage.canHide(modelData) && rootQyuiBarPage.pillState.isPinned(modelData)
+                                selected: rootQyuiBarPage.selectedId === modelData
+                                dragged: rootQyuiBarPage.dragId === modelData
+
+                                onSelectRequested: rootQyuiBarPage.selectedId = modelData
+                                onEnableToggled: rootQyuiBarPage.pillState.toggle(modelData)
+                                onPinToggled: rootQyuiBarPage.pillState.togglePinned(modelData)
+                                // The card sends dragMoved right after this, which sets the position.
+                                onDragStarted: rootQyuiBarPage.dragId = modelData
+                                onDragMoved: (sceneX, sceneY) => {
+                                    const point = rootQyuiBarPage.mapFromItem(null, sceneX, sceneY);
+
+                                    rootQyuiBarPage.dragX = point.x;
+                                    rootQyuiBarPage.dragY = point.y;
+                                    rootQyuiBarPage.updateDrop();
+                                }
+                                onDragFinished: rootQyuiBarPage.finishDrag()
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        visible: rootQyuiBarPage.dropSlot === slotColumn.slot
+                        width: cardColumn.width
+                        height: rootQyuiBarPage.t.dropMarkerHeight
+                        radius: height / 2
+                        y: Math.max(0, rootQyuiBarPage.dropIndex * (rootQyuiBarPage.t.cardHeight + rootQyuiBarPage.t.cardSpacing) - (rootQyuiBarPage.t.cardSpacing + height) / 2)
+                        color: rootQyuiBarPage.t.accentColor
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        id: detail
+
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+        }
+        height: rootQyuiBarPage.t.detailHeight
+        radius: rootQyuiBarPage.t.columnRadius
+        color: rootQyuiBarPage.t.columnColor
+        border.width: 1
+        border.color: rootQyuiBarPage.t.borderColor
+
+        Column {
+            anchors {
+                fill: parent
+                margins: rootQyuiBarPage.t.columnPadding + 2
+            }
+            spacing: 6
+
+            Text {
+                width: parent.width
+                text: (rootQyuiBarPage.catalog[rootQyuiBarPage.selectedId] || {}).label || ""
+                color: rootQyuiBarPage.t.primaryTextColor
+                font.pixelSize: rootQyuiBarPage.t.bodyPixelSize
+                font.bold: true
+            }
+
+            Text {
+                width: parent.width
+                text: (rootQyuiBarPage.catalog[rootQyuiBarPage.selectedId] || {}).about || ""
+                color: rootQyuiBarPage.t.secondaryTextColor
+                font.pixelSize: rootQyuiBarPage.t.bodyPixelSize
+                wrapMode: Text.WordWrap
+            }
+
+            // Vitals is the one pill with settings of its own, so far.
+            Flow {
+                width: parent.width
+                visible: rootQyuiBarPage.selectedId === "vitals" && rootQyuiBarPage.vitals !== null
+                spacing: 14
+
+                Repeater {
+                    model: rootQyuiBarPage.vitals ? rootQyuiBarPage.vitals.knownIndicators : []
+
+                    Row {
+                        id: indicatorRow
+
+                        required property string modelData
+
+                        spacing: 6
+
+                        Components.QySwitch {
+                            anchors.verticalCenter: parent.verticalCenter
+                            tokens: rootQyuiBarPage.t
+                            checked: rootQyuiBarPage.vitals.isEnabled(indicatorRow.modelData)
+                            onToggled: rootQyuiBarPage.vitals.toggleIndicator(indicatorRow.modelData)
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: indicatorRow.modelData
+                            color: rootQyuiBarPage.t.primaryTextColor
+                            font.pixelSize: rootQyuiBarPage.t.metaPixelSize
+                        }
+                    }
+                }
+            }
+
+            Text {
+                width: parent.width
+                visible: rootQyuiBarPage.canHide(rootQyuiBarPage.selectedId) && rootQyuiBarPage.selectedId !== "vitals"
+                text: "Pin keeps a pill full-size in collapsed mode. Keys: arrows select, Shift+arrows move, Space shows or hides, P pins."
+                color: rootQyuiBarPage.t.secondaryTextColor
+                font.pixelSize: rootQyuiBarPage.t.metaPixelSize
+                wrapMode: Text.WordWrap
+            }
+        }
+    }
+
+    // The card under the pointer. Not interactive: the original keeps the mouse grab.
+    Rectangle {
+        visible: rootQyuiBarPage.dragId.length > 0
+        x: rootQyuiBarPage.dragX - width / 2
+        y: rootQyuiBarPage.dragY - height / 2
+        z: 10
+        width: rootQyuiBarPage.t.dragGhostWidth
+        height: rootQyuiBarPage.t.cardHeight
+        radius: rootQyuiBarPage.t.cardRadius
+        color: rootQyuiBarPage.t.hoverColor
+        border.width: 1
+        border.color: rootQyuiBarPage.t.accentColor
+
+        Text {
+            anchors.centerIn: parent
+            text: rootQyuiBarPage.dragId.length > 0 ? rootQyuiBarPage.catalog[rootQyuiBarPage.dragId].icon + "  " + rootQyuiBarPage.catalog[rootQyuiBarPage.dragId].label : ""
+            color: rootQyuiBarPage.t.primaryTextColor
+            font.family: rootQyuiBarPage.t.iconFontFamily
+            font.pixelSize: rootQyuiBarPage.t.bodyPixelSize
+        }
+    }
+}

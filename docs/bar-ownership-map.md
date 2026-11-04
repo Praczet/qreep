@@ -107,6 +107,10 @@ Leaving an item out of `bar.slots` does not hide it; it returns to the end of it
 default slot. Hiding is pill state. `launcher` and `power` can move but cannot be
 hidden, because they are the escape hatches.
 
+QyUI's Bar page drives the same services through `Bar.qml`'s public aliases
+(`layoutService`, `pillStateService`, `modeService`, `vitalsController`) and reads
+`pillItems` to tell an enabled pill from one that is actually showing.
+
 Panels do not follow every pill. The Upchecker and Power panels are standalone
 layer surfaces and stay where they are.
 

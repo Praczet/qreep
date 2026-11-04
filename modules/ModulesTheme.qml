@@ -15,6 +15,7 @@ import "places" as PlacesModule
 import "polkit" as PolkitModule
 import "prism" as PrismModule
 import "qreeper" as QreeperModule
+import "qyui" as QyuiModule
 import "screenshot" as ScreenshotModule
 import "timer" as TimerModule
 import "triage" as TriageModule
@@ -82,6 +83,10 @@ QtObject {
     }
 
     readonly property QtObject qreeper: QreeperModule.QreeperTheme {
+        qreep: rootModulesTheme.qreep
+    }
+
+    readonly property QtObject qyui: QyuiModule.QyuiTheme {
         qreep: rootModulesTheme.qreep
     }
 

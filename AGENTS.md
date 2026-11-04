@@ -29,6 +29,7 @@ qreep/
 │   ├── polkit/
 │   ├── prism/
 │   ├── qreeper/
+│   ├── qyui/
 │   ├── screenshot/
 │   ├── timer/
 │   ├── triage/
@@ -173,6 +174,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/polkit/README.md` | `63f3bf5` | `2026-07-15` |
 | `modules/prism/README.md` | `fcd38ff` | `2026-10-19` |
 | `modules/qreeper/README.md` | `292493f` | `2026-10-12` |
+| `modules/qyui/README.md` | `52fcacb` | `2026-11-04` |
 | `modules/screenshot/README.md` | `865c8af` | `2026-10-23` |
 | `modules/timer/README.md` | `0176cf4` | `2026-07-13` |
 | `modules/triage/README.md` | `9438e75` | `2026-07-20` |
@@ -235,6 +237,7 @@ modules/
 ├── polkit/
 ├── prism/
 ├── qreeper/
+├── qyui/
 ├── screenshot/
 ├── timer/
 ├── triage/
@@ -1041,7 +1044,7 @@ Qreep currently has:
   - `overlay`: normal bar, no exclusive zone;
   - `collapsed`: compact top strip unless a visible pinned pill needs overlay space;
 - pill state in `modules/bar/BarPillStateService.qml`, exposed through IPC target `qreep-bar-pill` and saved to `settings.json`;
-- user settings in `~/.config/qreep/settings.json`, read through `core/QreepConfig.qml` (`theme.config`). It holds only what differs from defaults, is watched, keeps the last good values and refuses to write while the file is invalid JSON. Saved so far: `bar.mode` (start mode; IPC mode changes stay temporary, so set it by hand for now), `bar.slots`, `bar.hiddenPills`, `bar.pinnedPills`, `bar.vitals.indicators`;
+- user settings in `~/.config/qreep/settings.json`, read through `core/QreepConfig.qml` (`theme.config`). It holds only what differs from defaults, is watched, keeps the last good values and refuses to write while the file is invalid JSON. Saved so far: `bar.mode` (start mode, set from QyUI or by hand; IPC mode changes stay temporary), `bar.slots`, `bar.hiddenPills`, `bar.pinnedPills`, `bar.vitals.indicators`;
 - pill slots and order in `modules/bar/BarLayoutService.qml`, exposed through IPC target `qreep-bar-layout`; `launcher` and `power` can move but not hide;
 - current runtime pill IDs: `clock`, `workspaces`, `mpris`, `timer`, `upchecker`, `monitorprofile`, `borg`, `potato-fast`, `vitals`, `battery`, `network`, `language`, `volume`, `qreeper`, and `tray`;
 - enabled unpinned pills become 15px collapsed strips in collapsed mode; expanded pinned pills stay full-size, overlay content, use no top padding, and do not reserve Hyprland space;
@@ -1084,6 +1087,7 @@ Qreep currently has:
 - a top-level Places module in `modules/places/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-places` (bound to `SUPER+grave`), replacing the old `places-rofi` project picker: a centered overlay with a filterable, grouped project list and a detail pane showing README summary, git state, questlog (`docs/ai/QUESTLOG.json` or `questlog.json`), uncommitted and recently touched files, pinned docs, commits, and tokei/commit-activity stats; projects and non-project places (pages of `apps` / `documents` / `folders` / `folder` (live listing of one path) / `ssh` (~/.ssh/config hosts, Enter = kitty ssh) / `usb` (lsblk while open, udisksctl mount/unmount/eject) / `smb` (gio mount; password only in GNOME Keyring under service=qreep-places-smb, passed on stdin, dialog when missing) / `calendar` (bar clock event files) / `todos` (Logseq TODO lines via `rg`, opened through `Kip.runAction`) blocks; projects take blocks too, every entry and block honours `"enabled": false`) come from `~/.config/qreep/places.json` (watched), and actions open the project in the configured editor, the cockpit script, superfile, or a terminal. Places only reads; it writes nothing but the processes it launches;
 - a top-level Polkit module in `modules/polkit/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-polkit`, using `Quickshell.Services.Polkit.PolkitAgent` when it can register as the session agent, and keeping demo IPC for visual work while `hyprpolkitagent` still owns authentication;
 - a top-level Prism module in `modules/prism/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-prism` (`SUPER+P` runs `pick`, hyprpicker with copy; `SUPER+SHIFT+P` toggles the window, a normal Hyprland `FloatingWindow` like Triage): colour History fed by picks and by a `wl-paste --watch` that keeps any copied `#hex` / `rgb()` / `hsl()`, Favourites, and named Palettes of combos (each combo one or more colours, shown as a poster: one band per colour, lettered in the combo colour with the best contrast), stored in `~/Data/qreep/prism/prism.json`; new colours get the nearest CSS name. Step 2 (the universe: hue ring, sliders, harmonies, save a harmony as a combo) is built;
+- a top-level QyUI module in `modules/qyui/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-qyui`: the settings window, a normal Hyprland `FloatingWindow` with a Bar page (start mode, slot columns with drag and keyboard moves, show/pin switches, Vitals indicators). It owns no settings; it goes through the bar's services and `settings.json`. Its first shared controls live in `components/` as `QySwitch`, `QyButton`, `QySegmented`; they take a `tokens` object, which is `QyuiTheme` for now;
 - a top-level Screenshot module in `modules/screenshot/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-screenshot` (bound to `Ctrl+Print`): a small keyboard-first panel that picks a delay and backend, closes, runs `slurp`, waits, then captures the remembered region;
 - a system tray pill in `modules/bar/features/tray/` (runtime pill `tray`) hosting StatusNotifier items, hidden while none are registered;
 - a top-level Qreeper module in `modules/qreeper/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-qreeper`, reading the read-only Qreeper map snapshot at `~/.local/state/qreeper/map.json` (override with `QREEP_QREEPER_MAP_PATH`), with a movable Top-layer minimap, a full-screen Atlas, and a bar compass pill (`qreeper`) where left click toggles the minimap and right click toggles the Atlas. Qreeper is on demand: asleep (no watch, no polling, no pill) until `start` or opening the minimap/Atlas, back asleep on `stop`. QREEP never reads the Qreeper SQLite database or parses MUD text; the producer is the Qreeper Blightmud plugin's `publisher/` (atomic writes, 60 s heartbeat). Test without Blightmud using `scripts/qreep-qreeper-fixture_v0.0.1` and `fixtures/qreeper/`;
@@ -1181,6 +1185,14 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-timer p
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-timer resume
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-timer toggleRunning
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-timer stop
+```
+
+Useful QyUI IPC commands:
+
+```bash
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qyui toggle
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qyui showMe
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qyui hideMe
 ```
 
 Useful Qreeper IPC commands:

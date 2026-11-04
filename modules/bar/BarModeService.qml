@@ -124,6 +124,18 @@ QtObject {
         return mode;
     }
 
+    // Make this the start mode and switch to it now. QyUI's way in; IPC stays temporary.
+    function saveMode(nextMode) {
+        const normalized = normalizeMode(nextMode);
+
+        if (normalized.length === 0)
+            return mode;
+
+        config.set("bar.mode", normalized);
+        mode = normalized;
+        return mode;
+    }
+
     function normalizeMode(value) {
         const normalized = String(value || "").trim().toLowerCase();
 

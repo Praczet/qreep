@@ -13,6 +13,7 @@ import "modules/osd" as OsdModule
 import "modules/places" as PlacesModule
 import "modules/polkit" as PolkitModule
 import "modules/qreeper" as QreeperModule
+import "modules/qyui" as QyuiModule
 import "modules/screenshot" as ScreenshotModule
 import "modules/timer" as TimerModule
 import "modules/triage" as TriageModule
@@ -79,6 +80,13 @@ ShellRoot {
         interval: qreepTheme.modules.bar.surfaceRebuildDelay
         running: !barLoader.active && Quickshell.screens.length > 0
         onTriggered: barLoader.active = true
+    }
+
+    QyuiModule.Qyui {
+        id: qyui
+
+        theme: qreepTheme
+        bar: barLoader.item
     }
 
     QreeperModule.Qreeper {
