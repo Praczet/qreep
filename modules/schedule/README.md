@@ -30,8 +30,8 @@ should ──▶ can ──▶ doing ──▶ done
       "id": "night",
       "at": "22:00",
       "group": "light",
-      "onShould": { "exec": ["quickshell", "-c", "fovara", "ipc", "call", "fovian", "runSequence", "night-light-visit"] },
-      "canTimeoutSeconds": 90,
+      "onShould": { "exec": ["quickshell", "-c", "fovara", "ipc", "call", "fovian", "runSequence", "night-light-on"] },
+      "canTimeoutSeconds": 120,
       "do": { "ipc": ["qreep-nightlight", "preset", "night"] },
       "onDone": { "exec": ["~/.local/bin/qreep-night-done"] }
     },
@@ -58,6 +58,30 @@ should ──▶ can ──▶ doing ──▶ done
 
 Actions use Orbit's two words: `exec` (argv, no shell, `~/` expanded) or `ipc`
 (this Qreep's IPC, for example `["qreep-nightlight", "preset", "night"]`).
+
+## With Mox
+
+The live night routine is the example above, with Mox on the other side of the
+gate. His FoviaSprout recipes `night-light-on` and `night-light-off`:
+
+1. walk him to the `nightlight` pill (he finds it through `qreep-bar-attention
+   state`, wherever it sits today);
+2. let him say one line about the moment;
+3. open the gate with a fixed call, `qreep-schedule allow night` (or `day`).
+
+Qreep then switches, and `onDone` sends him home. If he is on another screen,
+the pill is hidden, or Fovara is not running, his recipe fails and the gate
+times out, so the light still switches, just later. Mox walks at 60 px/s, so
+crossing a 3840 px screen takes about a minute; `canTimeoutSeconds: 120` leaves
+room for that and a stumble.
+
+Try it without waiting for 22:00 (this really switches the light and the
+wallpaper):
+
+```bash
+quickshell -c qreep ipc call qreep-schedule run night
+quickshell -c qreep ipc call qreep-schedule state night   # timedOut: false means Mox opened it
+```
 
 ## When a task is due
 
