@@ -17,6 +17,7 @@ QtObject {
         { id: "surfaces", title: "Surfaces", icon: "󰕮" },
         { id: "system", title: "System", icon: "󰒓" },
         { id: "timer", title: "Timer", icon: "󰔛" },
+        { id: "record", title: "Record", icon: "󰑋" },
         { id: "bar", title: "Bar", icon: "󱔓" },
         { id: "qreeper", title: "Qreeper", icon: "󰆋" },
         { id: "new", title: "Uncatalogued", icon: "󰘥" },
@@ -49,6 +50,7 @@ QtObject {
             "qreep-potato-fast": "󰉁",
             "qreep-power": "󰐥",
             "qreep-qreeper": "󰆋",
+            "qreep-record": "󰑋",
             "qreep-screenshot": "󰹑",
             "qreep-timer": "󰔛",
             "qreep-qyui": "󰒓",
@@ -102,6 +104,13 @@ QtObject {
         { key: "qreep-timer.stop", group: "timer", label: "Stop timer", icon: "󱫪" },
         { key: "qreep-timer.setNotificationMode", group: "timer", label: "Timer alert style", icon: "󱨩", choices: ["osd", "notify"] },
 
+        // Record
+        { key: "qreep-record.toggle", group: "record", label: "Screen recorder", icon: "󰑋" },
+        { key: "qreep-record.start", group: "record", label: "Start recording", icon: "󰻃", choices: ["region", "output"] },
+        { key: "qreep-record.stop", group: "record", label: "Stop and save recording", icon: "󰓛" },
+        { key: "qreep-record.discard", group: "record", label: "Discard recording", icon: "󰩹" },
+        { key: "qreep-record.setAudio", group: "record", label: "Record audio", icon: "󰍬", choices: ["on", "off"] },
+
         // Bar
         { key: "qreep-bar.setReserved", group: "bar", label: "Bar: reserved", icon: "󱔓" },
         { key: "qreep-bar.setOverlay", group: "bar", label: "Bar: overlay", icon: "󰧾" },
@@ -128,7 +137,7 @@ QtObject {
         "qreep-bar.getMode", "qreep-bar-pill.listPills", "qreep-bar-pill.state",
         "qreep-vitals.listIndicators", "qreep-vitals.state", "qreep-places.state",
         "qreep-bar-attention.state",
-        "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state",
+        "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state", "qreep-record.state",
         "qreep-qreeper.state", "qreep-qreeper.fontScale", "qreep-qreeper.setFontScale", "qreep-qreeper.resetFontScale", "qreep-qreeper.rearrange"
     ]
 
