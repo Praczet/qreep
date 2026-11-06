@@ -196,6 +196,7 @@ These are hosted by `shell.qml`, not `Bar.qml`:
 | `modules/timer/Timer.qml` | Shell-level timer panel and service; bar only displays the active timer pill. |
 | `modules/record/Record.qml` | Shell-level recording with IPC `qreep-record`; bar only displays the recording pill. |
 | `modules/awake/Awake.qml` | Shell-level idle inhibitor with IPC `qreep-awake`; bar only displays the awake pill. |
+| `modules/schedule/Schedule.qml` | Shell-level timed tasks with IPC `qreep-schedule`; no bar pill. |
 | `modules/nightlight/NightLight.qml` | Shell-level hyprsunset remote with IPC `qreep-nightlight`; bar only displays the night light pill. |
 | `modules/sound/Sound.qml` | Shell-level device picker with IPC `qreep-sound`; the volume pill's right click opens it. |
 | `modules/aegis/Aegis.qml` | Top-level system overview surface. |

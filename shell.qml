@@ -17,6 +17,7 @@ import "modules/polkit" as PolkitModule
 import "modules/qreeper" as QreeperModule
 import "modules/qyui" as QyuiModule
 import "modules/record" as RecordModule
+import "modules/schedule" as ScheduleModule
 import "modules/screenshot" as ScreenshotModule
 import "modules/sound" as SoundModule
 import "modules/timer" as TimerModule
@@ -218,6 +219,13 @@ ShellRoot {
 
     NightLightModule.NightLight {
         id: nightLight
+
+        theme: qreepTheme
+    }
+
+    // Timed changes from ~/.config/qreep/schedule.json (night light at 22:00...).
+    ScheduleModule.Schedule {
+        id: schedule
 
         theme: qreepTheme
     }

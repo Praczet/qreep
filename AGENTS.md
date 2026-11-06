@@ -33,6 +33,7 @@ qreep/
 │   ├── qreeper/
 │   ├── qyui/
 │   ├── record/
+│   ├── schedule/
 │   ├── screenshot/
 │   ├── sound/
 │   ├── timer/
@@ -182,6 +183,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/prism/README.md` | `fcd38ff` | `2026-10-19` |
 | `modules/qreeper/README.md` | `292493f` | `2026-10-12` |
 | `modules/qyui/README.md` | `52fcacb` | `2026-11-04` |
+| `modules/schedule/README.md` | `9f36a5f` | `2026-11-06` |
 | `modules/screenshot/README.md` | `865c8af` | `2026-10-23` |
 | `modules/sound/README.md` | `7765957` | `2026-11-06` |
 | `modules/timer/README.md` | `0176cf4` | `2026-07-13` |
@@ -253,6 +255,7 @@ modules/
 ├── qreeper/
 ├── qyui/
 ├── record/
+├── schedule/
 ├── screenshot/
 ├── sound/
 ├── timer/
@@ -1121,6 +1124,7 @@ Qreep currently has:
 - a top-level Awake module in `modules/awake/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-awake` (`start`, `startFor <30m|1h|1h30m>`, `stop`, `toggle`, `state`): Quickshell's `IdleInhibitor` hung off the bar window, held by you or by a running recording, never saved, with a center-slot `awake` pill (cup and time left) that exists only while held;
 - a top-level Sound module in `modules/sound/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-sound`: a keyboard-first default output/input picker (opened by the volume pill's right click; `M` opens `pavucontrol`) and `orbitOutputs` / `orbitInputs` JSON for Orbit `itemsFrom`; device lists and switching live in `core/SoundService.qml`;
 - a top-level Night Light module in `modules/nightlight/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-nightlight` (`preset soft|warm|night|off`, `set <K>`, `warmer`, `cooler`, `toggle`, `state`, `orbitPresets`): a remote for `hyprsunset`, which keeps the state; a right-slot `nightlight` pill (moon tinted by temperature, left click opens an On/Off + presets popup, scroll ±250 K) shown while hyprsunset answers, dim when off;
+- a top-level Schedule module in `modules/schedule/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-schedule` (`list`, `state <id>`, `run <id>`, `allow <id>`): daily tasks from `~/.config/qreep/schedule.json` (watched), each walking should -> can -> doing -> done with its state in `~/.cache/qreep/schedule/<id>.json`; `onShould` opens a gate that anyone (Mox, a script, `allow`) closes by writing `"canI": "yes"`, with a `canTimeoutSeconds` fallback; tasks sharing a `group` replace each other on catch-up, and a new task waits for its first real time. Qreep knows nothing about Mox; he takes part only through the gate. `qreep-bar-attention state` now also reports every pill's position under `pills`, so visitors can find any pill;
 - a system tray pill in `modules/bar/features/tray/` (runtime pill `tray`) hosting StatusNotifier items, hidden while none are registered;
 - a top-level Qreeper module in `modules/qreeper/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-qreeper`, reading the read-only Qreeper map snapshot at `~/.local/state/qreeper/map.json` (override with `QREEP_QREEPER_MAP_PATH`), with a movable Top-layer minimap, a full-screen Atlas, and a bar compass pill (`qreeper`) where left click toggles the minimap and right click toggles the Atlas. Qreeper is on demand: asleep (no watch, no polling, no pill) until `start` or opening the minimap/Atlas, back asleep on `stop`. QREEP never reads the Qreeper SQLite database or parses MUD text; the producer is the Qreeper Blightmud plugin's `publisher/` (atomic writes, 60 s heartbeat). Test without Blightmud using `scripts/qreep-qreeper-fixture_v0.0.1` and `fixtures/qreeper/`;
 - a top-level Timer module in `modules/timer/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-timer`, with count-up/countdown modes, duration and finish-at starts, presets, labels, pause/resume, stop, selectable completion feedback through notify-send or Qreep OSD, OSD completion using bottom-center placement for 10 seconds with a 128px alarm icon, persisted state at `~/.cache/qreep/timer/state.json`, and a bar pill fed by the same service;
@@ -1227,6 +1231,14 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-awake s
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-awake state
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-notification toggleDnd
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-notification dndState
+```
+
+Useful schedule IPC commands:
+
+```bash
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-schedule list
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-schedule run night
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-schedule allow night
 ```
 
 Useful night light IPC commands:
