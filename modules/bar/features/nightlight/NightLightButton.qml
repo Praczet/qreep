@@ -39,9 +39,8 @@ Components.QreepModule {
     function tooltipText() {
         const preset = controller.presetName;
         const now = controller.active ? controller.temperature + "K" + (preset ? " (" + preset + ")" : "") : "Off";
-        const click = controller.active ? "Left click: turn off" : "Left click: back to " + controller.lastWarm + "K";
-
-        return now + "\n" + click + "\n"
+        return now + "\n"
+            + "Left click: on/off and presets\n"
             + "Scroll up: warmer, down: cooler (" + nt.stepKelvin + "K a step)";
     }
 

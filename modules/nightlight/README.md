@@ -9,23 +9,26 @@ Nothing is saved here. A restarted hyprsunset starts at its own default,
 
 ## Pill
 
-`modules/bar/features/nightlight/NightLightButton.qml`, runtime pill
+`modules/bar/features/nightlight/NightLightButton.qml` (popup:
+`NightLightPopup.qml`), runtime pill
 `nightlight`, right slot after the monitor profile. Shown while hyprsunset
 answers: a moon that warms toward amber with the screen and the temperature,
 or a dim moon and "off". It stays when off, so the way back is one click.
 
 | Gesture | Does |
 | --- | --- |
-| Left click | off (identity), or back to the last warm value when off |
+| Left click | popup: On/Off switch, and while on Soft / Warm / Night with the current one ticked |
 | Scroll up | 250 K warmer |
 | Scroll down | 250 K cooler; reaching 6500 K turns it off |
 
-That is all of it, and the tooltip says so. No right click to forget.
+That is all of it, and the tooltip says so. No right click to forget. The
+popup stays open after a pick so presets can be compared; Escape or a click
+elsewhere closes it.
 
 ## IPC
 
 ```bash
-quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-nightlight preset warm   # candle 3000, warm 4000, soft 5000, off
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-nightlight preset warm   # soft 5000, warm 4000, night 3000, off
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-nightlight set 4500
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-nightlight warmer
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-nightlight cooler
@@ -44,14 +47,14 @@ light temperature** (any value; 3000/4000/5000 are suggestions) under System.
   "itemsFrom": { "ipc": ["qreep-nightlight", "orbitPresets"] } }
 ```
 
-Candle, Warm, Soft and Off, with the current one marked active.
+Soft, Warm, Night and Off, with the current one marked active.
 
 ## Files
 
 ```text
 modules/nightlight/
 ├── NightLight.qml        # Scope: hyprsunset queries/commands, IPC qreep-nightlight
-├── NightLightTheme.qml   # kelvin range, presets, pill icon and warm tint
+├── NightLightTheme.qml   # kelvin range, presets, pill/popup tokens, warm tint
 └── README.md
 ```
 

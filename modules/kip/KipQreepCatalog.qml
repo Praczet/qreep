@@ -109,7 +109,7 @@ QtObject {
         { key: "qreep-awake.toggle", group: "system", label: "Stay awake", icon: "󰅶" },
         { key: "qreep-awake.startFor", group: "system", label: "Stay awake for", icon: "󰔟", choices: ["30m", "1h", "2h"], suggest: true },
         { key: "qreep-notification.toggleDnd", group: "system", label: "Do not disturb", icon: "󰂛" },
-        { key: "qreep-nightlight.preset", group: "system", label: "Night light", icon: "󰖔", choices: ["candle", "warm", "soft", "off"] },
+        { key: "qreep-nightlight.preset", group: "system", label: "Night light", icon: "󰖔", choices: ["soft", "warm", "night", "off"] },
         { key: "qreep-nightlight.set", group: "system", label: "Night light temperature", icon: "󰔄", choices: ["3000", "4000", "5000"], suggest: true },
 
         // Timer (starting one is /timer's job)

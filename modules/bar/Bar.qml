@@ -289,7 +289,12 @@ PanelWindow {
             return;
         }
 
-        if (id === "awake" || id === "dnd" || id === "nightlight") {
+        if (id === "nightlight") {
+            nightLightPopup.visible = false;
+            return;
+        }
+
+        if (id === "awake" || id === "dnd") {
             // Nothing bar-owned to close; both pills only show a state the
             // Awake and Notification modules own.
             return;
@@ -655,7 +660,7 @@ PanelWindow {
                 controller: rootBar.nightLightController
 
                 onClicked: {
-                    rootBar.nightLightController.toggle();
+                    nightLightPopup.visible = !nightLightPopup.visible;
                     sharedTooltip.hideLater();
                 }
                 onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
@@ -941,6 +946,14 @@ PanelWindow {
             eventItems: clock.visibleTodayEvents
             suppressed: rootBar.clockEventIndicatorsSuppressed
             anchorRevision: clock.parent.x + clock.parent.width + clock.x + clock.width + (timerButton.visible ? 1 : 0)
+        }
+
+        NightLightFeature.NightLightPopup {
+            id: nightLightPopup
+
+            theme: rootBar.theme
+            controller: rootBar.nightLightController
+            anchorItem: nightLightButton
         }
 
         MprisFeature.MprisPanel {

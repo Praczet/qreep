@@ -174,12 +174,12 @@ Scope {
         if (key === "off")
             return turnOff();
         if (nt.presets[key] === undefined)
-            return "unknown preset: " + name + " (" + Object.keys(nt.presets).concat(["off"]).join(", ") + ")";
+            return "unknown preset: " + name + " (" + nt.presetOrder.concat(["off"]).join(", ") + ")";
         return setTemperature(nt.presets[key]);
     }
 
     function orbitPresets(): string {
-        const items = Object.keys(nt.presets).map(name => ({
+        const items = nt.presetOrder.map(name => ({
                     name: name.charAt(0).toUpperCase() + name.slice(1) + " " + nt.presets[name] + "K",
                     text: name.charAt(0).toUpperCase() + name.slice(1, 2),
                     active: presetName === name,
