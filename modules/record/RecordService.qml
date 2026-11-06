@@ -140,8 +140,11 @@ QtObject {
         readyPending = true;
         pendingMode = normalized;
 
-        // Wait for the panel's layer surface to unmap before slurp draws.
-        pickerProcess.command = normalized === "output" ? ["slurp", "-o"] : ["slurp"];
+        // slurp reads predefined boxes from stdin whenever stdin is not a
+        // tty, and Process hands it an open pipe, so without </dev/null it
+        // waits for EOF forever and never draws. Same trick as the
+        // screenshot script.
+        pickerProcess.command = ["sh", "-c", "exec slurp \"$@\" </dev/null", "sh"].concat(normalized === "output" ? ["-o"] : []);
         pickDelay.restart();
         return "starting " + normalized;
     }
@@ -185,6 +188,7 @@ QtObject {
             audioEnabled ? "-a" : ""
         ];
 
+        readyPending = false;
         mode = pendingMode;
         filePath = path;
         lastError = "";
@@ -203,9 +207,8 @@ QtObject {
     }
 
     function stop(): string {
-        if (pickerProcess.running) {
-            pickerProcess.running = false;
-            readyPending = false;
+        if (pickDelay.running || pickerProcess.running) {
+            cancelPick();
             return "cancelled";
         }
 
@@ -220,9 +223,8 @@ QtObject {
     }
 
     function discard(): string {
-        if (pickerProcess.running) {
-            pickerProcess.running = false;
-            readyPending = false;
+        if (pickDelay.running || pickerProcess.running) {
+            cancelPick();
             return "cancelled";
         }
 
@@ -234,6 +236,13 @@ QtObject {
         signaller.running = true;
         acknowledged();
         return "discarding";
+    }
+
+    // Covers the gap before slurp starts too, or readyPending outlives the pick.
+    function cancelPick() {
+        pickDelay.stop();
+        pickerProcess.running = false;
+        readyPending = false;
     }
 
     function setAudio(value): string {
