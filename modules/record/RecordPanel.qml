@@ -243,6 +243,66 @@ PanelWindow {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
             }
+
+            Item {
+                width: parent.width
+                height: rootRecordPanel.rt.buttonHeight
+
+                Row {
+                    anchors.right: parent.right
+                    height: parent.height
+                    spacing: rootRecordPanel.rt.rowSpacing
+
+                    Rectangle {
+                        width: rootRecordPanel.rt.buttonWidth
+                        height: parent.height
+                        radius: rootRecordPanel.rt.controlRadius
+                        color: cancelHover.hovered ? rootRecordPanel.rt.hoverColor : rootRecordPanel.rt.controlColor
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "Cancel"
+                            color: rootRecordPanel.rt.primaryTextColor
+                            font.pixelSize: rootRecordPanel.rt.bodyPixelSize
+                        }
+
+                        HoverHandler {
+                            id: cancelHover
+                            cursorShape: Qt.PointingHandCursor
+                        }
+
+                        TapHandler {
+                            onTapped: rootRecordPanel.cancelled()
+                        }
+                    }
+
+                    Rectangle {
+                        width: rootRecordPanel.rt.buttonWidth
+                        height: parent.height
+                        radius: rootRecordPanel.rt.controlRadius
+                        color: recordHover.hovered ? rootRecordPanel.rt.hoverColor : rootRecordPanel.rt.selectedColor
+                        border.width: 1
+                        border.color: rootRecordPanel.rt.focusBorderColor
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "Record"
+                            color: rootRecordPanel.rt.accentColor
+                            font.pixelSize: rootRecordPanel.rt.bodyPixelSize
+                            font.weight: Font.DemiBold
+                        }
+
+                        HoverHandler {
+                            id: recordHover
+                            cursorShape: Qt.PointingHandCursor
+                        }
+
+                        TapHandler {
+                            onTapped: rootRecordPanel.submit()
+                        }
+                    }
+                }
+            }
         }
     }
 }

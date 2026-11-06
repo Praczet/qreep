@@ -152,7 +152,17 @@ QtObject {
         interval: 90
         repeat: false
 
-        onTriggered: rootRecordService.pickerProcess.running = true
+        onTriggered: {
+            rootRecordService.pickerProcess.running = true;
+
+            // slurp -o draws nothing until an output is hovered, and a plain
+            // slurp starts as an invisible crosshair. Either way the screen
+            // goes quiet after this panel closes, so say what is wanted.
+            if (rootRecordService.osd) {
+                const cue = rootRecordService.pendingMode === "output" ? "Click the output to record" : "Draw the region to record";
+                rootRecordService.osd.showMessage(cue, 5000, "bottom", "Pick a target", "media-record", 64, -1);
+            }
+        }
     }
 
     function launchRecorder(geometry) {

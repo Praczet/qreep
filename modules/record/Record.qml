@@ -63,6 +63,7 @@ Scope {
 
         function state(): string {
             return "recording=" + recordService.recording
+                + " picking=" + (recordService.starting && !recordService.recording)
                 + " mode=" + recordService.mode
                 + " audio=" + (recordService.audioEnabled ? "on" : "off")
                 + " elapsed=" + recordService.displayText
@@ -111,7 +112,9 @@ Scope {
     }
 
     function toggle() {
-        if (recordService.recording) {
+        // While a pick waits on screen, toggle is the way out of it; the
+        // panel cannot open over a live pick anyway.
+        if (recordService.recording || recordService.starting) {
             recordService.stop();
         } else if (open) {
             hide();
