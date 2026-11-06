@@ -8,6 +8,8 @@ QtObject {
     property QtObject log
     property string statusCommand: "potato-fast"
     property int refreshInterval: 60000
+    // False while the pill is hidden: nothing shows the result, so nothing runs.
+    property bool active: true
     property string state: "unknown"
     property string className: "no-data"
     property string timeText: ""
@@ -52,7 +54,7 @@ QtObject {
     readonly property Timer refreshTimer: Timer {
         interval: rootPotatoFastService.refreshInterval
         repeat: true
-        running: true
+        running: rootPotatoFastService.active
         onTriggered: rootPotatoFastService.refresh()
     }
 
@@ -186,5 +188,14 @@ QtObject {
         return parts.join(" ");
     }
 
-    Component.onCompleted: refresh()
+    // Shown again after a while hidden: do not wait a minute with an old value.
+    onActiveChanged: {
+        if (active)
+            refresh();
+    }
+
+    Component.onCompleted: {
+        if (active)
+            refresh();
+    }
 }

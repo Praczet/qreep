@@ -371,6 +371,7 @@ PanelWindow {
         log: qreepLog
         statusCommand: rootBar.theme.modules.bar.potatoFast.statusCommand
         refreshInterval: rootBar.theme.modules.bar.potatoFast.refreshInterval
+        active: barPillStateService.isVisible("potato-fast")
     }
 
     UpcheckerFeature.Upchecker {

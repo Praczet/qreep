@@ -32,6 +32,10 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-bar-pil
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-bar-pill togglePinned potato-fast
 ```
 
+While the pill is hidden, the service stops polling: nothing else reads the
+result, so a hidden pill is not worth 1,440 process launches a day. Showing it
+again refreshes at once.
+
 Refresh the backend manually with:
 
 ```bash

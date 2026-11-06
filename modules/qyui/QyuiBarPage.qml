@@ -31,7 +31,7 @@ Item {
     readonly property var catalog: ({
             "launcher": { label: "Launcher", icon: "󰀻", about: "Opens KIP. Always on, so there is always a way in.", waiting: "not shown in collapsed mode" },
             "workspaces": { label: "Workspaces", icon: "󰕰", about: "Hyprland workspaces, with a client popup." },
-            "potato-fast": { label: "Potato Fast", icon: "󰁪", about: "POTATO state from potato-fast. Keeps polling while hidden." },
+            "potato-fast": { label: "Potato Fast", icon: "󰁪", about: "POTATO state from potato-fast. Stops polling while hidden." },
             "timer": { label: "Timer", icon: "󰔛", about: "The running timer.", waiting: "waiting for a timer" },
             "record": { label: "Recording", icon: "󰑋", about: "Elapsed time while wf-recorder runs. Click saves, right click discards.", waiting: "waiting for a recording" },
             "awake": { label: "Stay awake", icon: "󰅶", about: "Shows while idle is held off, by you or a recording. Click lets it sleep.", waiting: "nothing is holding the screen awake" },
