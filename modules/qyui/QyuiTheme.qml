@@ -43,6 +43,8 @@ QtObject {
     readonly property int metaPixelSize: 11
     readonly property int iconPixelSize: 18
     readonly property string iconFontFamily: qreep.iconFontFamily
+    // For commands in text fields, where a quote or a space matters. Same as KIP's.
+    readonly property string monoFontFamily: "FiraCode Nerd Font"
 
     readonly property color panelColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.96)
     readonly property color columnColor: Qt.rgba(qreep.surfaceContainer.r, qreep.surfaceContainer.g, qreep.surfaceContainer.b, 0.72)
