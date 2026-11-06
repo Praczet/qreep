@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell.Widgets
 
 // One circle, for the whole life of the panel. `entry` from the scene says
 // where it should be; play() animates there from wherever it is now, so an
@@ -19,6 +20,8 @@ Item {
     property string text: ""
     property string name: ""
     property string iconSource: ""
+    property bool iconFill: false
+    property real iconZoom: 1
     // What to type for this node. Shown only when the circle does not say so.
     property string hint: ""
     property bool pinnedKey: false
@@ -194,7 +197,7 @@ Item {
 
             states: State {
                 name: "selected"
-                when: rootOrbitNode.selected
+                when: rootOrbitNode.selected && !rootOrbitNode.ot.selectionRippleEnabled
 
                 PropertyChanges {
                     selectionRing.scale: rootOrbitNode.ot.selectionRingScale
@@ -230,6 +233,51 @@ Item {
             ]
         }
 
+        // Also behind the fill, so each ring comes out from under the node.
+        Item {
+            id: selectionRipple
+
+            property real progress: 0
+
+            anchors.fill: parent
+            opacity: rootOrbitNode.selected && rootOrbitNode.ot.selectionRippleEnabled ? 1 : 0
+            visible: opacity > 0.001
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: rootOrbitNode.ot.selectDuration
+                }
+            }
+
+            // `visible` is false when the window is hidden, so no idle work.
+            NumberAnimation on progress {
+                from: 0
+                to: 1
+                duration: rootOrbitNode.ot.selectionRippleSeconds * 1000
+                loops: Animation.Infinite
+                running: selectionRipple.visible
+            }
+
+            Repeater {
+                model: rootOrbitNode.ot.selectionRippleCount
+
+                Rectangle {
+                    required property int index
+                    readonly property real progress: (selectionRipple.progress + index / rootOrbitNode.ot.selectionRippleCount) % 1
+
+                    anchors.centerIn: parent
+                    // Leaves quickly and slows down as it fades.
+                    width: parent.width * (1 + (rootOrbitNode.ot.selectionRippleScale - 1) * (1 - Math.pow(1 - progress, 2)))
+                    height: width
+                    radius: width / 2
+                    color: "transparent"
+                    border.width: rootOrbitNode.ot.selectionRippleStartWidth + (rootOrbitNode.ot.selectionRippleEndWidth - rootOrbitNode.ot.selectionRippleStartWidth) * progress
+                    border.color: rootOrbitNode.ot.selectedColor
+                    opacity: rootOrbitNode.ot.selectionRippleStartOpacity * (1 - progress)
+                }
+            }
+        }
+
         Rectangle {
             anchors.fill: parent
             radius: width / 2
@@ -244,16 +292,35 @@ Item {
             }
         }
 
+        // Costs a shader per node, so only `iconFill` nodes draw through it.
+        ClippingRectangle {
+            id: iconClip
+
+            anchors.centerIn: parent
+            width: parent.width * rootOrbitNode.ot.iconFillRatio
+            height: width
+            radius: width / 2
+            color: "transparent"
+            visible: rootOrbitNode.iconFill && rootOrbitNode.hasIcon
+        }
+
+        Item {
+            id: iconPlain
+
+            anchors.fill: parent
+        }
+
         Image {
             id: icon
 
+            parent: rootOrbitNode.iconFill ? iconClip.contentItem : iconPlain
             anchors.centerIn: parent
-            width: parent.width * rootOrbitNode.ot.iconRatio
+            width: parent.width * (rootOrbitNode.iconFill ? rootOrbitNode.iconZoom : rootOrbitNode.ot.iconRatio)
             height: width
             source: rootOrbitNode.iconSource
             sourceSize.width: width * 2
             sourceSize.height: height * 2
-            fillMode: Image.PreserveAspectFit
+            fillMode: rootOrbitNode.iconFill ? Image.PreserveAspectCrop : Image.PreserveAspectFit
             asynchronous: true
             visible: rootOrbitNode.hasIcon
         }

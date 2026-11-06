@@ -25,6 +25,9 @@ QtObject {
     readonly property int nodeGap: 18
     readonly property int screenMargin: 48
     readonly property real iconRatio: 0.56
+    // For `iconFill` nodes: the icon, clipped round, is the planet. Stops just
+    // short of the edge so the node's border still shows.
+    readonly property real iconFillRatio: 0.96
     readonly property real textRatio: 0.34
     readonly property int selectedBorderWidth: 2
     // Caption under the centre: selected node's name, then what it does.
@@ -90,6 +93,16 @@ QtObject {
     readonly property real selectionRingWidth: 2.5
     readonly property int selectionRingDuration: 240
     readonly property real selectionRingOvershoot: 1.8
+    // Replaces that circle while on: a ring leaves the selected node, thinning
+    // and fading as it grows, until it is gone and the next one sets off.
+    // Scale is the final size against the node; count is rings in flight.
+    readonly property bool selectionRippleEnabled: true
+    readonly property real selectionRippleSeconds: 1.8
+    readonly property int selectionRippleCount: 1
+    readonly property real selectionRippleScale: 1.6
+    readonly property real selectionRippleStartWidth: 4
+    readonly property real selectionRippleEndWidth: 0.5
+    readonly property real selectionRippleStartOpacity: 0.9
     readonly property real dimmedOpacity: 0.25
 
     readonly property color overlayColor: withAlpha(qreep.background, 0.45)

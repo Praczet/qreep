@@ -24,7 +24,7 @@ Scope {
     // What each `doc` can be opened with, by path, and who is asking.
     property var docs: ({})
     property var docInspectors: ({})
-    // Normalised tree: { id, name, text, iconSource, key, app, exec, ipc, items }.
+    // Normalised tree: { id, name, text, iconSource, iconFill, iconZoom, key, app, exec, ipc, items }.
     property var root: null
     // Every node of the tree, flat. The panel keeps one circle alive per node.
     property var nodes: []
@@ -306,6 +306,9 @@ Scope {
             name: name,
             text: String(node.text || name.charAt(0).toUpperCase() + name.slice(1, 2)),
             iconSource: iconSource(node.icon || (entry && entry.icon) || sourced.icon || ""),
+            // Follows the icon: a node borrowing its picture borrows this too.
+            iconFill: node.icon || entry ? node.iconFill === true : sourced.iconFill === true,
+            iconZoom: Math.max(1, Number(node.icon || entry ? node.iconZoom : sourced.iconZoom) || 1),
             key: String(node.key || "").toLowerCase(),
             app: node.app ? String(node.app) : "",
             exec: node.exec || null,

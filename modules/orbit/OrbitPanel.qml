@@ -189,6 +189,8 @@ PanelWindow {
                 text: modelData.text
                 name: modelData.name
                 iconSource: modelData.iconSource
+                iconFill: modelData.iconFill
+                iconZoom: modelData.iconZoom
                 hint: modelData.key || modelData.text.toLowerCase()
                 pinnedKey: modelData.key.length > 0
                 hasItems: modelData.items.length > 0
