@@ -72,6 +72,8 @@ included, takes these fields:
 | `name` | Full name, shown next to the node and under the centre when selected. Falls back to the app's name |
 | `text` | Circle label and what you type. Defaults to the first two letters of `name` |
 | `icon` | Themed icon name, or a path starting with `/` or `~/`. Beats `text` on the circle |
+| `iconFill` | `true` makes the icon fill the whole circle, clipped round. Suits round art and solid square tiles; a shape on a transparent background loses its corners |
+| `iconZoom` | With `iconFill`: enlarge the icon before clipping, for a tile with transparent margins. `1.15` crops a tile that fills 87% of its file to the edge. Default `1` |
 | `key` | Pins what you type. A pinned node answers only to this, so a new neighbour cannot change its route |
 | `items` | Child nodes |
 | `itemsSource` | Another Orbit file whose `items` go under this node, after any local `items`. Same path rules as `showWith` |
@@ -144,6 +146,11 @@ Orbit only reads its files. It writes nothing but the processes it launches.
 The ring turns slowly while Orbit is open. Set `ringRotationEnabled` to `false`
 in `OrbitTheme.qml` to stop it, or change `ringRotationSeconds` for the speed.
 Keys and Tab order are unaffected; only the place on screen drifts.
+
+A ring leaves the selected node, thinning and fading as it grows, and the next
+one follows when it is gone. Set `selectionRippleEnabled` to `false` for a plain
+circle around the node instead; the other `selectionRipple*` values set the speed,
+final size, thickness, and how many rings are in flight.
 
 `OrbitLayout.scene()` is a pure function: tree position in, target for every node
 out. Each node keeps one `OrbitNode` for the life of the panel and animates to
