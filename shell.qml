@@ -14,6 +14,7 @@ import "modules/places" as PlacesModule
 import "modules/polkit" as PolkitModule
 import "modules/qreeper" as QreeperModule
 import "modules/qyui" as QyuiModule
+import "modules/record" as RecordModule
 import "modules/screenshot" as ScreenshotModule
 import "modules/timer" as TimerModule
 import "modules/triage" as TriageModule
@@ -61,6 +62,7 @@ ShellRoot {
             theme: qreepTheme
             timerController: timer
             timerService: timer.service
+            recordService: record.service
             triageController: triage
             qreeperController: qreeper
             aegisController: aegis
@@ -182,6 +184,13 @@ ShellRoot {
         id: screenshot
 
         theme: qreepTheme
+    }
+
+    RecordModule.Record {
+        id: record
+
+        theme: qreepTheme
+        osd: osd
     }
 
     OsdModule.Osd {

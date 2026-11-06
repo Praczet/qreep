@@ -8,6 +8,7 @@ import "./features/clock" as ClockFeature
 import "./features/power" as PowerFeature
 import "./features/potatofast" as PotatoFastFeature
 import "./features/qreeper" as QreeperFeature
+import "./features/record" as RecordFeature
 import "./features/timer" as TimerFeature
 import "./features/tray" as TrayFeature
 import "./features/upchecker" as UpcheckerFeature
@@ -27,6 +28,7 @@ PanelWindow {
     required property QtObject theme
     property var timerController: null
     property var timerService: null
+    property var recordService: null
 
     property alias leftSlotItems: leftSlot.data
     property alias centerSlotItems: centerSlot.data
@@ -43,6 +45,7 @@ PanelWindow {
             "workspaces": workspaces,
             "potato-fast": potatoFast,
             "timer": timerButton,
+            "record": recordButton,
             "clock": clock,
             "mpris": mprisButton,
             "upchecker": upcheckerButton,
@@ -68,7 +71,7 @@ PanelWindow {
     readonly property int activeBarHeight: rootBar.theme.modules.bar.height
     readonly property int activeTopPadding: collapsed ? 0 : rootBar.theme.modules.bar.topPadding
     readonly property int visibleFootprintHeight: collapsed ? rootBar.theme.modules.bar.collapsedHeight : rootBar.activeTopPadding + rootBar.activeBarHeight
-    readonly property var runtimePillIds: ["clock", "workspaces", "mpris", "timer", "upchecker", "monitorprofile", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
+    readonly property var runtimePillIds: ["clock", "workspaces", "mpris", "timer", "record", "upchecker", "monitorprofile", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
     // Launcher and power are not runtime pills, so they never keep a collapsed slot open.
     readonly property bool leftSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.left)
     readonly property bool centerSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.center)
@@ -276,6 +279,12 @@ PanelWindow {
             return;
         }
 
+        if (id === "record") {
+            // There is nothing bar-owned to close; the pill only shows while
+            // wf-recorder runs, and its state is the Record module's business.
+            return;
+        }
+
         if (id === "upchecker") {
             upchecker.hide();
             return;
@@ -468,6 +477,26 @@ PanelWindow {
                 onRightClicked: {
                     timerButton.acknowledgeCompletion();
                     rootBar.timerService.stop();
+                    sharedTooltip.hideLater();
+                }
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipHideRequested: sharedTooltip.hideLater()
+            }
+
+            RecordFeature.RecordButton {
+                id: recordButton
+
+                visible: rootBar.recordService && rootBar.recordService.recording && rootBar.pillEnabled("record")
+                collapsedPill: rootBar.pillCollapsed("record")
+                theme: rootBar.theme
+                service: rootBar.recordService
+
+                onClicked: {
+                    rootBar.recordService.stop();
+                    sharedTooltip.hideLater();
+                }
+                onRightClicked: {
+                    rootBar.recordService.discard();
                     sharedTooltip.hideLater();
                 }
                 onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
