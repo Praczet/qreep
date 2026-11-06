@@ -78,6 +78,8 @@ included, takes these fields:
 | `items` | Child nodes |
 | `itemsSource` | Another Orbit file whose `items` go under this node, after any local `items`. Same path rules as `showWith` |
 | `doc` | A file. The node opens into every app that can open it, default first, then nvim, Folder, Terminal, and Copy path. Any `items` come first |
+| `itemsFrom` | `{ "exec": [...] }` or `{ "ipc": [...] }`: run it when Orbit opens and use the nodes it prints as children, after `items`, `itemsSource` and `doc`. See below |
+| `active` | `true` draws a halo round the node: the current choice among its siblings, such as the default audio output |
 | `app` | Desktop entry id. Also supplies the name and icon |
 | `exec` | Argv array, no shell. An argument that starts with `~/` is expanded |
 | `ipc` | Qreep IPC, for example `["qreep-aegis", "toggle"]` |
@@ -112,6 +114,44 @@ On a `doc` node, `Enter` goes inside and `Enter` again opens it with the default
 app, because the first circle is selected. The lookup runs when Orbit opens, and
 there is no type-specific list to maintain. Two apps with the same first letters
 (E-book editor, E-book viewer) cannot be told apart by typing; use `Tab`.
+
+### itemsFrom
+
+A node whose children come from a program instead of a file. It takes the
+same two words as an action: `exec` runs a program (argv, no shell, `~/`
+expanded), `ipc` calls this Qreep.
+
+```json
+{ "name": "Audio output", "icon": "audio-speakers",
+  "itemsFrom": { "ipc": ["qreep-sound", "orbitOutputs"] } }
+```
+
+The program prints JSON: an array of nodes, or one node whose `items` are
+used. Those are ordinary nodes, with `exec`, `ipc`, `app`, `items`, `icon`,
+`active` and the rest:
+
+```json
+[
+  { "name": "USB Headphones", "icon": "audio-headphones", "active": true,
+    "ipc": ["qreep-sound", "setOutput", "53"] },
+  { "name": "Built-in", "icon": "audio-speakers", "ipc": ["qreep-sound", "setOutput", "60"] }
+]
+```
+
+Rules:
+
+- It runs fresh every time Orbit opens. Nothing is polled or cached between
+  opens.
+- It gets `feedTimeout` (2 s) in `OrbitTheme.qml`. Orbit draws nothing until
+  every lookup answers, so a slow feed delays the whole ring by that much.
+- A non-zero exit, a timeout, or output that is not the right JSON breaks only
+  that node. Select it to see why.
+- What a feed prints cannot use `itemsFrom` itself; it is removed. No chains,
+  no loops, no surprise fork bombs.
+- F1 shows a node's `itemsFrom` and marks children it printed.
+
+Any program can be a feed. `ipc` is just shorter for Qreep's own, because Orbit
+knows its own pid and the JSON file does not.
 
 A ring node with items has a small faint circle peeking out from behind it.
 

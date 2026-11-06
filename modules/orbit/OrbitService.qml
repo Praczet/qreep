@@ -3,8 +3,8 @@ import Quickshell
 import Quickshell.Io
 
 // Loads one Orbit JSON file and any files it pulls in through itemsSource,
-// tracks where you are in the tree, and runs the chosen node. Only reads the
-// files; writes nothing.
+// runs any itemsFrom commands for their children, tracks where you are in the
+// tree, and runs the chosen node. Only reads the files; writes nothing.
 Scope {
     id: rootOrbitService
 
@@ -24,6 +24,9 @@ Scope {
     // What each `doc` can be opened with, by path, and who is asking.
     property var docs: ({})
     property var docInspectors: ({})
+    // What each itemsFrom printed, by its JSON spec: { items } or { error }.
+    property var feeds: ({})
+    property var feedRunners: ({})
     // Normalised tree: { id, name, text, iconSource, iconFill, iconZoom, key, app, exec, ipc, items }.
     property var root: null
     // Every node of the tree, flat. The panel keeps one circle alive per node.
@@ -53,6 +56,12 @@ Scope {
             onFileChanged: reload()
             onLoaded: rootOrbitService.fileLoaded(path, text())
             onLoadFailed: loadError => rootOrbitService.fileFailed(path, loadError === FileViewError.FileNotFound ? "No file at " + path : "Could not read " + path)
+        }
+    }
+
+    readonly property Component feedComponent: Component {
+        OrbitFeed {
+            onAnswered: (key, result) => rootOrbitService.feedAnswered(key, result)
         }
     }
 
@@ -92,6 +101,12 @@ Scope {
             docInspectors[path].destroy();
         docInspectors = {};
         docs = {};
+        for (const key in feedRunners) {
+            if (feedRunners[key])
+                feedRunners[key].destroy();
+        }
+        feedRunners = {};
+        feeds = {};
         rootPath = pathFor(name);
         watchFile(rootPath);
     }
@@ -133,6 +148,38 @@ Scope {
 
         known[path] = info;
         docs = known;
+        rebuild();
+    }
+
+    // itemsFrom takes the same words as an action: exec runs a program, ipc
+    // calls this Qreep. Anything else is answered with an error at once.
+    function startFeed(key, spec) {
+        const runners = Object.assign({}, feedRunners);
+        const command = spec && Array.isArray(spec.exec) && spec.exec.length > 0 ? spec.exec.map(arg => expand(arg)) : spec && Array.isArray(spec.ipc) && spec.ipc.length > 0 ? ["quickshell", "ipc", "--pid", String(Quickshell.processId), "call"].concat(spec.ipc.map(arg => String(arg))) : null;
+
+        if (!command) {
+            runners[key] = null;
+            feedRunners = runners;
+            Qt.callLater(() => feedAnswered(key, {
+                    error: "itemsFrom needs a non-empty exec or ipc array"
+                }));
+            return;
+        }
+
+        runners[key] = feedComponent.createObject(rootOrbitService, {
+            key: key,
+            command: command,
+            workingDirectory: home,
+            timeout: ot.feedTimeout
+        });
+        feedRunners = runners;
+    }
+
+    function feedAnswered(key, result) {
+        const known = Object.assign({}, feeds);
+
+        known[key] = result;
+        feeds = known;
         rebuild();
     }
 
@@ -190,15 +237,18 @@ Scope {
 
         const missing = {
             files: {},
-            docs: {}
+            docs: {},
+            feeds: {}
         };
         const tree = normalize(file.value, "root", [rootPath], missing);
         const filePaths = Object.keys(missing.files);
         const docPaths = Object.keys(missing.docs);
+        const feedKeys = Object.keys(missing.feeds);
 
-        if (filePaths.length > 0 || docPaths.length > 0) {
+        if (filePaths.length > 0 || docPaths.length > 0 || feedKeys.length > 0) {
             filePaths.filter(path => !fileViews[path]).forEach(path => watchFile(path));
             docPaths.filter(path => !docInspectors[path]).forEach(path => inspectDoc(path));
+            feedKeys.filter(key => !(key in feedRunners)).forEach(key => startFeed(key, missing.feeds[key]));
             return;
         }
 
@@ -286,6 +336,13 @@ Scope {
         if (docPath && !docInfo)
             missing.docs[docPath] = true;
 
+        // A feed's own children never get to run another feed.
+        const feedKey = node.itemsFrom && node.fromFeed !== true ? JSON.stringify(node.itemsFrom) : "";
+        const feed = feedKey ? feeds[feedKey] : null;
+
+        if (feedKey && !feed)
+            missing.feeds[feedKey] = node.itemsFrom;
+
         const name = String(node.name || (entry && entry.name) || sourced.name || node.text || (docPath && docPath.replace(/^.*\//, "")) || "?");
         const own = (Array.isArray(node.items) ? node.items : []).map(child => ({
             raw: child,
@@ -297,6 +354,10 @@ Scope {
         }));
 
         const generated = (docInfo && !docInfo.error ? docItems(docPath, docInfo) : []).map(child => ({
+            raw: child,
+            chain: chain
+        }));
+        const fed = (feed && !feed.error ? feed.items : []).map(child => ({
             raw: child,
             chain: chain
         }));
@@ -318,8 +379,12 @@ Scope {
             itemsSourcePath: node.itemsSource ? pathFor(node.itemsSource) : "",
             docPath: docPath,
             fromDoc: node.fromDoc === true,
-            sourceError: source.error || (docInfo && docInfo.error) || "",
-            items: own.concat(pulled, generated).map((child, index) => normalize(child.raw, id + "/" + index, child.chain, missing))
+            fromFeed: node.fromFeed === true,
+            itemsFrom: feedKey,
+            // The current choice among its siblings: an output, a mode.
+            active: node.active === true,
+            sourceError: source.error || (docInfo && docInfo.error) || (feed && feed.error) || "",
+            items: own.concat(pulled, generated, fed).map((child, index) => normalize(child.raw, id + "/" + index, child.chain, missing))
         };
     }
 

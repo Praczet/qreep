@@ -28,6 +28,7 @@ Item {
     property bool selected: false
     property bool dimmed: false
     property bool hasItems: false
+    property bool active: false
 
     signal clicked
 
@@ -180,6 +181,18 @@ Item {
                     duration: rootOrbitNode.ot.selectDuration
                 }
             }
+        }
+
+        // The current choice among its siblings. Outside the circle, so it
+        // still reads when the node is selected and filled with colour.
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -rootOrbitNode.ot.activeRingGap
+            radius: width / 2
+            color: "transparent"
+            border.width: rootOrbitNode.ot.activeRingWidth
+            border.color: rootOrbitNode.ot.activeColor
+            visible: rootOrbitNode.active && !rootOrbitNode.emphasised
         }
 
         // Behind the fill, so shrinking back simply disappears under the node.

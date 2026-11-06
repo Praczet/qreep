@@ -103,7 +103,7 @@ Rectangle {
             "name: " + node.name,
             "label: " + node.text + (node.key ? "  key: " + node.key : ""),
             "id: " + node.id,
-            "source: " + shortPath(node.source) + (node.fromDoc ? " (built from its doc)" : ""),
+            "source: " + shortPath(node.source) + (node.fromDoc ? " (built from its doc)" : node.fromFeed ? " (printed by its parent's itemsFrom)" : ""),
             "action: " + shortPath(actionOf(node)) + (node.delay > 0 ? " (after " + node.delay + " ms)" : "")
         ];
 
@@ -111,6 +111,10 @@ Rectangle {
             lines.push("itemsSource: " + shortPath(node.itemsSourcePath));
         if (node.docPath)
             lines.push("doc: " + shortPath(node.docPath));
+        if (node.itemsFrom)
+            lines.push("itemsFrom: " + node.itemsFrom);
+        if (node.active)
+            lines.push("active: true");
         if (node.sourceError)
             lines.push("error: " + shortPath(node.sourceError));
         lines.push("items: " + node.items.length);

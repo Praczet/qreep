@@ -45,6 +45,12 @@ QtObject {
     readonly property int nameGap: 6
     readonly property int hintSize: 20
     readonly property int borderWidth: 1
+    // itemsFrom: how long a command gets before its node shows an error.
+    // Orbit draws nothing until every lookup answers, so keep this short.
+    readonly property int feedTimeout: 2000
+    // A node marked "active": true gets a halo this far outside its circle.
+    readonly property int activeRingWidth: 2
+    readonly property int activeRingGap: 5
     // F1 panel, to the right of the ring; orbitGap leaves room for node names.
     readonly property int debugWidth: 380
     readonly property int debugOrbitGap: 130
@@ -118,6 +124,7 @@ QtObject {
     readonly property color debugColor: withAlpha(qreep.surfaceContainer, 0.92)
     readonly property color captionColor: withAlpha(qreep.background, 0.7)
     readonly property color errorColor: qreep.error
+    readonly property color activeColor: qreep.tertiary
 
     function withAlpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a);
