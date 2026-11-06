@@ -86,6 +86,7 @@ as bar-owned objects:
 | Center | `MprisButton` | Click toggles playback; right-click opens player panel. |
 | Right | `UpcheckerButton` | Click asks the `Upchecker` controller to toggle the update panel. |
 | Right | `MonitorProfileButton` | Shows monitor profile state. Apply-next is intentionally commented out. |
+| Right | `NightLightButton` | Night Light module pill; shown while a filter is on. Left turns it off, scroll warms/cools. |
 | Right | `Borg` | Click refreshes, right-click runs backup. |
 | Right | `VitalsButton` | Runtime-toggleable gauges; hidden when no indicator is on. Click toggles Aegis through `aegisController`. |
 | Right | `BatteryButton` | Shows battery state. |
@@ -146,7 +147,7 @@ then the state model starts wearing a false mustache.
 `BarPillStateService`:
 
 ```qml
-["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "upchecker", "monitorprofile", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
+["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "upchecker", "monitorprofile", "nightlight", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
 ```
 
 Unknown pill IDs return an error. `listPills` returns the current state for all
@@ -196,6 +197,7 @@ These are hosted by `shell.qml`, not `Bar.qml`:
 | `modules/timer/Timer.qml` | Shell-level timer panel and service; bar only displays the active timer pill. |
 | `modules/record/Record.qml` | Shell-level recording with IPC `qreep-record`; bar only displays the recording pill. |
 | `modules/awake/Awake.qml` | Shell-level idle inhibitor with IPC `qreep-awake`; bar only displays the awake pill. |
+| `modules/nightlight/NightLight.qml` | Shell-level hyprsunset remote with IPC `qreep-nightlight`; bar only displays the night light pill. |
 | `modules/sound/Sound.qml` | Shell-level device picker with IPC `qreep-sound`; the volume pill's right click opens it. |
 | `modules/aegis/Aegis.qml` | Top-level system overview surface. |
 | `modules/dashboard/Dashboard.qml` | Top-level dashboard surface with its own IPC and panel. |

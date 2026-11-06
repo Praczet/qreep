@@ -23,6 +23,7 @@ qreep/
 │   ├── expose/
 │   ├── fastpassword/
 │   ├── kip/
+│   ├── nightlight/
 │   ├── notification/
 │   ├── orbit/
 │   ├── osd/
@@ -172,6 +173,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/expose/README.md` | `e976b0d` | `2026-07-21` |
 | `modules/fastpassword/README.md` | `043af6f` | `2026-11-03` |
 | `modules/kip/README.md` | `b5b9bda` | `2026-10-19` |
+| `modules/nightlight/README.md` | `7a3d9b3` | `2026-11-06` |
 | `modules/notification/README.md` | `7765957` | `2026-11-06` |
 | `modules/orbit/README.md` | `7765957` | `2026-11-06` |
 | `modules/osd/README.md` | `1a769ca` | `2026-07-08` |
@@ -215,6 +217,7 @@ modules/bar/features/
 ├── monitorprofile/
 ├── mpris/
 ├── network/
+├── nightlight/
 ├── power/
 ├── potatofast/
 ├── qreeper/
@@ -240,6 +243,7 @@ modules/
 ├── expose/
 ├── fastpassword/
 ├── kip/
+├── nightlight/
 ├── notification/
 ├── orbit/
 ├── osd/
@@ -1070,7 +1074,7 @@ Qreep currently has:
 - pill state in `modules/bar/BarPillStateService.qml`, exposed through IPC target `qreep-bar-pill` and saved to `settings.json`;
 - user settings in `~/.config/qreep/settings.json`, read through `core/QreepConfig.qml` (`theme.config`). It holds only what differs from defaults, is watched, keeps the last good values and refuses to write while the file is invalid JSON. Saved so far: `bar.mode` (start mode, set from QyUI or by hand; IPC mode changes stay temporary), `bar.slots`, `bar.hiddenPills`, `bar.pinnedPills`, `bar.vitals.indicators`, and the `bar.workspaces.*`, `bar.calendar.*` and `bar.clock.maxEventDots` rows from `modules/qyui/QyuiCatalog.qml`;
 - pill slots and order in `modules/bar/BarLayoutService.qml`, exposed through IPC target `qreep-bar-layout`; `launcher` and `power` can move but not hide;
-- current runtime pill IDs: `clock`, `workspaces`, `mpris`, `timer`, `record`, `awake`, `dnd`, `upchecker`, `monitorprofile`, `borg`, `potato-fast`, `vitals`, `battery`, `network`, `language`, `volume`, `qreeper`, and `tray`;
+- current runtime pill IDs: `clock`, `workspaces`, `mpris`, `timer`, `record`, `awake`, `dnd`, `upchecker`, `monitorprofile`, `nightlight`, `borg`, `potato-fast`, `vitals`, `battery`, `network`, `language`, `volume`, `qreeper`, and `tray`;
 - enabled unpinned pills become 15px collapsed strips in collapsed mode; expanded pinned pills stay full-size, overlay content, use no top padding, and do not reserve Hyprland space;
 - a reusable `QreepModule` wrapper with hover, left/middle/right click, overlay, and shared-tooltip request support;
 - a launcher button in the left slot that delegates to `LauncherService`;
@@ -1116,6 +1120,7 @@ Qreep currently has:
 - a top-level Record module in `modules/record/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-record`: a keyboard-first picker (region via `slurp`, whole output via `slurp -o`, remembered audio toggle) that runs `wf-recorder` into `~/Videos/qreep/`, a center-slot pill that exists only while recording (breathing red dot, elapsed time, left click stop-and-save, right click discard) restored from `~/.cache/qreep/record/state.json` after a shell restart, and a save notification with the file path;
 - a top-level Awake module in `modules/awake/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-awake` (`start`, `startFor <30m|1h|1h30m>`, `stop`, `toggle`, `state`): Quickshell's `IdleInhibitor` hung off the bar window, held by you or by a running recording, never saved, with a center-slot `awake` pill (cup and time left) that exists only while held;
 - a top-level Sound module in `modules/sound/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-sound`: a keyboard-first default output/input picker (opened by the volume pill's right click; `M` opens `pavucontrol`) and `orbitOutputs` / `orbitInputs` JSON for Orbit `itemsFrom`; device lists and switching live in `core/SoundService.qml`;
+- a top-level Night Light module in `modules/nightlight/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-nightlight` (`preset candle|warm|soft|off`, `set <K>`, `warmer`, `cooler`, `toggle`, `state`, `orbitPresets`): a remote for `hyprsunset`, which keeps the state; a right-slot `nightlight` pill (moon tinted by temperature, left click off, scroll ±250 K) shown while a filter is on;
 - a system tray pill in `modules/bar/features/tray/` (runtime pill `tray`) hosting StatusNotifier items, hidden while none are registered;
 - a top-level Qreeper module in `modules/qreeper/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-qreeper`, reading the read-only Qreeper map snapshot at `~/.local/state/qreeper/map.json` (override with `QREEP_QREEPER_MAP_PATH`), with a movable Top-layer minimap, a full-screen Atlas, and a bar compass pill (`qreeper`) where left click toggles the minimap and right click toggles the Atlas. Qreeper is on demand: asleep (no watch, no polling, no pill) until `start` or opening the minimap/Atlas, back asleep on `stop`. QREEP never reads the Qreeper SQLite database or parses MUD text; the producer is the Qreeper Blightmud plugin's `publisher/` (atomic writes, 60 s heartbeat). Test without Blightmud using `scripts/qreep-qreeper-fixture_v0.0.1` and `fixtures/qreeper/`;
 - a top-level Timer module in `modules/timer/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-timer`, with count-up/countdown modes, duration and finish-at starts, presets, labels, pause/resume, stop, selectable completion feedback through notify-send or Qreep OSD, OSD completion using bottom-center placement for 10 seconds with a 128px alarm icon, persisted state at `~/.cache/qreep/timer/state.json`, and a bar pill fed by the same service;
@@ -1222,6 +1227,14 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-awake s
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-awake state
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-notification toggleDnd
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-notification dndState
+```
+
+Useful night light IPC commands:
+
+```bash
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-nightlight preset warm
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-nightlight set 4500
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-nightlight state
 ```
 
 Useful sound IPC commands:
