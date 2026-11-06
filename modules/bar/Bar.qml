@@ -99,7 +99,8 @@ PanelWindow {
 
     function attentionIcon(item, amountKey, amount) {
         const icon = { visible: item.visible && item.width > 0 && item.parent.opacity > 0, x: 0, width: 0 };
-        icon[amountKey] = amount;
+        if (amountKey.length > 0)
+            icon[amountKey] = amount;
         if (icon.visible) {
             icon.x = Math.round(item.mapToItem(null, 0, 0).x);
             icon.width = Math.round(item.width);
@@ -115,8 +116,24 @@ PanelWindow {
             schemaVersion: 1,
             screen: rootBar.screen ? rootBar.screen.name : "",
             updates: attentionIcon(upcheckerButton, "count", updatesKnown ? upchecker.service.updates.length : null),
-            backup: attentionIcon(borg, "ageDays", age ? Number(age[1]) : null)
+            backup: attentionIcon(borg, "ageDays", age ? Number(age[1]) : null),
+            // Every pill, by id, so a visitor can walk to "nightlight" or any
+            // other one wherever it sits today. Same shape as above, minus
+            // the amount: { visible, x, width }.
+            pills: pillPositions()
         });
+    }
+
+    function pillPositions() {
+        const positions = {};
+
+        for (const id in pillItems) {
+            const item = pillItems[id];
+
+            if (item)
+                positions[id] = attentionIcon(item, "", null);
+        }
+        return positions;
     }
 
     signal volumeFeedbackRequested(int percent, bool muted, string icon)
