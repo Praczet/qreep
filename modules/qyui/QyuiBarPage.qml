@@ -33,6 +33,9 @@ Item {
             "workspaces": { label: "Workspaces", icon: "󰕰", about: "Hyprland workspaces, with a client popup." },
             "potato-fast": { label: "Potato Fast", icon: "󰁪", about: "POTATO state from potato-fast. Keeps polling while hidden." },
             "timer": { label: "Timer", icon: "󰔛", about: "The running timer.", waiting: "waiting for a timer" },
+            "record": { label: "Recording", icon: "󰑋", about: "Elapsed time while wf-recorder runs. Click saves, right click discards.", waiting: "waiting for a recording" },
+            "awake": { label: "Stay awake", icon: "󰅶", about: "Shows while idle is held off, by you or a recording. Click lets it sleep.", waiting: "nothing is holding the screen awake" },
+            "dnd": { label: "Do not disturb", icon: "󰂛", about: "Shows while popups are quiet, with how many were held back. Click turns it off.", waiting: "do not disturb is off" },
             "clock": { label: "Clock", icon: "󰥔", about: "Time, event dots, calendar popup." },
             "mpris": { label: "Media", icon: "󰎆", about: "Current playback, with a player popup." },
             "upchecker": { label: "Updates", icon: "󰏕", about: "Pending updates. Its panel stays on the right wherever this sits." },
@@ -42,7 +45,7 @@ Item {
             "battery": { label: "Battery", icon: "󰁹", about: "Battery state from UPower." },
             "network": { label: "Network", icon: "󰤨", about: "Wired, Wi-Fi and Bluetooth, with a panel." },
             "language": { label: "Language", icon: "󰗊", about: "Keyboard layout. Click cycles." },
-            "volume": { label: "Volume", icon: "󰕾", about: "Output volume. Scroll to change, click to mute." },
+            "volume": { label: "Volume", icon: "󰕾", about: "Output volume. Scroll to change, click to mute, right click picks the device." },
             "qreeper": { label: "Qreeper", icon: "󰍍", about: "Map compass for a Qreeper session.", waiting: "waiting for a Qreeper session" },
             "tray": { label: "Tray", icon: "󰇘", about: "StatusNotifier items.", waiting: "no tray items" },
             "power": { label: "Power", icon: "󰐥", about: "Power menu. Always on, so there is always a way out. Its panel stays on the right.", waiting: "not shown in collapsed mode" }
