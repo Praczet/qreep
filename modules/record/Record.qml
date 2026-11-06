@@ -1,0 +1,120 @@
+import QtQuick as QQ
+import Quickshell
+
+Scope {
+    id: rootRecord
+
+    required property QtObject theme
+    property var osd: null
+    property bool open: false
+    readonly property bool panelLoaded: open || closeTimer.running
+    readonly property alias service: recordService
+
+    RecordService {
+        id: recordService
+
+        osd: rootRecord.osd
+    }
+
+    Connections {
+        target: recordService
+
+        function onStarted() {
+            rootRecord.hide();
+        }
+
+        function onStopped(savedPath) {
+            recordService.notifySaved(savedPath);
+        }
+    }
+
+    readonly property IpcHandler ipc: IpcHandler {
+        target: "qreep-record"
+
+        function toggle() {
+            rootRecord.toggle();
+        }
+
+        function showMe() {
+            rootRecord.show();
+        }
+
+        function hideMe() {
+            rootRecord.hide();
+        }
+
+        function start(mode: string) {
+            return recordService.requestStart(mode);
+        }
+
+        function stop() {
+            return recordService.stop();
+        }
+
+        function discard() {
+            return recordService.discard();
+        }
+
+        function setAudio(value: string) {
+            return recordService.setAudio(value);
+        }
+
+        function state(): string {
+            return "recording=" + recordService.recording
+                + " mode=" + recordService.mode
+                + " audio=" + (recordService.audioEnabled ? "on" : "off")
+                + " elapsed=" + recordService.displayText
+                + " file=" + (recordService.recording ? recordService.filePath : "");
+        }
+    }
+
+    LazyLoader {
+        active: rootRecord.panelLoaded
+
+        RecordPanel {
+            theme: rootRecord.theme
+            service: recordService
+            initialMode: "region"
+
+            onAccepted: mode => {
+                // Close first: the layer surface must unmap before slurp draws.
+                rootRecord.hide();
+                recordService.requestStart(mode);
+            }
+            onCancelled: rootRecord.hide()
+        }
+    }
+
+    QQ.Timer {
+        id: closeTimer
+
+        interval: rootRecord.theme.modules.record.animationDuration + 40
+        repeat: false
+    }
+
+    function show() {
+        if (recordService.recording || recordService.starting)
+            return;
+
+        closeTimer.stop();
+        open = true;
+    }
+
+    function hide() {
+        if (!open)
+            return;
+
+        closeTimer.restart();
+        open = false;
+    }
+
+    function toggle() {
+        if (recordService.recording) {
+            recordService.stop();
+        } else if (open) {
+            hide();
+        } else {
+            show();
+        }
+    }
+}
