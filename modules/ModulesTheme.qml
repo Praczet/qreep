@@ -1,5 +1,6 @@
 import QtQuick
 
+import "awake" as AwakeModule
 import "bar" as BarModule
 import "bloom" as BloomModule
 import "clipboard" as ClipboardModule
@@ -28,6 +29,10 @@ QtObject {
     required property QtObject qreep
 
     readonly property QtObject aegis: AegisFeature.AegisTheme {
+        qreep: rootModulesTheme.qreep
+    }
+
+    readonly property QtObject awake: AwakeModule.AwakeTheme {
         qreep: rootModulesTheme.qreep
     }
 

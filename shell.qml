@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import "core" as Core
 import "modules/aegis" as AegisModule
+import "modules/awake" as AwakeModule
 import "modules/notification" as NotificationModule
 import "modules/clipboard" as ClipboardModule
 import "modules/dashboard" as DashboardModule
@@ -63,6 +64,7 @@ ShellRoot {
             timerController: timer
             timerService: timer.service
             recordService: record.service
+            awakeController: awake
             triageController: triage
             qreeperController: qreeper
             aegisController: aegis
@@ -191,6 +193,15 @@ ShellRoot {
 
         theme: qreepTheme
         osd: osd
+    }
+
+    // Hangs its idle inhibitor off the bar, the one surface that is always mapped.
+    AwakeModule.Awake {
+        id: awake
+
+        theme: qreepTheme
+        window: barLoader.item
+        recording: record.service.recording
     }
 
     OsdModule.Osd {
