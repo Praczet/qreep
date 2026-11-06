@@ -64,7 +64,7 @@ popups, or panels:
 | `LanguageService` | `LanguageButton` | Small Hyprland keyboard-layout pill. Fine where it is. |
 | `Core.SoundService` | `VolumeButton`, OSD signal bridge | Shared audio service plus bar button and OSD signal. Keep the shell bridge explicit. |
 | `WorkspaceService` | `Workspaces`, `WorkspaceClients` | Bar-owned workspace pill plus anchored client popup. |
-| `BorgService` | `Borg`, `BorgTooltip`, `BorgProgressPopup` | Bar-owned status pill plus tooltip, progress popup, and actions. |
+| `BorgService` | `Borg`, `BorgPanel` | Bar-owned status pill plus one panel: status card, progress during a backup, Check again and Back up now. |
 | `PotatoFastService` | `PotatoFastButton` | Bar-owned center pill that displays POTATO state and refreshes with a pulse. |
 | `Upchecker` | `UpcheckerButton`, `UpcheckerPanel` | Feature controller owns the service and lazy standalone layer panel. First split done; suspiciously civilized. |
 
@@ -87,7 +87,7 @@ as bar-owned objects:
 | Right | `UpcheckerButton` | Click asks the `Upchecker` controller to toggle the update panel. |
 | Right | `MonitorProfileButton` | Shows monitor profile state. Apply-next is intentionally commented out. |
 | Right | `NightLightButton` | Night Light module pill; shown while hyprsunset answers, dim when off. Left opens the On/Off + presets popup (`NightLightPopup`), scroll warms/cools. |
-| Right | `Borg` | Click refreshes, right-click runs backup. |
+| Right | `Borg` | Left click opens `BorgPanel` (status, progress, Check again, Back up now). No right click. |
 | Right | `VitalsButton` | Runtime-toggleable gauges; hidden when no indicator is on. Click toggles Aegis through `aegisController`. |
 | Right | `BatteryButton` | Shows battery state. |
 | Right | `NetworkButton` | Click toggles network panel. |
@@ -160,8 +160,7 @@ The bar directly hosts these anchored or lightweight surfaces:
 | Surface | Anchor / owner | Notes |
 | --- | --- | --- |
 | `SharedTooltip` | shared | Generic delayed tooltip surface. |
-| `BorgTooltip` | `Borg` | Feature-specific structured tooltip. |
-| `BorgProgressPopup` | `Borg` | Backup progress popup, hidden when the Borg pill disappears. |
+| `BorgPanel` | `Borg` | Left-click panel: status card when idle, progress while backing up, both actions; hidden when the Borg pill disappears. |
 | `MprisTooltip` | `MprisButton` | Feature-specific preview tooltip. |
 | `WorkspaceClients` | `Workspaces` | Anchored client list popup. |
 | `CalendarPopup` | `Clock` | Anchored calendar popup. |

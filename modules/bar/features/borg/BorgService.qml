@@ -25,6 +25,20 @@ QtObject {
     property bool pendingRefresh: false
     property bool backupStateInitialized: false
     property bool backupPanelOpen: false
+    // True when you opened the panel (click, IPC): then it takes keyboard
+    // focus so Escape and a click elsewhere close it. A backup opening it by
+    // itself must not steal focus from whatever you are typing in.
+    property bool panelGrabsFocus: false
+    // The hover line: when, and where to. The full card lives in the panel.
+    readonly property string summary: {
+        if (backupIsRunning())
+            return "Backup running" + (backupProfile.length > 0 ? " · " + backupProfile : "");
+
+        const last = tooltipValue("Last backup:");
+        const target = tooltipValue("Target:");
+
+        return (last.length > 0 ? "Last backup " + last : status) + (target.length > 0 ? " · " + target : "");
+    }
     // Hidden on purpose: state polls and the final result leave the popup shut
     // until it is asked for again or a new backup starts.
     property bool backupProgressDismissed: false
@@ -158,6 +172,18 @@ QtObject {
         function toggleProgress() {
             rootBorgService.toggleProgress();
         }
+
+        // The panel: status when idle, progress while a backup runs.
+        function togglePanel() {
+            rootBorgService.togglePanel();
+        }
+
+        function backup(): string {
+            if (rootBorgService.backupIsRunning())
+                return "already running";
+            rootBorgService.runBackup();
+            return "backup started";
+        }
     }
 
     function refreshWithPulse() {
@@ -209,6 +235,30 @@ QtObject {
             showProgress();
     }
 
+    // Opened on purpose, so it takes focus. Set before opening: the popup
+    // reads grabFocus when it maps.
+    function togglePanel() {
+        if (backupPanelOpen) {
+            hideProgress();
+            return;
+        }
+        panelGrabsFocus = true;
+        showProgress();
+    }
+
+    // "Last backup:" -> "Fri, 2026-11-06 08:27:29", from borg-pulse's rows.
+    function tooltipValue(label) {
+        const rows = tooltip && tooltip.rows ? tooltip.rows : [];
+
+        for (let index = 0; index < rows.length; index++) {
+            const columns = rows[index].columns;
+
+            if (columns && columns.length >= 2 && String(columns[0].text || "") === label)
+                return String(columns[1].text || "");
+        }
+        return "";
+    }
+
     function runBackup() {
         info("Borg backup requested");
         backupPanelHideTimer.stop();
@@ -219,6 +269,8 @@ QtObject {
         backupLastFilePath = "";
         backupRc = -1;
         backupProgressDismissed = false;
+        if (!backupPanelOpen)
+            panelGrabsFocus = false;
         backupPanelOpen = true;
 
         backupRunner.running = false;
@@ -295,8 +347,10 @@ QtObject {
             backupPanelHideTimer.stop();
             if (previousState !== "running" || archiveChanged)
                 backupProgressDismissed = false;
-            if (!backupProgressDismissed)
+            if (!backupProgressDismissed && !backupPanelOpen) {
+                panelGrabsFocus = false;
                 backupPanelOpen = true;
+            }
             handledBackupTerminalKey = "";
             applyBackupRunningStatus("");
             requestBackupFinal();
@@ -309,8 +363,10 @@ QtObject {
         }
 
         if (isTerminalBackupState(nextState)) {
-            if (!backupProgressDismissed)
+            if (!backupProgressDismissed && !backupPanelOpen) {
+                panelGrabsFocus = false;
                 backupPanelOpen = true;
+            }
             backupWasRunning = false;
             shakeRequested();
             refresh();

@@ -313,7 +313,6 @@ PanelWindow {
 
         if (id === "borg") {
             borgService.hideProgress();
-            borgTooltip.hideLater();
             return;
         }
 
@@ -675,24 +674,17 @@ PanelWindow {
                 theme: rootBar.theme
                 service: borgService
 
+                // One gesture: the panel has the status and both actions.
+                // Right click does nothing on purpose.
                 onClicked: {
-                    borgService.refreshWithPulse();
+                    borgService.togglePanel();
                     sharedTooltip.hideLater();
-                    borgTooltip.hideLater();
-                }
-                onRightClicked: {
-                    borgService.runBackup();
-                    sharedTooltip.hideLater();
-                    borgTooltip.hideLater();
                 }
                 onTooltipShowRequested: (anchorItem, title, content, style) => {
-                    if (borgService.backupPanelOpen)
-                        return;
-
-                    sharedTooltip.hideLater();
-                    borgTooltip.showFor(anchorItem, borgService.tooltip, borgService.className);
+                    if (!borgService.backupPanelOpen)
+                        sharedTooltip.showFor(anchorItem, title, content, style);
                 }
-                onTooltipHideRequested: borgTooltip.hideLater()
+                onTooltipHideRequested: sharedTooltip.hideLater()
             }
 
             VitalsFeature.VitalsButton {
@@ -885,14 +877,8 @@ PanelWindow {
             theme: rootBar.theme
         }
 
-        BorgFeature.BorgTooltip {
-            id: borgTooltip
-
-            theme: rootBar.theme
-        }
-
-        BorgFeature.BorgProgressPopup {
-            id: borgProgressPopup
+        BorgFeature.BorgPanel {
+            id: borgPanel
 
             theme: rootBar.theme
             service: borgService
@@ -900,7 +886,7 @@ PanelWindow {
 
             onVisibleChanged: {
                 if (visible)
-                    borgTooltip.hideLater();
+                    sharedTooltip.hideLater();
             }
         }
 

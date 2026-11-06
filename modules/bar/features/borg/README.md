@@ -2,16 +2,27 @@
 
 ## What It Does
 
-Shows Borg backup status in the right bar slot. Left click refreshes status.
-Right click starts the configured backup command and shows a small progress
-popup while the backup state file reports active work.
+Shows Borg backup status in the right bar slot. One gesture, and nothing
+hidden behind the others, because nobody remembered what right click did:
+
+| Gesture | Does |
+| --- | --- |
+| Hover | one line: last backup and target, or "Backup running" |
+| Left click | the Borg panel |
+| Right click | nothing, on purpose |
+
+The panel shows borg-pulse's status card (target, repo, last backup, archive)
+while idle and the backup progress while a backup runs. It always has two
+buttons: **Check again** (re-run `borg-pulse`) and **Back up now** (disabled
+while one runs). Opened by a click it takes focus, so Escape or a click
+elsewhere closes it. A starting backup opens it by itself without taking
+focus, so it never steals your typing.
 
 ## Files
 
 * `Borg.qml` - bar pill.
 * `BorgService.qml` - runs status/backup commands and owns parsed state.
-* `BorgProgressPopup.qml` - anchored backup progress/result popup.
-* `BorgTooltip.qml` - rich QML tooltip renderer for structured Borg rows.
+* `BorgPanel.qml` - the left-click panel: status card, progress, actions.
 * `BorgTheme.qml` - Borg-specific sizes, colors, timings, and commands.
 
 ## Where To Change Things
@@ -27,12 +38,12 @@ refreshInterval
 ```
 
 Change status parsing in `BorgService.qml`. Change the pill icon/text rendering
-in `Borg.qml`. Change rich tooltip layout in `BorgTooltip.qml`.
+in `Borg.qml`. Change the panel layout in `BorgPanel.qml`.
 
 ## Wiring
 
 `modules/bar/Bar.qml` creates `BorgService`, passes it to `Borg`, and hosts
-`BorgTooltip`.
+`BorgPanel`.
 
 Note: This is a bar-owned feature. Sources live under `modules/bar/features/borg/`.
 
@@ -48,6 +59,8 @@ readonly property QtObject borg: BorgFeature.BorgTheme {}
 expects JSON. It exposes an IPC target:
 
 ```bash
+quickshell ipc call qreep-borg togglePanel
+quickshell ipc call qreep-borg backup
 quickshell ipc call qreep-borg refresh
 quickshell ipc call qreep-borg showProgress
 quickshell ipc call qreep-borg hideProgress
@@ -95,10 +108,11 @@ Expected state shape:
 }
 ```
 
-The popup opens by itself when a backup starts. Hiding it (`hideProgress`,
-`toggleProgress`) sticks for that backup, including its final result, so the
-one-second poll cannot bring it back. Left click, `showProgress`, or the next
-backup opens it again.
+The panel opens by itself when a backup starts. Hiding it (`hideProgress`,
+`togglePanel`, Escape) sticks for that backup, including its final result, so
+the one-second poll cannot bring it back. Left click, `showProgress`, or the
+next backup opens it again. `backup` starts one from IPC (KIP, Orbit) and
+answers "already running" instead of starting a second.
 
 Terminal states use:
 
@@ -114,9 +128,9 @@ Terminal states use:
 
 Supported states:
 
-* `running` - opens/keeps the progress popup visible.
+* `running` - opens/keeps the panel on its progress view.
 * `success` - shakes the pill, refreshes normal Borg status, waits two seconds,
-  then hides the popup.
+  then hides the panel.
 * `error` / `failed` - same as success, but styled as failure.
 
 While `state` is `running`, `BorgService.qml` treats that state file as

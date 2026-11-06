@@ -148,7 +148,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/awake/README.md` | `7765957` | `2026-11-06` |
 | `modules/aegis/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/bar/features/battery/README.md` | `1a769ca` | `2026-07-08` |
-| `modules/bar/features/borg/README.md` | `01efa6a` | `2026-11-03` |
+| `modules/bar/features/borg/README.md` | `0c95116` | `2026-11-06` |
 | `modules/bar/features/clock/README.md` | `865c8af` | `2026-10-23` |
 | `modules/bar/features/language/README.md` | `ca1ce6e` | `2026-07-13` |
 | `modules/bar/features/launcher/README.md` | `865c8af` | `2026-10-23` |
@@ -1079,7 +1079,7 @@ Qreep currently has:
 - a reusable `QreepModule` wrapper with hover, left/middle/right click, overlay, and shared-tooltip request support;
 - a launcher button in the left slot that delegates to `LauncherService`;
 - a Hyprland workspaces module in the left slot with active/occupied workspace state, click/scroll switching, and a clickable client popup;
-- a Borg status pill in the right bar slot with refresh, backup command, IPC, a structured tooltip, and a watched backup progress popup driven by `~/.cache/qreep/borg/state.json`;
+- a Borg status pill in the right bar slot: hover is a one-line summary, left click opens one panel (`BorgPanel.qml`) with borg-pulse's status card when idle, the progress from `~/.cache/qreep/borg/state.json` while a backup runs (it opens by itself then, without taking focus), and Check again / Back up now buttons; right click does nothing on purpose; IPC `qreep-borg` adds `togglePanel` and `backup`;
 - a Potato Fast pill first in the center slot, backed by `potato-fast --json`, with a real progress fill and IPC refresh/pulse through `qreep-potato-fast`;
 - a Timer pill in the center slot after Potato Fast, shown only while a timer exists, with a countdown pie, plain count-up time, left-click panel open, middle-click pause/resume, and right-click stop;
 - a clock with optional seconds, current-day event dots, JSON-backed event tooltip content, and optional next personal-event hints; event dots stay popup-based for placement and are suppressed while shell fullscreen surfaces are open;

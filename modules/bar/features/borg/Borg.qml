@@ -7,7 +7,7 @@ Components.QreepModule {
     required property QtObject service
 
     tooltipTitle: "Borg"
-    tooltipContent: service.status
+    tooltipContent: service.summary + "\nClick: status, Back up now"
     tooltipStyle: service.className === "ok" ? "normal" : "warning"
 
     transformOrigin: Item.Center

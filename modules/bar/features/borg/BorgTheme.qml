@@ -29,6 +29,9 @@ QtObject {
     readonly property color warningColor: qreep.warningColor
     readonly property color errorColor: qreep.error
     readonly property int progressWidth: 420
+    // Panel buttons (Check again, Back up now): gap above, space between.
+    readonly property int panelActionsGap: 8
+    readonly property int panelActionsSpacing: 8
     readonly property int progressLabelWidth: 96
     readonly property int progressColumnGap: 10
     readonly property int progressRowSpacing: 5
