@@ -143,7 +143,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
 
-    WlrLayershell.namespace: "qreep-places"
+    WlrLayershell.namespace: "qreep-blurred-places"
     WlrLayershell.layer: WlrLayer.Overlay
     // Let go of the keyboard as soon as closing starts, not after the fade:
     // whatever Places just launched should get it. Same as KIP.

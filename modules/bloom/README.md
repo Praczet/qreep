@@ -17,8 +17,9 @@ The module is hosted directly by `shell.qml`. It is not a bar feature. The bar
 has enough hobbies.
 
 The card is translucent (background alpha 0.75) so Hyprland can blur behind
-it. The layer is a transparent top strip with namespace `qreep-bloom`; give it
-`blur = true, ignore_alpha = 0.1` and only the card gets blurred.
+it. The layer is a transparent top strip with namespace `qreep-blurred-bloom`,
+so the shared `qreep-blurred-.*` Hyprland rule blurs only the card (0.75; the
+border is 0.55, also above the rule's 0.5).
 
 ## IPC
 

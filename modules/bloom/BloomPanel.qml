@@ -22,7 +22,7 @@ PanelWindow {
         right: true
     }
 
-    WlrLayershell.namespace: "qreep-bloom"
+    WlrLayershell.namespace: "qreep-blurred-bloom"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 

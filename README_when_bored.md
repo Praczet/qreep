@@ -210,14 +210,13 @@ What Adam's config currently does:
 | `qreep-popup-workspace-clients` | yes | 0.5 | |
 | `qreep-popup-upchecker` | yes | 0.1 | `blur_popups` |
 | `qreep-popup-osd` | yes | 0.1 | `blur_popups` |
-| `qreep-places` | yes | 0.5 | backdrop dims, card blurs |
 | `qreep-kip` | yes | 0.1 | backdrop above the threshold on purpose |
 | `qreep-orbit` | yes | 0.1 | |
 | `qreep-aegis`, `qreep-dashboard`, `qreep-expose` | yes | 0.1 | |
 | `qreep-clipboard`, `qreep-timer`, `qreep-triage` | yes | 0.1 | |
 | `qreep-notification`, `qreep-notification-center` | yes | 0.1 | surfaces are input-masked too |
-| `qreep-polkit`, `qreep-fast-password`, `qreep-bloom` | yes | 0.1 | |
-| `qreep-blurred-*` | yes | 0.5 | one regex rule; today sound, record, screenshot |
+| `qreep-polkit`, `qreep-fast-password` | yes | 0.1 | |
+| `qreep-blurred-*` | yes | 0.5 | one regex rule; today sound, record, screenshot, places, bloom |
 
 Not given rules yet: `qreep-qreeper-minimap` and `qreep-qreeper-atlas`.
 
