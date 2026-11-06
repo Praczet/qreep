@@ -61,33 +61,59 @@ Components.QreepModule {
             anchors.verticalCenter: parent.verticalCenter
 
             Rectangle {
-                anchors.centerIn: parent
-                width: parent.width / dot.scale
-                height: width
+                anchors.fill: parent
                 radius: width / 2
                 color: rootRecordButton.rt.recordingColor
             }
 
-            // The breath: slow out, slow back. The dot breathes only while
-            // the pill is actually on screen and expanded.
+            // The breath: swell and dim, then settle back. Only while the
+            // pill is on screen and expanded; a stopped breath resets so a
+            // collapsed pill never freezes mid-gasp.
             SequentialAnimation {
                 running: rootRecordButton.visible && rootRecordButton.expandedPill
                 loops: Animation.Infinite
 
-                NumberAnimation {
-                    target: dot
-                    property: "scale"
-                    to: rootRecordButton.rt.dotBreathScale
-                    duration: rootRecordButton.rt.dotBreathDuration
-                    easing.type: Easing.InOutQuad
+                onRunningChanged: {
+                    if (!running) {
+                        dot.scale = 1;
+                        dot.opacity = 1;
+                    }
                 }
 
-                NumberAnimation {
-                    target: dot
-                    property: "scale"
-                    to: 1
-                    duration: rootRecordButton.rt.dotBreathDuration
-                    easing.type: Easing.InOutQuad
+                ParallelAnimation {
+                    NumberAnimation {
+                        target: dot
+                        property: "scale"
+                        to: rootRecordButton.rt.dotBreathScale
+                        duration: rootRecordButton.rt.dotBreathDuration
+                        easing.type: Easing.InOutQuad
+                    }
+
+                    NumberAnimation {
+                        target: dot
+                        property: "opacity"
+                        to: rootRecordButton.rt.dotOpacityFloor
+                        duration: rootRecordButton.rt.dotBreathDuration
+                        easing.type: Easing.InOutQuad
+                    }
+                }
+
+                ParallelAnimation {
+                    NumberAnimation {
+                        target: dot
+                        property: "scale"
+                        to: 1
+                        duration: rootRecordButton.rt.dotBreathDuration
+                        easing.type: Easing.InOutQuad
+                    }
+
+                    NumberAnimation {
+                        target: dot
+                        property: "opacity"
+                        to: 1
+                        duration: rootRecordButton.rt.dotBreathDuration
+                        easing.type: Easing.InOutQuad
+                    }
                 }
             }
         }
