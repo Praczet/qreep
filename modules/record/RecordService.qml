@@ -179,6 +179,7 @@ QtObject {
         const script = 'mkdir -p "$1" "$2" && echo $$ > "$2/wf-recorder.pid" && exec wf-recorder -g "$3" -f "$4" $5';
         const command = [
             "sh",
+            "-c",
             script,
             "sh",
             outputDir,
