@@ -50,6 +50,7 @@ should ──▶ can ──▶ doing ──▶ done
 | --- | --- |
 | `id` | Lowercase letters, digits, dashes. Names the state file. |
 | `at` | `HH:MM`, every day. |
+| `enabled` | `false` switches the task off: its times pass without a run, and switching it back on does not replay them. It still takes its turn in its group. `run` over IPC still works. Optional, default on. |
 | `group` | Tasks in one group replace each other; see below. Optional. |
 | `onShould` | Action that starts the gate. Optional; without it there is no gate. |
 | `canTimeoutSeconds` | How long the gate may stay closed. Default 90. |
@@ -142,5 +143,8 @@ modules/schedule/
 
 ## Notes
 
-- There is no UI. `list` and the state files are the window into it.
+- QyUI's Schedule page edits this file (on/off, time, timeout, actions, new and
+  deleted tasks) and shows each task's step, last and next run. It rewrites the
+  file in the same shape as above: short actions on one line, long ones broken.
+  `list` and the state files still work as before.
 - Times are local; `occurrence` and `lastDoneAt` are stored in UTC (ISO 8601).

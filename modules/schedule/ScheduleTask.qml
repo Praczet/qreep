@@ -23,6 +23,8 @@ Scope {
     readonly property string id: String(spec.id)
     readonly property int canTimeoutSeconds: Math.max(1, Number(spec.canTimeoutSeconds) || controller.defaultCanTimeoutSeconds)
     readonly property bool gated: controller.commandFor(spec.onShould) !== null
+    // Off: its times pass without a run. `run` over IPC still works, on purpose.
+    readonly property bool enabled: spec.enabled !== false
 
     property bool loaded: false
     // First time this id is seen: no state file yet. It is stamped "done as of
@@ -220,9 +222,16 @@ Scope {
             controller.runAction(spec.onDone);
     }
 
+    // An off task's time came: mark it passed without running anything.
+    function skip() {
+        lastDoneAt = new Date().toISOString();
+        write();
+    }
+
     function describe() {
         return {
             id: id,
+            enabled: enabled,
             at: String(spec.at),
             group: String(spec.group || ""),
             step: step,

@@ -23,6 +23,11 @@ Scope {
 
     property var tasks: []
     property string configError: ""
+    // The file as last read. Edits start from this, not from the task objects,
+    // whose `var` spec has Qt lists where arrays were.
+    property string configText: "{\"tasks\": []}"
+    // False while schedule.json is not JSON: then nothing may write it.
+    property bool configReadable: true
     property bool stateDirReady: false
 
     readonly property bool allLoaded: tasks.length > 0 && tasks.every(task => task.loaded)
@@ -35,6 +40,7 @@ Scope {
         path: rootSchedule.configPath
         preload: true
         watchChanges: true
+        atomicWrites: true
 
         onFileChanged: reload()
         onLoaded: rootSchedule.applyConfig(text())
@@ -87,6 +93,7 @@ Scope {
             return task ? task.start(new Date().toISOString()) : "no task " + id;
         }
 
+
         // Open the gate of a task waiting at Can-I.
         function allow(id: string): string {
             const task = rootSchedule.task(id);
@@ -106,8 +113,11 @@ Scope {
             payload = JSON.parse(String(text || "").trim() || "{\"tasks\": []}");
         } catch (error) {
             configError = "schedule.json is not JSON: " + error.message;
+            configReadable = false;
             return;
         }
+        configReadable = true;
+        configText = JSON.stringify(payload);
 
         const raw = Array.isArray(payload.tasks) ? payload.tasks : [];
         const specs = [];
@@ -159,6 +169,14 @@ Scope {
             return id + ": at must be HH:MM";
         if (!commandFor(spec.do))
             return id + ": do needs a non-empty exec or ipc array";
+        if (spec.enabled !== undefined && typeof spec.enabled !== "boolean")
+            return id + ": enabled must be true or false";
+        for (const key of ["onShould", "onDone"]) {
+            if (spec[key] !== undefined && !commandFor(spec[key]))
+                return id + ": " + key + " needs a non-empty exec or ipc array";
+        }
+        if (spec.canTimeoutSeconds !== undefined && !(Number(spec.canTimeoutSeconds) >= 1))
+            return id + ": canTimeoutSeconds must be a number of seconds";
         return "";
     }
 
@@ -239,6 +257,13 @@ Scope {
                 continue;
             if (group.length > 0 && tasks.some(other => other !== candidate && other.busy && String(other.spec.group || "") === group))
                 continue;
+            // An off task still takes its turn in its group, so its sibling does
+            // not run in its place, and its time is marked passed, so switching
+            // it back on does not replay the run it was off for.
+            if (!candidate.enabled) {
+                candidate.skip();
+                continue;
+            }
             candidate.start(latestOccurrence(candidate, now).toISOString());
         }
     }
@@ -278,20 +303,126 @@ Scope {
         return true;
     }
 
+    // When a task will next start: now-ish if it is due, else its next time.
+    function nextRunAt(candidate, now) {
+        return isDue(candidate, now) && !replaced(candidate, now) ? latestOccurrence(candidate, now) : nextOccurrence(candidate, now);
+    }
+
+    // Edits from QyUI. `changes` maps field -> value; undefined removes the
+    // field. The edited task is checked before anything is written, and the
+    // file is written in the same shape a person would: see formatJson.
+    function updateTask(id, changes): string {
+        if (!configReadable)
+            return "schedule.json is not valid JSON; fix it by hand first";
+
+        const payload = JSON.parse(configText);
+        const list = Array.isArray(payload.tasks) ? payload.tasks : [];
+        const index = list.findIndex(candidate => candidate && candidate.id === id);
+
+        if (index < 0)
+            return "no task " + id;
+
+        const edited = Object.assign({}, list[index]);
+        for (const key of Object.keys(changes)) {
+            if (changes[key] === undefined)
+                delete edited[key];
+            else
+                edited[key] = changes[key];
+        }
+
+        const problem = validate(edited, list.filter((other, otherIndex) => otherIndex !== index));
+        if (problem.length > 0)
+            return problem;
+
+        list[index] = edited;
+        payload.tasks = list;
+        writeConfig(payload);
+        return "";
+    }
+
+    // A new task, added at the end. Same checks as an edit.
+    function addTask(spec): string {
+        if (!configReadable)
+            return "schedule.json is not valid JSON; fix it by hand first";
+
+        const payload = JSON.parse(configText);
+        const list = Array.isArray(payload.tasks) ? payload.tasks : [];
+        const problem = validate(spec, list);
+
+        if (problem.length > 0)
+            return problem;
+
+        payload.tasks = list.concat([spec]);
+        writeConfig(payload);
+        return "";
+    }
+
+    // Removes the task from the file. Its state file stays, so re-adding the
+    // same id later does not fire a run the moment it is saved.
+    function removeTask(id): string {
+        if (!configReadable)
+            return "schedule.json is not valid JSON; fix it by hand first";
+
+        const payload = JSON.parse(configText);
+        const list = Array.isArray(payload.tasks) ? payload.tasks : [];
+        const kept = list.filter(candidate => !candidate || candidate.id !== id);
+
+        if (kept.length === list.length)
+            return "no task " + id;
+
+        payload.tasks = kept;
+        writeConfig(payload);
+        return "";
+    }
+
+    // FileView does not report its own setText as a change, so apply it here
+    // too; a watcher event on top only rebuilds the same tasks again.
+    function writeConfig(payload) {
+        const text = formatJson(payload, "") + "\n";
+
+        configFile.setText(text);
+        applyConfig(text);
+    }
+
+    // Pretty JSON that keeps argv arrays and one-field objects such as
+    // {"ipc": [...]} on one line, the way schedule.json is written by hand.
+    function formatJson(value, indent) {
+        const inner = indent + "  ";
+
+        if (Array.isArray(value)) {
+            if (value.every(item => item === null || typeof item !== "object"))
+                return "[" + value.map(item => JSON.stringify(item)).join(", ") + "]";
+            return "[\n" + value.map(item => inner + formatJson(item, inner)).join(",\n") + "\n" + indent + "]";
+        }
+        if (value && typeof value === "object") {
+            const keys = Object.keys(value);
+
+            if (keys.length === 0)
+                return "{}";
+            if (keys.length === 1 && Array.isArray(value[keys[0]]) && value[keys[0]].every(item => typeof item !== "object")) {
+                const oneLine = "{ " + JSON.stringify(keys[0]) + ": " + formatJson(value[keys[0]], inner) + " }";
+
+                if (oneLine.length <= 80)
+                    return oneLine;
+            }
+            return "{\n" + keys.map(key => inner + JSON.stringify(key) + ": " + formatJson(value[key], inner)).join(",\n") + "\n" + indent + "}";
+        }
+        return JSON.stringify(value);
+    }
+
     function listText() {
         if (tasks.length === 0)
             return configError.length > 0 ? "no tasks: " + configError : "no tasks (" + configPath + ")";
 
         const now = new Date();
         const lines = tasks.map(candidate => {
-            const next = nextOccurrence(candidate, now);
-
             return candidate.id + "  " + candidate.spec.at
+                + (candidate.enabled ? "" : "  off")
                 + (candidate.spec.group ? "  group=" + candidate.spec.group : "")
                 + "  step=" + candidate.step
                 + (candidate.gated ? "  gated" : "")
                 + "  last=" + (candidate.lastDoneAt || "-")
-                + "  next=" + Qt.formatDateTime(isDue(candidate, now) && !replaced(candidate, now) ? latestOccurrence(candidate, now) : next, "ddd HH:mm");
+                + "  next=" + Qt.formatDateTime(nextRunAt(candidate, now), "ddd HH:mm");
         });
 
         return lines.join("\n") + (configError.length > 0 ? "\nproblems: " + configError : "");
