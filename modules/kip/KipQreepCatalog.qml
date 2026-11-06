@@ -53,6 +53,7 @@ QtObject {
             "qreep-power": "󰐥",
             "qreep-qreeper": "󰆋",
             "qreep-record": "󰑋",
+            "qreep-schedule": "󰃰",
             "qreep-screenshot": "󰹑",
             "qreep-sound": "󰓃",
             "qreep-timer": "󰔛",
@@ -153,6 +154,7 @@ QtObject {
         "qreep-vitals.listIndicators", "qreep-vitals.state", "qreep-places.state",
         "qreep-bar-attention.state",
         "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state", "qreep-record.state", "qreep-awake.state", "qreep-notification.dndState", "qreep-sound.state", "qreep-nightlight.state",
+        "qreep-schedule.list", "qreep-schedule.state", "qreep-schedule.run", "qreep-schedule.allow",
         "qreep-qreeper.state", "qreep-qreeper.fontScale", "qreep-qreeper.setFontScale", "qreep-qreeper.resetFontScale", "qreep-qreeper.rearrange"
     ]
 
