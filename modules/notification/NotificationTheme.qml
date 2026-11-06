@@ -6,6 +6,14 @@ QtObject {
     required property QtObject qreep
 
     readonly property int animationDuration: 150
+    // Do-not-disturb bar pill: a muted bell and the count held back.
+    readonly property string dndIcon: "󰂛"
+    readonly property int dndIconPixelSize: 24
+    readonly property int dndTextPixelSize: 14
+    readonly property int dndContentSpacing: 6
+    readonly property int dndAckDuration: 260
+    readonly property color dndIconColor: qreep.tertiary
+    readonly property color dndTextColor: qreep.on_surface
     readonly property int popupEnterDuration: 190
     readonly property int popupExitDuration: 130
     readonly property int popupCardEnterOffset: 28

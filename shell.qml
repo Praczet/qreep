@@ -41,6 +41,7 @@ ShellRoot {
         id: notification
 
         theme: qreepTheme
+        recording: record.service.recording
     }
 
     TimerModule.Timer {
@@ -65,6 +66,7 @@ ShellRoot {
             timerService: timer.service
             recordService: record.service
             awakeController: awake
+            notificationService: notification.service
             triageController: triage
             qreeperController: qreeper
             aegisController: aegis

@@ -17,7 +17,23 @@ Scope {
     readonly property alias server: notifServer
     readonly property alias notifications: notifServer.trackedNotifications
 
+    // Do not disturb: popups stay quiet, the center still collects everything,
+    // and critical ones still pop. Held by you, or by a running recording so a
+    // screencast does not show the world your chat. Not saved across restarts.
+    property bool dndManual: false
+    property bool dndRecording: false
+    readonly property bool doNotDisturb: dndManual || dndRecording
+    readonly property var dndHolders: (dndManual ? ["you"] : []).concat(dndRecording ? ["record"] : [])
+    // Popups held back since quiet started; reset when it ends.
+    property int dndHeldCount: 0
+
     signal notificationReceived(var notification)
+    signal dndAcknowledged
+
+    onDoNotDisturbChanged: {
+        if (!doNotDisturb)
+            dndHeldCount = 0;
+    }
 
     NotificationServer {
         id: notifServer
@@ -33,6 +49,12 @@ Scope {
 
         onNotification: notification => {
             notification.tracked = true;
+
+            if (rootNotificationService.doNotDisturb && rootNotificationService.urgencyValue(notification) !== "2") {
+                rootNotificationService.dndHeldCount += 1;
+                return;
+            }
+
             rootNotificationService.showPopupNotification(notification);
             rootNotificationService.notificationReceived(notification);
         }
@@ -49,6 +71,27 @@ Scope {
         nextNotifications.unshift(snapshotNotification(notification));
         popupNotifications = nextNotifications.slice(0, theme.modules.notification.maxPopupItems);
         freshPopupClearTimer.restart();
+    }
+
+    function setDnd(value): string {
+        const text = String(value || "").trim().toLowerCase();
+
+        if (text !== "on" && text !== "off")
+            return "use on or off";
+
+        dndManual = text === "on";
+        dndAcknowledged();
+        if (dndManual)
+            return "do not disturb: on";
+        return dndRecording ? "do not disturb: released; the recording still holds it" : "do not disturb: off";
+    }
+
+    function toggleDnd(): string {
+        return setDnd(dndManual ? "off" : "on");
+    }
+
+    function dndState(): string {
+        return "dnd=" + doNotDisturb + " holders=" + dndHolders.join(",") + " held=" + dndHeldCount;
     }
 
     function popupFresh(notification) {

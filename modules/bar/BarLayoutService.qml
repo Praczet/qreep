@@ -13,7 +13,7 @@ QtObject {
     readonly property var slotNames: ["left", "center", "right"]
     readonly property var defaultSlots: ({
             left: ["launcher", "workspaces"],
-            center: ["potato-fast", "timer", "record", "awake", "clock", "mpris"],
+            center: ["potato-fast", "timer", "record", "awake", "dnd", "clock", "mpris"],
             right: ["upchecker", "monitorprofile", "borg", "vitals", "battery", "network", "language", "volume", "qreeper", "tray", "power"]
         })
     readonly property var slots: resolveSlots(config.get("bar.slots", null))

@@ -7,6 +7,8 @@ Scope {
     id: rootNotification
 
     required property QtObject theme
+    // Shell passes this in so a recording keeps popups quiet while it runs.
+    property bool recording: false
     property bool centerOpen: false
     readonly property bool popupOpen: notificationService.popupNotifications.length > 0
     readonly property bool centerLoaded: centerOpen || centerCloseTimer.running
@@ -18,6 +20,7 @@ Scope {
     NotificationService {
         id: notificationService
         theme: rootNotification.theme
+        dndRecording: rootNotification.recording
 
         onNotificationReceived: notification => {
             rootNotification.showPopup();
@@ -69,6 +72,18 @@ Scope {
 
         function dismissAll() {
             notificationService.dismissAll();
+        }
+
+        function setDnd(value: string): string {
+            return notificationService.setDnd(value);
+        }
+
+        function toggleDnd(): string {
+            return notificationService.toggleDnd();
+        }
+
+        function dndState(): string {
+            return notificationService.dndState();
         }
     }
 

@@ -78,6 +78,23 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-notific
 
 Legacy aliases also exist for `toggle`, `showMe`, and `hideMe`.
 
+## Do Not Disturb
+
+```bash
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-notification toggleDnd
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-notification setDnd on
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-notification dndState
+```
+
+While it is on, popups stay quiet. Every notification still lands in the
+center, and critical ones still pop. Two holders: you (`setDnd`, `toggleDnd`)
+and a running recording, so a screencast does not show the world your chat.
+`setDnd off` drops only your hold. Nothing is saved across restarts.
+
+The bar pill `dnd` (`modules/bar/features/dnd/DndButton.qml`, center slot)
+exists only while it is on: a muted bell and the number of popups held back.
+Left click turns your hold off. KIP lists **Do not disturb** under System.
+
 ## Behavior Notes
 
 Popups:
