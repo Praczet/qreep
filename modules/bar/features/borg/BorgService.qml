@@ -25,6 +25,8 @@ QtObject {
     property bool pendingRefresh: false
     property bool backupStateInitialized: false
     property bool backupPanelOpen: false
+    // The last state.json text that failed to parse, so it is reported once.
+    property string brokenStateText: ""
     // True when you opened the panel (click, IPC): then it takes keyboard
     // focus so Escape and a click elsewhere close it. A backup opening it by
     // itself must not steal focus from whatever you are typing in.
@@ -297,8 +299,18 @@ QtObject {
 
         try {
             applyBackupState(JSON.parse(contents));
+            brokenStateText = "";
         } catch (error) {
-            warn("Could not parse Borg state JSON:", error);
+            // Said once per broken file, not once per poll: the active poll is
+            // every second, and a stuck file once produced 600 notifications.
+            if (contents !== brokenStateText) {
+                brokenStateText = contents;
+                warn("Could not parse Borg state JSON:", error);
+            }
+            // A backup that finished while its state file got mangled still
+            // left final.json behind; that check can end the "running" state.
+            if (backupIsRunning())
+                requestBackupFinal();
         }
     }
 
