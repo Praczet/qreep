@@ -98,6 +98,7 @@ ShellRoot {
 
         theme: qreepTheme
         bar: barLoader.item
+        scheduleModule: schedule
     }
 
     QreeperModule.Qreeper {

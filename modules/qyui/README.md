@@ -56,6 +56,24 @@ The reset button only shows on a setting that is actually saved.
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qyui showPage calendar
 ```
 
+## Schedule page
+
+Edits `~/.config/qreep/schedule.json`, not `settings.json`, through the Schedule
+module (`updateTask`, `addTask`, `removeTask`), which checks every change before it
+writes. A refused change shows in the banner and leaves the file alone. The file is
+rewritten in its hand-written shape: short actions on one line, long ones broken.
+
+Per task: on/off switch, time, gate timeout, and the three actions. An action is
+`exec` or `ipc` plus its argv as a JSON array, edited as text. Enter or leaving the
+field saves it if it is a non-empty list of strings (a red border means it is
+not); Escape puts it back. An empty Before or After slot shows Add, which asks exec
+or ipc first. Do cannot be removed. Run now really runs the task; Allow opens a
+waiting gate; Delete asks twice. New task wants an id, a time and a Do.
+
+```bash
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qyui showPage schedule
+```
+
 ## Adding a setting
 
 1. In the feature's theme file, read it through `qreep.config.bool`, `int` or
@@ -68,5 +86,5 @@ Add settings by hand instead of generating them from the theme files. Nobody wan
 1,500 sliders.
 
 The shared controls are in `components/`: `QySwitch`, `QyButton`, `QySegmented`,
-`QyStepper`. They take a `tokens` object for sizes and colours, which is `QyuiTheme`
+`QyStepper`, `QyTextField`. They take a `tokens` object for sizes and colours, which is `QyuiTheme`
 for now.

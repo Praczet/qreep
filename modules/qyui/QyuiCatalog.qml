@@ -5,6 +5,8 @@ import QtQuick
 // defaults live in the theme, so they are not written down twice.
 // type: bool | int | choice. int takes minimum/maximum, an optional step, and
 // minimumFrom to use another property of the same theme as its minimum. choice takes options.
+// A page with `kind` instead of rows has its own file (the Schedule page edits
+// schedule.json, not settings.json).
 QtObject {
     id: rootQyuiCatalog
 
@@ -39,6 +41,7 @@ QtObject {
                 { key: "bar.calendar.defaultReminders", target: calendar, prop: "useDefaultReminders", type: "bool", label: "Remind me by default", about: "For events with no reminder of their own. Their own always win." },
                 { key: "bar.calendar.defaultReminderMinutes", target: calendar, prop: "defaultReminderMinutes", type: "int", minimum: 0, maximum: 240, step: 5, label: "Minutes before", about: "When the default reminder fires." }
             ]
-        }
+        },
+        { id: "schedule", label: "Schedule", icon: "󰃰", kind: "schedule" }
     ]
 }

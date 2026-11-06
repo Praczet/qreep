@@ -28,6 +28,7 @@ QtObject {
     readonly property int railItemHeight: 38
     readonly property int settingRowHeight: 60
     readonly property int settingControlWidth: 170
+    readonly property int scheduleLabelWidth: 160
     readonly property int animationDuration: 120
 
     // Shared by the Qy controls in components/.

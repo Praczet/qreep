@@ -7,6 +7,7 @@ FloatingWindow {
 
     required property QtObject theme
     property var bar: null
+    property var schedule: null
     readonly property QtObject t: theme.modules.qyui
     readonly property QtObject config: theme.config
     property string currentPage: "bar"
@@ -174,7 +175,7 @@ FloatingWindow {
                 bottom: parent.bottom
                 margins: rootQyuiPanel.t.panelPadding
             }
-            sourceComponent: rootQyuiPanel.page.rows ? settingsPage : barPage
+            sourceComponent: rootQyuiPanel.page.kind === "schedule" ? schedulePage : (rootQyuiPanel.page.rows ? settingsPage : barPage)
         }
 
         Component {
@@ -183,6 +184,15 @@ FloatingWindow {
             QyuiBarPage {
                 theme: rootQyuiPanel.theme
                 bar: rootQyuiPanel.bar
+            }
+        }
+
+        Component {
+            id: schedulePage
+
+            QyuiSchedulePage {
+                theme: rootQyuiPanel.theme
+                schedule: rootQyuiPanel.schedule
             }
         }
 
