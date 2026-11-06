@@ -49,6 +49,23 @@ QtObject {
             return rootBarModeService.mode;
         }
 
+        // Orbit: "itemsFrom": { "ipc": ["qreep-bar", "orbitModes"] }. The
+        // current mode is marked active. Temporary like the other setters;
+        // the start mode stays QyUI's business.
+        function orbitModes(): string {
+            const labels = {
+                reserved: "Reserved",
+                overlay: "Overlay",
+                collapsed: "Collapsed"
+            };
+
+            return JSON.stringify(rootBarModeService.validModes.map(name => ({
+                            name: labels[name],
+                            active: name === rootBarModeService.mode,
+                            ipc: ["qreep-bar", "setMode", name]
+                        })));
+        }
+
         function toggleOverlay(): string {
             return rootBarModeService.setMode(rootBarModeService.reserved ? "overlay" : "reserved");
         }
