@@ -9,6 +9,7 @@ import "modules/dashboard" as DashboardModule
 import "modules/expose" as ExposeModule
 import "modules/fastpassword" as FastPasswordModule
 import "modules/kip" as KipModule
+import "modules/nightlight" as NightLightModule
 import "modules/orbit" as OrbitModule
 import "modules/osd" as OsdModule
 import "modules/places" as PlacesModule
@@ -69,6 +70,7 @@ ShellRoot {
             awakeController: awake
             notificationService: notification.service
             soundController: sound
+            nightLightController: nightLight
             triageController: triage
             qreeperController: qreeper
             aegisController: aegis
@@ -210,6 +212,12 @@ ShellRoot {
 
     SoundModule.Sound {
         id: sound
+
+        theme: qreepTheme
+    }
+
+    NightLightModule.NightLight {
+        id: nightLight
 
         theme: qreepTheme
     }

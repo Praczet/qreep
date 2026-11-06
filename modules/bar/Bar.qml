@@ -11,6 +11,7 @@ import "./features/qreeper" as QreeperFeature
 import "./features/record" as RecordFeature
 import "./features/awake" as AwakeFeature
 import "./features/dnd" as DndFeature
+import "./features/nightlight" as NightLightFeature
 import "./features/timer" as TimerFeature
 import "./features/tray" as TrayFeature
 import "./features/upchecker" as UpcheckerFeature
@@ -34,6 +35,7 @@ PanelWindow {
     property var awakeController: null
     property var notificationService: null
     property var soundController: null
+    property var nightLightController: null
 
     property alias leftSlotItems: leftSlot.data
     property alias centerSlotItems: centerSlot.data
@@ -57,6 +59,7 @@ PanelWindow {
             "mpris": mprisButton,
             "upchecker": upcheckerButton,
             "monitorprofile": monitorProfileButton,
+            "nightlight": nightLightButton,
             "borg": borg,
             "vitals": vitalsButton,
             "battery": battery,
@@ -78,7 +81,7 @@ PanelWindow {
     readonly property int activeBarHeight: rootBar.theme.modules.bar.height
     readonly property int activeTopPadding: collapsed ? 0 : rootBar.theme.modules.bar.topPadding
     readonly property int visibleFootprintHeight: collapsed ? rootBar.theme.modules.bar.collapsedHeight : rootBar.activeTopPadding + rootBar.activeBarHeight
-    readonly property var runtimePillIds: ["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "upchecker", "monitorprofile", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
+    readonly property var runtimePillIds: ["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "upchecker", "monitorprofile", "nightlight", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
     // Launcher and power are not runtime pills, so they never keep a collapsed slot open.
     readonly property bool leftSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.left)
     readonly property bool centerSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.center)
@@ -286,7 +289,7 @@ PanelWindow {
             return;
         }
 
-        if (id === "awake" || id === "dnd") {
+        if (id === "awake" || id === "dnd" || id === "nightlight") {
             // Nothing bar-owned to close; both pills only show a state the
             // Awake and Notification modules own.
             return;
@@ -637,6 +640,22 @@ PanelWindow {
 
                 onClicked: {
                     // monitorProfileService.applyNextProfile();
+                    sharedTooltip.hideLater();
+                }
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipHideRequested: sharedTooltip.hideLater()
+            }
+
+            NightLightFeature.NightLightButton {
+                id: nightLightButton
+
+                visible: rootBar.nightLightController && rootBar.nightLightController.active && rootBar.pillEnabled("nightlight")
+                collapsedPill: rootBar.pillCollapsed("nightlight")
+                theme: rootBar.theme
+                controller: rootBar.nightLightController
+
+                onClicked: {
+                    rootBar.nightLightController.turnOff();
                     sharedTooltip.hideLater();
                 }
                 onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)

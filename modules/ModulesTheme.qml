@@ -9,6 +9,7 @@ import "dashboard/features/aegis" as AegisFeature
 import "expose" as ExposeModule
 import "fastpassword" as FastPasswordModule
 import "kip" as KipModule
+import "nightlight" as NightLightModule
 import "notification" as NotificationModule
 import "orbit" as OrbitModule
 import "osd" as OsdModule
@@ -62,6 +63,10 @@ QtObject {
     }
 
     readonly property QtObject kip: KipModule.KipTheme {
+        qreep: rootModulesTheme.qreep
+    }
+
+    readonly property QtObject nightlight: NightLightModule.NightLightTheme {
         qreep: rootModulesTheme.qreep
     }
 
