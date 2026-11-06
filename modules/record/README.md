@@ -1,0 +1,83 @@
+# Record
+
+`qreep-record` — screen recording for Qreep, backed by `wf-recorder`. It is the
+moving sibling of the Screenshot module: small keyboard-first picker, `slurp`
+for the target, `wf-recorder` for the bytes, and a bar pill that exists only
+while a recording is actually running.
+
+This module is deliberately boring. One dot, one clock, no timeline editor.
+
+## Requirements
+
+- `wf-recorder` — records, and finalizes the container cleanly on SIGINT
+- `slurp` — picks the region (`slurp`) or a whole output (`slurp -o`)
+- `notify-send` — the notification on save
+
+## Use
+
+1. Open the panel with IPC (bind it in Hyprland, for example
+   `bind = CTRL SHIFT PRINT, exec, quickshell --path ... ipc call qreep-record toggle`).
+2. Left/Right picks the mode: **Region** (any rectangle, drawn with slurp) or
+   **Whole output** (a monitor, picked from slurp's output mode).
+3. Space flips audio. The choice is remembered across recordings and restarts.
+4. Enter starts. The panel closes first, then slurp takes the screen.
+5. While recording, a pill sits in the bar's center slot: a breathing red dot
+   and the elapsed time.
+   - Left click: stop and save.
+   - Right click: discard (kills without finalizing and removes the file).
+6. On stop, a notification shows the saved path.
+
+## IPC
+
+```bash
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-record toggle
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-record showMe
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-record hideMe
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-record start region
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-record start output
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-record stop
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-record discard
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-record setAudio on
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-record state
+```
+
+`stop` while still picking (slurp on screen) cancels the pick instead.
+
+## Files
+
+| Path | What |
+| --- | --- |
+| `~/Videos/qreep/qreep-<stamp>.mkv` | the recording |
+| `~/.cache/qreep/record/state.json` | recording state, so a shell restart can restore the pill honestly |
+| `~/.cache/qreep/record/wf-recorder.pid` | who to signal; written by the same `sh` that execs `wf-recorder` |
+
+On a shell restart while recording, the state file is re-read and the pid is
+verified with `kill -0`. A dead wf-recorder means the pill stays gone and the
+file, if any, is left alone.
+
+## Structure
+
+```text
+modules/record/
+├── Record.qml          # Scope/controller: IPC target qreep-record, loadable panel
+├── RecordPanel.qml     # keyboard-first picker (mode, audio, Enter/Escape)
+├── RecordService.qml   # slurp + wf-recorder, state file, signals, notifications
+├── RecordTheme.qml     # panel and pill tokens
+└── README.md           # this file
+```
+
+`RecordButton.qml` in `modules/bar/features/record/` is the bar pill: hidden
+while idle, breathing dot + elapsed time while recording. It knows the service
+only; stopping and discarding are the service's business. The pill honours the
+usual `qreep-bar-pill` show/pin handling, and a IPC-driven stop gives the pill a
+one-shot border pulse so you can see the command landed.
+
+## Notes
+
+- `wf-recorder` runs under `sh` so its pid lands in the pid file before the
+  exec. Quickshell stops the `sh`; wf-recorder finalizes the file only when it
+  gets SIGINT, and the pid file is how it gets one.
+- The discard path sends SIGKILL and then removes the file. No half-finalized
+  corpses.
+- A manual `wf-recorder` outside Qreep is none of this module's business; the
+  pid file scoping guarantees that.

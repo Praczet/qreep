@@ -42,8 +42,9 @@ The bar directly creates these bar-level state objects:
 | `ClockFeature.EventStore` | shared feature data | Loaded for the clock, calendar popup, event indicators, and reminders. |
 | `ClockFeature.CalendarReminder` | reminder controller | Watches `EventStore` and emits calendar reminders. |
 
-`shell.qml` passes the top-level timer controller/service into `Bar.qml`. The bar
-uses that public API for the timer pill; it does not own the timer panel.
+`shell.qml` passes the top-level timer and record services into `Bar.qml`. The
+bar uses those public APIs for the timer and record pills; it does not own their
+panels.
 
 ## Feature Services
 
@@ -77,6 +78,7 @@ as bar-owned objects:
 | Left | `Workspaces` | Runtime pill visibility/pinning; shows workspace client popup. |
 | Center | `PotatoFastButton` | Click refreshes POTATO health state. |
 | Center | `TimerButton` | Click opens the shell-level timer panel; middle toggles running; right stops. |
+| Center | `RecordButton` | Shell-level record pill; exists only while wf-recorder runs. Left stops and saves; right discards. |
 | Center | `Clock` | Runtime pill visibility/pinning; left opens calendar; right confirms manual pull. |
 | Center | `MprisButton` | Click toggles playback; right-click opens player panel. |
 | Right | `UpcheckerButton` | Click asks the `Upchecker` controller to toggle the update panel. |
@@ -141,7 +143,7 @@ then the state model starts wearing a false mustache.
 `BarPillStateService`:
 
 ```qml
-["clock", "workspaces", "mpris", "timer", "upchecker", "monitorprofile", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
+["clock", "workspaces", "mpris", "timer", "record", "upchecker", "monitorprofile", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
 ```
 
 Unknown pill IDs return an error. `listPills` returns the current state for all
@@ -189,6 +191,7 @@ These are hosted by `shell.qml`, not `Bar.qml`:
 | --- | --- |
 | `modules/notification/Notification.qml` | Shell-level notification popups and center. |
 | `modules/timer/Timer.qml` | Shell-level timer panel and service; bar only displays the active timer pill. |
+| `modules/record/Record.qml` | Shell-level recording with IPC `qreep-record`; bar only displays the recording pill. |
 | `modules/aegis/Aegis.qml` | Top-level system overview surface. |
 | `modules/dashboard/Dashboard.qml` | Top-level dashboard surface with its own IPC and panel. |
 | `modules/clipboard/Clipboard.qml` | Top-level clipboard work surface with IPC and a lazy panel. |
