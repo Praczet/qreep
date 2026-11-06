@@ -21,7 +21,10 @@ QtObject {
     readonly property int metaPixelSize: 11
     readonly property int animationDuration: 120
 
-    readonly property real panelOpacity: 0.94
+    // See-through enough for the Hyprland blur behind it to show, like the
+    // Clipboard and Places cards. The rest of the layer is fully transparent,
+    // so the rule's ignore_alpha keeps the blur to the card.
+    readonly property real panelOpacity: 0.75
     readonly property color panelColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, panelOpacity)
     readonly property color selectedColor: Qt.rgba(qreep.primary.r, qreep.primary.g, qreep.primary.b, 0.2)
     readonly property color hoverColor: Qt.rgba(qreep.surfaceContainerHigh.r, qreep.surfaceContainerHigh.g, qreep.surfaceContainerHigh.b, 0.72)
