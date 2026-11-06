@@ -1,4 +1,4 @@
-import QtQuick as QQ
+import QtQuick
 import "../../../../components" as Components
 
 // One red dot, breathing, and the elapsed time. It exists only while
@@ -27,7 +27,7 @@ Components.QreepModule {
         }
     }
 
-    QQ.Timer {
+    Timer {
         id: ackPulse
 
         interval: 260
@@ -70,11 +70,11 @@ Components.QreepModule {
 
             // The breath: slow out, slow back. The dot breathes only while
             // the pill is actually on screen and expanded.
-            QQ.SequentialAnimation {
+            SequentialAnimation {
                 running: rootRecordButton.visible && rootRecordButton.expandedPill
                 loops: Animation.Infinite
 
-                QQ.NumberAnimation {
+                NumberAnimation {
                     target: dot
                     property: "scale"
                     to: rootRecordButton.rt.dotBreathScale
@@ -82,7 +82,7 @@ Components.QreepModule {
                     easing.type: Easing.InOutQuad
                 }
 
-                QQ.NumberAnimation {
+                NumberAnimation {
                     target: dot
                     property: "scale"
                     to: 1

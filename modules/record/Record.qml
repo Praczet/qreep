@@ -1,4 +1,5 @@
 import QtQuick as QQ
+import QtQml
 import Quickshell
 
 Scope {
@@ -85,7 +86,7 @@ Scope {
         }
     }
 
-    QQ.Timer {
+    Timer {
         id: closeTimer
 
         interval: rootRecord.theme.modules.record.animationDuration + 40
