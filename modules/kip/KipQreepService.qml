@@ -194,6 +194,7 @@ Item {
                 title: shown.label.length > 0 ? shown.label : shortName + " " + fn[1],
                 icon: shown.icon,
                 choices: shown.choices,
+                suggest: shown.suggest,
                 toggles: shown.toggles,
                 listed: shown.visible,
                 group: group.id,

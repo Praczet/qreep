@@ -66,6 +66,11 @@ QtObject {
     // calls the action with the item id to flip one. The item ids come from
     // the shell, so nothing here has to be kept in sync by hand.
 
+    // `choices` are a closed list: Enter takes one of them (or a unique
+    // prefix) and refuses anything else. `suggest: true` makes them hints
+    // only, for free-form arguments like a duration: Tab still cycles them,
+    // but Enter passes whatever was typed.
+
     // The curated list, in display order inside each group.
     readonly property var actions: [
         // Surfaces
@@ -180,7 +185,7 @@ QtObject {
         return hidden.some(pattern => pattern === target + "." + name || pattern === target + ".*" || pattern === "*." + name);
     }
 
-    // { group, label, icon, choices, toggles, rank, visible }
+    // { group, label, icon, choices, suggest, toggles, rank, visible }
     function describe(target, name) {
         const key = target + "." + name;
         const action = actionIndex[key];
@@ -192,6 +197,7 @@ QtObject {
                 label: action.label,
                 icon: action.icon || icon,
                 choices: action.choices || [],
+                suggest: action.suggest === true,
                 toggles: action.toggles || null,
                 rank: action.rank,
                 visible: true
@@ -205,6 +211,7 @@ QtObject {
             label: "",
             icon: icon,
             choices: [],
+            suggest: false,
             toggles: null,
             rank: actions.length,
             visible: groupId === "new"

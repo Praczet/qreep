@@ -75,8 +75,9 @@ Item {
         const exact = qreep.exact;
 
         if (exact) {
-            if (exact.ready && exact.entry.choices.length > 0) {
+            if (exact.ready && exact.entry.choices.length > 0 && !exact.entry.suggest) {
                 // Choices are known: take a unique prefix, refuse a typo.
+                // (Suggested choices skip this and pass what was typed.)
                 const last = exact.args.length - 1;
                 const choice = qreep.matchChoice(exact.entry, exact.args[last]);
 
