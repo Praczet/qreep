@@ -43,7 +43,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
 
-    WlrLayershell.namespace: "qreep-sound"
+    WlrLayershell.namespace: "qreep-blurred-sound"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: rootSoundPanel.panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 

@@ -1013,6 +1013,16 @@ color: "#d8dee9"
 
 unless working inside the theme file itself.
 
+Blurred panels use the layer namespace `qreep-blurred-<name>`. One Hyprland
+rule in Adam's `windows.lua` matches `^qreep-blurred-` with `blur = true` and
+`ignore_alpha = 0.5`, so a new blurred panel needs no Hyprland edit. The
+contract: the card is more than 50% opaque (0.75 is the usual), and anything
+else on the layer is at most ~40% (fully transparent, or a dim backdrop), so
+only the card blurs. A panel that needs other settings (a very see-through
+card, `blur_popups`, a pop-in animation) keeps its own named rule instead.
+Older surfaces still have their own rules; move them one at a time, not in a
+renaming festival.
+
 ## Scope control
 
 This project started with:
@@ -1286,7 +1296,7 @@ instead of inventing a roadmap with confidence.
 
 Known open items, each its own unit:
 
-1. Give `qreep-screenshot`, `qreep-qreeper-minimap`, and `qreep-qreeper-atlas` Hyprland layer rules if they need blur or animation; they have none today.
+1. Give `qreep-qreeper-minimap` and `qreep-qreeper-atlas` Hyprland layer rules if they need blur or animation; they have none today. (Screenshot, Record and Sound are covered by the `qreep-blurred-` rule.)
 2. Revisit MPRIS only if its panel/tooltip/service wiring keeps expanding.
 3. Leave Clipboard alone unless a real issue appears. The follow-ups live in `modules/clipboard/README.md`.
 

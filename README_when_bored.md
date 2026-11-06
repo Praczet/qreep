@@ -217,9 +217,21 @@ What Adam's config currently does:
 | `qreep-clipboard`, `qreep-timer`, `qreep-triage` | yes | 0.1 | |
 | `qreep-notification`, `qreep-notification-center` | yes | 0.1 | surfaces are input-masked too |
 | `qreep-polkit`, `qreep-fast-password`, `qreep-bloom` | yes | 0.1 | |
+| `qreep-blurred-*` | yes | 0.5 | one regex rule; today sound, record, screenshot |
 
-Not given rules yet: `qreep-screenshot`, `qreep-qreeper-minimap`, and
-`qreep-qreeper-atlas`.
+Not given rules yet: `qreep-qreeper-minimap` and `qreep-qreeper-atlas`.
+
+New blurred panels: name the layer `qreep-blurred-<name>` and keep the card
+above 50% opacity, the rest at most ~40%. The one rule covers them:
+
+```lua
+hl.layer_rule({
+    name = "layerrule-qreep-blurred",
+    match = { namespace = "^qreep-blurred-" },
+    blur = true,
+    ignore_alpha = 0.5,
+})
+```
 
 Rule shape, in the Lua config syntax:
 
