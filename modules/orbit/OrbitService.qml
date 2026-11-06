@@ -61,7 +61,7 @@ Scope {
 
     readonly property Component feedComponent: Component {
         OrbitFeed {
-            onAnswered: (key, result) => rootOrbitService.feedAnswered(key, result)
+            onAnswered: (key, resultJson) => rootOrbitService.feedAnswered(key, JSON.parse(resultJson))
         }
     }
 

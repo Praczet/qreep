@@ -12,7 +12,10 @@ Process {
 
     property bool finished: false
 
-    signal answered(string key, var result)
+    // The result goes out as JSON text, not as an object: passing a JS object
+    // through a signal turns its nested arrays into Qt lists, which are not
+    // Arrays any more, and every exec/ipc in the feed would stop working.
+    signal answered(string key, string resultJson)
 
     running: true
 
@@ -79,7 +82,7 @@ Process {
         deadline.stop();
         if (running)
             running = false;
-        answered(key, result);
+        answered(key, JSON.stringify(result));
     }
 
     // What a feed returns cannot ask for another feed: no chains, no loops.
