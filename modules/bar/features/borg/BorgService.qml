@@ -61,6 +61,9 @@ QtObject {
     property double backupCompressedSize: 0
     property double backupDeduplicatedSize: 0
     property string handledBackupTerminalKey: ""
+    // The archive final.json says is finished. A "running" state for it
+    // afterwards is the backup script's progress reader writing a late line.
+    property string finishedBackupArchive: ""
 
     signal pulseRequested
     signal shakeRequested
@@ -322,7 +325,13 @@ QtObject {
         const nextArchive = String(payload.archive || "");
         const archiveChanged = previousArchive.length > 0 && nextArchive.length > 0 && previousArchive !== nextArchive;
 
+        // Without this the panel flips running -> complete -> running every poll.
+        if (nextState === "running" && nextArchive.length > 0 && nextArchive === finishedBackupArchive)
+            return;
+
         if (isTerminalBackupState(nextState)) {
+            if (nextArchive.length > 0)
+                finishedBackupArchive = nextArchive;
             const nextFinishedAt = String(payload.finishedAt || "");
             const nextRc = numberValue(payload.rc, -1);
             const terminalKey = backupTerminalKey(nextState, nextArchive, nextFinishedAt, nextRc);
@@ -409,6 +418,8 @@ QtObject {
 
             if (backupState !== "running" || archiveName.length === 0 || archiveName !== backupArchive)
                 return;
+
+            finishedBackupArchive = archiveName;
 
             applyBackupState({
                 state: "success",
