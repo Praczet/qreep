@@ -1,6 +1,7 @@
 import QtQuick as QQ
 import QtQml
 import Quickshell
+import Quickshell.Io
 
 Scope {
     id: rootRecord
