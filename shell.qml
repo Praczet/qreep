@@ -17,6 +17,7 @@ import "modules/qreeper" as QreeperModule
 import "modules/qyui" as QyuiModule
 import "modules/record" as RecordModule
 import "modules/screenshot" as ScreenshotModule
+import "modules/sound" as SoundModule
 import "modules/timer" as TimerModule
 import "modules/triage" as TriageModule
 import "modules/bloom" as BloomModule
@@ -67,6 +68,7 @@ ShellRoot {
             recordService: record.service
             awakeController: awake
             notificationService: notification.service
+            soundController: sound
             triageController: triage
             qreeperController: qreeper
             aegisController: aegis
@@ -204,6 +206,12 @@ ShellRoot {
         theme: qreepTheme
         window: barLoader.item
         recording: record.service.recording
+    }
+
+    SoundModule.Sound {
+        id: sound
+
+        theme: qreepTheme
     }
 
     OsdModule.Osd {

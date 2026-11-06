@@ -19,6 +19,7 @@ import "qreeper" as QreeperModule
 import "qyui" as QyuiModule
 import "record" as RecordModule
 import "screenshot" as ScreenshotModule
+import "sound" as SoundModule
 import "timer" as TimerModule
 import "triage" as TriageModule
 import "wallpaper" as WallpaperModule
@@ -92,6 +93,10 @@ QtObject {
         qreep: rootModulesTheme.qreep
     }
 
+
+    readonly property QtObject sound: SoundModule.SoundTheme {
+        qreep: rootModulesTheme.qreep
+    }
 
     readonly property QtObject record: RecordModule.RecordTheme {
         qreep: rootModulesTheme.qreep

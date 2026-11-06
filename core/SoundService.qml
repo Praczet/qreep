@@ -35,6 +35,11 @@ Scope {
     readonly property string sourceText: percentText(sourcePercent)
     readonly property string sourceTooltip: sourceAvailable ? sourceName + " - " + sourceText + (sourceMuted ? " (muted)" : "") : "Microphone unavailable"
 
+    // Real devices only: no app streams. A node shows up here once PipeWire
+    // has told us it carries audio.
+    readonly property var outputs: ready ? Pipewire.nodes.values.filter(node => node && node.isSink && !node.isStream && node.audio) : []
+    readonly property var inputs: ready ? Pipewire.nodes.values.filter(node => node && !node.isSink && !node.isStream && node.audio) : []
+
     readonly property var trackedObjects: {
         const objects = [];
 
@@ -142,6 +147,74 @@ Scope {
 
     function toggleSourceMute() {
         setSourceMuted(!sourceMuted);
+    }
+
+    // --- devices ----------------------------------------------------------
+
+    function findNode(list, id) {
+        const wanted = Number(id);
+
+        return list.find(node => node.id === wanted) || null;
+    }
+
+    function setOutput(id): string {
+        const node = findNode(outputs, id);
+
+        if (!node)
+            return "no output with id " + id;
+        Pipewire.preferredDefaultAudioSink = node;
+        return "output: " + nodeLabel(node, String(id));
+    }
+
+    function setInput(id): string {
+        const node = findNode(inputs, id);
+
+        if (!node)
+            return "no input with id " + id;
+        Pipewire.preferredDefaultAudioSource = node;
+        return "input: " + nodeLabel(node, String(id));
+    }
+
+    // A themed icon from what the device calls itself. Guesswork by name,
+    // because PipeWire's own icon names are mostly "audio-card".
+    function deviceIcon(node, isOutput) {
+        const text = (nodeLabel(node, "") + " " + (node && node.name || "")).toLowerCase();
+
+        if (!isOutput)
+            return /headset/.test(text) ? "audio-headset" : "audio-input-microphone";
+        if (/headset/.test(text))
+            return "audio-headset";
+        if (/headphone/.test(text))
+            return "audio-headphones";
+        if (/hdmi|displayport|\bdp\b/.test(text))
+            return "video-display";
+        return "audio-speakers";
+    }
+
+    // One row per device for the picker and the Orbit feed.
+    function devices(kind) {
+        const isOutput = kind !== "input";
+        const list = isOutput ? outputs : inputs;
+        const current = isOutput ? sink : source;
+
+        return list.map(node => ({
+                    id: node.id,
+                    name: nodeLabel(node, String(node.id)),
+                    icon: deviceIcon(node, isOutput),
+                    active: current !== null && node.id === current.id
+                }));
+    }
+
+    // Orbit itemsFrom JSON: one node per device, Enter makes it the default.
+    function orbitDevices(kind): string {
+        const isOutput = kind !== "input";
+
+        return JSON.stringify(devices(kind).map(device => ({
+                        name: device.name,
+                        icon: device.icon,
+                        active: device.active,
+                        ipc: ["qreep-sound", isOutput ? "setOutput" : "setInput", String(device.id)]
+                    })));
     }
 
     function normalizedStep(step) {

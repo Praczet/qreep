@@ -33,6 +33,7 @@ PanelWindow {
     property var recordService: null
     property var awakeController: null
     property var notificationService: null
+    property var soundController: null
 
     property alias leftSlotItems: leftSlot.data
     property alias centerSlotItems: centerSlot.data
@@ -748,7 +749,12 @@ PanelWindow {
                     sharedTooltip.hideLater();
                 }
                 onRightClicked: {
-                    rootBar.openAudioMixer();
+                    // The device picker; it opens pavucontrol on M. Without
+                    // it (no Sound module), straight to the mixer as before.
+                    if (rootBar.soundController)
+                        rootBar.soundController.toggle();
+                    else
+                        rootBar.openAudioMixer();
                     rootBar.audioMixerRequested();
                     sharedTooltip.hideLater();
                 }

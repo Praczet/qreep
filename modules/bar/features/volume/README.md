@@ -3,7 +3,8 @@
 ## What It Does
 
 Shows output volume state in the right bar slot. Left click toggles sink mute,
-scroll changes sink volume, and right click opens `pavucontrol`.
+scroll changes sink volume, and right click opens the Sound device picker
+(`modules/sound/`), which opens `pavucontrol` on `M`.
 
 Volume state itself lives in `core/SoundService.qml` so OSD and future audio
 surfaces can share the same PipeWire state instead of each asking the desktop a
@@ -18,7 +19,8 @@ slightly different question.
 ## Wiring
 
 `modules/bar/Bar.qml` creates `core/SoundService`, passes it to `VolumeButton`,
-opens `pavucontrol` on right click, and forwards volume feedback to
+asks the Sound module for its picker on right click (or opens `pavucontrol`
+when there is no Sound module), and forwards volume feedback to
 `modules/osd/Osd.qml` through `shell.qml`.
 
 This is a bar-owned feature, with shared audio state in `core/`.
