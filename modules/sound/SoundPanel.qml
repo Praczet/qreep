@@ -249,10 +249,10 @@ PanelWindow {
                                     id: activeMark
 
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: row.modelData.active ? "󰄬" : ""
+                                    text: row.modelData.active ? rootSoundPanel.st.activeMarkIcon : ""
                                     color: rootSoundPanel.st.accentColor
                                     font.family: rootSoundPanel.theme.iconFontFamily
-                                    font.pixelSize: rootSoundPanel.st.bodyPixelSize
+                                    font.pixelSize: rootSoundPanel.st.activeMarkPixelSize
                                 }
                             }
                         }

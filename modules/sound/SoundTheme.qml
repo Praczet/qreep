@@ -20,6 +20,9 @@ QtObject {
     readonly property int bodyPixelSize: 13
     readonly property int metaPixelSize: 11
     readonly property int animationDuration: 120
+    // The current device: a filled check-circle, big enough to find at a glance.
+    readonly property string activeMarkIcon: "󰗠"
+    readonly property int activeMarkPixelSize: 18
 
     // See-through enough for the Hyprland blur behind it to show, like the
     // Clipboard and Places cards. The rest of the layer is fully transparent,
