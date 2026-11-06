@@ -129,7 +129,7 @@ When Adam asks to refresh or synchronize `README.md` files and `AGENTS.md`:
 8. Update every stale module README that exists for the touched/current modules.
 9. Add missing module READMEs when the code has grown a real feature surface and the absence of docs is now just laziness wearing a hat.
 10. Update this synchronization ledger in the same change.
-11. If Adam explicitly asks for memory too, add a small ad-hoc memory note under `/home/adam/.codex/memories/extensions/ad_hoc/notes/`; do not edit generated memory registry files directly.
+11. If Adam explicitly asks for a memory note: project-specific memories belong in `.ai/memories/` in this repo (any agent CLI may read them); agent-global memories belong in the agent CLI's own dedicated memory location (`~/.vibe/`, `~/.codex/`, `~/.claude/`, and so on). Never write one agent's memory store into another agent's home, and do not edit generated memory registry files directly.
 
 The hash below is the repo commit the docs were synchronized against. If docs are edited before a commit exists for the docs themselves, use current `HEAD` and the refresh date. Future Adam can survive this.
 
