@@ -44,6 +44,7 @@ QtObject {
             "qreep-kip": "󰚩",
             "qreep-language": "󰗊",
             "qreep-monitor-profile": "󰍹",
+            "qreep-nightlight": "󰖔",
             "qreep-mpris": "󰝚",
             "qreep-notification": "󰂚",
             "qreep-places": "󰉋",
@@ -108,6 +109,8 @@ QtObject {
         { key: "qreep-awake.toggle", group: "system", label: "Stay awake", icon: "󰅶" },
         { key: "qreep-awake.startFor", group: "system", label: "Stay awake for", icon: "󰔟", choices: ["30m", "1h", "2h"], suggest: true },
         { key: "qreep-notification.toggleDnd", group: "system", label: "Do not disturb", icon: "󰂛" },
+        { key: "qreep-nightlight.preset", group: "system", label: "Night light", icon: "󰖔", choices: ["candle", "warm", "soft", "off"] },
+        { key: "qreep-nightlight.set", group: "system", label: "Night light temperature", icon: "󰔄", choices: ["3000", "4000", "5000"], suggest: true },
 
         // Timer (starting one is /timer's job)
         { key: "qreep-timer.toggle", group: "timer", label: "Timer panel", icon: "󰔛" },
@@ -148,7 +151,7 @@ QtObject {
         "qreep-bar.getMode", "qreep-bar-pill.listPills", "qreep-bar-pill.state",
         "qreep-vitals.listIndicators", "qreep-vitals.state", "qreep-places.state",
         "qreep-bar-attention.state",
-        "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state", "qreep-record.state", "qreep-awake.state", "qreep-notification.dndState", "qreep-sound.state",
+        "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state", "qreep-record.state", "qreep-awake.state", "qreep-notification.dndState", "qreep-sound.state", "qreep-nightlight.state",
         "qreep-qreeper.state", "qreep-qreeper.fontScale", "qreep-qreeper.setFontScale", "qreep-qreeper.resetFontScale", "qreep-qreeper.rearrange"
     ]
 
@@ -167,6 +170,7 @@ QtObject {
         "qreep-borg.showProgress", "qreep-borg.hideProgress",
         "qreep-triage.update",
         "qreep-awake.start", "qreep-awake.stop", "qreep-notification.setDnd",
+        "qreep-nightlight.toggle", "qreep-nightlight.warmer", "qreep-nightlight.cooler", "qreep-nightlight.orbitPresets",
         "qreep-sound.setOutput", "qreep-sound.setInput", "qreep-sound.orbitOutputs", "qreep-sound.orbitInputs",
         "qreep-qreeper.showMinimap", "qreep-qreeper.hideMinimap", "qreep-qreeper.showAtlas", "qreep-qreeper.hideAtlas"
     ]
