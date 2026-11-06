@@ -141,7 +141,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `README_when_bored.md` | `01efa6a` | `2026-11-03` |
 | `docs/archive/README.md` | `865c8af` | `2026-10-23` |
 | `docs/bar-ownership-map.md` | `438d65e` | `2026-11-06` |
-| `modules/record/README.md` | `438d65e` | `2026-11-06` |
+| `modules/record/README.md` | `0a0d60d` | `2026-11-06` |
 | `modules/aegis/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/bar/features/battery/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/bar/features/borg/README.md` | `01efa6a` | `2026-11-03` |

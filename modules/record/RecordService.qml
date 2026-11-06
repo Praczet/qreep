@@ -7,8 +7,8 @@ QtObject {
 
     // Alive while wf-recorder runs. Kept in a small state file, so a shell
     // restart can put the pill back on the bar and tell the truth about the
-    // elapsed time. Nothing here decides where the file goes; that stays in
-    // RecordTheme-adjacent config below.
+    // elapsed time. Paths are hardcoded here, not configurable; recordings
+    // land in ~/Videos/qreep.
     readonly property string stateDir: Quickshell.env("HOME") + "/.cache/qreep/record"
     readonly property string statePath: stateDir + "/state.json"
     readonly property string pidPath: stateDir + "/wf-recorder.pid"
@@ -67,9 +67,10 @@ QtObject {
         }
     }
 
-    // wf-recorder runs under sh so its pid lands in a file first: Quickshell
-    // stops the sh, not the recorder, and wf-recorder finalizes the container
-    // only on SIGINT. The pid file is how it gets one.
+    // sh writes its own pid, then execs wf-recorder, so the pid in the file
+    // is wf-recorder's. wf-recorder finalizes the container only on SIGINT,
+    // and the file is how stop/discard (and a restarted shell) find it.
+    // Process.signal() would do for a live recording; the file is for the rest.
     readonly property Process recorderProcess: Process {
         stderr: StdioCollector {
             id: recorderStderr
@@ -158,9 +159,7 @@ QtObject {
         onTriggered: {
             rootRecordService.pickerProcess.running = true;
 
-            // slurp -o draws nothing until an output is hovered, and a plain
-            // slurp starts as an invisible crosshair. Either way the screen
-            // goes quiet after this panel closes, so say what is wanted.
+            // slurp says nothing about what it is for, so say what is wanted.
             if (rootRecordService.osd) {
                 const cue = rootRecordService.pendingMode === "output" ? "Click the output to record" : "Draw the region to record";
                 rootRecordService.osd.showMessage(cue, 5000, "bottom", "Pick a target", "media-record", 64, -1);

@@ -15,8 +15,9 @@ This module is deliberately boring. One dot, one clock, no timeline editor.
 
 ## Use
 
-1. Open the panel with IPC (bind it in Hyprland, for example
-   `bind = CTRL SHIFT PRINT, exec, quickshell --path ... ipc call qreep-record toggle`).
+1. Open the panel with IPC, or from KIP with `/qreep record`. There is no
+   Hyprland bind yet; one in `~/.config/hypr/modules/binds.lua` would look like
+   `A.exec("CTRL + SHIFT + PRINT", "Screen recorder (qreep)", qreep .. " ipc call qreep-record toggle")`.
 2. Left/Right picks the mode: **Region** (any rectangle, drawn with slurp) or
    **Whole output** (a monitor, picked from slurp's output mode).
 3. Space flips audio. The choice is remembered across recordings and restarts.
@@ -43,6 +44,9 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-record 
 
 `stop` while still picking (slurp on screen) cancels the pick instead.
 
+In KIP, `/qreep` lists these under **Record**; `start` offers `region` and
+`output`, `setAudio` offers `on` and `off`. `state` sits under Debug.
+
 ## Files
 
 | Path | What |
@@ -54,6 +58,13 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-record 
 On a shell restart while recording, the state file is re-read and the pid is
 verified with `kill -0`. A dead wf-recorder means the pill stays gone and the
 file, if any, is left alone.
+
+Known gap: a recording that survives a shell restart comes back as a pill, but
+stopping it from that pill does not finish cleanly yet. The signal reaches
+wf-recorder and the file is finalized, but the restarted shell never sees the
+exit, so the pill stays and no notification shows. Restart the shell again to
+clear it. The pid file is also never removed, so a reused pid could be taken
+for a recording that ended long ago.
 
 ## Structure
 
@@ -74,9 +85,12 @@ one-shot border pulse so you can see the command landed.
 
 ## Notes
 
-- `wf-recorder` runs under `sh` so its pid lands in the pid file before the
-  exec. Quickshell stops the `sh`; wf-recorder finalizes the file only when it
-  gets SIGINT, and the pid file is how it gets one.
+- `wf-recorder` is started as `sh -c '... echo $$ > pid; exec wf-recorder ...'`.
+  After the `exec` there is no `sh` left; the pid in the file is
+  wf-recorder's. wf-recorder finalizes the file only on SIGINT, and stop
+  sends that through the pid file.
+- `slurp` runs with `</dev/null`. Without it slurp waits on stdin for
+  predefined boxes and never draws, which looks exactly like nothing happening.
 - The discard path sends SIGKILL and then removes the file. No half-finalized
   corpses.
 - A manual `wf-recorder` outside Qreep is none of this module's business; the
