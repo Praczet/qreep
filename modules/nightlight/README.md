@@ -12,8 +12,9 @@ Nothing is saved here. A restarted hyprsunset starts at its own default,
 `modules/bar/features/nightlight/NightLightButton.qml` (popup:
 `NightLightPopup.qml`), runtime pill
 `nightlight`, right slot after the monitor profile. Shown while hyprsunset
-answers: a moon that warms toward amber with the screen and the temperature,
-or a dim moon and "off". It stays when off, so the way back is one click.
+answers: just a moon that warms toward amber with the screen, or a dim moon
+struck through when off. The temperature itself is in the tooltip and the
+popup. It stays when off, so the way back is one click.
 
 | Gesture | Does |
 | --- | --- |

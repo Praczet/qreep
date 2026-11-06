@@ -17,16 +17,18 @@ QtObject {
         })
     readonly property var presetOrder: ["soft", "warm", "night"]
 
-    // Bar pill: a moon whose colour warms with the temperature.
+    // Bar pill: a moon whose colour warms with the temperature, struck
+    // through while off. No number on the bar; the colour is enough.
     readonly property string icon: "󰖔"
     readonly property int iconPixelSize: 24
-    readonly property int textPixelSize: 14
+    readonly property int offStrikeWidth: 2
+    readonly property int offStrikeGap: 1
     readonly property int contentSpacing: 6
     readonly property color coolColor: qreep.on_surface
     // Candlelight amber. A literal on purpose: the palette has no "warm".
     readonly property color warmColor: "#ffb36b"
     readonly property color textColor: qreep.on_surface
-    // Moon and label while off: present, but clearly asleep.
+    // Moon and strike while off: present, but clearly asleep.
     readonly property color offColor: qreep.on_surface_variant
     readonly property int ackDuration: 260
 

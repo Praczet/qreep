@@ -1,8 +1,9 @@
 import QtQuick
 import "../../../../components" as Components
 
-// A moon that warms with the screen, and the temperature, or a dim moon and
-// "off". Shown while hyprsunset answers, so turning it off never loses the
+// A moon that warms with the screen, or a dim moon struck through when off.
+// The colour is the reading; the number lives in the tooltip and the popup.
+// Shown while hyprsunset answers, so turning it off never loses the
 // way back. Two gestures only, and the tooltip says both, because a pill
 // whose clicks you have to remember is a pill you stop clicking.
 Components.QreepModule {
@@ -44,11 +45,14 @@ Components.QreepModule {
             + "Scroll up: warmer, down: cooler (" + nt.stepKelvin + "K a step)";
     }
 
-    Row {
-        spacing: rootNightLightButton.nt.contentSpacing
+    Item {
+        implicitWidth: moon.implicitWidth
+        implicitHeight: moon.implicitHeight
 
         Text {
-            anchors.verticalCenter: parent.verticalCenter
+            id: moon
+
+            anchors.centerIn: parent
             text: rootNightLightButton.nt.icon
             color: rootNightLightButton.controller.active ? rootNightLightButton.nt.tint(rootNightLightButton.controller.temperature) : rootNightLightButton.nt.offColor
             font.family: rootNightLightButton.theme.iconFontFamily
@@ -61,12 +65,31 @@ Components.QreepModule {
             }
         }
 
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: rootNightLightButton.controller.active ? rootNightLightButton.controller.temperature + "K" : "off"
-            color: rootNightLightButton.controller.active ? rootNightLightButton.nt.textColor : rootNightLightButton.nt.offColor
-            font.pixelSize: rootNightLightButton.nt.textPixelSize
-            font.bold: true
+        // The strike: a pill-coloured cut under a thin line, so it reads as a
+        // slash through the moon rather than a scratch on it.
+        Rectangle {
+            anchors.centerIn: parent
+            width: rootNightLightButton.nt.iconPixelSize * 1.05
+            height: rootNightLightButton.nt.offStrikeWidth + 2 * rootNightLightButton.nt.offStrikeGap
+            rotation: -45
+            antialiasing: true
+            color: rootNightLightButton.color
+            opacity: rootNightLightButton.controller.active ? 0 : 1
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 200
+                }
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width
+                height: rootNightLightButton.nt.offStrikeWidth
+                radius: height / 2
+                antialiasing: true
+                color: rootNightLightButton.nt.offColor
+            }
         }
     }
 
