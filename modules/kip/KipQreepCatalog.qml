@@ -28,6 +28,7 @@ QtObject {
     // Fallback icon per target, for debug/hidden/uncatalogued rows.
     readonly property var targetIcons: ({
             "qreep-aegis": "󰞀",
+            "qreep-awake": "󰅶",
             "qreep-bar": "󱔓",
             "qreep-bar-pill": "󰔡",
             "qreep-bar-attention": "󱔓",
@@ -52,6 +53,7 @@ QtObject {
             "qreep-qreeper": "󰆋",
             "qreep-record": "󰑋",
             "qreep-screenshot": "󰹑",
+            "qreep-sound": "󰓃",
             "qreep-timer": "󰔛",
             "qreep-qyui": "󰒓",
             "qreep-triage": "󰏖",
@@ -89,6 +91,7 @@ QtObject {
         { key: "qreep-fast-password.toggle", group: "surfaces", label: "Fast Password", icon: "󰌋" },
         { key: "qreep-notification.toggleCenter", group: "surfaces", label: "Notification center", icon: "󰂚" },
         { key: "qreep-notification.dismissAll", group: "surfaces", label: "Dismiss all notifications", icon: "󰎟" },
+        { key: "qreep-sound.toggle", group: "surfaces", label: "Sound devices", icon: "󰓃" },
 
         // System
         { key: "qreep-power.toggle", group: "system", label: "Power menu", icon: "󰐥" },
@@ -102,6 +105,9 @@ QtObject {
         { key: "qreep-borg.toggleProgress", group: "system", label: "Backup progress", icon: "󰀼" },
         { key: "qreep-borg.refresh", group: "system", label: "Check backup status", icon: "󰁯" },
         { key: "qreep-language.next", group: "system", label: "Next keyboard layout", icon: "󰗊" },
+        { key: "qreep-awake.toggle", group: "system", label: "Stay awake", icon: "󰅶" },
+        { key: "qreep-awake.startFor", group: "system", label: "Stay awake for", icon: "󰔟", choices: ["30m", "1h", "2h"], suggest: true },
+        { key: "qreep-notification.toggleDnd", group: "system", label: "Do not disturb", icon: "󰂛" },
 
         // Timer (starting one is /timer's job)
         { key: "qreep-timer.toggle", group: "timer", label: "Timer panel", icon: "󰔛" },
@@ -142,7 +148,7 @@ QtObject {
         "qreep-bar.getMode", "qreep-bar-pill.listPills", "qreep-bar-pill.state",
         "qreep-vitals.listIndicators", "qreep-vitals.state", "qreep-places.state",
         "qreep-bar-attention.state",
-        "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state", "qreep-record.state",
+        "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state", "qreep-record.state", "qreep-awake.state", "qreep-notification.dndState", "qreep-sound.state",
         "qreep-qreeper.state", "qreep-qreeper.fontScale", "qreep-qreeper.setFontScale", "qreep-qreeper.resetFontScale", "qreep-qreeper.rearrange"
     ]
 
@@ -160,6 +166,8 @@ QtObject {
         "qreep-vitals.enableIndicator", "qreep-vitals.disableIndicator", "qreep-vitals.setIndicators",
         "qreep-borg.showProgress", "qreep-borg.hideProgress",
         "qreep-triage.update",
+        "qreep-awake.start", "qreep-awake.stop", "qreep-notification.setDnd",
+        "qreep-sound.setOutput", "qreep-sound.setInput", "qreep-sound.orbitOutputs", "qreep-sound.orbitInputs",
         "qreep-qreeper.showMinimap", "qreep-qreeper.hideMinimap", "qreep-qreeper.showAtlas", "qreep-qreeper.hideAtlas"
     ]
 
