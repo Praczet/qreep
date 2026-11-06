@@ -86,7 +86,7 @@ as bar-owned objects:
 | Center | `MprisButton` | Click toggles playback; right-click opens player panel. |
 | Right | `UpcheckerButton` | Click asks the `Upchecker` controller to toggle the update panel. |
 | Right | `MonitorProfileButton` | Shows monitor profile state. Apply-next is intentionally commented out. |
-| Right | `NightLightButton` | Night Light module pill; shown while a filter is on. Left turns it off, scroll warms/cools. |
+| Right | `NightLightButton` | Night Light module pill; shown while hyprsunset answers, dim when off. Left toggles off/on, scroll warms/cools. |
 | Right | `Borg` | Click refreshes, right-click runs backup. |
 | Right | `VitalsButton` | Runtime-toggleable gauges; hidden when no indicator is on. Click toggles Aegis through `aegisController`. |
 | Right | `BatteryButton` | Shows battery state. |

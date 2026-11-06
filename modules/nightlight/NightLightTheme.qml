@@ -25,6 +25,8 @@ QtObject {
     // Candlelight amber. A literal on purpose: the palette has no "warm".
     readonly property color warmColor: "#ffb36b"
     readonly property color textColor: qreep.on_surface
+    // Moon and label while off: present, but clearly asleep.
+    readonly property color offColor: qreep.on_surface_variant
     readonly property int ackDuration: 260
 
     // 0 at neutral, 1 at minKelvin: how far toward warmColor the moon goes.

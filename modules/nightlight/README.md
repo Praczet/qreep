@@ -10,13 +10,13 @@ Nothing is saved here. A restarted hyprsunset starts at its own default,
 ## Pill
 
 `modules/bar/features/nightlight/NightLightButton.qml`, runtime pill
-`nightlight`, right slot after the monitor profile. Shown while a filter is on
-(below 6500 K and not off): a moon that warms toward amber with the screen, and
-the temperature.
+`nightlight`, right slot after the monitor profile. Shown while hyprsunset
+answers: a moon that warms toward amber with the screen and the temperature,
+or a dim moon and "off". It stays when off, so the way back is one click.
 
 | Gesture | Does |
 | --- | --- |
-| Left click | off (identity) |
+| Left click | off (identity), or back to the last warm value when off |
 | Scroll up | 250 K warmer |
 | Scroll down | 250 K cooler; reaching 6500 K turns it off |
 

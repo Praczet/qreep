@@ -649,13 +649,13 @@ PanelWindow {
             NightLightFeature.NightLightButton {
                 id: nightLightButton
 
-                visible: rootBar.nightLightController && rootBar.nightLightController.active && rootBar.pillEnabled("nightlight")
+                visible: rootBar.nightLightController && rootBar.nightLightController.available && rootBar.pillEnabled("nightlight")
                 collapsedPill: rootBar.pillCollapsed("nightlight")
                 theme: rootBar.theme
                 controller: rootBar.nightLightController
 
                 onClicked: {
-                    rootBar.nightLightController.turnOff();
+                    rootBar.nightLightController.toggle();
                     sharedTooltip.hideLater();
                 }
                 onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)

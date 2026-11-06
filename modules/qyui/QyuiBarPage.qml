@@ -40,7 +40,7 @@ Item {
             "mpris": { label: "Media", icon: "󰎆", about: "Current playback, with a player popup." },
             "upchecker": { label: "Updates", icon: "󰏕", about: "Pending updates. Its panel stays on the right wherever this sits." },
             "monitorprofile": { label: "Monitor profile", icon: "󰍹", about: "The monitor layout Hyprland reports." },
-            "nightlight": { label: "Night light", icon: "󰖔", about: "hyprsunset temperature. Click turns it off, scroll warms or cools.", waiting: "night light is off" },
+            "nightlight": { label: "Night light", icon: "󰖔", about: "hyprsunset temperature. Click turns it off or back on, scroll warms or cools.", waiting: "hyprsunset is not answering" },
             "borg": { label: "Borg", icon: "󰀼", about: "Backup status. Keeps checking while hidden." },
             "vitals": { label: "Vitals", icon: "󰓅", about: "System gauges. Stops polling while hidden.", waiting: "no indicators on" },
             "battery": { label: "Battery", icon: "󰁹", about: "Battery state from UPower." },

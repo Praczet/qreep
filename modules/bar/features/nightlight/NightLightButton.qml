@@ -1,9 +1,10 @@
 import QtQuick
 import "../../../../components" as Components
 
-// A moon that warms with the screen, and the temperature. Shown while a
-// filter is on. Two gestures only, and the tooltip says both, because a
-// pill whose clicks you have to remember is a pill you stop clicking.
+// A moon that warms with the screen, and the temperature, or a dim moon and
+// "off". Shown while hyprsunset answers, so turning it off never loses the
+// way back. Two gestures only, and the tooltip says both, because a pill
+// whose clicks you have to remember is a pill you stop clicking.
 Components.QreepModule {
     id: rootNightLightButton
 
@@ -16,7 +17,7 @@ Components.QreepModule {
 
     color: hovered ? theme.modules.bar.pill.hoverBackgroundColor : theme.modules.bar.pill.backgroundColor
     border.width: 0
-    border.color: nt.tint(controller.temperature)
+    border.color: controller.active ? nt.tint(controller.temperature) : nt.offColor
 
     Connections {
         target: rootNightLightButton.controller
@@ -37,9 +38,10 @@ Components.QreepModule {
 
     function tooltipText() {
         const preset = controller.presetName;
+        const now = controller.active ? controller.temperature + "K" + (preset ? " (" + preset + ")" : "") : "Off";
+        const click = controller.active ? "Left click: turn off" : "Left click: back to " + controller.lastWarm + "K";
 
-        return controller.temperature + "K" + (preset ? " (" + preset + ")" : "") + "\n"
-            + "Left click: turn off\n"
+        return now + "\n" + click + "\n"
             + "Scroll up: warmer, down: cooler (" + nt.stepKelvin + "K a step)";
     }
 
@@ -49,7 +51,7 @@ Components.QreepModule {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: rootNightLightButton.nt.icon
-            color: rootNightLightButton.nt.tint(rootNightLightButton.controller.temperature)
+            color: rootNightLightButton.controller.active ? rootNightLightButton.nt.tint(rootNightLightButton.controller.temperature) : rootNightLightButton.nt.offColor
             font.family: rootNightLightButton.theme.iconFontFamily
             font.pixelSize: rootNightLightButton.nt.iconPixelSize
 
@@ -62,8 +64,8 @@ Components.QreepModule {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: rootNightLightButton.controller.temperature + "K"
-            color: rootNightLightButton.nt.textColor
+            text: rootNightLightButton.controller.active ? rootNightLightButton.controller.temperature + "K" : "off"
+            color: rootNightLightButton.controller.active ? rootNightLightButton.nt.textColor : rootNightLightButton.nt.offColor
             font.pixelSize: rootNightLightButton.nt.textPixelSize
             font.bold: true
         }
