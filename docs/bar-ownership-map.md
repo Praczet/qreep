@@ -42,9 +42,10 @@ The bar directly creates these bar-level state objects:
 | `ClockFeature.EventStore` | shared feature data | Loaded for the clock, calendar popup, event indicators, and reminders. |
 | `ClockFeature.CalendarReminder` | reminder controller | Watches `EventStore` and emits calendar reminders. |
 
-`shell.qml` passes the top-level timer and record services into `Bar.qml`. The
-bar uses those public APIs for the timer and record pills; it does not own their
-panels.
+`shell.qml` passes the top-level timer, record, awake, notification and sound
+controllers/services into `Bar.qml`. The bar uses those public APIs for the
+timer, record, awake and dnd pills and the volume pill's right click; it does
+not own their panels or state.
 
 ## Feature Services
 
@@ -79,6 +80,8 @@ as bar-owned objects:
 | Center | `PotatoFastButton` | Click refreshes POTATO health state. |
 | Center | `TimerButton` | Click opens the shell-level timer panel; middle toggles running; right stops. |
 | Center | `RecordButton` | Shell-level record pill; exists only while wf-recorder runs. Left stops and saves; right discards. |
+| Center | `AwakeButton` | Awake module pill; exists only while idle is held off. Left drops your hold. |
+| Center | `DndButton` | Notification do-not-disturb pill; exists only while quiet. Left turns your hold off. |
 | Center | `Clock` | Runtime pill visibility/pinning; left opens calendar; right confirms manual pull. |
 | Center | `MprisButton` | Click toggles playback; right-click opens player panel. |
 | Right | `UpcheckerButton` | Click asks the `Upchecker` controller to toggle the update panel. |
@@ -88,7 +91,7 @@ as bar-owned objects:
 | Right | `BatteryButton` | Shows battery state. |
 | Right | `NetworkButton` | Click toggles network panel. |
 | Right | `LanguageButton` | Shows the active keyboard layout; click switches to the next configured layout. |
-| Right | `VolumeButton` | Click toggles mute, right-click opens `pavucontrol`, scroll adjusts volume. |
+| Right | `VolumeButton` | Click toggles mute, right-click opens the Sound device picker, scroll adjusts volume. |
 | Right | `QreeperButton` | Click asks the shell-hosted `Qreeper` controller to toggle the minimap; right-click toggles the Atlas. The bar owns no Qreeper state. |
 | Right | `Tray` | StatusNotifier items in one pill; hidden while no item is registered. |
 | Right | `PowerButton` | Click toggles power panel. Hidden in collapsed mode. |
@@ -143,7 +146,7 @@ then the state model starts wearing a false mustache.
 `BarPillStateService`:
 
 ```qml
-["clock", "workspaces", "mpris", "timer", "record", "upchecker", "monitorprofile", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
+["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "upchecker", "monitorprofile", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
 ```
 
 Unknown pill IDs return an error. `listPills` returns the current state for all
@@ -192,6 +195,8 @@ These are hosted by `shell.qml`, not `Bar.qml`:
 | `modules/notification/Notification.qml` | Shell-level notification popups and center. |
 | `modules/timer/Timer.qml` | Shell-level timer panel and service; bar only displays the active timer pill. |
 | `modules/record/Record.qml` | Shell-level recording with IPC `qreep-record`; bar only displays the recording pill. |
+| `modules/awake/Awake.qml` | Shell-level idle inhibitor with IPC `qreep-awake`; bar only displays the awake pill. |
+| `modules/sound/Sound.qml` | Shell-level device picker with IPC `qreep-sound`; the volume pill's right click opens it. |
 | `modules/aegis/Aegis.qml` | Top-level system overview surface. |
 | `modules/dashboard/Dashboard.qml` | Top-level dashboard surface with its own IPC and panel. |
 | `modules/clipboard/Clipboard.qml` | Top-level clipboard work surface with IPC and a lazy panel. |

@@ -16,6 +16,7 @@ qreep/
 ├── modules/
 │   ├── bar/
 │   ├── aegis/
+│   ├── awake/
 │   ├── bloom/
 │   ├── clipboard/
 │   ├── dashboard/
@@ -32,6 +33,7 @@ qreep/
 │   ├── qyui/
 │   ├── record/
 │   ├── screenshot/
+│   ├── sound/
 │   ├── timer/
 │   ├── triage/
 │   └── wallpaper/
@@ -136,12 +138,13 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 
 | File | Synced against | Sync date |
 | --- | --- | --- |
-| `AGENTS.md` | `438d65e` | `2026-11-06` |
+| `AGENTS.md` | `7765957` | `2026-11-06` |
 | `README.md` | `01efa6a` | `2026-11-03` |
 | `README_when_bored.md` | `01efa6a` | `2026-11-03` |
 | `docs/archive/README.md` | `865c8af` | `2026-10-23` |
-| `docs/bar-ownership-map.md` | `438d65e` | `2026-11-06` |
+| `docs/bar-ownership-map.md` | `7765957` | `2026-11-06` |
 | `modules/record/README.md` | `0a0d60d` | `2026-11-06` |
+| `modules/awake/README.md` | `7765957` | `2026-11-06` |
 | `modules/aegis/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/bar/features/battery/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/bar/features/borg/README.md` | `01efa6a` | `2026-11-03` |
@@ -157,7 +160,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/bar/features/tray/README.md` | `865c8af` | `2026-10-23` |
 | `modules/bar/features/upchecker/README.md` | `9438e75` | `2026-07-20` |
 | `modules/bar/features/vitals/README.md` | `96d2e15` | `2026-10-19` |
-| `modules/bar/features/volume/README.md` | `1a769ca` | `2026-07-08` |
+| `modules/bar/features/volume/README.md` | `7765957` | `2026-11-06` |
 | `modules/bar/features/workspaces/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/bloom/README.md` | `865c8af` | `2026-10-23` |
 | `modules/clipboard/README.md` | `865c8af` | `2026-10-23` |
@@ -169,8 +172,8 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/expose/README.md` | `e976b0d` | `2026-07-21` |
 | `modules/fastpassword/README.md` | `043af6f` | `2026-11-03` |
 | `modules/kip/README.md` | `b5b9bda` | `2026-10-19` |
-| `modules/notification/README.md` | `1a769ca` | `2026-07-08` |
-| `modules/orbit/README.md` | `01efa6a` | `2026-11-03` |
+| `modules/notification/README.md` | `7765957` | `2026-11-06` |
+| `modules/orbit/README.md` | `7765957` | `2026-11-06` |
 | `modules/osd/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/places/README.md` | `865c8af` | `2026-10-23` |
 | `modules/polkit/README.md` | `63f3bf5` | `2026-07-15` |
@@ -178,6 +181,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/qreeper/README.md` | `292493f` | `2026-10-12` |
 | `modules/qyui/README.md` | `52fcacb` | `2026-11-04` |
 | `modules/screenshot/README.md` | `865c8af` | `2026-10-23` |
+| `modules/sound/README.md` | `7765957` | `2026-11-06` |
 | `modules/timer/README.md` | `0176cf4` | `2026-07-13` |
 | `modules/triage/README.md` | `9438e75` | `2026-07-20` |
 | `modules/wallpaper/README.md` | `b5b9bda` | `2026-10-19` |
@@ -201,9 +205,11 @@ Current bar feature folders:
 
 ```text
 modules/bar/features/
+├── awake/
 ├── battery/
 ├── borg/
 ├── clock/
+├── dnd/
 ├── launcher/
 ├── language/
 ├── monitorprofile/
@@ -226,6 +232,7 @@ Current top-level module folders:
 ```text
 modules/
 ├── aegis/
+├── awake/
 ├── bar/
 ├── bloom/
 ├── clipboard/
@@ -243,6 +250,7 @@ modules/
 ├── qyui/
 ├── record/
 ├── screenshot/
+├── sound/
 ├── timer/
 ├── triage/
 └── wallpaper/
@@ -1050,7 +1058,7 @@ Qreep currently has:
 - pill state in `modules/bar/BarPillStateService.qml`, exposed through IPC target `qreep-bar-pill` and saved to `settings.json`;
 - user settings in `~/.config/qreep/settings.json`, read through `core/QreepConfig.qml` (`theme.config`). It holds only what differs from defaults, is watched, keeps the last good values and refuses to write while the file is invalid JSON. Saved so far: `bar.mode` (start mode, set from QyUI or by hand; IPC mode changes stay temporary), `bar.slots`, `bar.hiddenPills`, `bar.pinnedPills`, `bar.vitals.indicators`, and the `bar.workspaces.*`, `bar.calendar.*` and `bar.clock.maxEventDots` rows from `modules/qyui/QyuiCatalog.qml`;
 - pill slots and order in `modules/bar/BarLayoutService.qml`, exposed through IPC target `qreep-bar-layout`; `launcher` and `power` can move but not hide;
-- current runtime pill IDs: `clock`, `workspaces`, `mpris`, `timer`, `record`, `upchecker`, `monitorprofile`, `borg`, `potato-fast`, `vitals`, `battery`, `network`, `language`, `volume`, `qreeper`, and `tray`;
+- current runtime pill IDs: `clock`, `workspaces`, `mpris`, `timer`, `record`, `awake`, `dnd`, `upchecker`, `monitorprofile`, `borg`, `potato-fast`, `vitals`, `battery`, `network`, `language`, `volume`, `qreeper`, and `tray`;
 - enabled unpinned pills become 15px collapsed strips in collapsed mode; expanded pinned pills stay full-size, overlay content, use no top padding, and do not reserve Hyprland space;
 - a reusable `QreepModule` wrapper with hover, left/middle/right click, overlay, and shared-tooltip request support;
 - a launcher button in the left slot that delegates to `LauncherService`;
@@ -1068,7 +1076,7 @@ Qreep currently has:
 - a Battery pill in the right slot backed by `Quickshell.Services.UPower`;
 - a Vitals pill in the right slot (before Battery) holding runtime-toggleable CPU usage/temp/fan, per-thread usage, per-core temp, battery, and disk gauges/pies, exposed through IPC target `qreep-vitals`, hidden when no indicator is on, and opening Aegis on left click; sensors come from shared `core/SystemSensorsService.qml` (hosted by `shell.qml`), which only polls for groups a consumer demands;
 - a Network pill and anchored panel for wired, Wi-Fi, and Bluetooth state/actions through Quickshell networking services plus a few boring `nmcli` details;
-- a Volume pill backed by shared `core/SoundService.qml`, with click-to-mute, scroll-to-change volume, right-click `pavucontrol`, and OSD feedback through `shell.qml`;
+- a Volume pill backed by shared `core/SoundService.qml`, with click-to-mute, scroll-to-change volume, right-click opening the Sound device picker, and OSD feedback through `shell.qml`;
 - a Power feature controller in `modules/bar/features/power/Power.qml` that owns `PowerService` and lazy-loads the `qreep-popup-power` panel;
 - the Power panel supports keyboard selection, confirmation navigation, normal right-side mode, and `qreep-power toggleFullscreen` for a full-screen layer surface;
 - confirmed power actions wired through `modules/bar/features/power/PowerService.qml`;
@@ -1083,10 +1091,10 @@ Qreep currently has:
 - a top-level KIP module in `modules/kip/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-kip` (bound to `SUPER+SPACE` and `SUPER+slash`; `SUPER+F2` opens it on `/run` and `SUPER+F1` on `/keys` via `toggleWith`), with a slide-in open animation (full-size input, typeable at once) driven by one `openProgress` value, data-driven slash commands, event-keyed microcopy, and a `KipJarvisService` adapter that runs `jarvis --json` (notes search, note-grounded ask, general chat) with per-request processes and cancellation; `KipMockService` remains for UI work without Ollama. Commands: `/ask` (general local-model chat), `/notes-ask` (note-grounded answer), `/ask-chat` (opens the question on chatgpt.com), `/ask-claude` (through `claude -p`), `/browse` (folder walker, input is the path), `/rg` (ripgrep contents search), `/qreep` (Qreep IPC actions listed live from `quickshell ipc --pid <self> show`, curated into grouped, iconed actions by `KipQreepCatalog.qml`; catalog `toggles` actions such as vitals indicators and pill show/pin open a switch list fed by their state function; `Ctrl+H` shows the raw rest), `/notes`, `/last`, `/fd`, `/tldr` (read from the local tldr cache, never the network), `/keys` (Hyprland binds from `hyprctl binds -j`, Enter copies the keys), `/p` (projects from the Places service; Enter opens Places on one, Shift+Enter its cockpit, Ctrl+Enter its editor), `/ssh` (the Places ssh blocks' hosts via `PlacesService.sshHosts`, reachability chip, Enter runs `kitten ssh` in kitty), `/help` (generated from the command registry). KIP opens as an app launcher (`KipAppService`/`KipAppView`, also `/app`): empty input and plain text show desktop entries with Most used / Recent from a launch log at `~/Data/sqlite/qreep/kip/apps.db` (sqlite3 CLI), grouped by category / name / A–Z (`Ctrl+G`) as grid or list (`Ctrl+L`). Answers render through `KipMarkdown.qml` into one selectable rich-text view with Copy on code blocks and Enter actions;
 - Jarvis itself lives in `tools/jarvis/` (imported 2026-10-15) and installs to `~/.local/bin/jarvis`; its answer policy comes from `tools/jarvis/prompts/*.md`, installed to `~/.config/jarvis/prompts`. Edit the repo copy, never the installed one. The `--json` output is KIP's contract;
 - the `kip` terminal command lives in `tools/kip/` and installs to `~/.local/bin/kip`; `kip`, `kip try`, `kip idea` and `kip todo` write lines to today's Logseq journal through `lsq` and never touches the Jarvis index;
-- a top-level Notification module in `modules/notification/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-notification`, and backed by `Quickshell.Services.Notifications.NotificationServer`;
+- a top-level Notification module in `modules/notification/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-notification`, and backed by `Quickshell.Services.Notifications.NotificationServer`; do-not-disturb (`toggleDnd`, `setDnd on|off`) keeps popups quiet while you or a running recording hold it, still collecting everything in the center and letting critical ones through, with a center-slot `dnd` pill that exists only while it is on;
 - notification popups and the notification center use masked layer surfaces so transparent areas pass pointer input through; do not remove those masks just because the surface looks transparent;
 - notification popup action handling is intentionally id-based because invoking an action can close/destroy the notification object before animations finish. Do not change action clicks back to delayed object-based dismiss unless crash reports are the desired feature;
-- a top-level Orbit module in `modules/orbit/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-orbit` (`showWith <name>`, `toggleWith <name>`; `SUPER+CTRL+SPACE` runs `toggleWith app`), drawing one JSON tree from `~/.config/qreep/orbit/` as a centre node and one slowly turning ring, up to four fading parents behind it, with letter, `Tab`, and `Enter` navigation, `app` / `exec` / `ipc` actions with an optional `delay`, `itemsSource` to pull in another file, `doc` to open a file with any app that can, and an `F1` debug panel. It only reads its files;
+- a top-level Orbit module in `modules/orbit/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-orbit` (`showWith <name>`, `toggleWith <name>`; `SUPER+CTRL+SPACE` runs `toggleWith app`), drawing one JSON tree from `~/.config/qreep/orbit/` as a centre node and one slowly turning ring, up to four fading parents behind it, with letter, `Tab`, and `Enter` navigation, `app` / `exec` / `ipc` actions with an optional `delay`, `itemsSource` to pull in another file, `doc` to open a file with any app that can, `itemsFrom` (`{exec}` or `{ipc}`, run on each open, 2 s timeout) for children a program prints as JSON, `active` for a halo on the current choice, and an `F1` debug panel. It only reads its files;
 - a top-level Quickshell OSD module in `modules/osd/` with IPC methods for plain messages, JSON-backed messages, progress displays, volume, microphone, brightness, and player controls;
 - a top-level Places module in `modules/places/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-places` (bound to `SUPER+grave`), replacing the old `places-rofi` project picker: a centered overlay with a filterable, grouped project list and a detail pane showing README summary, git state, questlog (`docs/ai/QUESTLOG.json` or `questlog.json`), uncommitted and recently touched files, pinned docs, commits, and tokei/commit-activity stats; projects and non-project places (pages of `apps` / `documents` / `folders` / `folder` (live listing of one path) / `ssh` (~/.ssh/config hosts, Enter = kitty ssh) / `usb` (lsblk while open, udisksctl mount/unmount/eject) / `smb` (gio mount; password only in GNOME Keyring under service=qreep-places-smb, passed on stdin, dialog when missing) / `calendar` (bar clock event files) / `todos` (Logseq TODO lines via `rg`, opened through `Kip.runAction`) blocks; projects take blocks too, every entry and block honours `"enabled": false`) come from `~/.config/qreep/places.json` (watched), and actions open the project in the configured editor, the cockpit script, superfile, or a terminal. Places only reads; it writes nothing but the processes it launches;
 - a top-level Polkit module in `modules/polkit/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-polkit`, using `Quickshell.Services.Polkit.PolkitAgent` when it can register as the session agent, and keeping demo IPC for visual work while `hyprpolkitagent` still owns authentication;
@@ -1094,6 +1102,8 @@ Qreep currently has:
 - a top-level QyUI module in `modules/qyui/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-qyui`: the settings window, a normal Hyprland `FloatingWindow` with a Bar page (start mode, slot columns with drag and keyboard moves, show/pin switches, Vitals indicators) and data-driven settings pages listed in `QyuiCatalog.qml` (Workspaces, Calendar). It owns no settings; it goes through the bar's services and `settings.json`, and defaults stay in the theme files, read through `qreep.config.bool` / `int` / `choice`. Shared controls live in `components/` as `QySwitch`, `QyButton`, `QySegmented`, `QyStepper`; they take a `tokens` object, which is `QyuiTheme` for now;
 - a top-level Screenshot module in `modules/screenshot/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-screenshot` (bound to `Ctrl+Print`): a small keyboard-first panel that picks a delay and backend, closes, runs `slurp`, waits, then captures the remembered region;
 - a top-level Record module in `modules/record/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-record`: a keyboard-first picker (region via `slurp`, whole output via `slurp -o`, remembered audio toggle) that runs `wf-recorder` into `~/Videos/qreep/`, a center-slot pill that exists only while recording (breathing red dot, elapsed time, left click stop-and-save, right click discard) restored from `~/.cache/qreep/record/state.json` after a shell restart, and a save notification with the file path;
+- a top-level Awake module in `modules/awake/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-awake` (`start`, `startFor <30m|1h|1h30m>`, `stop`, `toggle`, `state`): Quickshell's `IdleInhibitor` hung off the bar window, held by you or by a running recording, never saved, with a center-slot `awake` pill (cup and time left) that exists only while held;
+- a top-level Sound module in `modules/sound/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-sound`: a keyboard-first default output/input picker (opened by the volume pill's right click; `M` opens `pavucontrol`) and `orbitOutputs` / `orbitInputs` JSON for Orbit `itemsFrom`; device lists and switching live in `core/SoundService.qml`;
 - a system tray pill in `modules/bar/features/tray/` (runtime pill `tray`) hosting StatusNotifier items, hidden while none are registered;
 - a top-level Qreeper module in `modules/qreeper/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-qreeper`, reading the read-only Qreeper map snapshot at `~/.local/state/qreeper/map.json` (override with `QREEP_QREEPER_MAP_PATH`), with a movable Top-layer minimap, a full-screen Atlas, and a bar compass pill (`qreeper`) where left click toggles the minimap and right click toggles the Atlas. Qreeper is on demand: asleep (no watch, no polling, no pill) until `start` or opening the minimap/Atlas, back asleep on `stop`. QREEP never reads the Qreeper SQLite database or parses MUD text; the producer is the Qreeper Blightmud plugin's `publisher/` (atomic writes, 60 s heartbeat). Test without Blightmud using `scripts/qreep-qreeper-fixture_v0.0.1` and `fixtures/qreeper/`;
 - a top-level Timer module in `modules/timer/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-timer`, with count-up/countdown modes, duration and finish-at starts, presets, labels, pause/resume, stop, selectable completion feedback through notify-send or Qreep OSD, OSD completion using bottom-center placement for 10 seconds with a 128px alarm icon, persisted state at `~/.cache/qreep/timer/state.json`, and a bar pill fed by the same service;
@@ -1190,6 +1200,25 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-timer p
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-timer resume
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-timer toggleRunning
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-timer stop
+```
+
+Useful awake and do-not-disturb IPC commands:
+
+```bash
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-awake toggle
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-awake startFor 1h
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-awake state
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-notification toggleDnd
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-notification dndState
+```
+
+Useful sound IPC commands:
+
+```bash
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-sound toggle
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-sound state
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-sound setOutput <pipewire-id>
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-sound orbitOutputs
 ```
 
 Useful record IPC commands:
