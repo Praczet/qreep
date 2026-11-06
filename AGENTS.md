@@ -1014,9 +1014,11 @@ color: "#d8dee9"
 unless working inside the theme file itself.
 
 Blurred panels use the layer namespace `qreep-blurred-<name>`. One Hyprland
-rule in Adam's `windows.lua` matches `^qreep-blurred-` with `blur = true` and
+rule in Adam's `windows.lua` matches `qreep-blurred-.*` with `blur = true` and
 `ignore_alpha = 0.5`, so a new blurred panel needs no Hyprland edit. The
-contract: the card is more than 50% opaque (0.75 is the usual), and anything
+pattern must cover the whole name: Hyprland matches rules with RE2 FullMatch,
+so `^qreep-blurred-` alone matches nothing. The contract: the card is more
+than 50% opaque (0.75 is the usual), and anything
 else on the layer is at most ~40% (fully transparent, or a dim backdrop), so
 only the card blurs. A panel that needs other settings (a very see-through
 card, `blur_popups`, a pop-in animation) keeps its own named rule instead.

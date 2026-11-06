@@ -227,7 +227,7 @@ above 50% opacity, the rest at most ~40%. The one rule covers them:
 ```lua
 hl.layer_rule({
     name = "layerrule-qreep-blurred",
-    match = { namespace = "^qreep-blurred-" },
+    match = { namespace = "qreep-blurred-.*" },
     blur = true,
     ignore_alpha = 0.5,
 })
