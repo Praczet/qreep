@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+# %name: Qreep Clean Icons
+# %desc: Rebuild assets/orbit from the Inkscape originals, in four solid colours
+# %usage: qreep-clean-icons_v0.0.1 [ART_DIR] [OUT_DIR]
+# %needs: inkscape, rsvg-convert, python-pillow
+#
+# Defaults: ~/Documents/Art/Qreep into assets/orbit. Originals are only read.
+#
+# Output is what docs/orbit-icons.md promises: exactly the four PALETTE colours
+# plus transparent, written as fill/stroke attributes, with no CSS, text, opacity
+# or Inkscape data. A shape in any other colour, or semi-transparent, becomes the
+# nearest palette colour given what is actually behind it. If that matches its
+# backdrop the shape would be invisible, so it goes. The per-file counts it
+# prints say when that happened; "removed" is worth a look.
+import copy
+import io
+import os
+import re
+import statistics
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+from PIL import Image
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ART = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/Documents/Art/Qreep")
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(REPO, "assets", "orbit")
+
+SVG = "http://www.w3.org/2000/svg"
+NS = "{" + SVG + "}"
+ET.register_namespace("", SVG)
+
+PALETTE = ["#274644", "#8d9579", "#5e6456", "#f8f8d0"]
+SHAPES = {"path", "rect", "circle", "ellipse", "line", "polygon", "polyline"}
+GEOMETRY = {"d", "x", "y", "width", "height", "rx", "ry", "cx", "cy", "r", "x1", "y1", "x2", "y2", "points", "transform"}
+STROKE_PROPS = ["stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray", "stroke-dashoffset"]
+INHERITED = ["fill", "stroke", "fill-opacity", "stroke-opacity", "fill-rule", "color", "paint-order"] + STROKE_PROPS
+SIZE = 128
+
+
+def rgb(value):
+    value = value.lstrip("#")
+    if len(value) == 3:
+        value = "".join(c * 2 for c in value)
+    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def nearest(colour):
+    return min(PALETTE, key=lambda p: sum((a - b) ** 2 for a, b in zip(rgb(p), colour)))
+
+
+def props(element):
+    found = {k: v for k, v in element.attrib.items() if not k.startswith("{")}
+    for item in element.get("style", "").split(";"):
+        if ":" in item:
+            key, value = item.split(":", 1)
+            found[key.strip()] = value.strip()
+    return found
+
+
+def paint_of(value, colour):
+    value = value.strip().lower()
+    return colour.lower() if value == "currentcolor" else value
+
+
+def normalize(element, context, opacity, leaves):
+    """Strip one element in place. Returns False if it should be dropped."""
+    found = props(element)
+    if found.get("display") == "none" or found.get("visibility") == "hidden":
+        return False
+
+    context = dict(context)
+    for key in INHERITED:
+        if key in found:
+            context[key] = found[key]
+    opacity *= float(found.get("opacity", 1))
+    tag = element.tag.replace(NS, "")
+
+    if tag in SHAPES:
+        keep = {k: v for k, v in element.attrib.items() if k in GEOMETRY}
+        fill = paint_of(context["fill"], context["color"])
+        stroke = paint_of(context["stroke"], context["color"])
+        element.attrib.clear()
+        element.attrib.update(keep)
+        element.set("fill", fill)
+        element.set("data-fa", str(opacity * float(context["fill-opacity"])))
+        element.set("stroke", stroke)
+        element.set("data-sa", str(opacity * float(context["stroke-opacity"])))
+        if stroke != "none":
+            for key in STROKE_PROPS:
+                if key in context:
+                    element.set(key, context[key])
+        if context.get("fill-rule"):
+            element.set("fill-rule", context["fill-rule"])
+        if context.get("paint-order") not in (None, "normal"):
+            element.set("paint-order", context["paint-order"])
+        leaves.append(element)
+        return True
+
+    if tag != "g":
+        return False
+
+    transform = element.get("transform")
+    element.attrib.clear()
+    if transform:
+        element.set("transform", transform)
+    for child in list(element):
+        if not normalize(child, context, opacity, leaves):
+            element.remove(child)
+    return len(element) > 0
+
+
+def render(root):
+    png = subprocess.run(["rsvg-convert", "-w", str(SIZE), "-h", str(SIZE)], input=ET.tostring(root), capture_output=True, check=True).stdout
+    return Image.open(io.BytesIO(png)).convert("RGBA")
+
+
+def subset(root, keep):
+    """A copy holding only the shapes whose paint-order number keep() accepts."""
+    clone = copy.deepcopy(root)
+    parents = {child: parent for parent in clone.iter() for child in parent}
+    ordered = [element for element in clone.iter() if element.tag.replace(NS, "") in SHAPES]
+    for number, element in enumerate(ordered):
+        if not keep(number):
+            parents[element].remove(element)
+    return clone, ordered
+
+
+def flatten(root, leaves):
+    changed = {"recoloured": 0, "removed": 0}
+    for number, leaf in enumerate(leaves):
+        for channel, alpha_key in (("fill", "data-fa"), ("stroke", "data-sa")):
+            paint = leaf.get(channel)
+            alpha = float(leaf.get(alpha_key))
+            if paint == "none" or (paint in PALETTE and alpha >= 0.999):
+                continue
+            if not re.fullmatch(r"#[0-9a-f]{3}([0-9a-f]{3})?", paint):
+                leaf.set(channel, "none")
+                changed["removed"] += 1
+                continue
+
+            backdrop = render(subset(root, lambda n: n < number)[0])
+            mask_doc, ordered = subset(root, lambda n: n == number)
+            target = ordered[number]
+            target.set("stroke" if channel == "fill" else "fill", "none")
+            target.set(channel, "#000000")
+            target.set(alpha_key, "1")
+            mask = render(mask_doc)
+
+            samples = [backdrop.getpixel((x, y)) for y in range(SIZE) for x in range(SIZE) if mask.getpixel((x, y))[3] > 127]
+            if not samples:
+                leaf.set(channel, "none")
+                changed["removed"] += 1
+                continue
+
+            behind = [statistics.median(s[i] for s in samples) for i in range(4)]
+            colour = rgb(paint)
+            if behind[3] < 127:
+                leaf.set(channel, nearest(colour))
+                leaf.set(alpha_key, "1")
+                changed["recoloured"] += 1
+                continue
+
+            mixed = [alpha * c + (1 - alpha) * b for c, b in zip(colour, behind[:3])]
+            result, under = nearest(mixed), nearest(behind[:3])
+            if result == under:
+                leaf.set(channel, "none")
+                changed["removed"] += 1
+            else:
+                leaf.set(channel, result)
+                leaf.set(alpha_key, "1")
+                changed["recoloured"] += 1
+    return changed
+
+
+def prune(element):
+    for child in list(element):
+        if child.tag.replace(NS, "") == "g":
+            prune(child)
+            if len(child) == 0:
+                element.remove(child)
+        elif child.get("fill") == "none" and child.get("stroke") == "none":
+            element.remove(child)
+
+
+def finish(element):
+    for node in element.iter():
+        for key in ("data-fa", "data-sa"):
+            node.attrib.pop(key, None)
+        if node.get("stroke") == "none":
+            for key in ["stroke"] + STROKE_PROPS:
+                node.attrib.pop(key, None)
+
+
+def clean(name):
+    with tempfile.TemporaryDirectory() as temp:
+        plain = os.path.join(temp, "plain.svg")
+        subprocess.run(["inkscape", "--export-text-to-path", "--export-plain-svg", "--export-type=svg", "--export-filename", plain, os.path.join(ART, name)],
+                       check=True, capture_output=True)
+        source = ET.parse(plain).getroot()
+
+    root = ET.Element(NS + "svg", {"viewBox": source.get("viewBox"), "width": "128", "height": "128"})
+    leaves = []
+    base = {"fill": "#000000", "stroke": "none", "fill-opacity": "1", "stroke-opacity": "1", "color": "#000000"}
+    for child in source:
+        if normalize(child, base, 1.0, leaves):
+            root.append(child)
+
+    changed = flatten(root, leaves)
+    prune(root)
+    finish(root)
+    ET.indent(root, space=" ")
+
+    # AGENTS.md: Aegis, not Ageis.
+    output = name.replace("ageis", "aegis")
+    with open(os.path.join(OUT, output), "wb") as handle:
+        handle.write(ET.tostring(root))
+    print(output, changed, flush=True)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for name in sorted(os.listdir(ART)):
+        if name.endswith(".svg"):
+            clean(name)
+
+
+if __name__ == "__main__":
+    main()
