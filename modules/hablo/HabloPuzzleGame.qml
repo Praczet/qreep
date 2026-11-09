@@ -15,6 +15,8 @@ QtObject {
     readonly property var fakeCounts: ({ easy: 1, normal: 2, hard: 3 })
 
     property string word: ""
+    // As the card writes it, which is what the audio file is named after.
+    property string spoken: ""
     // The correct cut, one string per slot.
     property var pieces: []
     // Everything on the board, shuffled: { text, fake }. The index is the tile's id.
@@ -37,6 +39,7 @@ QtObject {
         const level = service.puzzleLevel;
 
         word = card ? service.clean(card.word) : "";
+        spoken = card ? card.word : "";
         pieces = word.length > 0 ? cut(word, level) : [];
 
         const fakes = makeFakes(pieces, level);
@@ -353,6 +356,7 @@ QtObject {
 
     function finish(result) {
         verdict = result;
+        service.audio.say(spoken);
         service.logAttempt({
             task: "puzzle:" + service.puzzleLevel,
             word: word,

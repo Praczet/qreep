@@ -39,8 +39,11 @@ QtObject {
     }
 
     function reveal() {
-        if (card)
-            revealed = true;
+        if (!card)
+            return;
+
+        revealed = true;
+        service.audio.say(card.word);
     }
 
     // known | notyet | never

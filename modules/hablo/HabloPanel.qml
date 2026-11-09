@@ -24,6 +24,15 @@ FocusScope {
     readonly property string verdictKey: result ? result.verdict : ""
     readonly property color verdictColor: verdictKey === "exact" ? st.correctColor : verdictKey === "accent" ? st.nearColor : st.wrongColor
 
+    onCardChanged: sayWord()
+
+    Component.onCompleted: sayWord()
+
+    function sayWord() {
+        if (card)
+            service.audio.say(card.word);
+    }
+
     function t(key) {
         return service.ui(interfaceLanguage, key);
     }

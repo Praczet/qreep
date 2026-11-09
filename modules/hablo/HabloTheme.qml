@@ -42,9 +42,18 @@ QtObject {
     readonly property int levelButtonWidth: 138
 
     readonly property int windowWidth: 800
-    readonly property int windowHeight: 730
+    readonly property int windowHeight: 775
     readonly property int tabWidth: 104
     readonly property int rungDotSize: 9
+
+    // Percent of normal speed. The saved values live in settings.json.
+    readonly property int audioDefaultSpeed: 100
+    readonly property int audioDefaultSlower: 85
+    readonly property int audioMinSpeed: 50
+    readonly property int audioMaxSpeed: 150
+    readonly property int audioSpeedStep: 5
+    readonly property int audioSpeed: qreep.config.int("hablo.audio.speed", audioDefaultSpeed, audioMinSpeed, audioMaxSpeed)
+    readonly property int audioSlower: qreep.config.int("hablo.audio.slower", audioDefaultSlower, audioMinSpeed, 95)
 
     readonly property int puzzleLives: 5
     readonly property int puzzleRemarkAfter: 2

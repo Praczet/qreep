@@ -229,6 +229,28 @@ happen to be that word's current step. The Ladder tab picks the game from the
 word and skips finished words. There is no ladder table: rungs are replayed from
 `attempts` at startup, so the log stays the only record.
 
+### Audio
+
+`scripts/q-hablo-audio` speaks every word, sentence and definition through
+[Pocket TTS](https://github.com/kyutai-labs/pocket-tts) (CPU only, MIT, French
+voice `estelle`, model and voice set under `tts` in the language pack) into
+`data/audio/<language>/<voice>/<md5 of the text>.ogg`. Installed with
+`uv tool install pocket-tts --index https://download.pytorch.org/whl/cpu`, because
+the default PyTorch brings several gigabytes of CUDA nobody here will use.
+
+It talks at about 8 syllables a second, there is no speed option, and the voice
+makes no difference. So files stay at normal speed and speed is set at playback
+(`mpv --speed`, which keeps the pitch). The bar under every task has a preset list
+and plus/minus, saved as `hablo.audio.speed` in `settings.json`; 85% is the
+"slower" that `Ctrl+L` toggles to, until you pick another. `Ctrl+Space` says the
+word, `Ctrl+Shift+Space` the sentence, `Ctrl+D` the definition. In the definition
+game and on flashcards the last two stay locked until you have answered or turned
+the card, because they are the answer.
+
+Games say the word by themselves: when it is shown in look-cover-write, when the
+round ends in hangman and puzzle, after answering a definition, when a flashcard
+turns.
+
 ## Level
 
 "A2 + 0.25" is too vague to ask a model for, because it drifts. Code pins it down:
@@ -334,8 +356,8 @@ the game, so it does not matter whether it takes 5 seconds or 2 minutes.
   path read-only if so.
 - If Vibe is awkward for one live scoring call, that call can go straight to the
   model and Vibe keeps the batch work.
-- Local text-to-speech (Piper is the candidate). Listen to the French first:
-  linking between words is where these usually slip.
+- Whether Pocket TTS is good enough on single words. It reads them very fast.
+  Real recordings from Wiktionary may be better for words alone.
 - How often Mox asks.
 - Whether a Mistral story's key points are good enough to score against.
 

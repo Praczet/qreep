@@ -22,6 +22,7 @@ FloatingWindow {
     readonly property QtObject st: theme.modules.hablo
     readonly property var tabs: ["hangman", "puzzle", "cover", "definition", "cards", "ladder"]
     readonly property string shownTask: task === "ladder" ? ladderTask : task
+    readonly property bool audioLocked: panelLoader.item ? panelLoader.item.speechLocked === true : false
     readonly property int currentRung: service.card ? service.rungOf(service.card.word) : 0
 
     title: "Qreep Hablo"
@@ -70,6 +71,38 @@ FloatingWindow {
         } else {
             ladderTask = step;
         }
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Space"
+        context: Qt.WindowShortcut
+        onActivated: rootHabloWindow.sayCurrent("word")
+    }
+
+    Shortcut {
+        sequence: "Ctrl+Shift+Space"
+        context: Qt.WindowShortcut
+        onActivated: rootHabloWindow.sayCurrent("sentence")
+    }
+
+    Shortcut {
+        sequence: "Ctrl+D"
+        context: Qt.WindowShortcut
+        onActivated: rootHabloWindow.sayCurrent("definition")
+    }
+
+    Shortcut {
+        sequence: "Ctrl+L"
+        context: Qt.WindowShortcut
+        onActivated: rootHabloWindow.service.audio.toggleSlower()
+    }
+
+    function sayCurrent(field) {
+        if (field !== "word" && audioLocked)
+            return;
+
+        if (panelLoader.item && panelLoader.item.card)
+            service.audio.say(panelLoader.item.card[field]);
     }
 
     Repeater {
@@ -237,11 +270,13 @@ FloatingWindow {
         }
 
         Loader {
+            id: panelLoader
+
             anchors {
                 left: parent.left
                 right: parent.right
                 top: tabBar.bottom
-                bottom: parent.bottom
+                bottom: speedBar.top
             }
             focus: true
             sourceComponent: ({
@@ -252,6 +287,24 @@ FloatingWindow {
                     cards: cardsPanel
                 })[rootHabloWindow.shownTask] || puzzlePanel
             onLoaded: item.forceActiveFocus()
+        }
+
+        HabloSpeedBar {
+            id: speedBar
+
+            anchors {
+                left: parent.left
+                right: parent.right
+                bottom: parent.bottom
+                leftMargin: rootHabloWindow.st.panelPadding
+                rightMargin: rootHabloWindow.st.panelPadding
+                bottomMargin: rootHabloWindow.st.sectionSpacing
+            }
+            theme: rootHabloWindow.theme
+            service: rootHabloWindow.service
+            card: panelLoader.item ? panelLoader.item.card : null
+            locked: rootHabloWindow.audioLocked
+            interfaceLanguage: rootHabloWindow.interfaceLanguage
         }
     }
 }

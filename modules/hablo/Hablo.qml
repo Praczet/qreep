@@ -16,9 +16,18 @@ Scope {
     property string task: "hangman"
     readonly property alias service: habloService
 
+    HabloAudio {
+        id: habloAudio
+
+        st: rootHablo.theme.modules.hablo
+        config: rootHablo.theme.config
+        pack: habloService.pack
+    }
+
     HabloService {
         id: habloService
 
+        audio: habloAudio
         ladderActive: rootHablo.task === "ladder"
     }
 

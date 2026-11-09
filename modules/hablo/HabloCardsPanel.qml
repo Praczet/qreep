@@ -16,6 +16,8 @@ FocusScope {
     readonly property QtObject st: theme.modules.hablo
     readonly property var cards: service.cards
     readonly property var card: game.card
+    // The sentence and definition are the back of the card.
+    readonly property bool speechLocked: !game.revealed
     readonly property var ratings: [
         { verdict: "known", label: "known", color: st.correctColor },
         { verdict: "notyet", label: "notYet", color: st.nearColor },

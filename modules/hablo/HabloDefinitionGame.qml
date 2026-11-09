@@ -84,6 +84,7 @@ QtObject {
             return;
 
         picked = index;
+        service.audio.say(card.word);
 
         const choice = options[index];
 

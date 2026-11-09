@@ -117,6 +117,7 @@ QtObject {
             states = states.map(state => state === "" ? "missing" : state);
 
         verdict = result;
+        service.audio.say(word);
         service.logAttempt({
             task: "hangman:" + service.hangmanLevel,
             word: word,

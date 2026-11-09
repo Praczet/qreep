@@ -21,6 +21,8 @@ FocusScope {
     readonly property color verdictColor: hanged ? st.wrongColor : st.correctColor
     readonly property var levels: ["easy", "normal", "hard", "auto"]
     readonly property string remarkLine: service.remarkLine(game, peeking)
+    // Hearing the right definition before choosing would be a little too helpful.
+    readonly property bool speechLocked: !game.answered
 
     onCardsChanged: game.start()
 

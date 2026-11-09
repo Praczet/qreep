@@ -9,6 +9,8 @@ QtObject {
 
     property string packPath: Quickshell.shellDir + "/fixtures/hablo/fr.json"
     property var pack: null
+    // Set by Hablo.qml; the games only ever call say().
+    property QtObject audio: null
     property string loadError: ""
     property int cardIndex: 0
 
