@@ -2003,7 +2003,7 @@ PanelWindow {
         }
 
         // Swaps what `service` points at, so it comes before the first use.
-        askProviderRequested(kind === "claude" ? "claude" : "local");
+        askProviderRequested(kind === "claude" || kind === "mistral" ? kind : "local");
 
         contentState = "service";
         answerView.follow = true;
@@ -2032,9 +2032,9 @@ PanelWindow {
                 return answerView.selectedText.length > 0;
             if (option.id === "open-source")
                 return service.kind === "ask" && resultsVisible && !service.mock;
-            // Jarvis has a detailed mode. Claude would just spend quota on a rerun.
+            // Jarvis has a detailed mode. The others would just spend quota on a rerun.
             if (option.id === "explain")
-                return service.kind !== "claude";
+                return service.kind !== "claude" && service.kind !== "mistral";
             return true;
         });
 

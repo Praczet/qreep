@@ -22,9 +22,9 @@ Scope {
     property QtObject placesController: null
     // "jarvis" or "mock"; starts from the theme, switchable over IPC for testing.
     property string backend: theme.modules.kip.backend
-    // Who answers the current request: "local" (the backend above) or "claude".
+    // Who answers the current request: "local" (the backend above), "claude", or "mistral".
     property string askProvider: "local"
-    readonly property QtObject service: askProvider === "claude" ? claudeService : (backend === "mock" ? mockService : jarvisService)
+    readonly property QtObject service: askProvider === "claude" ? claudeService : (askProvider === "mistral" ? mistralService : (backend === "mock" ? mockService : jarvisService))
     readonly property string phase: panelLoader.item ? panelLoader.item.phase : "hidden"
     // Input for a panel that did not exist yet when showWith was called.
     property var pendingInput: null
@@ -51,6 +51,12 @@ Scope {
 
     KipClaudeService {
         id: claudeService
+
+        theme: rootKip.theme
+    }
+
+    KipMistralService {
+        id: mistralService
 
         theme: rootKip.theme
     }
@@ -502,10 +508,10 @@ Scope {
     function submitText(text) {
         const parsed = kipCommands.parse(text);
 
-        if (parsed.mode === "ready" && ["general", "search", "ask", "claude"].includes(parsed.command.kind))
-            setAskProvider(parsed.command.kind === "claude" ? "claude" : "local");
+        if (parsed.mode === "ready" && ["general", "search", "ask", "claude", "mistral"].includes(parsed.command.kind))
+            setAskProvider(["claude", "mistral"].includes(parsed.command.kind) ? parsed.command.kind : "local");
 
-        if (parsed.mode === "ready" && (parsed.command.kind === "general" || parsed.command.kind === "claude") && parsed.argument.length > 0)
+        if (parsed.mode === "ready" && ["general", "claude", "mistral"].includes(parsed.command.kind) && parsed.argument.length > 0)
             service.general(parsed.argument);
         else if (parsed.mode === "ready" && parsed.command.kind === "search" && parsed.argument.length > 0)
             service.search(parsed.argument);

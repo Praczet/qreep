@@ -23,6 +23,7 @@ modules/kip/
 ├── KipMessages.qml    # event-keyed microcopy, picked on state entry
 ├── KipJarvisService.qml # Jarvis adapter: argv, JSON/NDJSON parsing, cancellation
 ├── KipClaudeService.qml # /ask-claude: one question through claude -p
+├── KipMistralService.qml # /ask-mistral: one question through vibe, no tools
 ├── KipMockService.qml # fake search/ask/general, Jarvis-shaped event sequence
 ├── KipScreenshotService.qml # /last: newest files in the screenshot folder
 ├── KipShotsCommand.qml # /last in the panel: count, live refresh, grid keys
@@ -123,6 +124,14 @@ so asking here can end a coding session early. Web search is its only tool, so
 it cannot read files. `ANTHROPIC_API_KEY` is removed from its environment,
 because `claude -p` would otherwise quietly bill the API instead of the plan.
 One question, one answer: no follow-ups, and a retry costs quota again.
+
+`/ask-mistral <q>` runs Mistral's `vibe` CLI in headless mode
+(`KipTheme.mistralCommand`), handled by `KipMistralService.qml`. The question
+goes to Mistral, and `vibe` reads its key from the system keyring. It has no
+tools and runs from `/var/empty`, so it cannot read files; web search is not
+available on this account, so it answers from what the model already knows. Each
+question is capped at 3 turns and $0.05. `vibe` prints finished messages rather
+than partial text, so the answer arrives all at once.
 
 `/ask-chat <q>` is the odd one out: it never calls Jarvis or any API. It runs
 `xdg-open https://chatgpt.com/?q=<q>` (`KipTheme.chatGptCommand`) and closes
@@ -230,6 +239,7 @@ The size survives closing KIP but not a Quickshell restart.
 | `/as` | candidate, `/ask` highlighted |
 | `/ask ` + question (alias `/a`) | general question, no notes context (mock) |
 | `/ask-claude ` + question (alias `/cl`) | Claude answer in KIP, with web search; uses your Claude plan |
+| `/ask-mistral ` + question (alias `/mi`) | Mistral answer in KIP through `vibe`; no tools, no web |
 | `/ask-chat ` + question (alias `/ac`) | opens the question on chatgpt.com and closes KIP |
 | `/notes-ask ` + question (alias `/na`) | note-grounded answer (mock) |
 | `/notes ` + query (aliases `/n`, `/search`) | notes search (mock) |

@@ -284,6 +284,10 @@ QtObject {
                 neutral: ["Enter asks Claude. This uses your Claude plan's limits."],
                 dry: ["A second opinion. Enter, and it comes out of your coding quota.", "Very well, ask the expensive one. Enter.", "My colleague takes questions. Enter sends it, quota permitting.", "Outside counsel. Billed in usage limits. Enter."]
             },
+            "mistral.ready": {
+                neutral: ["Enter asks Mistral. No tools, no web."],
+                dry: ["A French opinion. Enter.", "Enter, and it answers from memory. Its own, not yours."]
+            },
             "chatgpt.ready": {
                 neutral: ["Enter opens this question on chatgpt.com."],
                 dry: ["Outsourcing. Enter sends this to chatgpt.com.", "Another intellect? Fine. Enter opens your browser.", "I will carry your question to the door. Enter.", "The browser can have this one. Enter when ready."]

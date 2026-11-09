@@ -367,6 +367,13 @@ QtObject {
     // Claude Code.
     readonly property var claudeCommand: ["claude", "-p", "--model", "sonnet", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--tools", "WebSearch", "--allowedTools", "WebSearch", "--no-session-persistence", "--strict-mcp-config", "--setting-sources", "", "--system-prompt", "Answer the question directly and concisely in Markdown. Search the web only when the answer depends on current or uncertain facts, and link what you used.", "--"]
 
+    // /ask-mistral. No tools, on purpose: web_search is not available on this
+    // account, and it answered "no web access" after burning turns on looking.
+    // "--enabled-tools none" matches no real tool, which headless mode reads as
+    // "disable all the others". /var/empty keeps a folder's contents out of the
+    // project context. Measured 2026-11-09: about $0.002 a question.
+    readonly property var mistralCommand: ["vibe", "--output", "streaming", "--enabled-tools", "none", "--max-turns", "3", "--max-price", "0.05", "--workdir", "/var/empty"]
+
     // /ask-chat. ?q= is not a documented chatgpt.com feature, so if it stops
     // working this is the one line to change.
     readonly property var chatGptCommand: ["xdg-open", "https://chatgpt.com/?q={query}"]

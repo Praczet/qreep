@@ -78,6 +78,22 @@ QtObject {
             actions: "One question, one answer, no follow-ups. It can search the web but cannot read your files. The answer is selectable; code blocks have Copy. Enter on a finished answer opens its actions."
         },
         {
+            name: "ask-mistral",
+            aliases: ["mi"],
+            label: "Ask Mistral",
+            description: "Ask Mistral in KIP through vibe. No tools and no web search.",
+            helper: "Type the question, then Enter. It costs a fraction of a cent on your Mistral account.",
+            eventKey: "mistral.ready",
+            placeholder: "question",
+            icon: "󰍩",
+            sourceHint: "vibe · no tools · leaves this machine",
+            kind: "mistral",
+            takesArgument: true,
+            syntax: "/ask-mistral <question>",
+            examples: ["/ask-mistral What does set -x do?", "/mi explain SIGPIPE"],
+            actions: "One question, one answer, no follow-ups. It cannot read your files or search the web, and the whole answer appears at once. The answer is selectable; code blocks have Copy. Enter on a finished answer opens its actions."
+        },
+        {
             name: "notes-ask",
             aliases: ["na"],
             label: "Ask notes",
