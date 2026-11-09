@@ -89,6 +89,21 @@ QtObject {
         }
     }
 
+    // What the line above the board says. The last try belongs to the victim;
+    // Mox gets everything before it.
+    function remarkLine(game, english) {
+        const words = game.lives <= 1 && game.verdict !== "won" ? lastWords(hangmanScene) : null;
+
+        if (words)
+            return (english ? words.speakerEn : words.speaker) + " : " + (english ? words.en : words.text);
+
+        // Mox says it in the real bubble; the panel keeps only the English peek.
+        if (!game.remark || (moxReachable && !english))
+            return "";
+
+        return "Mox : " + (english ? game.remark.en : game.remark.text);
+    }
+
     function ui(language, key) {
         const strings = pack && pack.ui ? pack.ui[language] : null;
 

@@ -5,13 +5,9 @@ QtObject {
 
     required property QtObject qreep
 
-    readonly property int panelWidth: 640
     readonly property int panelPadding: 26
-    readonly property int panelRadius: 9
-    readonly property int screenMargin: 24
     readonly property int sectionSpacing: 16
     readonly property int controlRadius: 6
-    readonly property int animationDuration: 120
 
     // Size and spacing are generous on purpose: this is a spelling game, and
     // cramped letters are the opposite of helping.
@@ -45,8 +41,15 @@ QtObject {
     readonly property real usedKeyOpacity: 0.3
     readonly property int levelButtonWidth: 138
 
+    readonly property int windowWidth: 800
+    readonly property int windowHeight: 730
+    readonly property int tabWidth: 104
+
+    // The stage every scene draws on, in its own units; the panel shows it this
+    // many times larger.
     readonly property int sceneWidth: 150
     readonly property int sceneHeight: 130
+    readonly property real sceneScale: 2
 
     readonly property int ufoGroundY: 122
     readonly property int ufoBackRowY: 82

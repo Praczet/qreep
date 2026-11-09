@@ -1,18 +1,14 @@
 import QtQuick
-import Quickshell
-import Quickshell.Wayland
 
 // Look, cover, write. Enter walks look -> write -> compare -> next word; the
 // word, the input and the letter comparison share one slot, so the word really
 // does get covered in place. Holding Tab peeks at the English content.
-PanelWindow {
+FocusScope {
     id: rootHabloPanel
 
     required property QtObject theme
     required property QtObject service
-    property bool panelOpen: false
     property string interfaceLanguage: "fr"
-    property bool presented: false
     property string phase: "look"
     property bool peeking: false
     property var result: null
@@ -27,31 +23,6 @@ PanelWindow {
     readonly property string hintKey: phase === "look" ? "hintLook" : phase === "write" ? "hintWrite" : "hintCompare"
     readonly property string verdictKey: result ? result.verdict : ""
     readonly property color verdictColor: verdictKey === "exact" ? st.correctColor : verdictKey === "accent" ? st.nearColor : st.wrongColor
-
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-
-    color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
-    exclusiveZone: 0
-
-    WlrLayershell.namespace: "qreep-blurred-hablo"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: rootHabloPanel.panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-    Component.onCompleted: enterTimer.start()
-
-    Timer {
-        id: enterTimer
-
-        interval: 16
-        repeat: false
-        onTriggered: rootHabloPanel.presented = true
-    }
 
     function t(key) {
         return service.ui(interfaceLanguage, key);
@@ -95,42 +66,10 @@ PanelWindow {
         return state === "ok" ? st.primaryTextColor : st.wrongColor;
     }
 
-    MouseArea {
-        anchors.fill: parent
-        onClicked: rootHabloPanel.closeRequested()
-    }
-
-    Rectangle {
+    Item {
         id: panel
 
-        width: Math.min(rootHabloPanel.st.panelWidth, rootHabloPanel.width - rootHabloPanel.st.screenMargin * 2)
-        height: content.implicitHeight + rootHabloPanel.st.panelPadding * 2
-        anchors.centerIn: parent
-        radius: rootHabloPanel.st.panelRadius
-        color: rootHabloPanel.st.panelColor
-        border.width: 1
-        border.color: rootHabloPanel.st.borderColor
-        opacity: rootHabloPanel.presented && rootHabloPanel.panelOpen ? 1 : 0
-        scale: rootHabloPanel.presented && rootHabloPanel.panelOpen ? 1 : 0.97
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: rootHabloPanel.st.animationDuration
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        Behavior on scale {
-            NumberAnimation {
-                duration: rootHabloPanel.st.animationDuration
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        // Swallow clicks so only the backdrop closes.
-        MouseArea {
-            anchors.fill: parent
-        }
+        anchors.fill: parent
 
         Column {
             id: content
@@ -138,8 +77,9 @@ PanelWindow {
             anchors {
                 left: parent.left
                 right: parent.right
-                top: parent.top
-                margins: rootHabloPanel.st.panelPadding
+                verticalCenter: parent.verticalCenter
+                leftMargin: rootHabloPanel.st.panelPadding
+                rightMargin: rootHabloPanel.st.panelPadding
             }
             spacing: rootHabloPanel.st.sectionSpacing
 

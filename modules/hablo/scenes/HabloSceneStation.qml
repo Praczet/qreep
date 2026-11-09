@@ -216,19 +216,17 @@ Item {
         context.globalAlpha = 1;
     }
 
-    Canvas {
+    HabloSceneCanvas {
         id: canvas
 
-        anchors.fill: parent
+        st: rootHabloSceneStation.st
         onPaint: {
-            const context = getContext("2d");
+            const context = begin();
             const scene = rootHabloSceneStation;
-
-            context.clearRect(0, 0, width, height);
 
             context.fillStyle = scene.st.guideColor;
             for (let star = 0; star < 14; star++)
-                scene.disc(context, (star * 47 + 11) % width, (star * 29 + 5) % height, 0.8);
+                scene.disc(context, (star * 47 + 11) % scene.width, (star * 29 + 5) % scene.height, 0.8);
 
             if (scene.blast > 0)
                 scene.paintDebris(context);

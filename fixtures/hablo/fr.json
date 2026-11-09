@@ -53,6 +53,7 @@
   },
   "ui": {
     "fr": {
+      "cover": "Regarde, écris",
       "hangman": "Le pendu",
       "easy": "Facile",
       "normal": "Normal",
@@ -76,6 +77,7 @@
       "empty": "Aucune carte."
     },
     "en": {
+      "cover": "Look, write",
       "hangman": "Hangman",
       "easy": "Easy",
       "normal": "Normal",

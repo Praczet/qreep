@@ -1,11 +1,10 @@
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 
 // q-hablo: the language game from docs/q-hablo.md. So far two tasks (hangman,
-// look-cover-write) over a fixture pack. Attempts are logged, Mox comments
-// through Fovara when it answers. No Vibe yet.
+// look-cover-write) over a fixture pack.
+// Attempts are logged, Mox comments through Fovara when it answers. No Vibe yet.
 Scope {
     id: rootHablo
 
@@ -15,7 +14,6 @@ Scope {
     property string interfaceLanguage: "fr"
     // hangman | cover
     property string task: "hangman"
-    readonly property bool panelLoaded: open || closeTimer.running
     readonly property alias service: habloService
 
     HabloService {
@@ -38,7 +36,7 @@ Scope {
         }
 
         function play(task: string): string {
-            if (task !== "hangman" && task !== "cover")
+            if (["hangman", "cover"].indexOf(task) < 0)
                 return "unknown task: " + task;
 
             rootHablo.task = task;
@@ -74,71 +72,30 @@ Scope {
     }
 
     LazyLoader {
-        active: rootHablo.panelLoaded && rootHablo.task === "hangman"
+        active: rootHablo.open
 
-        HabloHangmanPanel {
-            screen: rootHablo.screenForFocusedMonitor()
+        HabloWindow {
             theme: rootHablo.theme
             service: habloService
             panelOpen: rootHablo.open
+            task: rootHablo.task
             interfaceLanguage: rootHablo.interfaceLanguage
 
             onCloseRequested: rootHablo.hide()
             onInterfaceToggled: rootHablo.interfaceLanguage = rootHablo.interfaceLanguage === "fr" ? "en" : "fr"
+            onTaskRequested: task => rootHablo.task = task
         }
-    }
-
-    LazyLoader {
-        active: rootHablo.panelLoaded && rootHablo.task === "cover"
-
-        HabloPanel {
-            screen: rootHablo.screenForFocusedMonitor()
-            theme: rootHablo.theme
-            service: habloService
-            panelOpen: rootHablo.open
-            interfaceLanguage: rootHablo.interfaceLanguage
-
-            onCloseRequested: rootHablo.hide()
-            onInterfaceToggled: rootHablo.interfaceLanguage = rootHablo.interfaceLanguage === "fr" ? "en" : "fr"
-        }
-    }
-
-    Timer {
-        id: closeTimer
-
-        interval: rootHablo.theme.modules.hablo.animationDuration + 40
-        repeat: false
-    }
-
-    function screenForFocusedMonitor() {
-        const monitor = Hyprland.focusedMonitor;
-
-        if (monitor) {
-            for (let index = 0; index < Quickshell.screens.length; index++) {
-                const candidate = Quickshell.screens[index];
-
-                if (candidate && candidate.name === monitor.name)
-                    return candidate;
-            }
-        }
-
-        return Quickshell.screens.length > 0 ? Quickshell.screens[0] : null;
     }
 
     function show() {
-        closeTimer.stop();
         open = true;
     }
 
     function hide() {
-        if (!open)
-            return;
-
-        closeTimer.restart();
         open = false;
     }
 
     function toggle() {
-        open ? hide() : show();
+        open = !open;
     }
 }

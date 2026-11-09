@@ -5,7 +5,7 @@ and for a few minutes the desktop tries to teach you something. It is not called
 French because it should work for any language. French is just the first victim.
 
 Status: design written 2026-11-09. Built so far: hangman and look-cover-write in
-`modules/hablo/`, over hand-written cards in `fixtures/hablo/fr.json`, opened by
+`modules/hablo/`, in one normal Hyprland window with tabs (Ctrl+1-2), over hand-written cards in `fixtures/hablo/fr.json`, opened by
 IPC. Each answer is logged to `data/hablo.db` through the `sqlite3` CLI, and Mox
 comments through Fovara. No Mox offer yet, no Vibe, no helper, no charts. The rest
 of this page is still a plan, including the parts that sound confident.
@@ -155,7 +155,8 @@ with few errors can move up a level by itself.
 
 The punishment is a scene: one file in `modules/hablo/scenes/` that only hears
 "miss 3 of 10" and how the round ended. Its remarks and last words live in the
-language pack. Built: `ufo` (one cow per life), `gallows`, and `station` (one ray
+language pack. Scenes draw on a small fixed stage, and `sceneScale` in the theme
+sets how large it is shown. Built: `ufo` (one cow per life), `gallows`, and `station` (one ray
 lit per miss, all of them fire on the last). Each word gets a random one, never
 the same twice running; `setScene` can pin one. Ideas waiting their turn: Mox
 destroying cards, the spaceship door code, guillotine, *la grève*,

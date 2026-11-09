@@ -56,15 +56,14 @@ Item {
         width: rootHabloSceneGallows.st.gallowsWidth
         height: rootHabloSceneGallows.st.sceneHeight
 
-        Canvas {
+        HabloSceneCanvas {
             id: gallowsCanvas
 
-            anchors.fill: parent
+            st: rootHabloSceneGallows.st
             onPaint: {
-                const context = getContext("2d");
+                const context = begin();
                 const piece = rootHabloSceneGallows.piece;
 
-                context.clearRect(0, 0, width, height);
                 context.lineWidth = rootHabloSceneGallows.st.gallowsLineWidth;
                 context.lineCap = "round";
                 context.strokeStyle = rootHabloSceneGallows.st.secondaryTextColor;
@@ -80,20 +79,20 @@ Item {
             }
         }
 
-        Canvas {
+        HabloSceneCanvas {
             id: figureCanvas
 
-            anchors.fill: parent
+            st: rootHabloSceneGallows.st
+            // Stage units: a transform runs outside the canvas's own scale.
             transform: Rotation {
                 origin.x: 78
                 origin.y: 8
                 angle: rootHabloSceneGallows.swing
             }
             onPaint: {
-                const context = getContext("2d");
+                const context = begin();
                 const piece = rootHabloSceneGallows.piece;
 
-                context.clearRect(0, 0, width, height);
                 context.lineWidth = rootHabloSceneGallows.st.gallowsLineWidth;
                 context.lineCap = "round";
                 context.strokeStyle = rootHabloSceneGallows.lost ? rootHabloSceneGallows.st.wrongColor : rootHabloSceneGallows.st.primaryTextColor;
