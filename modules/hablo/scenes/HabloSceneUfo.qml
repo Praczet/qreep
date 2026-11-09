@@ -25,14 +25,18 @@ Item {
     readonly property int saucerTop: 6
     readonly property int cowWidth: 22
     readonly property int columns: Math.ceil(total / 2)
-    readonly property real cellWidth: width / Math.max(1, columns)
+    // Column centres stay half a saucer from each edge, so hovering over the
+    // outermost cow does not cut the saucer off.
+    readonly property real cellWidth: columns > 1 ? (width - saucerWidth) / (columns - 1) : width
     // More lives means smaller cows, not a wider field.
     readonly property real cowScale: Math.min(1, (cellWidth - 3) / cowWidth)
 
     clip: true
 
     function homeX(index) {
-        return (index % columns + 0.5) * cellWidth - cowWidth * cowScale / 2;
+        const center = columns > 1 ? saucerWidth / 2 + index % columns * cellWidth : width / 2;
+
+        return center - cowWidth * cowScale / 2;
     }
 
     function homeY(index) {
