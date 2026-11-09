@@ -28,6 +28,7 @@ QtObject {
     readonly property int actionPadding: 10
     readonly property int actionRadius: 6
     readonly property int inputHeight: 30
+    readonly property int inputLabelWidth: 110
     readonly property int managerWidth: 620
     readonly property int managerHeight: 720
     readonly property int managerPadding: 16

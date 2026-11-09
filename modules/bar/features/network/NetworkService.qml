@@ -114,6 +114,28 @@ QtObject {
         }
     }
 
+    // Quickshell can only connect with a PSK or a profile that already exists,
+    // so nmcli builds the enterprise one. The password goes over stdin.
+    property string enterprisePassword: ""
+    readonly property string enterpriseJoinScript: Quickshell.shellDir + "/modules/bar/features/network/wifi-enterprise-join"
+
+    readonly property Process enterpriseRunner: Process {
+        stdout: StdioCollector {}
+
+        stderr: StdioCollector {
+            id: enterpriseStderr
+            waitForEnd: true
+        }
+
+        onStarted: {
+            write(rootNetworkService.enterprisePassword + "\n");
+            rootNetworkService.enterprisePassword = "";
+            stdinEnabled = false;
+        }
+
+        onExited: exitCode => rootNetworkService.finishEnterpriseJoin(exitCode, enterpriseStderr.text)
+    }
+
     readonly property Timer wiredReconnectTimer: Timer {
         interval: 900
         repeat: false
@@ -357,6 +379,50 @@ QtObject {
             network.connectWithPsk(password);
         else
             network.connect();
+    }
+
+    function isEnterprise(network) {
+        return !!network && (network.security === WifiSecurityType.Wpa2Eap || network.security === WifiSecurityType.WpaEap || network.security === WifiSecurityType.Wpa3SuiteB192);
+    }
+
+    function connectEnterprise(network, form) {
+        if (!network || wifiConnectionBusy || enterpriseRunner.running)
+            return;
+
+        pendingWifiNetwork = network;
+        pendingWifiName = String(network.name || "Wi-Fi network");
+        wifiConnectionStatus = "Connecting to " + pendingWifiName + "...";
+        wifiConnectionError = "";
+        // The script has its own 60 second limit; a login can take a while.
+        connectionTimeout.stop();
+        enterprisePassword = form.password;
+        enterpriseRunner.command = ["bash", enterpriseJoinScript, pendingWifiName, form.eap, form.phase2, form.identity, form.anonymous, form.domain, form.caFile];
+        enterpriseRunner.stdinEnabled = true;
+        enterpriseRunner.running = true;
+    }
+
+    function finishEnterpriseJoin(exitCode, stderrText) {
+        // The connected signal may already have finished this.
+        if (!pendingWifiNetwork)
+            return;
+
+        if (exitCode === 0)
+            finishWifiConnection();
+        else
+            failWifiConnection(enterpriseFailureText(stderrText));
+    }
+
+    function enterpriseFailureText(stderrText) {
+        const lines = String(stderrText || "").split("\n").map(line => line.trim()).filter(line => line.length > 0 && line.indexOf("successfully") === -1);
+        const last = lines.length > 0 ? lines[lines.length - 1] : "";
+
+        if (/secrets were required|no-secrets|802\.1x|supplicant/i.test(last))
+            return "Sign-in failed. Check the username and password, and the settings under Advanced.";
+
+        if (/timeout|timed out/i.test(last))
+            return "The connection attempt timed out.";
+
+        return last.length > 0 ? last.replace(/^Error:\s*/, "") : "Could not join the network.";
     }
 
     function finishWifiConnection() {

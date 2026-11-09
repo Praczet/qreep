@@ -16,6 +16,8 @@ has not been promoted into a municipal networking department.
 * `NetworkButton.qml` - compact bar pill with wired/Wi-Fi/Bluetooth icons.
 * `NetworkPanel.qml` - anchored popup panel for network actions.
 * `WifiManagerPanel.qml` - dedicated floating Wi-Fi discovery and connection surface.
+* `WifiEnterpriseForm.qml` - username/password login for 802.1X networks.
+* `wifi-enterprise-join` - creates the 802.1X profile with `nmcli` and connects.
 * `WifiQrService.qml` - local ZBar camera/image decoding and Wi-Fi QR parsing.
 * `NetworkService.qml` - shared Quickshell networking/Bluetooth state and actions.
 * `NetworkAction.qml` - small reusable action button.
@@ -61,6 +63,22 @@ The service still runs `nmcli` only for wired IP/gateway/DNS details:
 ```bash
 nmcli -t -f IP4.ADDRESS,IP4.GATEWAY,IP4.DNS device show <device>
 ```
+
+## Enterprise Wi-Fi (eduroam)
+
+Networks secured with 802.1X open `WifiEnterpriseForm.qml` instead of the
+password box. Quickshell can only connect with a PSK or an existing profile, so
+`wifi-enterprise-join` (next to this file) creates or updates the profile with
+`nmcli` and connects. The password reaches it on stdin and goes on through
+stdin, so it never shows up in a process list.
+
+The profile is named after the SSID and NetworkManager keeps it, so later joins
+are one click. A failed login opens the form again; the profile stays until a
+retry replaces it, or `nmcli connection delete eduroam` removes it.
+
+With neither a server domain nor a CA file, the server is not verified and the
+form says so in red. A domain alone is checked against the system's CAs. If your
+institution uses a private CA, give the certificate file as well.
 
 The password helper copies an `nmcli` command to the clipboard. It does not
 copy stored Wi-Fi secrets directly. That is the correct amount of suspicious.

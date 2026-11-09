@@ -12,6 +12,7 @@ FloatingWindow {
     property var passwordTarget: null
     property string passwordText: ""
     property bool showPassword: false
+    property var enterpriseTarget: null
 
     readonly property var networks: service.wifiManagerNetworks()
 
@@ -56,7 +57,7 @@ FloatingWindow {
         onActivated: {
             if (qrService.cameraScanning)
                 qrService.stopCameraScan();
-            else if (rootWifiManagerPanel.passwordTarget)
+            else if (rootWifiManagerPanel.passwordTarget || rootWifiManagerPanel.enterpriseTarget)
                 rootWifiManagerPanel.clearPassword();
             else
                 rootWifiManagerPanel.visible = false;
@@ -229,7 +230,25 @@ FloatingWindow {
                 }
             }
 
+            WifiEnterpriseForm {
+                id: enterpriseForm
+
+                visible: rootWifiManagerPanel.enterpriseTarget !== null
+                theme: rootWifiManagerPanel.theme
+                networkName: rootWifiManagerPanel.enterpriseTarget ? rootWifiManagerPanel.enterpriseTarget.name : ""
+                busy: rootWifiManagerPanel.service.wifiConnectionBusy
+
+                onCancelled: rootWifiManagerPanel.clearPassword()
+                onSubmitted: form => {
+                    const target = rootWifiManagerPanel.enterpriseTarget;
+
+                    rootWifiManagerPanel.enterpriseTarget = null;
+                    rootWifiManagerPanel.service.connectEnterprise(target, form);
+                }
+            }
+
             Rectangle {
+                visible: rootWifiManagerPanel.enterpriseTarget === null
                 width: parent.width
                 height: rootWifiManagerPanel.theme.modules.bar.network.networkListHeight
                 radius: rootWifiManagerPanel.theme.modules.bar.network.sectionRadius
@@ -425,6 +444,7 @@ FloatingWindow {
             Rectangle {
                 id: qrSection
 
+                visible: rootWifiManagerPanel.enterpriseTarget === null
                 width: parent.width
                 height: qrContent.implicitHeight + rootWifiManagerPanel.theme.modules.bar.network.sectionPadding * 2
                 radius: rootWifiManagerPanel.theme.modules.bar.network.sectionRadius
@@ -530,6 +550,13 @@ FloatingWindow {
             return;
         }
 
+        if (service.isEnterprise(network)) {
+            clearPassword();
+            enterpriseTarget = network;
+            enterpriseForm.begin();
+            return;
+        }
+
         passwordTarget = network;
         passwordText = "";
         showPassword = false;
@@ -558,6 +585,8 @@ FloatingWindow {
         passwordTarget = null;
         passwordText = "";
         showPassword = false;
+        enterpriseTarget = null;
+        enterpriseForm.reset();
     }
 
     function connectQrCredentials(credentials) {
