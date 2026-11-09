@@ -184,6 +184,12 @@ PanelWindow {
         return fullscreen ? rootPowerPanel.theme.modules.bar.power.fullscreenActionIconSize : rootPowerPanel.theme.modules.bar.power.actionIconSize;
     }
 
+    // Icons are rasterized at their selected size and shrunk at rest, so the
+    // button scale shows real pixels instead of stretching a small texture.
+    function actionIconRenderSize() {
+        return actionIconSize() * theme.modules.bar.power.actionSelectedScale;
+    }
+
     function actionLabelWidth() {
         return fullscreen ? rootPowerPanel.theme.modules.bar.power.fullscreenActionLabelWidth : rootPowerPanel.theme.modules.bar.power.actionLabelWidth;
     }
@@ -306,6 +312,8 @@ PanelWindow {
                             color: actionHover.hovered || rootPowerPanel.selectedActionIndex === actionButton.index ? rootPowerPanel.theme.modules.bar.power.actionHoverBackgroundColor : rootPowerPanel.theme.modules.bar.power.actionBackgroundColor
                             border.width: rootPowerPanel.selectedActionIndex === actionButton.index ? rootPowerPanel.theme.modules.bar.power.actionSelectedBorderWidth : 0
                             border.color: rootPowerPanel.theme.modules.bar.power.actionSelectedBorderColor
+                            scale: (actionHover.hovered || rootPowerPanel.selectedActionIndex === actionButton.index) ? rootPowerPanel.theme.modules.bar.power.actionSelectedScale : 1.0
+                            z: scale > 1.0 ? 1 : 0
 
                             Row {
                                 anchors.centerIn: parent
@@ -319,13 +327,18 @@ PanelWindow {
                                     IconImage {
                                         id: icon
 
-                                        anchors.fill: parent
+                                        anchors.centerIn: parent
+                                        width: rootPowerPanel.actionIconRenderSize()
+                                        height: rootPowerPanel.actionIconRenderSize()
                                         source: Quickshell.iconPath(actionButton.modelData.icon, "application-x-executable-symbolic")
                                         visible: false
                                     }
 
                                     MultiEffect {
-                                        anchors.fill: parent
+                                        anchors.centerIn: parent
+                                        width: rootPowerPanel.actionIconRenderSize()
+                                        height: rootPowerPanel.actionIconRenderSize()
+                                        scale: 1 / rootPowerPanel.theme.modules.bar.power.actionSelectedScale
                                         source: icon
                                         colorization: rootPowerPanel.theme.modules.bar.power.actionIconColorization
                                         brightness: rootPowerPanel.theme.modules.bar.power.actionIconBrightness
@@ -356,6 +369,13 @@ PanelWindow {
                                 anchors.fill: parent
                                 onClicked: {
                                     rootPowerPanel.requestAction(actionButton.modelData);
+                                }
+                            }
+
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: rootPowerPanel.theme.animationFastDuration
+                                    easing.type: Easing.OutCubic
                                 }
                             }
 
@@ -395,6 +415,8 @@ PanelWindow {
                             color: fullscreenActionHover.hovered || rootPowerPanel.selectedActionIndex === fullscreenActionButton.index ? rootPowerPanel.theme.modules.bar.power.actionHoverBackgroundColor : rootPowerPanel.theme.modules.bar.power.actionBackgroundColor
                             border.width: rootPowerPanel.selectedActionIndex === fullscreenActionButton.index ? rootPowerPanel.theme.modules.bar.power.actionSelectedBorderWidth : 0
                             border.color: rootPowerPanel.theme.modules.bar.power.actionSelectedBorderColor
+                            scale: (fullscreenActionHover.hovered || rootPowerPanel.selectedActionIndex === fullscreenActionButton.index) ? rootPowerPanel.theme.modules.bar.power.actionSelectedScale : 1.0
+                            z: scale > 1.0 ? 1 : 0
 
                             Column {
                                 anchors.centerIn: parent
@@ -408,13 +430,18 @@ PanelWindow {
                                     IconImage {
                                         id: fullscreenIcon
 
-                                        anchors.fill: parent
+                                        anchors.centerIn: parent
+                                        width: rootPowerPanel.actionIconRenderSize()
+                                        height: rootPowerPanel.actionIconRenderSize()
                                         source: Quickshell.iconPath(fullscreenActionButton.modelData.icon, "application-x-executable-symbolic")
                                         visible: false
                                     }
 
                                     MultiEffect {
-                                        anchors.fill: parent
+                                        anchors.centerIn: parent
+                                        width: rootPowerPanel.actionIconRenderSize()
+                                        height: rootPowerPanel.actionIconRenderSize()
+                                        scale: 1 / rootPowerPanel.theme.modules.bar.power.actionSelectedScale
                                         source: fullscreenIcon
                                         colorization: rootPowerPanel.theme.modules.bar.power.actionIconColorization
                                         brightness: rootPowerPanel.theme.modules.bar.power.actionIconBrightness
@@ -450,6 +477,13 @@ PanelWindow {
                             Behavior on color {
                                 ColorAnimation {
                                     duration: rootPowerPanel.theme.animationFastDuration
+                                }
+                            }
+
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: rootPowerPanel.theme.animationFastDuration
+                                    easing.type: Easing.OutCubic
                                 }
                             }
                         }
@@ -499,6 +533,8 @@ PanelWindow {
                             color: cancelHover.hovered || rootPowerPanel.selectedConfirmIndex === 0 ? rootPowerPanel.theme.modules.bar.power.actionHoverBackgroundColor : rootPowerPanel.theme.modules.bar.power.actionBackgroundColor
                             border.width: rootPowerPanel.selectedConfirmIndex === 0 ? rootPowerPanel.theme.modules.bar.power.actionSelectedBorderWidth : 0
                             border.color: rootPowerPanel.theme.modules.bar.power.actionSelectedBorderColor
+                            scale: (cancelHover.hovered || rootPowerPanel.selectedConfirmIndex === 0) ? rootPowerPanel.theme.modules.bar.power.confirmSelectedScale : 1.0
+                            z: scale > 1.0 ? 1 : 0
 
                             Text {
                                 anchors.centerIn: parent
@@ -522,6 +558,13 @@ PanelWindow {
                                 onClicked: rootPowerPanel.cancelPendingAction()
                             }
 
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: rootPowerPanel.theme.animationFastDuration
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+
                             Behavior on color {
                                 ColorAnimation {
                                     duration: rootPowerPanel.theme.animationFastDuration
@@ -538,6 +581,8 @@ PanelWindow {
                             color: confirmHover.hovered || rootPowerPanel.selectedConfirmIndex === 1 ? rootPowerPanel.theme.modules.bar.power.actionHoverBackgroundColor : rootPowerPanel.theme.modules.bar.power.actionBackgroundColor
                             border.width: rootPowerPanel.selectedConfirmIndex === 1 ? rootPowerPanel.theme.modules.bar.power.actionSelectedBorderWidth : 0
                             border.color: rootPowerPanel.theme.modules.bar.power.actionSelectedBorderColor
+                            scale: (confirmHover.hovered || rootPowerPanel.selectedConfirmIndex === 1) ? rootPowerPanel.theme.modules.bar.power.confirmSelectedScale : 1.0
+                            z: scale > 1.0 ? 1 : 0
 
                             Text {
                                 anchors.centerIn: parent
@@ -559,6 +604,13 @@ PanelWindow {
                             MouseArea {
                                 anchors.fill: parent
                                 onClicked: rootPowerPanel.confirmPendingAction()
+                            }
+
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: rootPowerPanel.theme.animationFastDuration
+                                    easing.type: Easing.OutCubic
+                                }
                             }
 
                             Behavior on color {

@@ -31,6 +31,8 @@ QtObject {
     readonly property int actionHeight: 54
     readonly property int actionRadius: 10
     readonly property int actionSelectedBorderWidth: 2
+    readonly property real actionSelectedScale: 1.5
+    readonly property real confirmSelectedScale: 1.25
     readonly property int actionSpacing: 8
     readonly property int actionContentSpacing: 14
     readonly property int actionIconSize: 30
