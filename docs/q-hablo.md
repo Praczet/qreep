@@ -4,10 +4,11 @@ A small language-learning game. Mox offers a round, you accept or ignore it,
 and for a few minutes the desktop tries to teach you something. It is not called
 French because it should work for any language. French is just the first victim.
 
-Status: design written 2026-11-09. Built so far: one task (look, cover, write)
-in `modules/hablo/`, over hand-written cards in `fixtures/hablo/fr.json`, opened
-by IPC. No Mox, no Vibe, no helper, no saved progress. The rest of this page is
-still a plan, including the parts that sound confident.
+Status: design written 2026-11-09. Built so far: hangman and look-cover-write in
+`modules/hablo/`, over hand-written cards in `fixtures/hablo/fr.json`, opened by
+IPC. Each answer is logged to `data/hablo.db` through the `sqlite3` CLI, and Mox
+comments through Fovara. No Mox offer yet, no Vibe, no helper, no charts. The rest
+of this page is still a plan, including the parts that sound confident.
 
 ## Starting Point
 
@@ -25,7 +26,7 @@ Mistral is a content generator, not a teacher.
 
 | Job | Owner |
 | --- | --- |
-| Word list, frequency, English meaning | Wiktionary data (kaikki.org dumps, any language) |
+| Word list, frequency, English meaning, pronunciation (IPA) | Wiktionary data (kaikki.org dumps, any language) |
 | What to review and when | Plain code |
 | Spelling checks and error types | Plain code |
 | Words to suggest, sentences, stories, simple definitions, Mox's lines | Mistral through Vibe |
@@ -50,7 +51,7 @@ pressure makes spelling worse and proves nothing.
 | --- | --- | --- |
 | Look, cover, write | Spelling | See the word, it vanishes, type it, compare. The main task. |
 | Fill the gap | Spelling in context | The gap is cut by code, so the answer is known. |
-| Hangman | Spelling | Letters must be given left to right, otherwise it is just guessing vowels. |
+| Hangman | Spelling | The rude original: a guess reveals every copy, each miss adds a gallows piece. Four levels, below. |
 | Word order | Sentence building | The original sentence is the answer. No grading needed. |
 | Dictée | Sound to spelling | Hear it, type it. Never tried yet, so unproven. |
 | Flashcard | Recognition | New words only. Easy to feel good on while learning little. |
@@ -132,8 +133,37 @@ Text size and letter spacing are settings.
 
 > **Mox's manners**
 >
-> Mox may be rude about peeking. Mox never comments on spelling. A game that
-> mocks the exact thing you find hard gets uninstalled.
+> Mox has none. After three misses in a word Mox starts commenting, in the real
+> bubble through Fovara's `say` IPC, or in the panel if Fovara is not answering. Losing
+> ends with the avatar hanged. It has to be fun, in the old-school way: mistakes
+> end in a punishment for the little figure, not a gentle pop-up about growth.
+
+### Hangman levels
+
+| Level | Letter marks | Wrong letters on the keyboard | Asking again for a wrong letter |
+| --- | --- | --- | --- |
+| Easy | Handwriting lines: 2 for `a`, 3 with one above for `t`, 3 with one below for `g` | Disabled | Free |
+| Normal | One line | Disabled | Free |
+| Hard | One line | Not marked | Free |
+| Super hard | One line | Not marked | Costs a life |
+
+Every level reveals all copies of a guessed letter. A base letter and its accents
+count as one guess, so `e` also reveals `ê`, shown in yellow. Later, a word played
+with few errors can move up a level by itself.
+
+### Scenes
+
+The punishment is a scene: one file in `modules/hablo/scenes/` that only hears
+"miss 3 of 10" and how the round ended. Its remarks and last words live in the
+language pack. Built: `ufo` (one cow per life), `gallows`, and `station` (one ray
+lit per miss, all of them fire on the last). Each word gets a random one, never
+the same twice running; `setScene` can pin one. Ideas waiting their turn: Mox
+destroying cards, the spaceship door code, guillotine, *la grève*,
+Cyrano's duel, Don Quixote, the Wawel Dragon, Icarus, Sisyphus, Pompeii.
+
+Other time-outs to try beyond the scene ending: a rescue (type the word from
+memory to undo the disaster), Mox locking the keyboard, Mox taking back a letter,
+Mox tearing up a learned word so it returns for review.
 
 ## Level
 
@@ -146,6 +176,13 @@ Text size and letter spacing are settings.
   next level.
 
 Scores move the level, per language. It starts from a setting.
+
+Word levels come from [CEFRLex](https://cental.uclouvain.be/cefrlex/) where it
+has the language: FLELex for French, also English, Spanish, German, Dutch and
+Swedish. It gives each word a frequency per level, not one label, so a word's
+level is derived, for example the first level where it appears. Other languages
+fall back to frequency bands. Check the licence before relying on it; the main
+page does not state one.
 
 The useful word range at A2 starts around the 1000 most common words and runs to
 maybe 3000. Frequency is only a guess at what you know, so a "too easy" key

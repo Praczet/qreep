@@ -16,6 +16,8 @@ PanelWindow {
     property string phase: "look"
     property bool peeking: false
     property var result: null
+    property bool peekedThisCard: false
+    property real cardStartedAt: Date.now()
 
     signal closeRequested
     signal interfaceToggled
@@ -66,10 +68,21 @@ PanelWindow {
                 return;
 
             result = service.compare(answerInput.text, card.word);
+            service.logAttempt({
+                task: "cover",
+                word: card.word,
+                typed: answerInput.text,
+                verdict: result.verdict,
+                mistakes: result.target.filter(cell => cell.state !== "ok").map(cell => ({ letter: cell.letter, kind: cell.state })),
+                peeked: peekedThisCard,
+                durationMs: Date.now() - cardStartedAt
+            });
             phase = "compare";
         } else {
             result = null;
             answerInput.text = "";
+            peekedThisCard = false;
+            cardStartedAt = Date.now();
             service.next();
             phase = "look";
         }
@@ -218,8 +231,10 @@ PanelWindow {
                         if (event.key === Qt.Key_Escape) {
                             rootHabloPanel.closeRequested();
                         } else if (event.key === Qt.Key_Tab) {
-                            if (!event.isAutoRepeat)
+                            if (!event.isAutoRepeat) {
                                 rootHabloPanel.peeking = true;
+                                rootHabloPanel.peekedThisCard = true;
+                            }
                         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                             rootHabloPanel.advance();
                         } else {
@@ -296,6 +311,15 @@ PanelWindow {
                         }
                     }
                 }
+            }
+
+            Text {
+                visible: !!rootHabloPanel.card && !!rootHabloPanel.card.pronunciation
+                width: parent.width
+                text: rootHabloPanel.card && rootHabloPanel.card.pronunciation ? rootHabloPanel.card.pronunciation : ""
+                color: rootHabloPanel.st.secondaryTextColor
+                font.pixelSize: rootHabloPanel.st.pronunciationPixelSize
+                horizontalAlignment: Text.AlignHCenter
             }
 
             Text {

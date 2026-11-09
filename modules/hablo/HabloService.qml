@@ -16,6 +16,58 @@ QtObject {
     readonly property var card: cards.length > 0 ? cards[cardIndex % cards.length] : null
     readonly property var accents: pack && pack.accents ? pack.accents : []
     readonly property string languageName: pack && pack.languageName ? pack.languageName : ""
+    // Mox's general material plus whatever fits the scene on screen.
+    readonly property var remarks: {
+        const common = pack && pack.remarks ? pack.remarks : [];
+        const scene = pack && pack.scenes ? pack.scenes[hangmanScene] : null;
+
+        return common.concat(scene && scene.remarks ? scene.remarks : []);
+    }
+    // easy | normal | hard | extreme. Lives here so it survives closing the panel.
+    property string hangmanLevel: "easy"
+    // One scene file each, in scenes/.
+    readonly property var sceneIds: ["ufo", "gallows", "station"]
+    // random, or one of sceneIds to stay on it.
+    property string sceneChoice: "random"
+    // What is on screen for the current word.
+    property string hangmanScene: "ufo"
+    // One array of keys per row, with the accents as a last row.
+    readonly property var keyboardRows: {
+        const rows = pack && pack.keyboard ? pack.keyboard.map(row => Array.from(row)) : [];
+
+        return accents.length > 0 ? rows.concat([accents]) : rows;
+    }
+
+    // Every answer, one row each, because history not recorded is history gone.
+    // Written by the sqlite3 CLI, like KIP's launch log, until the helper exists.
+    property string dbPath: Quickshell.env("HOME") + "/Data/qreep/q-hablo/data/hablo.db"
+    property var logQueue: []
+
+    // The real Mox, through Fovara's IPC. Assumed awake until a call fails; the
+    // game shows the remark itself when nobody answers.
+    property var moxCommand: ["quickshell", "-c", "fovara", "ipc", "call", "fovian", "say"]
+    property int moxSayDurationMs: 4500
+    property bool moxReachable: true
+    property string moxPending: ""
+
+    readonly property Process moxProcess: Process {
+        onExited: exitCode => {
+            rootHabloService.moxReachable = exitCode === 0;
+            if (rootHabloService.moxPending.length > 0)
+                Qt.callLater(rootHabloService.moxSay, rootHabloService.moxPending);
+        }
+    }
+
+    readonly property Process logProcess: Process {
+        stderr: StdioCollector {
+            onStreamFinished: {
+                if (text.trim().length > 0)
+                    console.warn("q-hablo log:", text.trim());
+            }
+        }
+
+        onExited: Qt.callLater(rootHabloService.flushLog)
+    }
 
     readonly property FileView packFile: FileView {
         path: rootHabloService.packPath
@@ -41,6 +93,69 @@ QtObject {
         const strings = pack && pack.ui ? pack.ui[language] : null;
 
         return strings && strings[key] ? strings[key] : key;
+    }
+
+    // Fovara's bubble takes 120 characters. A newer remark replaces a waiting one.
+    function moxSay(text) {
+        if (moxProcess.running) {
+            moxPending = text;
+            return;
+        }
+
+        moxPending = "";
+        moxProcess.command = moxCommand.concat([text.slice(0, 120), String(moxSayDurationMs)]);
+        moxProcess.running = true;
+    }
+
+    function sqlText(value) {
+        return "'" + String(value).replace(/'/g, "''") + "'";
+    }
+
+    function logAttempt(entry) {
+        const values = [Date.now(), sqlText(pack && pack.language ? pack.language : ""), sqlText(entry.task), sqlText(entry.word), sqlText(entry.typed), sqlText(entry.verdict), sqlText(JSON.stringify(entry.mistakes)), entry.peeked ? 1 : 0, Math.round(entry.durationMs)];
+        const sql = "CREATE TABLE IF NOT EXISTS attempts (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, language TEXT NOT NULL, task TEXT NOT NULL, word TEXT NOT NULL, typed TEXT NOT NULL, verdict TEXT NOT NULL, mistakes TEXT NOT NULL, peeked INTEGER NOT NULL, duration_ms INTEGER NOT NULL);" + "INSERT INTO attempts (at, language, task, word, typed, verdict, mistakes, peeked, duration_ms) VALUES (" + values.join(", ") + ");";
+
+        logQueue = logQueue.concat([sql]);
+        flushLog();
+    }
+
+    function flushLog() {
+        if (logProcess.running || logQueue.length === 0)
+            return;
+
+        logProcess.command = ["sqlite3", "-cmd", ".timeout 2000", dbPath, logQueue[0]];
+        logQueue = logQueue.slice(1);
+        logProcess.running = true;
+    }
+
+    // Never the same scene twice running; that would feel less random than it is.
+    function pickScene() {
+        if (sceneChoice !== "random") {
+            hangmanScene = sceneChoice;
+            return;
+        }
+
+        const others = sceneIds.filter(id => id !== hangmanScene);
+
+        hangmanScene = others[Math.floor(Math.random() * others.length)];
+    }
+
+    function lastWords(scene) {
+        const scenes = pack && pack.scenes ? pack.scenes : {};
+
+        return scenes[scene] && scenes[scene].lastWords ? scenes[scene].lastWords : null;
+    }
+
+    // tall reaches above the middle band, long hangs below it. The letters are
+    // per language because not every alphabet shares the Latin silhouette.
+    function letterShape(letter) {
+        const shapes = pack && pack.shapes ? pack.shapes : {};
+        const base = withoutAccent(letter);
+
+        if (shapes.tall && shapes.tall.indexOf(base) >= 0)
+            return "tall";
+
+        return shapes.long && shapes.long.indexOf(base) >= 0 ? "long" : "normal";
     }
 
     function next() {

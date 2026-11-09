@@ -2,8 +2,67 @@
   "language": "fr",
   "languageName": "Français",
   "accents": ["é", "è", "ê", "ë", "à", "â", "ç", "î", "ï", "ô", "û", "ù", "œ"],
+  "keyboard": ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
+  "shapes": { "tall": "bdfhklt", "long": "gjpqy" },
+  "remarks": [
+    { "text": "Encore raté. Bravo.", "en": "Missed again. Well done." },
+    { "text": "Tu le fais exprès ?", "en": "Are you doing this on purpose?" },
+    { "text": "Courage. Enfin, non.", "en": "Courage. Well, no." },
+    { "text": "Ton professeur de français pleure.", "en": "Your French teacher is crying." },
+    { "text": "Cette lettre n'existe pas ici. Comme ton talent.", "en": "That letter doesn't exist here. Like your talent." }
+  ],
+  "scenes": {
+    "ufo": {
+      "remarks": [
+        { "text": "Une vache de moins. Félicitations.", "en": "One cow fewer. Congratulations." },
+        { "text": "Ils adorent ton orthographe.", "en": "They love your spelling." }
+      ],
+      "lastWords": {
+        "speaker": "La dernière vache",
+        "speakerEn": "The last cow",
+        "text": "Dites à ma mère que j'ai brouté dignement.",
+        "en": "Tell my mother I grazed with dignity."
+      }
+    },
+    "station": {
+      "remarks": [
+        { "text": "Un rayon de plus. Merci pour ton aide.", "en": "One more ray. Thanks for your help." },
+        { "text": "Les habitants te détestent déjà.", "en": "The inhabitants already hate you." },
+        { "text": "L'ingénieur te remercie.", "en": "The engineer thanks you." }
+      ],
+      "lastWords": {
+        "speaker": "La planète",
+        "speakerEn": "The planet",
+        "text": "Je viens de finir le ménage.",
+        "en": "I had only just finished tidying up."
+      }
+    },
+    "gallows": {
+      "remarks": [
+        { "text": "La corde te remercie.", "en": "The rope thanks you." },
+        { "text": "Je prépare le tabouret.", "en": "I'm getting the stool ready." },
+        { "text": "Même le bourreau est gêné.", "en": "Even the hangman is embarrassed." }
+      ],
+      "lastWords": {
+        "speaker": "Le pendu",
+        "speakerEn": "The hanged man",
+        "text": "Je n'aurais pas dû sécher les cours de français.",
+        "en": "I shouldn't have skipped French class."
+      }
+    }
+  },
   "ui": {
     "fr": {
+      "hangman": "Le pendu",
+      "easy": "Facile",
+      "normal": "Normal",
+      "hard": "Difficile",
+      "extreme": "Très difficile",
+      "lives": "Vies",
+      "lost": "Perdu. Voici le mot.",
+      "won": "Trouvé, avec quelques erreurs.",
+      "hintHangman": "Tape une lettre · Tab maintenu : anglais · Échap : quitter",
+      "hintHangmanDone": "Entrée : mot suivant · Tab maintenu : anglais · Échap : quitter",
       "look": "Regarde",
       "write": "Écris le mot",
       "compare": "Compare",
@@ -17,6 +76,16 @@
       "empty": "Aucune carte."
     },
     "en": {
+      "hangman": "Hangman",
+      "easy": "Easy",
+      "normal": "Normal",
+      "hard": "Hard",
+      "extreme": "Super hard",
+      "lives": "Lives",
+      "lost": "Lost. Here is the word.",
+      "won": "Found, with a few mistakes.",
+      "hintHangman": "Type a letter · Hold Tab: English · Esc: quit",
+      "hintHangmanDone": "Enter: next word · Hold Tab: English · Esc: quit",
       "look": "Look",
       "write": "Write the word",
       "compare": "Compare",
@@ -33,6 +102,7 @@
   "cards": [
     {
       "word": "emprunter",
+      "pronunciation": "/ɑ̃.pʁœ̃.te/",
       "pos": "verbe",
       "definition": "Prendre quelque chose pour un moment, puis le rendre.",
       "english": "to borrow",
@@ -42,6 +112,7 @@
     },
     {
       "word": "beaucoup",
+      "pronunciation": "/bo.ku/",
       "pos": "adverbe",
       "definition": "Un grand nombre, une grande quantité.",
       "english": "a lot, many",
@@ -51,6 +122,7 @@
     },
     {
       "word": "longtemps",
+      "pronunciation": "/lɔ̃.tɑ̃/",
       "pos": "adverbe",
       "definition": "Pendant une grande durée.",
       "english": "a long time",
@@ -60,6 +132,7 @@
     },
     {
       "word": "fenêtre",
+      "pronunciation": "/fə.nɛtʁ/",
       "pos": "nom féminin",
       "definition": "Ouverture dans un mur, avec du verre, pour laisser entrer la lumière.",
       "english": "window",
@@ -69,6 +142,7 @@
     },
     {
       "word": "aujourd'hui",
+      "pronunciation": "/o.ʒuʁ.dɥi/",
       "pos": "adverbe",
       "definition": "Le jour où nous sommes.",
       "english": "today",
@@ -78,6 +152,7 @@
     },
     {
       "word": "oiseau",
+      "pronunciation": "/wa.zo/",
       "pos": "nom masculin",
       "definition": "Animal avec des ailes et des plumes.",
       "english": "bird",
@@ -87,6 +162,7 @@
     },
     {
       "word": "hôpital",
+      "pronunciation": "/ɔ.pi.tal/",
       "pos": "nom masculin",
       "definition": "Grand bâtiment où on soigne les malades.",
       "english": "hospital",
@@ -96,6 +172,7 @@
     },
     {
       "word": "vraiment",
+      "pronunciation": "/vʁɛ.mɑ̃/",
       "pos": "adverbe",
       "definition": "En réalité ; très.",
       "english": "really",

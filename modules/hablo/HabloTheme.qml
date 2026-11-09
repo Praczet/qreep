@@ -22,6 +22,7 @@ QtObject {
     readonly property real attemptLetterSpacing: 2
     readonly property int answerSlotHeight: 104
     readonly property int metaPixelSize: 15
+    readonly property int pronunciationPixelSize: 17
     readonly property int bodyPixelSize: 18
     readonly property real bodyLetterSpacing: 0.6
     readonly property int bodyMinHeight: 52
@@ -34,6 +35,68 @@ QtObject {
     readonly property int inputLineHeight: 2
     readonly property int languageButtonWidth: 38
     readonly property int languageButtonHeight: 24
+
+    // One life per gallows piece: base, post, beam, rope, head, body, arms, legs.
+    readonly property int hangmanLives: 10
+    readonly property int remarkAfterMisses: 3
+    readonly property int remarkHeight: 20
+    readonly property int letterCellWidth: 38
+    readonly property int letterCellSpacing: 6
+    readonly property real usedKeyOpacity: 0.3
+    readonly property int levelButtonWidth: 138
+
+    readonly property int sceneWidth: 150
+    readonly property int sceneHeight: 130
+
+    readonly property int ufoGroundY: 122
+    readonly property int ufoBackRowY: 82
+    readonly property int ufoFrontRowY: 104
+    readonly property int ufoBeamWidth: 28
+    readonly property int ufoFlyDuration: 320
+    readonly property int ufoBeamDelay: 140
+    readonly property int ufoBeamFade: 90
+    readonly property int ufoRiseDuration: 620
+    readonly property int ufoLapDuration: 380
+    readonly property int ufoLeaveDuration: 420
+    readonly property int ufoLeaveDistance: 70
+    readonly property int ufoHopHeight: 6
+    readonly property int ufoHopDuration: 130
+    readonly property color cowColor: qreep.on_surface
+    readonly property color cowPatchColor: qreep.surface
+    readonly property color ufoColor: qreep.primary
+    readonly property color ufoDomeColor: qreep.on_surface_variant
+    readonly property color ufoLightColor: qreep.warningColor
+    readonly property color ufoBeamColor: Qt.rgba(qreep.warningColor.r, qreep.warningColor.g, qreep.warningColor.b, 0.55)
+
+    readonly property real stationFocusDistance: 58
+    // Radians either side of the aim line, shared by however many rays exist.
+    readonly property real stationSpread: 1.15
+    readonly property int stationRayDuration: 300
+    readonly property int stationFireDuration: 320
+    readonly property int stationBlastDuration: 700
+    readonly property int stationRetreatDuration: 650
+    readonly property int stationRetreatDistance: 110
+    readonly property color stationColor: qreep.surfaceContainerHighest
+    readonly property color planetColor: qreep.successColor
+    readonly property color rayColor: qreep.warningColor
+
+    readonly property int gallowsWidth: 112
+    readonly property int gallowsLineWidth: 3
+    readonly property int gallowsEyeLineWidth: 2
+    readonly property real swingAngle: 9
+    readonly property int swingDuration: 520
+
+    // Handwriting lines for the easy level, measured from the top of a letter
+    // cell. These fit wordPixelSize 44; change them together.
+    readonly property int letterCellHeight: 72
+    readonly property int guideAscender: 18
+    readonly property int guideXHeight: 28
+    readonly property int guideBaseline: 52
+    readonly property int guideDescender: 63
+    readonly property int underlineY: 62
+    readonly property int guideLineHeight: 1
+    readonly property color guideColor: qreep.on_surface_variant
+    readonly property color levelActiveColor: Qt.rgba(qreep.primary.r, qreep.primary.g, qreep.primary.b, 0.18)
 
     // More than 50% opaque for the qreep-blurred- Hyprland rule.
     readonly property real panelOpacity: 0.82
