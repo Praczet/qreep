@@ -33,6 +33,11 @@ QtObject {
     // the log stays the only record of how you are doing.
     readonly property var rungTasks: ["puzzle:easy", "puzzle:normal", "puzzle:hard", "hangman", "cover"]
     property var rungs: ({})
+    // Knowing what a word means is a separate question from spelling it.
+    readonly property var meaningTasks: ["definition:easy", "definition:normal", "definition:hard"]
+    property var meaningRungs: ({})
+    // easy | normal | hard, or auto to follow each word's meaning track.
+    property string definitionLevel: "auto"
     property bool rungsRequested: false
     // The Ladder tab skips words that have finished; the others do not care.
     property bool ladderActive: false
@@ -122,23 +127,26 @@ QtObject {
 
     function parseRungs(text) {
         const spelling = {};
+        const meaning = {};
 
         try {
             (text.trim().length > 0 ? JSON.parse(text) : []).forEach(row => {
                 const key = clean(row.word);
 
-                spelling[key] = nextRung(spelling[key] || 0, row.task, row.verdict, row.peeked === 1);
+                spelling[key] = nextRung(spelling[key] || 0, row.task, row.verdict, row.peeked === 1, rungTasks);
+                meaning[key] = nextRung(meaning[key] || 0, row.task, row.verdict, row.peeked === 1, meaningTasks);
             });
         } catch (error) {
             console.warn("q-hablo ladder: unreadable history");
         }
 
         rungs = spelling;
+        meaningRungs = meaning;
         rungsLoaded();
     }
 
-    function nextRung(rung, task, verdict, peeked) {
-        const step = rungTasks[rung];
+    function nextRung(rung, task, verdict, peeked, tasks) {
+        const step = tasks[rung];
 
         if (!step || (task !== step && task.indexOf(step + ":") !== 0))
             return rung;
@@ -155,21 +163,36 @@ QtObject {
 
     function recordRung(entry) {
         const key = clean(entry.word);
-        const before = rungs[key] || 0;
-        const after = nextRung(before, entry.task, entry.verdict, entry.peeked);
+        const spellingBefore = rungs[key] || 0;
+        const meaningBefore = meaningRungs[key] || 0;
+        const spelling = nextRung(spellingBefore, entry.task, entry.verdict, entry.peeked, rungTasks);
+        const meaning = nextRung(meaningBefore, entry.task, entry.verdict, entry.peeked, meaningTasks);
+        const move = (spelling - spellingBefore) || (meaning - meaningBefore);
 
-        if (after === before)
+        if (move === 0)
             return;
 
-        const copy = Object.assign({}, rungs);
+        const updatedSpelling = Object.assign({}, rungs);
+        const updatedMeaning = Object.assign({}, meaningRungs);
 
-        copy[key] = after;
-        rungs = copy;
+        updatedSpelling[key] = spelling;
+        updatedMeaning[key] = meaning;
+        rungs = updatedSpelling;
+        meaningRungs = updatedMeaning;
 
-        const lines = pack && pack.ladder ? pack.ladder[after > before ? "up" : "down"] : null;
+        const lines = pack && pack.ladder ? pack.ladder[move > 0 ? "up" : "down"] : null;
 
         if (lines && lines.length > 0)
             moxSay(lines[Math.floor(Math.random() * lines.length)].text);
+    }
+
+    function definitionLevelFor(word) {
+        if (definitionLevel !== "auto")
+            return definitionLevel;
+
+        const step = meaningTasks[Math.min(meaningRungs[clean(word)] || 0, meaningTasks.length - 1)];
+
+        return step.slice(step.indexOf(":") + 1);
     }
 
     // What the line above the board says. The last try belongs to the victim;

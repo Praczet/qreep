@@ -105,6 +105,14 @@
       "ladder": "Échelle",
       "hintPuzzle": "Glisse, clique ou tape un chiffre · Entrée : vérifier · Retour : annuler · Tab maintenu : anglais",
       "hintPuzzleDone": "Entrée : mot suivant · Tab maintenu : anglais · Échap : quitter",
+      "definition": "Définition",
+      "auto": "Auto",
+      "setExact": "Série parfaite.",
+      "setWon": "Série terminée, avec quelques erreurs.",
+      "setLost": "Série perdue.",
+      "hintDefinition": "1-3 ou clic : choisir · Tab maintenu : anglais · Échap : quitter",
+      "hintDefinitionNext": "Entrée : mot suivant · Tab maintenu : anglais · Échap : quitter",
+      "hintDefinitionDone": "Entrée : nouvelle série · Tab maintenu : anglais · Échap : quitter",
       "hangman": "Le pendu",
       "easy": "Facile",
       "normal": "Normal",
@@ -133,6 +141,14 @@
       "ladder": "Ladder",
       "hintPuzzle": "Drag, click or press a number · Enter: check · Backspace: undo · Hold Tab: English",
       "hintPuzzleDone": "Enter: next word · Hold Tab: English · Esc: quit",
+      "definition": "Definition",
+      "auto": "Auto",
+      "setExact": "Perfect set.",
+      "setWon": "Set finished, with a few mistakes.",
+      "setLost": "Set lost.",
+      "hintDefinition": "1-3 or click: choose · Hold Tab: English · Esc: quit",
+      "hintDefinitionNext": "Enter: next word · Hold Tab: English · Esc: quit",
+      "hintDefinitionDone": "Enter: new set · Hold Tab: English · Esc: quit",
       "hangman": "Hangman",
       "easy": "Easy",
       "normal": "Normal",
@@ -159,6 +175,10 @@
   "cards": [
     {
       "word": "emprunter",
+      "near": [
+        {"word": "prêter", "text": "Donner quelque chose à quelqu'un pour un moment, puis le reprendre.", "en": "To give someone something for a while and take it back later."},
+        {"word": "voler", "text": "Prendre quelque chose à quelqu'un sans jamais le rendre.", "en": "To take something from someone and never give it back."}
+      ],
       "pronunciation": "/ɑ̃.pʁœ̃.te/",
       "pos": "verbe",
       "definition": "Prendre quelque chose pour un moment, puis le rendre.",
@@ -169,6 +189,10 @@
     },
     {
       "word": "beaucoup",
+      "near": [
+        {"word": "peu", "text": "Un petit nombre, une petite quantité.", "en": "A small number or a small amount."},
+        {"word": "trop", "text": "Un nombre ou une quantité plus grande que nécessaire.", "en": "A number or amount larger than needed."}
+      ],
       "pronunciation": "/bo.ku/",
       "pos": "adverbe",
       "definition": "Un grand nombre, une grande quantité.",
@@ -179,6 +203,10 @@
     },
     {
       "word": "longtemps",
+      "near": [
+        {"word": "souvent", "text": "Un grand nombre de fois.", "en": "A large number of times."},
+        {"word": "bientôt", "text": "Dans une courte durée.", "en": "In a short amount of time."}
+      ],
       "pronunciation": "/lɔ̃.tɑ̃/",
       "pos": "adverbe",
       "definition": "Pendant une grande durée.",
@@ -189,6 +217,10 @@
     },
     {
       "word": "fenêtre",
+      "near": [
+        {"word": "porte", "text": "Ouverture dans un mur, avec un panneau, pour entrer et sortir.", "en": "An opening in a wall, with a panel, for going in and out."},
+        {"word": "miroir", "text": "Plaque de verre accrochée au mur, où on voit son image.", "en": "A sheet of glass on a wall in which you see yourself."}
+      ],
       "pronunciation": "/fə.nɛtʁ/",
       "pos": "nom féminin",
       "definition": "Ouverture dans un mur, avec du verre, pour laisser entrer la lumière.",
@@ -199,6 +231,10 @@
     },
     {
       "word": "aujourd'hui",
+      "near": [
+        {"word": "hier", "text": "Le jour avant celui où nous sommes.", "en": "The day before the one we are in."},
+        {"word": "demain", "text": "Le jour après celui où nous sommes.", "en": "The day after the one we are in."}
+      ],
       "pronunciation": "/o.ʒuʁ.dɥi/",
       "pos": "adverbe",
       "definition": "Le jour où nous sommes.",
@@ -209,6 +245,10 @@
     },
     {
       "word": "oiseau",
+      "near": [
+        {"word": "chauve-souris", "text": "Animal avec des ailes et des poils.", "en": "An animal with wings and fur."},
+        {"word": "papillon", "text": "Insecte avec de grandes ailes colorées.", "en": "An insect with large coloured wings."}
+      ],
       "pronunciation": "/wa.zo/",
       "pos": "nom masculin",
       "definition": "Animal avec des ailes et des plumes.",
@@ -219,6 +259,10 @@
     },
     {
       "word": "hôpital",
+      "near": [
+        {"word": "pharmacie", "text": "Magasin où on achète des médicaments.", "en": "A shop where you buy medicine."},
+        {"word": "cimetière", "text": "Grand terrain où on enterre les morts.", "en": "A large piece of land where the dead are buried."}
+      ],
       "pronunciation": "/ɔ.pi.tal/",
       "pos": "nom masculin",
       "definition": "Grand bâtiment où on soigne les malades.",
@@ -229,6 +273,10 @@
     },
     {
       "word": "vraiment",
+      "near": [
+        {"word": "presque", "text": "Pas tout à fait.", "en": "Not quite."},
+        {"word": "peut-être", "text": "Ce n'est pas sûr.", "en": "Not sure."}
+      ],
       "pronunciation": "/vʁɛ.mɑ̃/",
       "pos": "adverbe",
       "definition": "En réalité ; très.",

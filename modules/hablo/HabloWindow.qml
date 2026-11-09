@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 
 // One normal Hyprland window for every task, so changing game does not forget
-// where you put it. Ctrl+1-4 or the tabs switch; the Ladder tab picks the game
+// where you put it. Ctrl+1-5 or the tabs switch; the Ladder tab picks the game
 // from how far the current word has climbed.
 FloatingWindow {
     id: rootHabloWindow
@@ -20,7 +20,7 @@ FloatingWindow {
     signal taskRequested(string task)
 
     readonly property QtObject st: theme.modules.hablo
-    readonly property var tabs: ["hangman", "puzzle", "cover", "ladder"]
+    readonly property var tabs: ["hangman", "puzzle", "cover", "definition", "ladder"]
     readonly property string shownTask: task === "ladder" ? ladderTask : task
     readonly property int currentRung: service.card ? service.rungOf(service.card.word) : 0
 
@@ -128,6 +128,19 @@ FloatingWindow {
         }
     }
 
+    Component {
+        id: definitionPanel
+
+        HabloDefinitionPanel {
+            theme: rootHabloWindow.theme
+            service: rootHabloWindow.service
+            interfaceLanguage: rootHabloWindow.interfaceLanguage
+
+            onCloseRequested: rootHabloWindow.closeRequested()
+            onInterfaceToggled: rootHabloWindow.interfaceToggled()
+        }
+    }
+
     Rectangle {
         anchors.fill: parent
         color: rootHabloWindow.st.panelColor
@@ -221,7 +234,8 @@ FloatingWindow {
             sourceComponent: ({
                     hangman: hangmanPanel,
                     puzzle: puzzlePanel,
-                    cover: coverPanel
+                    cover: coverPanel,
+                    definition: definitionPanel
                 })[rootHabloWindow.shownTask] || puzzlePanel
             onLoaded: item.forceActiveFocus()
         }

@@ -4,9 +4,9 @@ A small language-learning game. Mox offers a round, you accept or ignore it,
 and for a few minutes the desktop tries to teach you something. It is not called
 French because it should work for any language. French is just the first victim.
 
-Status: design written 2026-11-09. Built so far: hangman, puzzle, look-cover-write
-and the ladder between them in `modules/hablo/`, in one normal Hyprland window with
-tabs (Ctrl+1-4), over hand-written cards in `fixtures/hablo/fr.json`, opened by
+Status: design written 2026-11-09. Built so far: hangman, puzzle, look-cover-write,
+definitions and the ladder in `modules/hablo/`, in one normal Hyprland
+window with tabs (Ctrl+1-5), over hand-written cards in `fixtures/hablo/fr.json`, opened by
 IPC. Each answer is logged to `data/hablo.db` through the `sqlite3` CLI, and Mox
 comments through Fovara. No Mox offer yet, no Vibe, no helper, no charts. The rest
 of this page is still a plan, including the parts that sound confident.
@@ -56,6 +56,7 @@ pressure makes spelling worse and proves nothing.
 | Puzzle | Spelling | The word in pieces plus sound-alike fakes. Levels below. |
 | Word order | Sentence building | The original sentence is the answer. No grading needed. |
 | Dictée | Sound to spelling | Hear it, type it. Never tried yet, so unproven. |
+| Definition | Meaning | One word, three definitions. Levels below. |
 | Flashcard | Recognition | New words only. Easy to feel good on while learning little. |
 
 All of these are views of the same material: one word plus one sentence.
@@ -188,6 +189,29 @@ language pack's `puzzle.swaps`, groups of spellings that sound alike (`em`/`en`,
 a small heuristic over `puzzle.vowels` and `puzzle.onsets`: it cuts where a reader
 would, most of the time, and nobody should quote it. The check compares the finished
 word, so two identical pieces are interchangeable.
+
+### Definition
+
+One word, three definitions, a set of 10 words (or however many cards exist), 4
+lives across the set. The scene runs over the set, because one word is too short
+to punish properly.
+
+| Level | Wrong answers |
+| --- | --- |
+| Easy | two unrelated |
+| Normal | one close, one unrelated |
+| Hard | two close |
+| Auto (default) | follows the word's meaning track |
+
+Unrelated ones are other cards' definitions. Close ones sit in the card's `near`
+list and are the real definition of a neighbouring word: *prêter* next to
+*emprunter*. Asking a model for "a plausible wrong definition" sometimes gets a
+correct one, and then the game marks you wrong for being right. A real neighbour is
+wrong by construction. They are handwritten for now; the generator has to keep
+their length close to the true definition, or the longest answer wins by itself.
+
+Meaning has its own track (easy, normal, hard), because knowing a word and spelling
+it are scored separately. Definition results never move the spelling ladder.
 
 ### Ladder
 

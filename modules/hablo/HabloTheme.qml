@@ -58,6 +58,11 @@ QtObject {
     readonly property int tileSnapDuration: 130
     readonly property color tileColor: qreep.surfaceContainerHigh
 
+    readonly property int definitionLives: 4
+    readonly property int definitionSetLength: 10
+    readonly property int optionHeight: 58
+    readonly property int optionPixelSize: 17
+
     // The stage every scene draws on, in its own units; the panel shows it this
     // many times larger.
     readonly property int sceneWidth: 150
