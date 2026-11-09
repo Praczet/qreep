@@ -25,6 +25,8 @@ QtObject {
     readonly property int nodeGap: 18
     readonly property int screenMargin: 48
     readonly property real iconRatio: 0.56
+    // Written by scripts/qreep-recolor-icons from the qreep-icons Bloom target.
+    readonly property string themedIconDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/qreep/orbit-icons"
     // For `iconFill` nodes: the icon, clipped round, is the planet. Stops just
     // short of the edge so the node's border still shows.
     readonly property real iconFillRatio: 0.96

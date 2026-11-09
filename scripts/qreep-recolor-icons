@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+# %name: Qreep Recolor Icons
+# %desc: Write Bloom-coloured copies of assets/orbit to ~/.cache/qreep/orbit-icons
+# %usage: qreep-recolor-icons [COLORS_JSON]
+#
+# Runs from the qreep-icons target's plant hook. COLORS_JSON defaults to the
+# colors.json that hook copies next to the icons, with four keys: disc, tile,
+# ink, glyph. Works because assets/orbit holds only four colours and nothing else
+# in those files looks like one. See docs/orbit-icons.md.
+#
+# Each file is replaced atomically, so Orbit never reads half an icon. On bad
+# input it changes nothing and the last good colours stay.
+import os
+import re
+import sys
+import tempfile
+
+REPO = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+MASTERS = os.path.join(REPO, "assets", "orbit")
+HOME = os.path.expanduser("~")
+OUT = os.path.join(os.environ.get("XDG_CACHE_HOME") or HOME + "/.cache", "qreep", "orbit-icons")
+
+# The masters' colours, by role.
+ROLES = {"disc": "#274644", "tile": "#8d9579", "ink": "#5e6456", "glyph": "#f8f8d0"}
+# Below these an icon starts to go muddy. A warning, not a refusal.
+FLOORS = [("glyph", "disc", 7.0), ("ink", "glyph", 4.5), ("tile", "disc", 2.5)]
+
+
+def luminance(colour):
+    channels = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(first, second):
+    high, low = sorted((luminance(first), luminance(second)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def read_colours(path):
+    import json
+
+    with open(path, encoding="utf-8") as handle:
+        data = json.load(handle)
+
+    colours = {role: str(data.get(role, "")).lower() for role in ROLES}
+    for role, value in colours.items():
+        if not re.fullmatch(r"#[0-9a-f]{6}", value):
+            raise ValueError(f"{role} is not a #rrggbb colour: {value!r}")
+    return colours
+
+
+def main():
+    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(OUT, "colors.json")
+
+    try:
+        colours = read_colours(path)
+    except (OSError, ValueError) as error:
+        print(f"qreep-recolor-icons: {path}: {error}", file=sys.stderr)
+        return 1
+
+    for first, second, floor in FLOORS:
+        ratio = contrast(colours[first], colours[second])
+        if ratio < floor:
+            print(f"qreep-recolor-icons: {first} on {second} is only {ratio:.1f}, wanted {floor}", file=sys.stderr)
+
+    # One pass, so a new colour equal to another role's old one is not swapped twice.
+    swaps = {ROLES[role]: colours[role] for role in ROLES}
+    pattern = re.compile("|".join(swaps))
+    names = sorted(name for name in os.listdir(MASTERS) if name.endswith(".svg"))
+    os.makedirs(OUT, exist_ok=True)
+
+    for name in names:
+        with open(os.path.join(MASTERS, name), encoding="utf-8") as handle:
+            text = pattern.sub(lambda match: swaps[match.group(0)], handle.read())
+        with tempfile.NamedTemporaryFile("w", dir=OUT, suffix=".tmp", delete=False, encoding="utf-8") as output:
+            output.write(text)
+        os.chmod(output.name, 0o644)
+        os.replace(output.name, os.path.join(OUT, name))
+
+    for stale in set(os.listdir(OUT)) - set(names) - {"colors.json"}:
+        if stale.endswith((".svg", ".tmp")):
+            os.unlink(os.path.join(OUT, stale))
+
+    print(f"qreep-recolor-icons: {len(names)} icons in {OUT}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

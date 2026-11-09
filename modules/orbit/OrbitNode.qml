@@ -20,6 +20,14 @@ Item {
     property string text: ""
     property string name: ""
     property string iconSource: ""
+    // assets/orbit icons have Bloom-coloured copies in the cache. Plain icons
+    // are the fallback, so a missing cache cannot leave empty circles.
+    readonly property string themedIconSource: {
+        const match = iconSource.match(/\/assets\/orbit\/([^\/]+)$/);
+
+        return match ? "file://" + ot.themedIconDir + "/" + match[1] : "";
+    }
+    property bool themedIconFailed: false
     property bool iconFill: false
     property real iconZoom: 1
     // What to type for this node. Shown only when the circle does not say so.
@@ -330,7 +338,13 @@ Item {
             anchors.centerIn: parent
             width: parent.width * (rootOrbitNode.iconFill ? rootOrbitNode.iconZoom : rootOrbitNode.ot.iconRatio)
             height: width
-            source: rootOrbitNode.iconSource
+            source: rootOrbitNode.themedIconSource.length > 0 && !rootOrbitNode.themedIconFailed ? rootOrbitNode.themedIconSource : rootOrbitNode.iconSource
+            // A new theme rewrites the same paths; the cache would keep the old colours.
+            cache: false
+            onStatusChanged: {
+                if (status === Image.Error && rootOrbitNode.themedIconSource.length > 0)
+                    rootOrbitNode.themedIconFailed = true;
+            }
             sourceSize.width: width * 2
             sourceSize.height: height * 2
             fillMode: rootOrbitNode.iconFill ? Image.PreserveAspectCrop : Image.PreserveAspectFit
