@@ -329,6 +329,29 @@ target word. Weak models fail that more often than you would hope.
 Each language is one folder under `data/`: words, alphabet, accent rules,
 interface strings, material. Accent rules decide things like whether `e` reveals `é` in hangman.
 
+### Keeping Vibe in its folder
+
+Tested 2026-11-09 with Vibe 3.1.0. Its own permissions are not a wall:
+`--auto-approve` ignored `outside_workdir = "deny"` for file tools and the shell,
+Vibe could rewrite its own `.vibe/config.toml`, and `ask` with nobody there just
+stalls until the time limit. So `scripts/q-hablo-vibe` runs it inside `bwrap`.
+
+| Inside | State |
+| --- | --- |
+| `data-llm/` | writable |
+| `data-llm/.vibe` | read-only |
+| `/usr`, DNS and TLS files, Vibe's own program | read-only |
+| Vibe's home | throwaway, gone after the run |
+| The rest of home, `data/`, `/run` (keyring, session bus), your real `~/.vibe` | not there |
+| Tools | `read_file`, `write_file`, `edit`, `grep`. No shell |
+
+The key comes from the keyring outside the sandbox, so a locked keyring fails the
+run loudly. Each run leaves a log in `runs/`, which nothing should trust.
+
+The network stays open, because the model is on the other end of it, and Vibe holds
+its own API key. A write "outside" lands in the sandbox's memory and vanishes, so a
+model reporting that it escaped proves nothing. Check the disk.
+
 ### Batch and live
 
 | Mode | When | What |
@@ -346,14 +369,6 @@ the game, so it does not matter whether it takes 5 seconds or 2 minutes.
 
 ## Unknowns
 
-- Does Vibe run unattended, and can it really not write outside `data-llm/`?
-  Test this first. It is the only unknown that could change the plan. Ask it to
-  write to `../data/`: a limit on file tools may not cover shell commands. If it
-  gets through, turn off its shell tool or run it in `bwrap` with `data-llm/` as
-  the only writable path.
-- `data-llm/.vibe/` sits inside the folder Vibe may write to. If its permissions
-  live there, it may be able to edit its own permissions. Check, and keep that
-  path read-only if so.
 - If Vibe is awkward for one live scoring call, that call can go straight to the
   model and Vibe keeps the batch work.
 - Whether Pocket TTS is good enough on single words. It reads them very fast.

@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Description: Run Mistral Vibe unattended for q-hablo, sealed inside bubblewrap so it can only write data-llm/.
+# Usage: q-hablo-vibe_v0.0.1 [--max-price USD] [--max-turns N] [--time-limit SECONDS] (--prompt-file FILE | PROMPT)
+# Install: install -Dm755 scripts/q-hablo-vibe_v0.0.1 "$HOME/.local/bin/q-hablo-vibe"
+#
+# Why the walls are outside Vibe: tested on 2026-11-09, --auto-approve ignored
+# outside_workdir = "deny" for both the file tools and the shell, and Vibe could
+# rewrite its own .vibe/config.toml. So permissions are the operating system's job.
+#
+# Inside the sandbox: /usr, a few network files, Vibe's own program, a throwaway
+# Vibe home, data-llm/ (writable) and data-llm/.vibe (read-only). Not there: the
+# rest of home, q-hablo/data, /run (so no keyring or session bus), the shell tool.
+#
+# Still open on purpose: the network, because the model lives on the far end of it.
+# Vibe holds its own API key in memory, and nothing else worth stealing is in reach.
+
+set -euo pipefail
+
+root="${Q_HABLO_ROOT:-$HOME/Data/qreep/q-hablo}"
+llm="$root/data-llm"
+max_price="0.25"
+max_turns="40"
+time_limit="600"
+prompt=""
+have_prompt=0
+
+usage() {
+  sed -n 3p "$0" | sed 's/^# //'
+}
+
+while (($# > 0)); do
+  case "$1" in
+    --max-price) max_price="$2"; shift 2 ;;
+    --max-turns) max_turns="$2"; shift 2 ;;
+    --time-limit) time_limit="$2"; shift 2 ;;
+    --prompt-file) prompt="$(<"$2")"; have_prompt=1; shift 2 ;;
+    -h | --help) usage; exit 0 ;;
+    *) prompt="$1"; have_prompt=1; shift ;;
+  esac
+done
+
+if ((have_prompt == 0)) || [[ -z "$prompt" ]]; then
+  usage >&2
+  exit 2
+fi
+
+for tool in bwrap vibe secret-tool timeout; do
+  if ! command -v "$tool" >/dev/null; then
+    printf '%s: %s is not installed\n' "${0##*/}" "$tool" >&2
+    exit 1
+  fi
+done
+
+if [[ ! -d "$llm/.vibe" ]]; then
+  printf '%s: %s has no .vibe folder\n' "${0##*/}" "$llm" >&2
+  exit 1
+fi
+
+# Fetched out here, because the keyring is exactly what the sandbox cannot see.
+# An unlocked keyring is required; a nightly job should fail loudly, not hang.
+if [[ -z "${MISTRAL_API_KEY:-}" ]]; then
+  MISTRAL_API_KEY="$(secret-tool lookup service ai.mistral.vibe username MISTRAL_API_KEY || true)"
+fi
+
+if [[ -z "$MISTRAL_API_KEY" ]]; then
+  printf '%s: no Mistral key: is the keyring unlocked?\n' "${0##*/}" >&2
+  exit 1
+fi
+
+vibe_tool="$(dirname "$(dirname "$(readlink -f "$(command -v vibe)")")")"
+vibe_bin="$vibe_tool/bin/vibe"
+run="$root/runs/$(date +%Y%m%d-%H%M%S)-$$"
+mkdir -p "$run"
+
+sandbox=(
+  --unshare-all --share-net --new-session --die-with-parent
+  --ro-bind /usr /usr
+  --symlink usr/bin /bin
+  --symlink usr/bin /sbin
+  --symlink usr/lib /lib
+  --symlink usr/lib /lib64
+  --ro-bind-try /etc/resolv.conf /etc/resolv.conf
+  --ro-bind-try /etc/hosts /etc/hosts
+  --ro-bind-try /etc/nsswitch.conf /etc/nsswitch.conf
+  --ro-bind-try /etc/ssl /etc/ssl
+  --ro-bind-try /etc/ca-certificates /etc/ca-certificates
+  --ro-bind-try /etc/localtime /etc/localtime
+  --proc /proc
+  --dev /dev
+  --tmpfs /tmp
+  --tmpfs /run
+  --tmpfs "$HOME"
+  --dir /tmp/vibe-home
+  --ro-bind "$vibe_tool" "$vibe_tool"
+  --bind "$llm" "$llm"
+  --ro-bind "$llm/.vibe" "$llm/.vibe"
+  --bind "$run" "$run"
+  --chdir "$llm"
+)
+
+# Approving everything is fine here: the walls do not depend on Vibe's opinion.
+vibe_args=(
+  --trust --workdir "$llm" -p "$prompt" --output text --output-dir "$run"
+  --max-turns "$max_turns" --max-price "$max_price" --time-limit "$time_limit"
+  --auto-approve
+  --enabled-tools read_file --enabled-tools write_file --enabled-tools edit --enabled-tools grep
+  --disabled-tools bash --disabled-tools bash_output --disabled-tools bash_stdin --disabled-tools bash_sessions --disabled-tools bash_log_file
+)
+
+status=0
+(
+  # A clean environment, built here and not on a command line where ps could read the key.
+  while IFS= read -r name; do
+    case "$name" in
+      HOME | LANG | MISTRAL_API_KEY) ;;
+      *) unset "$name" 2>/dev/null || true ;;
+    esac
+  done < <(compgen -e)
+
+  export MISTRAL_API_KEY HOME VIBE_HOME=/tmp/vibe-home PATH=/usr/bin
+  exec timeout $((time_limit + 30)) bwrap "${sandbox[@]}" "$vibe_bin" "${vibe_args[@]}"
+) </dev/null >"$run/stdout.txt" 2>"$run/stderr.txt" || status=$?
+
+cat "$run/stdout.txt"
+printf '%s: exit %d, log in %s\n' "${0##*/}" "$status" "$run" >&2
+exit "$status"
