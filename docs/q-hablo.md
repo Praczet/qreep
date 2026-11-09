@@ -4,8 +4,10 @@ A small language-learning game. Mox offers a round, you accept or ignore it,
 and for a few minutes the desktop tries to teach you something. It is not called
 French because it should work for any language. French is just the first victim.
 
-Status: design only, written 2026-11-09. No code exists. Nothing here has been
-tested, including the parts that sound confident.
+Status: design written 2026-11-09. Built so far: one task (look, cover, write)
+in `modules/hablo/`, over hand-written cards in `fixtures/hablo/fr.json`, opened
+by IPC. No Mox, no Vibe, no helper, no saved progress. The rest of this page is
+still a plan, including the parts that sound confident.
 
 ## Starting Point
 

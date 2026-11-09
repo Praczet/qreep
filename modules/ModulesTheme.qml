@@ -9,6 +9,7 @@ import "dashboard/features/aegis" as AegisFeature
 import "displays" as DisplaysModule
 import "expose" as ExposeModule
 import "fastpassword" as FastPasswordModule
+import "hablo" as HabloModule
 import "kip" as KipModule
 import "nightlight" as NightLightModule
 import "notification" as NotificationModule
@@ -103,6 +104,10 @@ QtObject {
         qreep: rootModulesTheme.qreep
     }
 
+
+    readonly property QtObject hablo: HabloModule.HabloTheme {
+        qreep: rootModulesTheme.qreep
+    }
 
     readonly property QtObject sound: SoundModule.SoundTheme {
         qreep: rootModulesTheme.qreep

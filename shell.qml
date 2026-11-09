@@ -9,6 +9,7 @@ import "modules/dashboard" as DashboardModule
 import "modules/displays" as DisplaysModule
 import "modules/expose" as ExposeModule
 import "modules/fastpassword" as FastPasswordModule
+import "modules/hablo" as HabloModule
 import "modules/kip" as KipModule
 import "modules/nightlight" as NightLightModule
 import "modules/orbit" as OrbitModule
@@ -217,6 +218,12 @@ ShellRoot {
 
     SoundModule.Sound {
         id: sound
+
+        theme: qreepTheme
+    }
+
+    HabloModule.Hablo {
+        id: hablo
 
         theme: qreepTheme
     }

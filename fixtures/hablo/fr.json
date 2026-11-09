@@ -1,0 +1,107 @@
+{
+  "language": "fr",
+  "languageName": "Français",
+  "accents": ["é", "è", "ê", "ë", "à", "â", "ç", "î", "ï", "ô", "û", "ù", "œ"],
+  "ui": {
+    "fr": {
+      "look": "Regarde",
+      "write": "Écris le mot",
+      "compare": "Compare",
+      "hintLook": "Entrée : cacher le mot · Tab maintenu : anglais · Échap : quitter",
+      "hintWrite": "Entrée : vérifier · Tab maintenu : anglais · Échap : quitter",
+      "hintCompare": "Entrée : mot suivant · Tab maintenu : anglais · Échap : quitter",
+      "exact": "Exact.",
+      "accent": "Presque : seulement un accent.",
+      "wrong": "Pas encore. Regarde les lettres soulignées.",
+      "typed": "Tu as écrit :",
+      "empty": "Aucune carte."
+    },
+    "en": {
+      "look": "Look",
+      "write": "Write the word",
+      "compare": "Compare",
+      "hintLook": "Enter: hide the word · Hold Tab: English · Esc: quit",
+      "hintWrite": "Enter: check · Hold Tab: English · Esc: quit",
+      "hintCompare": "Enter: next word · Hold Tab: English · Esc: quit",
+      "exact": "Exact.",
+      "accent": "Almost: only an accent.",
+      "wrong": "Not yet. Look at the underlined letters.",
+      "typed": "You wrote:",
+      "empty": "No cards."
+    }
+  },
+  "cards": [
+    {
+      "word": "emprunter",
+      "pos": "verbe",
+      "definition": "Prendre quelque chose pour un moment, puis le rendre.",
+      "english": "to borrow",
+      "englishDefinition": "To take something for a while and give it back later.",
+      "sentence": "Je vais emprunter un livre à la bibliothèque.",
+      "sentenceEnglish": "I'm going to borrow a book from the library."
+    },
+    {
+      "word": "beaucoup",
+      "pos": "adverbe",
+      "definition": "Un grand nombre, une grande quantité.",
+      "english": "a lot, many",
+      "englishDefinition": "A large number or a large amount.",
+      "sentence": "Il y a beaucoup de monde au marché.",
+      "sentenceEnglish": "There are a lot of people at the market."
+    },
+    {
+      "word": "longtemps",
+      "pos": "adverbe",
+      "definition": "Pendant une grande durée.",
+      "english": "a long time",
+      "englishDefinition": "For a large amount of time.",
+      "sentence": "J'ai attendu longtemps devant la gare.",
+      "sentenceEnglish": "I waited a long time outside the station."
+    },
+    {
+      "word": "fenêtre",
+      "pos": "nom féminin",
+      "definition": "Ouverture dans un mur, avec du verre, pour laisser entrer la lumière.",
+      "english": "window",
+      "englishDefinition": "An opening in a wall, with glass, that lets light in.",
+      "sentence": "Peux-tu ouvrir la fenêtre, s'il te plaît ?",
+      "sentenceEnglish": "Can you open the window, please?"
+    },
+    {
+      "word": "aujourd'hui",
+      "pos": "adverbe",
+      "definition": "Le jour où nous sommes.",
+      "english": "today",
+      "englishDefinition": "The day we are in now.",
+      "sentence": "Il fait très beau aujourd'hui.",
+      "sentenceEnglish": "The weather is very nice today."
+    },
+    {
+      "word": "oiseau",
+      "pos": "nom masculin",
+      "definition": "Animal avec des ailes et des plumes.",
+      "english": "bird",
+      "englishDefinition": "An animal with wings and feathers.",
+      "sentence": "Un oiseau chante dans le jardin.",
+      "sentenceEnglish": "A bird is singing in the garden."
+    },
+    {
+      "word": "hôpital",
+      "pos": "nom masculin",
+      "definition": "Grand bâtiment où on soigne les malades.",
+      "english": "hospital",
+      "englishDefinition": "A large building where sick people are treated.",
+      "sentence": "Ma sœur travaille à l'hôpital.",
+      "sentenceEnglish": "My sister works at the hospital."
+    },
+    {
+      "word": "vraiment",
+      "pos": "adverbe",
+      "definition": "En réalité ; très.",
+      "english": "really",
+      "englishDefinition": "In reality; very.",
+      "sentence": "Ce film est vraiment drôle.",
+      "sentenceEnglish": "This film is really funny."
+    }
+  ]
+}
