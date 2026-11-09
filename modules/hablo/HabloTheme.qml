@@ -45,6 +45,18 @@ QtObject {
     readonly property int windowHeight: 730
     readonly property int tabWidth: 104
 
+    readonly property int puzzleLives: 5
+    readonly property int puzzleRemarkAfter: 2
+    readonly property int tileHeight: 52
+    readonly property int tilePixelSize: 28
+    readonly property int tileCharWidth: 20
+    readonly property int tilePadding: 34
+    readonly property int tileGap: 8
+    readonly property int boardGap: 18
+    readonly property int tileNumberPixelSize: 11
+    readonly property int tileSnapDuration: 130
+    readonly property color tileColor: qreep.surfaceContainerHigh
+
     // The stage every scene draws on, in its own units; the panel shows it this
     // many times larger.
     readonly property int sceneWidth: 150

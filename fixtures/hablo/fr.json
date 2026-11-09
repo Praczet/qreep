@@ -11,6 +11,30 @@
     { "text": "Ton professeur de français pleure.", "en": "Your French teacher is crying." },
     { "text": "Cette lettre n'existe pas ici. Comme ton talent.", "en": "That letter doesn't exist here. Like your talent." }
   ],
+  "puzzle": {
+    "vowels": "aàâäeéèêëiîïoôöuùûüyœ",
+    "nasals": "nm",
+    "onsets": ["bl", "br", "ch", "cl", "cr", "dr", "fl", "fr", "gl", "gn", "gr", "ph", "pl", "pr", "qu", "th", "tr", "vr"],
+    "swaps": [
+      ["em", "en", "am", "an"],
+      ["au", "eau", "o", "ô"],
+      ["ou", "u"],
+      ["ss", "s", "ç", "c"],
+      ["é", "er", "et", "ez", "ai"],
+      ["è", "ê", "ai", "e"],
+      ["f", "ph"],
+      ["qu", "c", "k"],
+      ["in", "ain", "ein"],
+      ["t", "tt", "d"],
+      ["l", "ll"],
+      ["m", "mm"],
+      ["n", "nn"],
+      ["p", "pp"],
+      ["r", "rr"],
+      ["g", "gu"],
+      ["i", "î", "y"]
+    ]
+  },
   "scenes": {
     "ufo": {
       "remarks": [
@@ -66,7 +90,10 @@
   },
   "ui": {
     "fr": {
+      "puzzle": "Puzzle",
       "cover": "Regarde, écris",
+      "hintPuzzle": "Glisse, clique ou tape un chiffre · Entrée : vérifier · Retour : annuler · Tab maintenu : anglais",
+      "hintPuzzleDone": "Entrée : mot suivant · Tab maintenu : anglais · Échap : quitter",
       "hangman": "Le pendu",
       "easy": "Facile",
       "normal": "Normal",
@@ -90,7 +117,10 @@
       "empty": "Aucune carte."
     },
     "en": {
+      "puzzle": "Puzzle",
       "cover": "Look, write",
+      "hintPuzzle": "Drag, click or press a number · Enter: check · Backspace: undo · Hold Tab: English",
+      "hintPuzzleDone": "Enter: next word · Hold Tab: English · Esc: quit",
       "hangman": "Hangman",
       "easy": "Easy",
       "normal": "Normal",

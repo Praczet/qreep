@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 
 // One normal Hyprland window for every task, so changing game does not forget
-// where you put it. Ctrl+1-2 or the tabs switch.
+// where you put it. Ctrl+1-3 or the tabs switch.
 FloatingWindow {
     id: rootHabloWindow
 
@@ -17,7 +17,7 @@ FloatingWindow {
     signal taskRequested(string task)
 
     readonly property QtObject st: theme.modules.hablo
-    readonly property var tabs: ["hangman", "cover"]
+    readonly property var tabs: ["hangman", "puzzle", "cover"]
 
     title: "Qreep Hablo"
     implicitWidth: st.windowWidth
@@ -49,6 +49,19 @@ FloatingWindow {
         id: hangmanPanel
 
         HabloHangmanPanel {
+            theme: rootHabloWindow.theme
+            service: rootHabloWindow.service
+            interfaceLanguage: rootHabloWindow.interfaceLanguage
+
+            onCloseRequested: rootHabloWindow.closeRequested()
+            onInterfaceToggled: rootHabloWindow.interfaceToggled()
+        }
+    }
+
+    Component {
+        id: puzzlePanel
+
+        HabloPuzzlePanel {
             theme: rootHabloWindow.theme
             service: rootHabloWindow.service
             interfaceLanguage: rootHabloWindow.interfaceLanguage
@@ -140,8 +153,9 @@ FloatingWindow {
             focus: true
             sourceComponent: ({
                     hangman: hangmanPanel,
+                    puzzle: puzzlePanel,
                     cover: coverPanel
-                })[rootHabloWindow.task] || hangmanPanel
+                })[rootHabloWindow.task] || puzzlePanel
             onLoaded: item.forceActiveFocus()
         }
     }

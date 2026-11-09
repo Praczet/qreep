@@ -25,6 +25,8 @@ QtObject {
     }
     // easy | normal | hard | extreme. Lives here so it survives closing the panel.
     property string hangmanLevel: "easy"
+    // easy | normal | hard.
+    property string puzzleLevel: "easy"
     // One scene file each, in scenes/.
     readonly property var sceneIds: ["ufo", "gallows", "station", "door"]
     // random, or one of sceneIds to stay on it.
@@ -102,6 +104,12 @@ QtObject {
             return "";
 
         return "Mox : " + (english ? game.remark.en : game.remark.text);
+    }
+
+    // A function, not a binding: a round can start from the card's change signal,
+    // before a binding on the same pack has caught up.
+    function puzzleRules() {
+        return pack && pack.puzzle ? pack.puzzle : {};
     }
 
     function ui(language, key) {

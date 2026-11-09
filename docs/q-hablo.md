@@ -4,8 +4,8 @@ A small language-learning game. Mox offers a round, you accept or ignore it,
 and for a few minutes the desktop tries to teach you something. It is not called
 French because it should work for any language. French is just the first victim.
 
-Status: design written 2026-11-09. Built so far: hangman and look-cover-write in
-`modules/hablo/`, in one normal Hyprland window with tabs (Ctrl+1-2), over hand-written cards in `fixtures/hablo/fr.json`, opened by
+Status: design written 2026-11-09. Built so far: hangman, puzzle and look-cover-write
+in `modules/hablo/`, in one normal Hyprland window with tabs (Ctrl+1-3), over hand-written cards in `fixtures/hablo/fr.json`, opened by
 IPC. Each answer is logged to `data/hablo.db` through the `sqlite3` CLI, and Mox
 comments through Fovara. No Mox offer yet, no Vibe, no helper, no charts. The rest
 of this page is still a plan, including the parts that sound confident.
@@ -52,6 +52,7 @@ pressure makes spelling worse and proves nothing.
 | Look, cover, write | Spelling | See the word, it vanishes, type it, compare. The main task. |
 | Fill the gap | Spelling in context | The gap is cut by code, so the answer is known. |
 | Hangman | Spelling | The rude original: a guess reveals every copy, each miss adds a gallows piece. Four levels, below. |
+| Puzzle | Spelling | The word in pieces plus sound-alike fakes. Levels below. |
 | Word order | Sentence building | The original sentence is the answer. No grading needed. |
 | Dictée | Sound to spelling | Hear it, type it. Never tried yet, so unproven. |
 | Flashcard | Recognition | New words only. Easy to feel good on while learning little. |
@@ -166,6 +167,26 @@ Cyrano's duel, Don Quixote, the Wawel Dragon, Icarus, Sisyphus, Pompeii.
 Other time-outs to try beyond the scene ending: a rescue (type the word from
 memory to undo the disaster), Mox locking the keyboard, Mox taking back a letter,
 Mox tearing up a learned word so it returns for review.
+
+### Puzzle
+
+Drag, click or press a number to put pieces in the slots; Enter checks the whole
+word. Correct pieces lock, the rest go back to the tray, and each wrong check
+costs one of 5 lives and moves the same scenes as hangman. Dropping a piece is
+free on purpose: instant feedback would make it trial and error.
+
+| Level | Pieces | Fakes |
+| --- | --- | --- |
+| Easy | 2-3, cut at syllables | 1 |
+| Normal | 3-5, usually one more than the syllables | 2 |
+| Hard | two letters each (odd words end in a single letter) | 3 |
+
+The fakes are the point. Without them this is an anagram. They come from the
+language pack's `puzzle.swaps`, groups of spellings that sound alike (`em`/`en`,
+`au`/`eau`/`o`), so *emprunter* can offer `en` next to `em`. Syllable cutting is
+a small heuristic over `puzzle.vowels` and `puzzle.onsets`: it cuts where a reader
+would, most of the time, and nobody should quote it. The check compares the finished
+word, so two identical pieces are interchangeable.
 
 ## Level
 
