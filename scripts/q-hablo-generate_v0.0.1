@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Description: Generate new q-hablo cards: ask the sandboxed model, check the result, speak what passed.
+# Usage: q-hablo-generate_v0.0.1 [card-count] [max-price-usd]
+# Install: install -Dm755 scripts/q-hablo-generate_v0.0.1 "$HOME/.local/bin/q-hablo-generate"
+#
+# Run by hand for now. The nightly slot in modules/schedule/ can call this later.
+
+set -euo pipefail
+
+count="${1:-12}"
+max_price="${2:-0.25}"
+qreep="$HOME/.config/quickshell/qreep"
+prompt_file="$qreep/modules/hablo/prompts/generate-cards.md"
+
+# The versioned file from the repo, or the installed stable name.
+tool() {
+  if [[ -x "$qreep/scripts/$1_$2" ]]; then
+    printf '%s\n' "$qreep/scripts/$1_$2"
+  else
+    command -v "$1"
+  fi
+}
+
+inbox="$(tool q-hablo-inbox v0.0.1)"
+vibe="$(tool q-hablo-vibe v0.0.1)"
+audio="$(tool q-hablo-audio v0.0.2)"
+stamp="$(date +%Y%m%d-%H%M%S)"
+prompt="$(sed -e "s/{count}/$count/g" -e "s/{stamp}/$stamp/g" "$prompt_file")"
+
+"$inbox" context
+"$vibe" --max-price "$max_price" "$prompt"
+"$inbox" check
+"$audio"

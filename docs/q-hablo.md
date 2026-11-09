@@ -352,6 +352,18 @@ The network stays open, because the model is on the other end of it, and Vibe ho
 its own API key. A write "outside" lands in the sandbox's memory and vanishes, so a
 model reporting that it escaped proves nothing. Check the disk.
 
+### Making cards
+
+`scripts/q-hablo-generate [count] [max-price]` runs the chain by hand: write
+`context/known-words.json`, ask the sandboxed model with
+`modules/hablo/prompts/generate-cards.md`, check, speak what passed.
+`scripts/q-hablo-inbox check` is the dumb part: shape, lengths, the word really in
+its sentence, not already known, two close wrong answers of a similar length. A card
+is rebuilt field by field, so extras die there, pronunciation included. Good cards
+join `data/accepted/<language>/cards.json`; reasons land in `data-llm/rejected/`.
+It cannot tell whether the French is right, which is what the "bad card" key will
+be for, once it exists.
+
 ### Batch and live
 
 | Mode | When | What |

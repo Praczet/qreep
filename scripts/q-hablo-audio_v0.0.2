@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Description: Speak every word, sentence and definition of a q-hablo language pack with Pocket TTS.
+# Usage: q-hablo-audio_v0.0.2 [pack.json]
+# Install: install -Dm755 scripts/q-hablo-audio_v0.0.2 "$HOME/.local/bin/q-hablo-audio"
+#
+# Speaks the hand-written pack and any cards accepted from the inbox.
+# One file per text, named by the MD5 of the text, in
+# ~/Data/qreep/q-hablo/data/audio/<language>/<voice>/. Existing files are skipped,
+# so running it again only speaks what is new. Audio is kept at normal speed with
+# the silence trimmed; the game sets the speed when it plays a file.
+
+set -euo pipefail
+
+pack="${1:-$HOME/.config/quickshell/qreep/fixtures/hablo/fr.json}"
+root="${Q_HABLO_ROOT:-$HOME/Data/qreep/q-hablo}"
+audio_root="${Q_HABLO_AUDIO_DIR:-$root/data/audio}"
+
+for tool in pocket-tts jq ffmpeg md5sum; do
+  if ! command -v "$tool" >/dev/null; then
+    printf '%s: %s is not installed\n' "${0##*/}" "$tool" >&2
+    exit 1
+  fi
+done
+
+language="$(jq -er '.language' "$pack")"
+model="$(jq -er '.tts.model' "$pack")"
+voice="$(jq -er '.tts.voice' "$pack")"
+target="$audio_root/$language/$voice"
+accepted="$root/data/accepted/$language/cards.json"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$target"
+
+# The model leaves about a second of silence around a short clip.
+trim='silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.02,areverse,silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.08,areverse'
+
+made=0
+skipped=0
+
+while IFS= read -r text; do
+  name="$(printf '%s' "$text" | md5sum | cut -d' ' -f1)"
+
+  if [[ -f "$target/$name.ogg" ]]; then
+    skipped=$((skipped + 1))
+    continue
+  fi
+
+  pocket-tts generate -q --language "$model" --voice "$voice" --text "$text" --output-path "$work/raw.wav" >/dev/null
+  # Written elsewhere first: a half-finished file must never look finished.
+  ffmpeg -v error -y -i "$work/raw.wav" -af "$trim" -ac 1 -c:a libopus -b:a 64k "$work/out.ogg"
+  mv "$work/out.ogg" "$target/$name.ogg"
+  made=$((made + 1))
+  printf 'spoke: %s\n' "$text"
+done < <(
+  jq -r '.cards[] | .word, .sentence, .definition' "$pack"
+  if [[ -f "$accepted" ]]; then
+    jq -r '.[] | .word, .sentence, .definition' "$accepted"
+  fi
+)
+
+printf 'done: %d new, %d already there, in %s\n' "$made" "$skipped" "$target"
