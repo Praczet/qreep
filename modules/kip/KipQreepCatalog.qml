@@ -44,6 +44,7 @@ QtObject {
             "qreep-kip": "󰚩",
             "qreep-language": "󰗊",
             "qreep-monitor-profile": "󰍹",
+            "qreep-displays": "󰍹",
             "qreep-nightlight": "󰖔",
             "qreep-mpris": "󰝚",
             "qreep-notification": "󰂚",
@@ -94,6 +95,8 @@ QtObject {
         { key: "qreep-notification.toggleCenter", group: "surfaces", label: "Notification center", icon: "󰂚" },
         { key: "qreep-notification.dismissAll", group: "surfaces", label: "Dismiss all notifications", icon: "󰎟" },
         { key: "qreep-sound.toggle", group: "surfaces", label: "Sound devices", icon: "󰓃" },
+        { key: "qreep-displays.toggle", group: "surfaces", label: "Displays", icon: "󰍹" },
+        { key: "qreep-displays.next", group: "surfaces", label: "Next display profile", icon: "󰍹" },
 
         // System
         { key: "qreep-power.toggle", group: "system", label: "Power menu", icon: "󰐥" },
