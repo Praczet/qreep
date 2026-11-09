@@ -11,6 +11,7 @@
     { "text": "Ton professeur de français pleure.", "en": "Your French teacher is crying." },
     { "text": "Cette lettre n'existe pas ici. Comme ton talent.", "en": "That letter doesn't exist here. Like your talent." }
   ],
+  "tts": { "model": "french", "voice": "estelle" },
   "puzzle": {
     "vowels": "aàâäeéèêëiîïoôöuùûüyœ",
     "nasals": "nm",
