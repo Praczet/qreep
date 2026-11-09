@@ -510,7 +510,7 @@ PanelWindow {
 
                                 required property string modelData
                                 // Hard and extreme do not admit to what you already tried.
-                                readonly property bool crossedOut: game.rule.markWrong && game.isWrong(modelData)
+                                readonly property bool crossedOut: game.rule.markWrong && game.isUsed(modelData)
                                 readonly property bool usable: !crossedOut && !rootHabloHangmanPanel.done
 
                                 width: rootHabloHangmanPanel.st.accentKeySize

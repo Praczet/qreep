@@ -140,7 +140,7 @@ Text size and letter spacing are settings.
 
 ### Hangman levels
 
-| Level | Letter marks | Wrong letters on the keyboard | Asking again for a wrong letter |
+| Level | Letter marks | Used letters on the keyboard | Asking again for a wrong letter |
 | --- | --- | --- | --- |
 | Easy | Handwriting lines: 2 for `a`, 3 with one above for `t`, 3 with one below for `g` | Disabled | Free |
 | Normal | One line | Disabled | Free |

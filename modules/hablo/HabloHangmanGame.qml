@@ -57,8 +57,11 @@ QtObject {
         return character.toLowerCase() !== character.toUpperCase();
     }
 
-    function isWrong(key) {
-        return wrongBases.indexOf(service.withoutAccent(key)) >= 0;
+    // Right or wrong: a spent guess, for this key and all its accents.
+    function isUsed(key) {
+        const base = service.withoutAccent(key);
+
+        return wrongBases.indexOf(base) >= 0 || guessedBases.indexOf(base) >= 0;
     }
 
     function press(raw) {
