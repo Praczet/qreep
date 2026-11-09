@@ -63,6 +63,10 @@ QtObject {
     readonly property int optionHeight: 58
     readonly property int optionPixelSize: 17
 
+    readonly property int cardsReturnAfter: 3
+    readonly property int cardBackHeight: 170
+    readonly property int ratingWidth: 210
+
     // The stage every scene draws on, in its own units; the panel shows it this
     // many times larger.
     readonly property int sceneWidth: 150

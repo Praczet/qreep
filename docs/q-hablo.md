@@ -5,8 +5,8 @@ and for a few minutes the desktop tries to teach you something. It is not called
 French because it should work for any language. French is just the first victim.
 
 Status: design written 2026-11-09. Built so far: hangman, puzzle, look-cover-write,
-definitions and the ladder in `modules/hablo/`, in one normal Hyprland
-window with tabs (Ctrl+1-5), over hand-written cards in `fixtures/hablo/fr.json`, opened by
+definitions, flashcards and the ladder in `modules/hablo/`, in one normal Hyprland
+window with tabs (Ctrl+1-6), over hand-written cards in `fixtures/hablo/fr.json`, opened by
 IPC. Each answer is logged to `data/hablo.db` through the `sqlite3` CLI, and Mox
 comments through Fovara. No Mox offer yet, no Vibe, no helper, no charts. The rest
 of this page is still a plan, including the parts that sound confident.
@@ -57,7 +57,7 @@ pressure makes spelling worse and proves nothing.
 | Word order | Sentence building | The original sentence is the answer. No grading needed. |
 | Dictée | Sound to spelling | Hear it, type it. Never tried yet, so unproven. |
 | Definition | Meaning | One word, three definitions. Levels below. |
-| Flashcard | Recognition | New words only. Easy to feel good on while learning little. |
+| Flashcard | Recognition | Revision, and the filler while a story is scored. Easy to feel good on while learning little. |
 
 All of these are views of the same material: one word plus one sentence.
 Mistral makes material, not games.
@@ -212,6 +212,13 @@ their length close to the true definition, or the longest answer wins by itself.
 
 Meaning has its own track (easy, normal, hard), because knowing a word and spelling
 it are scored separately. Definition results never move the spelling ladder.
+
+### Flashcards
+
+Not a game: no lives, no scene, no Mox. Enter turns the card, then one of three
+answers. *I know it* comes back after 1, 2, 4, 8 days as the streak grows, *Not
+yet* tomorrow, *Totally not yet* three cards later in the same sitting. Rebuilt
+from `attempts`, like the rungs.
 
 ### Ladder
 

@@ -36,6 +36,8 @@ QtObject {
     // Knowing what a word means is a separate question from spelling it.
     readonly property var meaningTasks: ["definition:easy", "definition:normal", "definition:hard"]
     property var meaningRungs: ({})
+    // word -> { at, last, streak } from the flashcards.
+    property var reviews: ({})
     // easy | normal | hard, or auto to follow each word's meaning track.
     property string definitionLevel: "auto"
     property bool rungsRequested: false
@@ -121,13 +123,14 @@ QtObject {
             return;
 
         rungsRequested = true;
-        rungProcess.command = ["sqlite3", "-readonly", "-json", dbPath, "SELECT task, word, verdict, peeked FROM attempts WHERE language = " + sqlText(pack.language || "") + " ORDER BY id"];
+        rungProcess.command = ["sqlite3", "-readonly", "-json", dbPath, "SELECT at, task, word, verdict, peeked FROM attempts WHERE language = " + sqlText(pack.language || "") + " ORDER BY id"];
         rungProcess.running = true;
     }
 
     function parseRungs(text) {
         const spelling = {};
         const meaning = {};
+        const reviewed = {};
 
         try {
             (text.trim().length > 0 ? JSON.parse(text) : []).forEach(row => {
@@ -135,6 +138,8 @@ QtObject {
 
                 spelling[key] = nextRung(spelling[key] || 0, row.task, row.verdict, row.peeked === 1, rungTasks);
                 meaning[key] = nextRung(meaning[key] || 0, row.task, row.verdict, row.peeked === 1, meaningTasks);
+                if (row.task === "flashcard")
+                    reviewed[key] = reviewAfter(reviewed[key], row.verdict, row.at);
             });
         } catch (error) {
             console.warn("q-hablo ladder: unreadable history");
@@ -142,6 +147,7 @@ QtObject {
 
         rungs = spelling;
         meaningRungs = meaning;
+        reviews = reviewed;
         rungsLoaded();
     }
 
@@ -169,6 +175,13 @@ QtObject {
         const meaning = nextRung(meaningBefore, entry.task, entry.verdict, entry.peeked, meaningTasks);
         const move = (spelling - spellingBefore) || (meaning - meaningBefore);
 
+        if (entry.task === "flashcard") {
+            const copy = Object.assign({}, reviews);
+
+            copy[key] = reviewAfter(copy[key], entry.verdict, Date.now());
+            reviews = copy;
+        }
+
         if (move === 0)
             return;
 
@@ -193,6 +206,26 @@ QtObject {
         const step = meaningTasks[Math.min(meaningRungs[clean(word)] || 0, meaningTasks.length - 1)];
 
         return step.slice(step.indexOf(":") + 1);
+    }
+
+    function reviewAfter(previous, verdict, at) {
+        return {
+            at: at,
+            last: verdict,
+            streak: verdict === "known" ? (previous ? previous.streak : 0) + 1 : 0
+        };
+    }
+
+    // Known: 1, 2, 4, 8 days. Not yet: tomorrow. Totally not yet: already due.
+    function nextDue(word) {
+        const review = reviews[clean(word)];
+
+        if (!review)
+            return 0;
+
+        const days = review.last === "known" ? Math.pow(2, review.streak - 1) : review.last === "notyet" ? 1 : 0;
+
+        return review.at + days * 86400000;
     }
 
     // What the line above the board says. The last try belongs to the victim;
