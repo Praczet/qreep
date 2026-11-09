@@ -45,6 +45,7 @@ ShellRoot {
 
         theme: qreepTheme
         recording: record.service.recording
+        osd: osd
     }
 
     TimerModule.Timer {

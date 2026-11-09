@@ -24,6 +24,7 @@ Item {
     readonly property var visibleActions: service.notificationActions(notification)
     readonly property bool hasActions: visibleActions.length > 0
     readonly property bool activatable: service.notificationActivatable(notification)
+    property bool justCopied: false
     readonly property bool critical: service.urgencyValue(notification) === "2"
     readonly property bool hyprshotCard: appName.toLowerCase().indexOf("hyprshot") !== -1
     readonly property bool showImagePreview: hyprshotCard && hasImage
@@ -60,6 +61,14 @@ Item {
         repeat: false
         running: rootNotificationCard.popupMode && rootNotificationCard.visible && !rootNotificationCard.hasActions
         onTriggered: rootNotificationCard.requestExpire()
+    }
+
+    Timer {
+        id: copiedTimer
+
+        interval: rootNotificationCard.theme.modules.notification.copyFeedbackDuration
+        repeat: false
+        onTriggered: rootNotificationCard.justCopied = false
     }
 
     Timer {
@@ -150,13 +159,43 @@ Item {
                 Text {
                     id: appHeaderText
 
-                    width: parent.width - closeButton.width - parent.spacing
+                    width: parent.width - copyButton.width - closeButton.width - parent.spacing * 2
                     anchors.verticalCenter: parent.verticalCenter
                     text: rootNotificationCard.appHeader
                     color: rootNotificationCard.critical ? rootNotificationCard.theme.modules.notification.criticalTextColor : rootNotificationCard.theme.modules.notification.primaryTextColor
                     font.pixelSize: rootNotificationCard.theme.modules.notification.titlePixelSize
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
+                }
+
+                Rectangle {
+                    id: copyButton
+
+                    width: rootNotificationCard.theme.modules.notification.closeButtonSize
+                    height: width
+                    radius: 5
+                    color: copyHover.hovered ? rootNotificationCard.theme.modules.notification.actionHoverColor : "transparent"
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: rootNotificationCard.justCopied ? rootNotificationCard.theme.modules.notification.copiedIcon : rootNotificationCard.theme.modules.notification.copyIcon
+                        color: rootNotificationCard.theme.modules.notification.secondaryTextColor
+                        font.family: rootNotificationCard.theme.iconFontFamily
+                        font.pixelSize: rootNotificationCard.theme.modules.notification.copyIconPixelSize
+                    }
+
+                    HoverHandler {
+                        id: copyHover
+
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton
+                        onClicked: rootNotificationCard.copyMessage()
+                    }
                 }
 
                 Rectangle {
@@ -464,6 +503,12 @@ Item {
         // The service can destroy this card, so tell listeners first.
         activated();
         service.activateNotificationId(stableNotificationId);
+    }
+
+    function copyMessage() {
+        service.copyText(hasBody ? body : title);
+        justCopied = true;
+        copiedTimer.restart();
     }
 
     function requestExpire() {

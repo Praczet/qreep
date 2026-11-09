@@ -123,7 +123,10 @@ before invoking the action by index on the live notification. Do not turn that
 back into direct live action objects in the popup model unless you are
 collecting segfaults as a hobby.
 
-## Clicking
+## Clicking And Copying
+
+The icon next to `x` copies the message through `wl-copy`: the full body, or
+the title when there is no body. The OSD says "Copied".
 
 Clicking the icon/message area runs the app's `default` action, raises its
 window (switching workspace if needed), and closes the center. A card with

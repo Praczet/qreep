@@ -8,6 +8,7 @@ Scope {
     id: rootNotificationService
 
     required property QtObject theme
+    property var osd: null
     property var popupNotifications: []
     property var freshPopupIds: ({})
     property bool groupedByApp: true
@@ -312,6 +313,17 @@ Scope {
         focusRunner.command = nextQueue.shift();
         focusDispatchQueue = nextQueue;
         focusRunner.running = true;
+    }
+
+    // wl-copy instead of Quickshell.clipboardText: on Wayland that one only
+    // works while a Qreep window has keyboard focus, and popups never do.
+    function copyText(text) {
+        Quickshell.execDetached(["wl-copy", "--", String(text || "")]);
+
+        if (osd)
+            osd.showMessage("Copied", theme.modules.osd.defaultDuration, theme.modules.notification.copyOsdPosition, "", "edit-copy-symbolic");
+        else
+            console.warn("Notification copy: no OSD to tell about it");
     }
 
     function findNotification(id) {

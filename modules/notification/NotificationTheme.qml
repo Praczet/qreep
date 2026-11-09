@@ -52,6 +52,15 @@ QtObject {
     readonly property int bodyPixelSize: 11
     readonly property int metaPixelSize: 10
     readonly property int closePixelSize: 13
+    // nf-md-content_copy and nf-md-check, written as escapes so an editor
+    // cannot quietly eat a private-use glyph.
+    readonly property string copyIcon: "󰆏"
+    readonly property string copiedIcon: "󰄬"
+    readonly property int copyIconPixelSize: 14
+    readonly property int copyFeedbackDuration: 1200
+    // Same side as the cards. Bottom-center is a long walk on a 5120px monitor.
+    readonly property string copyOsdPosition: "bottom-right"
+
     // "default" is what clicking the card runs. Chrome adds "settings", which
     // only opens its site notification settings, on every web app message.
     readonly property var hiddenActionIdentifiers: ["default", "settings"]
