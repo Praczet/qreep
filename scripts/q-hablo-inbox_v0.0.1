@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+# Description: Check what the model left in q-hablo's inbox and accept only the cards that pass.
+# Usage: q-hablo-inbox_v0.0.1 context | check [--pack pack.json]
+# Install: install -Dm755 scripts/q-hablo-inbox_v0.0.1 "$HOME/.local/bin/q-hablo-inbox"
+#
+# context: writes data-llm/context/known-words.json for the model to avoid.
+# check:   reads data-llm/inbox/*.json. Good cards are rebuilt field by field into
+#          data/accepted/<language>/cards.json. Each inbox file then moves to
+#          data-llm/processed/, and problems are written to data-llm/rejected/.
+#
+# This is the only thing that crosses from data-llm/ into data/. It is deliberately
+# dumb: it checks shape, not whether the French is right.
+
+import json
+import os
+import re
+import sys
+import tempfile
+import time
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(os.environ.get("Q_HABLO_ROOT", Path.home() / "Data/qreep/q-hablo"))
+LLM = ROOT / "data-llm"
+DEFAULT_PACK = Path.home() / ".config/quickshell/qreep/fixtures/hablo/fr.json"
+
+LETTER = r"[^\W\d_]"
+WORD_SHAPE = re.compile(rf"^{LETTER}+(?:['-]{LETTER}+)*$")
+TEXT_FIELDS = ("pos", "definition", "english", "englishDefinition", "sentence", "sentenceEnglish")
+MAX_LENGTH = {"pos": 30, "definition": 110, "english": 60, "englishDefinition": 140, "sentence": 110, "sentenceEnglish": 140}
+MAX_SENTENCE_WORDS = 16
+# How far a close wrong answer may differ in length, or the longest one wins alone.
+LENGTH_RATIO = (0.6, 1.7)
+
+
+def tidy(value):
+    return unicodedata.normalize("NFC", value).replace("’", "'").strip()
+
+
+def contains(text, word):
+    pattern = rf"(?<!{LETTER}){re.escape(word)}(?!{LETTER})"
+    return re.search(pattern, tidy(text), re.IGNORECASE) is not None
+
+
+def write_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    with os.fdopen(handle, "w", encoding="utf-8") as stream:
+        json.dump(data, stream, ensure_ascii=False, indent=2)
+        stream.write("\n")
+    os.replace(temporary, path)
+
+
+def read_pack(path):
+    with open(path, encoding="utf-8") as stream:
+        return json.load(stream)
+
+
+def accepted_path(language):
+    return ROOT / "data/accepted" / language / "cards.json"
+
+
+def read_accepted(language):
+    path = accepted_path(language)
+
+    if not path.exists():
+        return []
+
+    with open(path, encoding="utf-8") as stream:
+        return json.load(stream)
+
+
+def known_words(pack):
+    cards = pack.get("cards", []) + read_accepted(pack["language"])
+    return {tidy(card["word"]).lower() for card in cards}
+
+
+def check_near(item, word, definition):
+    if not isinstance(item, dict):
+        return ["near entry is not an object"], None
+
+    problems = []
+    values = {}
+
+    for field in ("word", "text", "en"):
+        value = item.get(field)
+
+        if not isinstance(value, str) or not value.strip():
+            problems.append(f"near.{field} is missing")
+        else:
+            values[field] = tidy(value)
+
+    if problems:
+        return problems, None
+
+    if values["word"].lower() == word:
+        problems.append("near word is the target word")
+    if contains(values["text"], word):
+        problems.append(f"near definition of {values['word']} gives away the target word")
+    if contains(values["text"], values["word"]):
+        problems.append(f"near definition of {values['word']} contains its own word")
+    if values["text"] == definition:
+        problems.append("near definition is the real definition")
+
+    ratio = len(values["text"]) / max(1, len(definition))
+
+    if not LENGTH_RATIO[0] <= ratio <= LENGTH_RATIO[1]:
+        problems.append(f"near definition of {values['word']} is the wrong length ({ratio:.2f}x)")
+
+    return problems, values
+
+
+def check_card(raw, known):
+    if not isinstance(raw, dict):
+        return "?", ["card is not an object"], None
+
+    if not isinstance(raw.get("word"), str) or not raw["word"].strip():
+        return "?", ["word is missing"], None
+
+    word = tidy(raw["word"]).lower()
+    problems = []
+    card = {"word": word}
+
+    if not WORD_SHAPE.match(word):
+        problems.append("word is not a single word")
+    if word in known:
+        problems.append("word is already known")
+
+    for field in TEXT_FIELDS:
+        value = raw.get(field)
+
+        if not isinstance(value, str) or not value.strip():
+            problems.append(f"{field} is missing")
+            continue
+
+        card[field] = tidy(value)
+
+        if len(card[field]) > MAX_LENGTH[field]:
+            problems.append(f"{field} is too long")
+
+    if problems and any(field not in card for field in ("definition", "sentence")):
+        return word, problems, None
+
+    if not contains(card["sentence"], word):
+        problems.append("sentence does not contain the word")
+    if contains(card["definition"], word):
+        problems.append("definition gives away the word")
+    if len(card["sentence"].split()) > MAX_SENTENCE_WORDS:
+        problems.append("sentence is too long for the level")
+
+    near = raw.get("near")
+
+    if not isinstance(near, list) or len(near) != 2:
+        problems.append("near must hold exactly two entries")
+    else:
+        card["near"] = []
+
+        for item in near:
+            item_problems, values = check_near(item, word, card["definition"])
+            problems.extend(item_problems)
+
+            if values:
+                card["near"].append(values)
+
+        if len({entry["word"].lower() for entry in card["near"]}) != 2 and len(card["near"]) == 2:
+            problems.append("near words are the same")
+
+    # Anything else the model added, pronunciation included, does not survive:
+    # IPA comes from Wiktionary, not from a confident guess.
+    return word, problems, None if problems else card
+
+
+def command_context(pack):
+    words = sorted(known_words(pack))
+    write_json(LLM / "context/known-words.json", {"language": pack["language"], "words": words})
+    print(f"context: {len(words)} known words")
+
+
+def command_check(pack):
+    language = pack["language"]
+    known = known_words(pack)
+    accepted = read_accepted(language)
+    added = rejected_cards = files = 0
+    inbox = sorted((LLM / "inbox").glob("*.json"))
+
+    for path in inbox:
+        files += 1
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        problems = []
+
+        try:
+            with open(path, encoding="utf-8") as stream:
+                data = json.load(stream)
+        except (OSError, ValueError) as error:
+            data = None
+            problems.append({"word": "?", "reasons": [f"unreadable JSON: {error}"]})
+
+        if isinstance(data, dict) and "cards" in data:
+            raw_cards = data["cards"]
+        elif isinstance(data, dict):
+            raw_cards = [data]
+        else:
+            raw_cards = []
+            if not problems:
+                problems.append({"word": "?", "reasons": ["top level must be an object"]})
+
+        if not isinstance(raw_cards, list):
+            raw_cards = []
+            problems.append({"word": "?", "reasons": ["cards must be a list"]})
+
+        file_added = 0
+
+        for raw in raw_cards:
+            word, reasons, card = check_card(raw, known)
+
+            if card is None:
+                problems.append({"word": word, "reasons": reasons})
+                rejected_cards += 1
+                print(f"rejected: {word}: {'; '.join(reasons)}")
+            else:
+                accepted.append(card)
+                known.add(word)
+                added += 1
+                file_added += 1
+                print(f"accepted: {word}")
+
+        target = "processed" if file_added else "rejected"
+        destination = LLM / target / f"{stamp}-{path.name}"
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(path, destination)
+
+        if problems:
+            write_json(LLM / "rejected" / f"{stamp}-{path.stem}.reasons.json", problems)
+
+    if added:
+        write_json(accepted_path(language), accepted)
+
+    print(f"done: {files} files, {added} accepted, {rejected_cards} rejected, {len(accepted)} cards in total")
+
+
+def main():
+    arguments = sys.argv[1:]
+    pack_path = DEFAULT_PACK
+
+    if "--pack" in arguments:
+        index = arguments.index("--pack")
+        pack_path = Path(arguments[index + 1])
+        del arguments[index : index + 2]
+
+    if arguments == ["context"]:
+        command_context(read_pack(pack_path))
+    elif arguments == ["check"]:
+        command_check(read_pack(pack_path))
+    else:
+        print("Usage: q-hablo-inbox context | check [--pack pack.json]", file=sys.stderr)
+        return 2
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

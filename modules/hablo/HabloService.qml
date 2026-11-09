@@ -14,7 +14,10 @@ QtObject {
     property string loadError: ""
     property int cardIndex: 0
 
-    readonly property var cards: pack && pack.cards ? pack.cards : []
+    // Cards that passed scripts/q-hablo-inbox, after the hand-written ones.
+    property var acceptedCards: []
+    readonly property string acceptedPath: pack && pack.language ? Quickshell.env("HOME") + "/Data/qreep/q-hablo/data/accepted/" + pack.language + "/cards.json" : ""
+    readonly property var cards: (pack && pack.cards ? pack.cards : []).concat(acceptedCards)
     readonly property var card: cards.length > 0 ? cards[cardIndex % cards.length] : null
     readonly property var accents: pack && pack.accents ? pack.accents : []
     readonly property string languageName: pack && pack.languageName ? pack.languageName : ""
@@ -107,6 +110,28 @@ QtObject {
         onLoaded: rootHabloService.parsePack(text())
         onFileChanged: reload()
         onLoadFailed: rootHabloService.loadError = "Cannot read " + rootHabloService.packPath
+    }
+
+    readonly property FileView acceptedFile: FileView {
+        path: rootHabloService.acceptedPath
+        preload: true
+        watchChanges: true
+        printErrors: false
+
+        onLoaded: rootHabloService.parseAccepted(text())
+        onFileChanged: reload()
+        onLoadFailed: rootHabloService.acceptedCards = []
+    }
+
+    // No file just means nothing has been accepted yet.
+    function parseAccepted(text) {
+        try {
+            const parsed = JSON.parse(text);
+
+            acceptedCards = Array.isArray(parsed) ? parsed : [];
+        } catch (error) {
+            console.warn("q-hablo: unreadable accepted cards");
+        }
     }
 
     function parsePack(text) {
