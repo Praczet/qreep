@@ -16,6 +16,7 @@ PanelWindow {
     required property QtObject messages
     required property QtObject service
     required property QtObject shots
+    required property QtObject icons
     required property QtObject files
     required property QtObject tldr
     required property QtObject calc
@@ -89,6 +90,7 @@ PanelWindow {
             grep: grepCommand,
             files: filesCommand,
             shots: shotsCommand,
+            icons: iconsCommand,
             windows: windowsCommand,
             projects: projectsCommand,
             ssh: sshCommand,
@@ -288,6 +290,13 @@ PanelWindow {
 
         host: rootKipPanel
         shots: rootKipPanel.shots
+    }
+
+    KipIconsCommand {
+        id: iconsCommand
+
+        host: rootKipPanel
+        icons: rootKipPanel.icons
     }
 
     KipWindowsCommand {
@@ -892,6 +901,15 @@ PanelWindow {
                 }
             }
 
+            Text {
+                width: parent.width
+                visible: rootKipPanel.contentState === "icons"
+                text: iconsCommand.status()
+                color: rootKipPanel.icons.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
+                font.pixelSize: rootKipPanel.kt.metaPixelSize
+                elide: Text.ElideMiddle
+            }
+
             // /last: newest screenshots. One gets a big preview, more get a grid.
             Text {
                 width: parent.width
@@ -1152,6 +1170,21 @@ PanelWindow {
                 onActivated: index => {
                     runCommand.index = index;
                     runCommand.pick();
+                }
+            }
+
+            KipIconGrid {
+                width: parent.width
+                visible: iconsCommand.listVisible
+                kipTheme: rootKipPanel.kt
+                icons: rootKipPanel.icons
+                columns: iconsCommand.columns
+                selectedIndex: iconsCommand.index
+                maxHeight: rootKipPanel.maxBodyHeight * 0.75
+
+                onActivated: index => {
+                    iconsCommand.index = index;
+                    iconsCommand.activate();
                 }
             }
 
@@ -1522,6 +1555,16 @@ PanelWindow {
         if (filesCommand.flagProblem().length > 0)
             notice = filesCommand.flagProblem();
 
+        // "/icon cog" searches live, no Enter needed.
+        if (iconsCommand.wanted()) {
+            if (contentState === "service")
+                service.reset();
+            if (contentState === "shots")
+                shots.reset();
+            iconsCommand.schedule();
+            return;
+        }
+
         // "/last " and "/last 2" preview live, no Enter needed.
         if (shotsCommand.wanted()) {
             if (contentState === "service")
@@ -1589,6 +1632,8 @@ PanelWindow {
             return "run";
         if (contentState === "shots")
             return "shots";
+        if (contentState === "icons")
+            return "icons";
         if (contentState === "service")
             return answerDone() && !resultsVisible ? "answers" : "results";
         if (contentState === "files" || contentState === "windows" || contentState === "grep" || contentState === "keys" || contentState === "projects" || contentState === "ssh")
@@ -1611,6 +1656,7 @@ PanelWindow {
         calcHistoryIndex = -1;
         service.reset();
         shotsCommand.reset();
+        iconsCommand.reset();
         filesCommand.reset();
         calc.reset();
         dict.reset();
@@ -1684,6 +1730,7 @@ PanelWindow {
         if (contentState !== "doc" && contentState !== "compose") {
             service.reset();
             shots.reset();
+            icons.reset();
             files.reset();
         }
         chooserHit = null;
@@ -2002,6 +2049,11 @@ PanelWindow {
             return;
         }
 
+        if (kind === "icons") {
+            iconsCommand.load(argument);
+            return;
+        }
+
         // Swaps what `service` points at, so it comes before the first use.
         askProviderRequested(kind === "claude" || kind === "mistral" ? kind : "local");
 
@@ -2182,7 +2234,7 @@ PanelWindow {
             return;
 
         currentMessage = messages.pick(messageKey, {
-            count: contentState === "shots" ? shots.shots.length : contentState === "files" ? files.results.length : contentState === "windows" ? windows.results.length : service.results.length
+            count: contentState === "icons" ? icons.icons.length : contentState === "shots" ? shots.shots.length : contentState === "files" ? files.results.length : contentState === "windows" ? windows.results.length : service.results.length
         });
     }
 

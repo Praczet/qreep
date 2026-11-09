@@ -126,6 +126,22 @@ QtObject {
             actions: "Up/Down, Enter opens the note (markdown asks Logseq / nvim / Vivify), Tab shows the original text, Ctrl+Shift+C copies path:line."
         },
         {
+            name: "icon",
+            aliases: ["icons"],
+            label: "Search icons",
+            description: "Find icons by name, your current icon theme first, then every other installed theme.",
+            helper: "Results appear as you type. Enter on one to copy its name or path.",
+            eventKey: "icons.ready",
+            placeholder: "part of an icon name",
+            icon: "󰋩",
+            sourceHint: "installed icon themes · local",
+            kind: "icons",
+            takesArgument: true,
+            syntax: "/icon <name>",
+            examples: ["/icon cog", "/icon folder-download"],
+            actions: "Appears as you type. Arrows move, Enter: copy name / copy path / show icon."
+        },
+        {
             name: "last",
             aliases: ["shot"],
             label: "Last screenshots",
@@ -476,6 +492,11 @@ QtObject {
             id: "shots",
             title: "/last",
             keys: [["←→↑↓", "move"], ["Enter", "copy image / copy path / show"]]
+        },
+        {
+            id: "icons",
+            title: "/icon",
+            keys: [["typing", "search icon names"], ["←→↑↓", "move"], ["Enter", "copy name / copy path / show"]]
         }
     ]
 

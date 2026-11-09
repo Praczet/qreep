@@ -67,6 +67,12 @@ Scope {
         theme: rootKip.theme
     }
 
+    KipIconService {
+        id: iconService
+
+        theme: rootKip.theme
+    }
+
     KipFileSearchService {
         id: fileService
 
@@ -247,6 +253,7 @@ Scope {
             messages: kipMessages
             service: rootKip.service
             shots: shotService
+            icons: iconService
             userBodyLimit: rootKip.bodyLimit
             files: fileService
             tldr: tldrService
@@ -315,6 +322,7 @@ Scope {
         open = false;
         service.cancel();
         shotService.cancel();
+        iconService.cancel();
         fileService.cancel();
         calcService.cancel();
         dictService.cancel();
@@ -356,6 +364,7 @@ Scope {
         const kipTheme = theme.modules.kip;
         const values = {
             path: item.absolutePath,
+            name: item.iconName || "",
             line: String(item.line || 1),
             mime: item.mime || "",
             dir: String(item.absolutePath || "").replace(/\/[^\/]*$/, "") || "/"

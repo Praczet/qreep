@@ -22,6 +22,26 @@ QtObject {
                 neutral: ["Pick a command. Tab completes."],
                 dry: ["Behold. Choices. Your ancient enemy.", "Pick one. I have prepared several excellent options.", "A menu! Civilization truly has peaked.", "Choose wisely. Or press Tab and pretend you did.", "So many commands. So little judgment.", "The power of choice. A terrible responsibility."]
             },
+            "icons.ready": {
+                neutral: ["Type part of an icon name. Your current theme comes first."],
+                dry: ["Somewhere in a million files is the cog you want.", "Name a shape. Any shape."]
+            },
+            "icons.loading": {
+                neutral: ["Looking through the icon themes."],
+                dry: ["Sorting through the museum of tiny pictures."]
+            },
+            "icons.found": {
+                neutral: ["{count} shown. Arrows move, Enter acts."],
+                dry: ["{count} tiny pictures, all convinced they are the one."]
+            },
+            "icons.empty": {
+                neutral: ["No icon name matches that."],
+                dry: ["A million icons, and none of them that."]
+            },
+            "icons.error": {
+                neutral: ["Could not search the icon themes."],
+                dry: ["The icon archive declined to comment."]
+            },
             "last.ready": {
                 neutral: ["Screenshots, newest first. Add a number for more."],
                 dry: ["Ah, the gallery of things you might remember.", "Your visual memories. Stored because actual memory failed.", "Let's inspect the evidence of your recent activities.", "Screenshots. Because apparently seeing once isn't enough.", "How delightful. A collection of captured rectangles.", "Another expedition into your photographic past."]

@@ -24,6 +24,10 @@ modules/kip/
 ├── KipJarvisService.qml # Jarvis adapter: argv, JSON/NDJSON parsing, cancellation
 ├── KipClaudeService.qml # /ask-claude: one question through claude -p
 ├── KipMistralService.qml # /ask-mistral: one question through vibe, no tools
+├── KipIconService.qml # /icon: runs the kip-icons worker
+├── KipIconsCommand.qml # /icon in the panel: live search, selection, actions
+├── KipIconGrid.qml    # /icon previews
+├── kip-icons          # icon index in ~/.cache/qreep/kip, rebuilt when a theme folder changes
 ├── KipMockService.qml # fake search/ask/general, Jarvis-shaped event sequence
 ├── KipScreenshotService.qml # /last: newest files in the screenshot folder
 ├── KipShotsCommand.qml # /last in the panel: count, live refresh, grid keys
@@ -240,6 +244,7 @@ The size survives closing KIP but not a Quickshell restart.
 | `/ask ` + question (alias `/a`) | general question, no notes context (mock) |
 | `/ask-claude ` + question (alias `/cl`) | Claude answer in KIP, with web search; uses your Claude plan |
 | `/ask-mistral ` + question (alias `/mi`) | Mistral answer in KIP through `vibe`; no tools, no web |
+| `/icon ` + name (alias `/icons`) | icon grid from `kip-icons`, current theme first; Enter copies name or path |
 | `/ask-chat ` + question (alias `/ac`) | opens the question on chatgpt.com and closes KIP |
 | `/notes-ask ` + question (alias `/na`) | note-grounded answer (mock) |
 | `/notes ` + query (aliases `/n`, `/search`) | notes search (mock) |

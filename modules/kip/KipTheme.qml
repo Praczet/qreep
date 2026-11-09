@@ -367,6 +367,40 @@ QtObject {
     // Claude Code.
     readonly property var claudeCommand: ["claude", "-p", "--model", "sonnet", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--tools", "WebSearch", "--allowedTools", "WebSearch", "--no-session-persistence", "--strict-mcp-config", "--setting-sources", "", "--system-prompt", "Answer the question directly and concisely in Markdown. Search the web only when the answer depends on current or uncertain facts, and link what you used.", "--"]
 
+    // /icon. Enter asks; the first entry is the default.
+    readonly property int iconColumns: 6
+    readonly property int iconSearchLimit: 400
+    readonly property int iconMinimumQuery: 2
+    readonly property int iconSearchDelay: 140
+    readonly property int iconCellHeight: 112
+    readonly property int iconTileSize: 64
+    readonly property int iconPreviewSize: 48
+    readonly property color iconTileColor: qreep.outline
+    readonly property color iconHoverColor: withAlpha(qreep.primary, 0.08)
+    readonly property var iconActions: [
+        {
+            id: "copy-name",
+            label: "Copy name",
+            hint: "the icon name, for an app or config",
+            icon: "󰅍",
+            command: ["wl-copy", "{name}"]
+        },
+        {
+            id: "copy-path",
+            label: "Copy path",
+            hint: "the file path as text",
+            icon: "󰅍",
+            command: ["wl-copy", "{path}"]
+        },
+        {
+            id: "show",
+            label: "Show icon",
+            hint: "in the default viewer",
+            icon: "󰋩",
+            command: ["xdg-open", "{path}"]
+        }
+    ]
+
     // /ask-mistral. No tools, on purpose: web_search is not available on this
     // account, and it answered "no web access" after burning turns on looking.
     // "--enabled-tools none" matches no real tool, which headless mode reads as

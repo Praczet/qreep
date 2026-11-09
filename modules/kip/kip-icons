@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+# %name: KIP Icon Search
+# %desc: Search installed icon themes for KIP's /icon command
+# %usage: kip-icons search QUERY [LIMIT]
+#
+# There are over a million icon files, far too many to walk per keystroke, so
+# this keeps a one-line-per-icon index in ~/.cache/qreep/kip/icons.tsv. It is
+# rebuilt when a theme changes or it is a day old. Prints JSON, best match first:
+# the current Qt icon theme, what it inherits, then every other theme.
+import configparser
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+HOME = os.path.expanduser("~")
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or HOME + "/.cache", "qreep", "kip")
+INDEX = os.path.join(CACHE, "icons.tsv")
+# Every folder the index saw. Adding or removing a file changes its folder's
+# mtime, so stat-ing these catches an edited theme without reading a million files.
+DIRS = os.path.join(CACHE, "icons.dirs")
+MAX_AGE_SECONDS = 24 * 60 * 60
+EXTENSIONS = (".svg", ".png", ".xpm")
+PIXMAPS = "pixmaps"
+
+
+def icon_roots():
+    data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
+    roots = [HOME + "/.local/share/icons", HOME + "/.icons"]
+    roots += [path.rstrip("/") + "/icons" for path in data_dirs.split(":") if path]
+    return [root for root in dict.fromkeys(roots) if os.path.isdir(root)]
+
+
+def theme_dirs():
+    """Every (theme name, path); a theme in an earlier root shadows a later one."""
+    found = {}
+    for root in icon_roots():
+        for entry in sorted(os.listdir(root)):
+            path = os.path.join(root, entry)
+            if os.path.isdir(path):
+                found.setdefault(entry, path)
+    return found
+
+
+def mtime(path):
+    try:
+        return os.stat(path).st_mtime
+    except OSError:
+        return 0
+
+
+def index_is_stale(themes):
+    built = mtime(INDEX)
+    if built == 0 or time.time() - built > MAX_AGE_SECONDS:
+        return True
+    if any(max(mtime(path), mtime(path + "/index.theme")) > built for path in themes.values()):
+        return True
+    try:
+        with open(DIRS, encoding="utf-8") as listing:
+            return any(mtime(line.rstrip("\n")) > built for line in listing)
+    except OSError:
+        return True
+
+
+def variant_score(directory, extension):
+    """Higher is better: scalable beats fixed, vector beats bitmap, bigger beats small."""
+    parts = directory.split(os.sep)
+    size = max((int(match.group(1)) for part in parts if (match := re.fullmatch(r"(\d+)(?:x\d+)?", part))), default=0)
+    return ("scalable" in parts or "symbolic" in parts, extension == ".svg", size)
+
+
+def walk_icons(top, seen):
+    """Yield (directory, filename) and note each folder in seen. Symlinked files
+    count; symlinked folders do not, because those are mostly the same icons
+    again at @2x."""
+    pending = [top]
+    while pending:
+        directory = pending.pop()
+        seen.append(directory)
+        try:
+            entries = list(os.scandir(directory))
+        except OSError:
+            continue
+        for entry in entries:
+            try:
+                if entry.is_dir(follow_symlinks=False):
+                    if entry.name != "cursors":
+                        pending.append(entry.path)
+                elif entry.name.endswith(EXTENSIONS):
+                    yield directory, entry.name
+            except OSError:
+                continue
+
+
+def context_of(directory):
+    for part in reversed(directory.split(os.sep)):
+        if not re.fullmatch(r"\d+(x\d+)?(@\d+x)?|scalable|symbolic", part):
+            return part
+    return ""
+
+
+def build_index(themes):
+    best = {}
+    seen = []
+    sources = list(themes.items()) + [(PIXMAPS, "/usr/share/pixmaps")]
+
+    for theme, top in sources:
+        if not os.path.isdir(top):
+            continue
+        for directory, filename in walk_icons(top, seen):
+            name, extension = os.path.splitext(filename)
+            score = variant_score(os.path.relpath(directory, top), extension)
+            key = (name, theme)
+            if key not in best or score > best[key][0]:
+                best[key] = (score, directory, filename)
+
+    os.makedirs(CACHE, exist_ok=True)
+
+    # KIP kills a search when you keep typing, which can strand a half-written file.
+    for leftover in os.listdir(CACHE):
+        if leftover.startswith("kip-icons-tmp"):
+            os.unlink(os.path.join(CACHE, leftover))
+
+    with tempfile.NamedTemporaryFile("w", dir=CACHE, prefix="kip-icons-tmp", delete=False, encoding="utf-8") as listing:
+        listing.write("\n".join(seen) + "\n")
+    os.replace(listing.name, DIRS)
+
+    with tempfile.NamedTemporaryFile("w", dir=CACHE, prefix="kip-icons-tmp", delete=False, encoding="utf-8") as output:
+        for (name, theme), (_, directory, filename) in best.items():
+            if "\t" not in name and "\n" not in directory + filename:
+                output.write("\t".join((name, theme, context_of(os.path.relpath(directory, themes.get(theme, directory))), os.path.join(directory, filename))) + "\n")
+    os.replace(output.name, INDEX)
+
+
+def current_theme():
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.read(os.path.join(os.environ.get("XDG_CONFIG_HOME") or HOME + "/.config", "qt6ct", "qt6ct.conf"))
+    return parser.get("Appearance", "icon_theme", fallback="").strip()
+
+
+def inherited(theme, themes):
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        parser.read(os.path.join(themes[theme], "index.theme"), encoding="utf-8")
+        return [item.strip() for item in parser.get("Icon Theme", "Inherits", fallback="").split(",") if item.strip()]
+    except (KeyError, configparser.Error, UnicodeDecodeError):
+        return []
+
+
+def theme_order(themes):
+    """The current theme, then its inheritance chain breadth first, then hicolor."""
+    order, queue = [], [current_theme()]
+    while queue:
+        theme = queue.pop(0)
+        if theme and theme in themes and theme not in order:
+            order.append(theme)
+            queue += inherited(theme, themes)
+    if "hicolor" not in order:
+        order.append("hicolor")
+    return order
+
+
+def search(query, limit):
+    themes = theme_dirs()
+    rebuilt = index_is_stale(themes)
+    if rebuilt:
+        build_index(themes)
+
+    # Only the name column, as literal text whatever the query contains.
+    pattern = "^[^\t]*" + re.escape(query)
+    completed = subprocess.run(["rg", "--ignore-case", "--no-line-number", "--no-filename", "--", pattern, INDEX], capture_output=True, text=True)
+    if completed.returncode > 1:
+        raise RuntimeError(completed.stderr.strip() or "rg failed")
+
+    order = {theme: position for position, theme in enumerate(theme_order(themes))}
+    needle = query.lower()
+    rows = [line.split("\t") for line in completed.stdout.splitlines()]
+
+    def rank(row):
+        name, theme = row[0].lower(), row[1]
+        closeness = 0 if name == needle else (1 if name.startswith(needle) else 2)
+        return (order.get(theme, len(order)), theme.lower(), closeness, name)
+
+    rows = sorted((row for row in rows if len(row) == 4), key=rank)
+    current = next(iter(order), "")
+    icons = []
+    for name, theme, context, path in rows:
+        if len(icons) >= limit:
+            break
+        # Deleted during this very search, or between a build and now.
+        if os.path.exists(path):
+            icons.append({"name": name, "theme": theme, "context": context, "path": path, "current": theme == current})
+    return {"query": query, "total": len(rows), "currentTheme": current, "rebuilt": rebuilt, "icons": icons}
+
+
+def main():
+    if len(sys.argv) < 3 or sys.argv[1] != "search":
+        print("usage: kip-icons search QUERY [LIMIT]", file=sys.stderr)
+        return 2
+
+    limit = int(sys.argv[3]) if len(sys.argv) > 3 else 400
+    json.dump(search(sys.argv[2].strip(), limit), sys.stdout)
+    print()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
