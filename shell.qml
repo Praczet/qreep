@@ -77,6 +77,7 @@ ShellRoot {
             triageController: triage
             qreeperController: qreeper
             aegisController: aegis
+            displaysController: displays
             sensorsService: systemSensors
             shellFullscreenSurfaceOpen: dashboard.open || expose.open || qreeper.atlasOpen || kip.open || orbit.open
 

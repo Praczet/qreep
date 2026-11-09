@@ -14,4 +14,16 @@ QtObject {
     readonly property int pulseOutDuration: 200
     readonly property int pulseSettleDuration: 150
     readonly property int pulseInDuration: 200
+
+    // Right-click popup: the profiles for the screens connected now.
+    readonly property int popupWidth: 250
+    readonly property int popupPadding: 12
+    readonly property int popupRadius: 14
+    readonly property int popupTopOffset: 10
+    readonly property int popupRowSpacing: 4
+    readonly property int popupRowHeight: 34
+    readonly property int popupRowRadius: 8
+    readonly property int popupRowPadding: 10
+    readonly property int popupTitlePixelSize: 14
+    readonly property int popupBodyPixelSize: 13
 }

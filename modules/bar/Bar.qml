@@ -73,6 +73,7 @@ PanelWindow {
     property var triageController: null
     property var qreeperController: null
     property var aegisController: null
+    property var displaysController: null
     property var sensorsService: null
     property bool shellFullscreenSurfaceOpen: false
     readonly property bool collapsed: barModeService.collapsed
@@ -308,6 +309,11 @@ PanelWindow {
 
         if (id === "nightlight") {
             nightLightPopup.visible = false;
+            return;
+        }
+
+        if (id === "monitorprofile") {
+            monitorProfilePopup.visible = false;
             return;
         }
 
@@ -661,8 +667,13 @@ PanelWindow {
                 service: monitorProfileService
 
                 onClicked: {
-                    // monitorProfileService.applyNextProfile();
                     sharedTooltip.hideLater();
+                    if (rootBar.displaysController)
+                        rootBar.displaysController.toggle();
+                }
+                onRightClicked: {
+                    sharedTooltip.hideLater();
+                    monitorProfilePopup.visible = !monitorProfilePopup.visible;
                 }
                 onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
                 onTooltipHideRequested: sharedTooltip.hideLater()
@@ -950,6 +961,14 @@ PanelWindow {
             eventItems: clock.visibleTodayEvents
             suppressed: rootBar.clockEventIndicatorsSuppressed
             anchorRevision: clock.parent.x + clock.parent.width + clock.x + clock.width + (timerButton.visible ? 1 : 0)
+        }
+
+        MonitorProfileFeature.MonitorProfilePopup {
+            id: monitorProfilePopup
+
+            theme: rootBar.theme
+            controller: rootBar.displaysController
+            anchorItem: monitorProfileButton
         }
 
         NightLightFeature.NightLightPopup {

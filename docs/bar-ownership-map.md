@@ -85,7 +85,7 @@ as bar-owned objects:
 | Center | `Clock` | Runtime pill visibility/pinning; left opens calendar; right confirms manual pull. |
 | Center | `MprisButton` | Click toggles playback; right-click opens player panel. |
 | Right | `UpcheckerButton` | Click asks the `Upchecker` controller to toggle the update panel. |
-| Right | `MonitorProfileButton` | Shows monitor profile state. Apply-next is intentionally commented out. |
+| Right | `MonitorProfileButton` | Shows monitor profile state. Left click toggles the top-level Displays window; right click opens `MonitorProfilePopup`. |
 | Right | `NightLightButton` | Night Light module pill; shown while hyprsunset answers, dim when off. Left opens the On/Off + presets popup (`NightLightPopup`), scroll warms/cools. |
 | Right | `Borg` | Left click opens `BorgPanel` (status, progress, Check again, Back up now). No right click. |
 | Right | `VitalsButton` | Runtime-toggleable gauges; hidden when no indicator is on. Click toggles Aegis through `aegisController`. |
