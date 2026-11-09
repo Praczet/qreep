@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 
 // q-hablo: the language game from docs/q-hablo.md. So far three tasks (hangman,
-// puzzle, look-cover-write) over a fixture pack.
+// puzzle, look-cover-write) and a ladder between them, over a fixture pack.
 // Attempts are logged, Mox comments through Fovara when it answers. No Vibe yet.
 Scope {
     id: rootHablo
@@ -12,12 +12,14 @@ Scope {
     property bool open: false
     // Not saved yet, like everything else here.
     property string interfaceLanguage: "fr"
-    // hangman | puzzle | cover
+    // hangman | puzzle | cover | ladder
     property string task: "hangman"
     readonly property alias service: habloService
 
     HabloService {
         id: habloService
+
+        ladderActive: rootHablo.task === "ladder"
     }
 
     readonly property IpcHandler ipc: IpcHandler {
@@ -36,7 +38,7 @@ Scope {
         }
 
         function play(task: string): string {
-            if (["hangman", "puzzle", "cover"].indexOf(task) < 0)
+            if (["hangman", "puzzle", "cover", "ladder"].indexOf(task) < 0)
                 return "unknown task: " + task;
 
             rootHablo.task = task;

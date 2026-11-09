@@ -35,6 +35,16 @@
       ["i", "î", "y"]
     ]
   },
+  "ladder": {
+    "up": [
+      { "text": "Ce mot monte. Profite, ça ne durera pas.", "en": "This word is climbing. Enjoy it, it won't last." },
+      { "text": "Un échelon de plus. Je suis presque impressionné.", "en": "One rung higher. I'm almost impressed." }
+    ],
+    "down": [
+      { "text": "Ce mot redescend. Comme toi.", "en": "This word is going back down. Like you." },
+      { "text": "Un échelon de moins. Je note.", "en": "One rung lower. I'm taking notes." }
+    ]
+  },
   "scenes": {
     "ufo": {
       "remarks": [
@@ -92,6 +102,7 @@
     "fr": {
       "puzzle": "Puzzle",
       "cover": "Regarde, écris",
+      "ladder": "Échelle",
       "hintPuzzle": "Glisse, clique ou tape un chiffre · Entrée : vérifier · Retour : annuler · Tab maintenu : anglais",
       "hintPuzzleDone": "Entrée : mot suivant · Tab maintenu : anglais · Échap : quitter",
       "hangman": "Le pendu",
@@ -119,6 +130,7 @@
     "en": {
       "puzzle": "Puzzle",
       "cover": "Look, write",
+      "ladder": "Ladder",
       "hintPuzzle": "Drag, click or press a number · Enter: check · Backspace: undo · Hold Tab: English",
       "hintPuzzleDone": "Enter: next word · Hold Tab: English · Esc: quit",
       "hangman": "Hangman",

@@ -27,6 +27,18 @@ QtObject {
     property string hangmanLevel: "easy"
     // easy | normal | hard.
     property string puzzleLevel: "easy"
+
+    // A word climbs one rung when its current step is answered exactly without
+    // peeking, and drops one when it is lost. Replayed from the attempts log, so
+    // the log stays the only record of how you are doing.
+    readonly property var rungTasks: ["puzzle:easy", "puzzle:normal", "puzzle:hard", "hangman", "cover"]
+    property var rungs: ({})
+    property bool rungsRequested: false
+    // The Ladder tab skips words that have finished; the others do not care.
+    property bool ladderActive: false
+
+    signal rungsLoaded
+
     // One scene file each, in scenes/.
     readonly property var sceneIds: ["ufo", "gallows", "station", "door"]
     // random, or one of sceneIds to stay on it.
@@ -71,6 +83,12 @@ QtObject {
         onExited: Qt.callLater(rootHabloService.flushLog)
     }
 
+    readonly property Process rungProcess: Process {
+        stdout: StdioCollector {
+            onStreamFinished: rootHabloService.parseRungs(text)
+        }
+    }
+
     readonly property FileView packFile: FileView {
         path: rootHabloService.packPath
         preload: true
@@ -86,9 +104,72 @@ QtObject {
         try {
             pack = JSON.parse(text);
             loadError = "";
+            loadRungs();
         } catch (error) {
             loadError = "Bad JSON in " + packPath;
         }
+    }
+
+    // No database yet just means no history yet: empty output, every word at the bottom.
+    function loadRungs() {
+        if (rungsRequested)
+            return;
+
+        rungsRequested = true;
+        rungProcess.command = ["sqlite3", "-readonly", "-json", dbPath, "SELECT task, word, verdict, peeked FROM attempts WHERE language = " + sqlText(pack.language || "") + " ORDER BY id"];
+        rungProcess.running = true;
+    }
+
+    function parseRungs(text) {
+        const spelling = {};
+
+        try {
+            (text.trim().length > 0 ? JSON.parse(text) : []).forEach(row => {
+                const key = clean(row.word);
+
+                spelling[key] = nextRung(spelling[key] || 0, row.task, row.verdict, row.peeked === 1);
+            });
+        } catch (error) {
+            console.warn("q-hablo ladder: unreadable history");
+        }
+
+        rungs = spelling;
+        rungsLoaded();
+    }
+
+    function nextRung(rung, task, verdict, peeked) {
+        const step = rungTasks[rung];
+
+        if (!step || (task !== step && task.indexOf(step + ":") !== 0))
+            return rung;
+
+        if (verdict === "exact")
+            return peeked ? rung : rung + 1;
+
+        return verdict === "lost" || verdict === "wrong" ? Math.max(0, rung - 1) : rung;
+    }
+
+    function rungOf(word) {
+        return rungs[clean(word)] || 0;
+    }
+
+    function recordRung(entry) {
+        const key = clean(entry.word);
+        const before = rungs[key] || 0;
+        const after = nextRung(before, entry.task, entry.verdict, entry.peeked);
+
+        if (after === before)
+            return;
+
+        const copy = Object.assign({}, rungs);
+
+        copy[key] = after;
+        rungs = copy;
+
+        const lines = pack && pack.ladder ? pack.ladder[after > before ? "up" : "down"] : null;
+
+        if (lines && lines.length > 0)
+            moxSay(lines[Math.floor(Math.random() * lines.length)].text);
     }
 
     // What the line above the board says. The last try belongs to the victim;
@@ -140,6 +221,7 @@ QtObject {
 
         logQueue = logQueue.concat([sql]);
         flushLog();
+        recordRung(entry);
     }
 
     function flushLog() {
@@ -182,8 +264,15 @@ QtObject {
     }
 
     function next() {
-        if (cards.length > 0)
-            cardIndex = (cardIndex + 1) % cards.length;
+        if (cards.length === 0)
+            return;
+
+        let index = (cardIndex + 1) % cards.length;
+
+        for (let step = 0; ladderActive && step < cards.length && rungOf(cards[index].word) >= rungTasks.length; step++)
+            index = (index + 1) % cards.length;
+
+        cardIndex = index;
     }
 
     // Empty when the word is not in the sentence: better no clue than the answer.

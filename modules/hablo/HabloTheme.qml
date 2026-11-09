@@ -44,6 +44,7 @@ QtObject {
     readonly property int windowWidth: 800
     readonly property int windowHeight: 730
     readonly property int tabWidth: 104
+    readonly property int rungDotSize: 9
 
     readonly property int puzzleLives: 5
     readonly property int puzzleRemarkAfter: 2

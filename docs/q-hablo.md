@@ -4,8 +4,9 @@ A small language-learning game. Mox offers a round, you accept or ignore it,
 and for a few minutes the desktop tries to teach you something. It is not called
 French because it should work for any language. French is just the first victim.
 
-Status: design written 2026-11-09. Built so far: hangman, puzzle and look-cover-write
-in `modules/hablo/`, in one normal Hyprland window with tabs (Ctrl+1-3), over hand-written cards in `fixtures/hablo/fr.json`, opened by
+Status: design written 2026-11-09. Built so far: hangman, puzzle, look-cover-write
+and the ladder between them in `modules/hablo/`, in one normal Hyprland window with
+tabs (Ctrl+1-4), over hand-written cards in `fixtures/hablo/fr.json`, opened by
 IPC. Each answer is logged to `data/hablo.db` through the `sqlite3` CLI, and Mox
 comments through Fovara. No Mox offer yet, no Vibe, no helper, no charts. The rest
 of this page is still a plan, including the parts that sound confident.
@@ -187,6 +188,15 @@ language pack's `puzzle.swaps`, groups of spellings that sound alike (`em`/`en`,
 a small heuristic over `puzzle.vowels` and `puzzle.onsets`: it cuts where a reader
 would, most of the time, and nobody should quote it. The check compares the finished
 word, so two identical pieces are interchangeable.
+
+### Ladder
+
+Each word climbs: puzzle easy, normal, hard, then hangman, then look-cover-write.
+Answering the current step exactly and without peeking moves it up one, losing
+moves it down one, anything else leaves it. Other games still count when they
+happen to be that word's current step. The Ladder tab picks the game from the
+word and skips finished words. There is no ladder table: rungs are replayed from
+`attempts` at startup, so the log stays the only record.
 
 ## Level
 

@@ -2,7 +2,8 @@ import QtQuick
 import Quickshell
 
 // One normal Hyprland window for every task, so changing game does not forget
-// where you put it. Ctrl+1-3 or the tabs switch.
+// where you put it. Ctrl+1-4 or the tabs switch; the Ladder tab picks the game
+// from how far the current word has climbed.
 FloatingWindow {
     id: rootHabloWindow
 
@@ -11,13 +12,17 @@ FloatingWindow {
     required property bool panelOpen
     required property string task
     property string interfaceLanguage: "fr"
+    // What the Ladder tab is showing. Changes with the word, never mid-round.
+    property string ladderTask: "puzzle"
 
     signal closeRequested
     signal interfaceToggled
     signal taskRequested(string task)
 
     readonly property QtObject st: theme.modules.hablo
-    readonly property var tabs: ["hangman", "puzzle", "cover"]
+    readonly property var tabs: ["hangman", "puzzle", "cover", "ladder"]
+    readonly property string shownTask: task === "ladder" ? ladderTask : task
+    readonly property int currentRung: service.card ? service.rungOf(service.card.word) : 0
 
     title: "Qreep Hablo"
     implicitWidth: st.windowWidth
@@ -27,6 +32,45 @@ FloatingWindow {
     surfaceFormat.opaque: false
 
     onClosed: rootHabloWindow.closeRequested()
+    onTaskChanged: applyLadder()
+
+    Component.onCompleted: applyLadder()
+
+    // Later, because the panel that just asked for the next word is still in
+    // the middle of its function and would rather not be deleted yet.
+    Connections {
+        target: rootHabloWindow.service
+
+        function onCardChanged() {
+            Qt.callLater(rootHabloWindow.applyLadder);
+        }
+
+        function onRungsLoaded() {
+            rootHabloWindow.applyLadder();
+        }
+    }
+
+    function applyLadder() {
+        if (task !== "ladder" || !service.card)
+            return;
+
+        const rung = service.rungOf(service.card.word);
+        const top = service.rungTasks.length;
+
+        if (rung >= top && service.cards.some(card => service.rungOf(card.word) < top)) {
+            service.next();
+            return;
+        }
+
+        const step = service.rungTasks[Math.min(rung, top - 1)];
+
+        if (step.indexOf("puzzle:") === 0) {
+            service.puzzleLevel = step.slice(7);
+            ladderTask = "puzzle";
+        } else {
+            ladderTask = step;
+        }
+    }
 
     Repeater {
         model: rootHabloWindow.tabs
@@ -141,6 +185,29 @@ FloatingWindow {
                     }
                 }
             }
+
+            // How far this word has climbed. Dots only: the tab bar must not spell.
+            Row {
+                visible: rootHabloWindow.task === "ladder"
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: rootHabloWindow.st.accentKeySpacing
+
+                Repeater {
+                    model: rootHabloWindow.service.rungTasks.length
+
+                    Rectangle {
+                        required property int index
+
+                        width: rootHabloWindow.st.rungDotSize
+                        height: rootHabloWindow.st.rungDotSize
+                        radius: width / 2
+                        color: index < rootHabloWindow.currentRung ? rootHabloWindow.st.accentColor : "transparent"
+                        border.width: 1
+                        border.color: index <= rootHabloWindow.currentRung ? rootHabloWindow.st.accentColor : rootHabloWindow.st.borderColor
+                    }
+                }
+            }
         }
 
         Loader {
@@ -155,7 +222,7 @@ FloatingWindow {
                     hangman: hangmanPanel,
                     puzzle: puzzlePanel,
                     cover: coverPanel
-                })[rootHabloWindow.task] || puzzlePanel
+                })[rootHabloWindow.shownTask] || puzzlePanel
             onLoaded: item.forceActiveFocus()
         }
     }
