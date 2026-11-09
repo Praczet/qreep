@@ -123,6 +123,28 @@ before invoking the action by index on the live notification. Do not turn that
 back into direct live action objects in the popup model unless you are
 collecting segfaults as a hobby.
 
+## Clicking
+
+Clicking the icon/message area runs the app's `default` action, raises its
+window (switching workspace if needed), and closes the center. A card with
+neither a `default` action nor a window rule ignores the click.
+
+`appWindows` in `NotificationTheme.qml` maps notifications to Hyprland window
+classes. Teams and WhatsApp are Chrome web apps, so they are all "Google Chrome"
+as far as the app name goes; for Chrome, the rule also looks at the first body
+line. A new messenger is one more rule, not a new code path.
+
+`default` and Chrome's `settings` never become buttons
+(`hiddenActionIdentifiers`). A card whose only actions were those times out
+like any other popup, instead of sitting there forever.
+
+To see what an app actually sends (this prints message text, so keep it out of
+bug reports):
+
+```bash
+dbus-monitor "interface='org.freedesktop.Notifications',member='Notify'"
+```
+
 ## App-Specific Cards
 
 Color Picker:

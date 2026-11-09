@@ -52,6 +52,19 @@ QtObject {
     readonly property int bodyPixelSize: 11
     readonly property int metaPixelSize: 10
     readonly property int closePixelSize: 13
+    // "default" is what clicking the card runs. Chrome adds "settings", which
+    // only opens its site notification settings, on every web app message.
+    readonly property var hiddenActionIdentifiers: ["default", "settings"]
+
+    // Where clicking a card goes. First match wins. Each match is compared with
+    // the app name and desktop entry; for Chrome, also the first body line,
+    // which should name the site, because every web app is "Google Chrome".
+    readonly property var appWindows: [
+        { matches: ["slack"], windowClass: "slack" },
+        { matches: ["nheko"], windowClass: "nheko" },
+        { matches: ["teams.microsoft", "microsoft teams"], windowClass: "chrome-ompifgpmddkgmclendfeacglnodjjndh-Default" },
+        { matches: ["whatsapp"], windowClass: "chrome-hnpfjngllnobngcgfapefoaidbinmjnm-Default" }
+    ]
 
     readonly property color overlayColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, 0.42)
     readonly property color panelColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.22)

@@ -1,5 +1,7 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Services.Notifications
 
 Scope {
@@ -27,8 +29,26 @@ Scope {
     // Popups held back since quiet started; reset when it ends.
     property int dndHeldCount: 0
 
+    property string pendingWindowClass: ""
+    property var focusDispatchQueue: []
+
     signal notificationReceived(var notification)
     signal dndAcknowledged
+
+    Process {
+        id: clientsRunner
+
+        command: ["hyprctl", "clients", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: rootNotificationService.focusClientFromJson(text)
+        }
+    }
+
+    Process {
+        id: focusRunner
+
+        onExited: rootNotificationService.runNextFocusDispatch()
+    }
 
     onDoNotDisturbChanged: {
         if (!doNotDisturb)
@@ -186,6 +206,114 @@ Scope {
             action.invoke();
     }
 
+    // Clicking a card: run the app's own "default" action, then raise its
+    // window, because a web app on Wayland often cannot raise itself.
+    function activateNotificationId(id) {
+        const notification = findNotification(id);
+
+        if (!notification)
+            return;
+
+        const windowClass = appWindowClass(notification);
+        const defaultAction = findDefaultAction(notification);
+
+        hidePopupNotificationId(id);
+
+        // invoke() can destroy the notification, so nothing touches it after.
+        if (defaultAction)
+            defaultAction.invoke();
+        else
+            notification.dismiss();
+
+        if (windowClass.length > 0)
+            focusAppWindow(windowClass);
+    }
+
+    function notificationActivatable(notification) {
+        if (isSnapshot(notification))
+            return !!notification.activatable;
+
+        return !!findDefaultAction(notification) || appWindowClass(notification).length > 0;
+    }
+
+    function findDefaultAction(notification) {
+        const actions = notification && notification.actions || [];
+
+        for (let i = 0; i < actions.length; i++) {
+            if (actions[i] && actions[i].identifier === "default")
+                return actions[i];
+        }
+
+        return null;
+    }
+
+    function appWindowClass(notification) {
+        const app = (String(notification && notification.appName || "") + " " + String(notification && notification.desktopEntry || "")).toLowerCase();
+        const context = /chrome|chromium/.test(app) ? body(notification).split("\n")[0].toLowerCase() : "";
+        const haystack = app + " " + context;
+        const rules = theme.modules.notification.appWindows;
+
+        for (let i = 0; i < rules.length; i++) {
+            if (rules[i].matches.some(match => haystack.indexOf(match) !== -1))
+                return rules[i].windowClass;
+        }
+
+        return "";
+    }
+
+    function focusAppWindow(windowClass) {
+        if (clientsRunner.running)
+            return;
+
+        pendingWindowClass = windowClass;
+        clientsRunner.running = true;
+    }
+
+    function focusClientFromJson(text) {
+        let clients = [];
+
+        try {
+            clients = JSON.parse(text);
+        } catch (error) {
+            return;
+        }
+
+        const client = clients.filter(item => item.class === pendingWindowClass).sort((a, b) => a.focusHistoryID - b.focusHistoryID)[0];
+
+        if (!client)
+            return;
+
+        const workspaceId = Number(client.workspace && client.workspace.id || 0);
+        const requests = [];
+
+        if (workspaceId > 0 && (!Hyprland.focusedWorkspace || Hyprland.focusedWorkspace.id !== workspaceId))
+            requests.push(dispatchRequest("workspace", String(workspaceId)));
+
+        requests.push(dispatchRequest("focuswindow", "address:" + client.address));
+        focusDispatchQueue = requests;
+        runNextFocusDispatch();
+    }
+
+    function dispatchRequest(dispatcher, argument) {
+        if (!Hyprland.usingLua)
+            return ["hyprctl", "dispatch", dispatcher, argument];
+
+        const key = dispatcher === "workspace" ? "workspace" : "window";
+
+        return ["hyprctl", "dispatch", "hl.dsp.focus({ " + key + " = \"" + argument + "\" })"];
+    }
+
+    function runNextFocusDispatch() {
+        if (focusRunner.running || focusDispatchQueue.length === 0)
+            return;
+
+        const nextQueue = focusDispatchQueue.slice();
+
+        focusRunner.command = nextQueue.shift();
+        focusDispatchQueue = nextQueue;
+        focusRunner.running = true;
+    }
+
     function findNotification(id) {
         const value = String(id || "");
 
@@ -219,7 +347,8 @@ Scope {
             body: body(notification),
             image: imageSource(notification),
             urgency: urgencyValue(notification),
-            actions: notificationActions(notification)
+            actions: notificationActions(notification),
+            activatable: notificationActivatable(notification)
         };
     }
 
@@ -300,8 +429,9 @@ Scope {
         for (let i = 0; i < actions.length; i++) {
             const action = actions[i];
             const text = String(action && action.text || "").trim();
+            const hidden = theme.modules.notification.hiddenActionIdentifiers.indexOf(String(action && action.identifier || "")) !== -1;
 
-            if (text.length > 0) {
+            if (text.length > 0 && !hidden) {
                 visibleActions.push({
                     index: i,
                     text

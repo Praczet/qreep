@@ -23,6 +23,7 @@ Item {
     readonly property bool hasImage: service.imageSource(notification).length > 0
     readonly property var visibleActions: service.notificationActions(notification)
     readonly property bool hasActions: visibleActions.length > 0
+    readonly property bool activatable: service.notificationActivatable(notification)
     readonly property bool critical: service.urgencyValue(notification) === "2"
     readonly property bool hyprshotCard: appName.toLowerCase().indexOf("hyprshot") !== -1
     readonly property bool showImagePreview: hyprshotCard && hasImage
@@ -36,6 +37,7 @@ Item {
     signal expired(var notification)
     signal expiredId(string id)
     signal actionInvoked(string id, int actionIndex)
+    signal activated
 
     implicitWidth: popupMode ? theme.modules.notification.popupWidth : parent ? parent.width : theme.modules.notification.centerWidth
     implicitHeight: card.implicitHeight
@@ -197,6 +199,12 @@ Item {
             Row {
                 width: parent.width
                 spacing: rootNotificationCard.theme.modules.notification.contentGap
+
+                TapHandler {
+                    enabled: rootNotificationCard.activatable
+                    acceptedButtons: Qt.LeftButton
+                    onTapped: rootNotificationCard.requestActivate()
+                }
 
                 Rectangle {
                     visible: rootNotificationCard.showImagePreview
@@ -450,6 +458,12 @@ Item {
         }
 
         actionInvoked(stableNotificationId, actionIndex);
+    }
+
+    function requestActivate() {
+        // The service can destroy this card, so tell listeners first.
+        activated();
+        service.activateNotificationId(stableNotificationId);
     }
 
     function requestExpire() {

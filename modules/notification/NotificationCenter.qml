@@ -257,6 +257,7 @@ PanelWindow {
                             notification: modelData
                             popupMode: false
 
+                            onActivated: rootNotificationCenter.closeRequested()
                             onCloseRequested: (notification, closeAll) => {
                                 if (closeAll)
                                     rootNotificationCenter.service.dismissAll();
@@ -433,6 +434,7 @@ PanelWindow {
                                         notification: modelData
                                         popupMode: false
 
+                                        onActivated: rootNotificationCenter.closeRequested()
                                         onCloseRequested: (notification, closeAll) => {
                                             if (closeAll)
                                                 rootNotificationCenter.service.dismissAll();
