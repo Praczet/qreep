@@ -156,10 +156,11 @@ with few errors can move up a level by itself.
 The punishment is a scene: one file in `modules/hablo/scenes/` that only hears
 "miss 3 of 10" and how the round ended. Its remarks and last words live in the
 language pack. Scenes draw on a small fixed stage, and `sceneScale` in the theme
-sets how large it is shown. Built: `ufo` (one cow per life), `gallows`, and `station` (one ray
-lit per miss, all of them fire on the last). Each word gets a random one, never
-the same twice running; `setScene` can pin one. Ideas waiting their turn: Mox
-destroying cards, the spaceship door code, guillotine, *la grève*,
+sets how large it is shown. Built: `ufo` (one cow per life), `gallows`, `station` (one ray
+lit per miss, all of them fire on the last), and `door` (one red light per wrong
+code while an egg cracks behind the astronaut; the last one hatches it). Each word
+gets a random one, never the same twice running; `setScene` can pin one. Ideas
+waiting their turn: Mox destroying cards, guillotine, *la grève*,
 Cyrano's duel, Don Quixote, the Wawel Dragon, Icarus, Sisyphus, Pompeii.
 
 Other time-outs to try beyond the scene ending: a rescue (type the word from

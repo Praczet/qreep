@@ -83,6 +83,23 @@ QtObject {
     readonly property color planetColor: qreep.successColor
     readonly property color rayColor: qreep.warningColor
 
+    // Radians at the last miss; early wobbles are smaller.
+    readonly property real doorEggWobble: 0.22
+    readonly property int doorPressDuration: 110
+    readonly property int doorBuzzDuration: 320
+    readonly property int doorWobbleDuration: 90
+    readonly property int doorHatchDuration: 420
+    readonly property int doorStareDuration: 350
+    readonly property int doorLeapDuration: 420
+    readonly property int doorLeapHeight: 30
+    readonly property int doorKnockDuration: 220
+    readonly property int doorMunchDuration: 130
+    readonly property int doorMunchCount: 8
+    readonly property int doorSlideDuration: 300
+    readonly property int doorWalkDuration: 620
+    readonly property color doorEggColor: qreep.on_surface_variant
+    readonly property color doorCreatureColor: qreep.successColor
+
     readonly property int gallowsWidth: 112
     readonly property int gallowsLineWidth: 3
     readonly property int gallowsEyeLineWidth: 2

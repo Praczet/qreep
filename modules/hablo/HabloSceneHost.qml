@@ -52,6 +52,18 @@ Item {
         }
     }
 
+    Component {
+        id: doorScene
+
+        Scenes.HabloSceneDoor {
+            st: rootHabloSceneHost.st
+            stage: rootHabloSceneHost.stage
+            total: rootHabloSceneHost.total
+            lost: rootHabloSceneHost.lost
+            won: rootHabloSceneHost.won
+        }
+    }
+
     Loader {
         width: rootHabloSceneHost.st.sceneWidth
         height: rootHabloSceneHost.st.sceneHeight
@@ -60,7 +72,8 @@ Item {
         sourceComponent: ({
                 ufo: ufoScene,
                 gallows: gallowsScene,
-                station: stationScene
+                station: stationScene,
+                door: doorScene
             })[rootHabloSceneHost.scene] || ufoScene
     }
 }

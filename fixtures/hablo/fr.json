@@ -37,6 +37,19 @@
         "en": "I had only just finished tidying up."
       }
     },
+    "door": {
+      "remarks": [
+        { "text": "Code incorrect. Comme ton français.", "en": "Wrong code. Like your French." },
+        { "text": "L'œuf a bougé.", "en": "The egg moved." },
+        { "text": "Il a faim, tu sais.", "en": "It's hungry, you know." }
+      ],
+      "lastWords": {
+        "speaker": "L'astronaute",
+        "speakerEn": "The astronaut",
+        "text": "Mince ! Ce n'était pas 1234 ?",
+        "en": "Sugar! Wasn't it 1234?"
+      }
+    },
     "gallows": {
       "remarks": [
         { "text": "La corde te remercie.", "en": "The rope thanks you." },

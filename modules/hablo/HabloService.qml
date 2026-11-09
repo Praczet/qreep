@@ -26,7 +26,7 @@ QtObject {
     // easy | normal | hard | extreme. Lives here so it survives closing the panel.
     property string hangmanLevel: "easy"
     // One scene file each, in scenes/.
-    readonly property var sceneIds: ["ufo", "gallows", "station"]
+    readonly property var sceneIds: ["ufo", "gallows", "station", "door"]
     // random, or one of sceneIds to stay on it.
     property string sceneChoice: "random"
     // What is on screen for the current word.
