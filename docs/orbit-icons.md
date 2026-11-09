@@ -58,19 +58,37 @@ force it into the four, and a non-zero `removed` is worth a look.
 
 ## Plugging Into Unclaimed Bloom
 
-Not built yet. This is the plan.
+Built. A new theme recolours the icons the next time Orbit opens.
 
-Add a small Bloom target, `qreep-icons`, shaped like the existing `icons` target:
-a recipe, one JSON template holding four colours, and a `plant` hook.
+The target is `qreep-icons` in `unclaimed-bloom/targets/`, listed next to `qreep`
+in every `daily*` profile that has it, with the same recipe name.
 
 1. **Recipe:** four tokens, `icon_disc`, `icon_tile`, `icon_ink`, `icon_glyph`.
-2. **Template:** writes those four colours to a runtime JSON.
-3. **Hook:** a small script replaces the four hex values in each file from
-   `assets/orbit/`, and writes the result to `~/.cache/qreep/orbit-icons/`.
-4. **Orbit:** the `icon` paths in `qreep.json` move to that cache folder.
+2. **Template:** `colors.json`, those four colours.
+3. **Hook:** copies that file to `~/.cache/qreep/orbit-icons/` and runs
+   `scripts/qreep-recolor-icons`, which writes recoloured copies beside it.
+4. **Orbit:** `qreep.json` still points at `assets/orbit/`. `OrbitNode.qml` loads
+   the cached copy of any icon from there, and falls back to the plain one if the
+   copy is missing. Its image cache is off, or it would keep the old colours.
 
 A plain find-and-replace of four strings is safe because nothing else in these
 files is a colour. The masters stay untouched, so a recolour can never drift.
+
+After adding or redrawing an icon, the cached copies are out of date until the
+next theme change. To refresh them now:
+
+```bash
+scripts/qreep-clean-icons_v0.0.1
+scripts/qreep-recolor-icons
+```
+
+To apply only this target by hand, for the profile in use:
+
+```bash
+spore sow daily-graphite-blooming qreep-icons
+spore grow daily-graphite-blooming qreep-icons
+spore plant daily-graphite-blooming qreep-icons
+```
 
 Why not add them to the `ADArt-Papirus-Unclaimed-Bloom` generator with
 `__ADART_ICON_*__` tokens? It would work, but it regenerates 305,485 files, and
@@ -80,24 +98,28 @@ four-colour icons should not have to wait for that.
 
 The obvious mapping is wrong. Using `primaryContainer` for the disc, with the
 live palette of 2026-11-09, gave glyph on disc 3.0 and tile on disc 1.3: a muddy
-olive coin. This one tested well:
+olive coin. The recipes use this instead:
 
-| Token | Source | Result |
+| Token | Source | Graphite recipe |
 | --- | --- | --- |
-| `icon_disc` | `background` | |
-| `icon_tile` | `outline` | tile on disc 3.0 |
-| `icon_ink` | `surface_variant` | ink on glyph 8.1 |
-| `icon_glyph` | `on_primary_container` | glyph on disc 11.1 |
+| `icon_disc` | `background` | `background` |
+| `icon_tile` | `outline` | `comment` |
+| `icon_ink` | `surface_variant` | `border` |
+| `icon_glyph` | `on_primary_container` | `foreground` |
 
-Check any new recipe against these floors: glyph on disc 7, ink on glyph 4.5, tile
-on disc 2.5.
+Graphite has its own column because `outline` and `surface_variant` are the same
+colour in that recipe, and the two back tiles would merge.
 
-### Before building it
+Floors: glyph on disc 7, ink on glyph 4.5, tile on disc 2.5. The script warns when
+a theme falls below one, but `spore plant` may not show that output, so run
+`scripts/qreep-recolor-icons` by hand when checking a new recipe.
 
-- Orbit's `Image` may keep a cached copy under an unchanged path, so check that a
-  recolour shows up, and give the file names a generation number if it does not.
-- Keep a fallback to `assets/orbit/`, so a missing cache folder cannot leave Orbit
-  with empty circles.
+| Profile | glyph/disc | ink/glyph | tile/disc |
+| --- | --- | --- | --- |
+| `daily-graphite-blooming` | 11.1 | 8.1 | 3.0 |
+| `daily-ash-dark-blooming` | 13.5 | 10.4 | 3.6 |
+| `daily` | 12.5 | 8.5 | 4.3 |
+| `daily-graphite-tweak` | 9.2 | 5.5 | 2.8 |
 
 ## Previewing A Set
 
