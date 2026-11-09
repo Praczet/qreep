@@ -6,6 +6,7 @@ import "bloom" as BloomModule
 import "clipboard" as ClipboardModule
 import "dashboard" as DashboardModule
 import "dashboard/features/aegis" as AegisFeature
+import "displays" as DisplaysModule
 import "expose" as ExposeModule
 import "fastpassword" as FastPasswordModule
 import "kip" as KipModule
@@ -51,6 +52,10 @@ QtObject {
     }
 
     readonly property QtObject dashboard: DashboardModule.DashboardTheme {
+        qreep: rootModulesTheme.qreep
+    }
+
+    readonly property QtObject displays: DisplaysModule.DisplaysTheme {
         qreep: rootModulesTheme.qreep
     }
 

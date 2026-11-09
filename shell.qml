@@ -6,6 +6,7 @@ import "modules/awake" as AwakeModule
 import "modules/notification" as NotificationModule
 import "modules/clipboard" as ClipboardModule
 import "modules/dashboard" as DashboardModule
+import "modules/displays" as DisplaysModule
 import "modules/expose" as ExposeModule
 import "modules/fastpassword" as FastPasswordModule
 import "modules/kip" as KipModule
@@ -221,6 +222,12 @@ ShellRoot {
 
     NightLightModule.NightLight {
         id: nightLight
+
+        theme: qreepTheme
+    }
+
+    DisplaysModule.Displays {
+        id: displays
 
         theme: qreepTheme
     }
