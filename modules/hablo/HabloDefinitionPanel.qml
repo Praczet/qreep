@@ -1,6 +1,6 @@
 import QtQuick
 
-// Pick the definition. 1-3 or click, Enter for the next word, F1-F4 for the
+// Pick the definition. 1-3 or click, Enter for the next word, F5-F8 for the
 // level, hold Tab for English.
 FocusScope {
     id: rootHabloDefinitionPanel
@@ -69,7 +69,7 @@ FocusScope {
         focus: true
 
         Keys.onPressed: event => {
-            const levelIndex = [Qt.Key_F1, Qt.Key_F2, Qt.Key_F3, Qt.Key_F4].indexOf(event.key);
+            const levelIndex = [Qt.Key_F5, Qt.Key_F6, Qt.Key_F7, Qt.Key_F8].indexOf(event.key);
             const number = event.key - Qt.Key_1;
 
             if (event.key === Qt.Key_Escape) {
@@ -144,7 +144,7 @@ FocusScope {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "F" + (levelButton.index + 1) + " " + rootHabloDefinitionPanel.t(levelButton.modelData)
+                        text: "F" + (levelButton.index + 5) + " " + rootHabloDefinitionPanel.t(levelButton.modelData)
                         color: levelButton.active ? rootHabloDefinitionPanel.st.accentColor : rootHabloDefinitionPanel.st.secondaryTextColor
                         font.pixelSize: rootHabloDefinitionPanel.st.headerPixelSize
                     }

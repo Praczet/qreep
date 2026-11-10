@@ -1,7 +1,7 @@
 import QtQuick
 
 // The word in pieces. Drag, click or press a number to place a piece, Enter to
-// check, Backspace to take the last one back. F1-F3 pick the level.
+// check, Backspace to take the last one back. F5-F7 pick the level.
 FocusScope {
     id: rootHabloPuzzlePanel
 
@@ -58,7 +58,7 @@ FocusScope {
         focus: true
 
         Keys.onPressed: event => {
-            const levelIndex = [Qt.Key_F1, Qt.Key_F2, Qt.Key_F3].indexOf(event.key);
+            const levelIndex = [Qt.Key_F5, Qt.Key_F6, Qt.Key_F7].indexOf(event.key);
             const number = event.key === Qt.Key_0 ? 9 : event.key - Qt.Key_1;
 
             if (event.key === Qt.Key_Escape) {
@@ -139,7 +139,7 @@ FocusScope {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "F" + (levelButton.index + 1) + " " + rootHabloPuzzlePanel.t(levelButton.modelData)
+                        text: "F" + (levelButton.index + 5) + " " + rootHabloPuzzlePanel.t(levelButton.modelData)
                         color: levelButton.active ? rootHabloPuzzlePanel.st.accentColor : rootHabloPuzzlePanel.st.secondaryTextColor
                         font.pixelSize: rootHabloPuzzlePanel.st.headerPixelSize
                     }

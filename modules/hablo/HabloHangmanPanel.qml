@@ -1,7 +1,7 @@
 import QtQuick
 
 // Hangman: type or click a letter, every copy of it appears, every miss advances
-// the scene. F1-F4 pick the level, hold Tab for English, Enter for next word.
+// the scene. F5-F8 pick the level, hold Tab for English, Enter for next word.
 FocusScope {
     id: rootHabloHangmanPanel
 
@@ -65,7 +65,7 @@ FocusScope {
         focus: true
 
         Keys.onPressed: event => {
-            const levelIndex = [Qt.Key_F1, Qt.Key_F2, Qt.Key_F3, Qt.Key_F4].indexOf(event.key);
+            const levelIndex = [Qt.Key_F5, Qt.Key_F6, Qt.Key_F7, Qt.Key_F8].indexOf(event.key);
 
             if (event.key === Qt.Key_Escape) {
                 rootHabloHangmanPanel.closeRequested();
@@ -146,7 +146,7 @@ FocusScope {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "F" + (levelButton.index + 1) + " " + rootHabloHangmanPanel.t(levelButton.modelData)
+                            text: "F" + (levelButton.index + 5) + " " + rootHabloHangmanPanel.t(levelButton.modelData)
                             color: levelButton.active ? rootHabloHangmanPanel.st.accentColor : rootHabloHangmanPanel.st.secondaryTextColor
                             font.pixelSize: rootHabloHangmanPanel.st.headerPixelSize
                         }
