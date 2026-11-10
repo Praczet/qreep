@@ -529,6 +529,46 @@ QtObject {
         return result;
     }
 
+    // Short word lists for Mox's showHablo: random, most missed, never played, and
+    // untouched for longest. Up to ten each, with what a card needs to show them.
+    function wordLists() {
+        const size = 10;
+        const entry = item => {
+            const stats = statsOf(item.word);
+            const last = stats.history.length > 0 ? stats.history[0].at : 0;
+
+            return {
+                word: item.word,
+                pos: item.pos || "",
+                pronunciation: item.pronunciation || "",
+                definition: item.definition || "",
+                english: item.english || "",
+                sentence: item.sentence || "",
+                sentenceEnglish: item.sentenceEnglish || "",
+                attempts: stats.attempts,
+                exact: stats.exact,
+                lastPlayed: last > 0 ? dayKey(last) : ""
+            };
+        };
+        const all = cards.map(entry);
+        const shuffled = all.slice();
+
+        for (let index = shuffled.length - 1; index > 0; index--) {
+            const other = Math.floor(Math.random() * (index + 1));
+            const held = shuffled[index];
+
+            shuffled[index] = shuffled[other];
+            shuffled[other] = held;
+        }
+
+        return {
+            random: shuffled.slice(0, size),
+            wrong: all.filter(item => item.attempts >= 2 && item.exact / item.attempts < 0.6).sort((left, right) => left.exact / left.attempts - right.exact / right.attempts).slice(0, size),
+            "new": all.filter(item => item.attempts === 0).slice(0, size),
+            stale: all.filter(item => item.attempts > 0).sort((left, right) => left.lastPlayed.localeCompare(right.lastPlayed)).slice(0, size)
+        };
+    }
+
     function publishState() {
         if (!pack)
             return;
@@ -554,7 +594,8 @@ QtObject {
             recentDays: recent,
             recentSessions: sessionsByDay(cutoff),
             sessionRule: { gapMinutes: sittingGapMinutes, minAnswers: sittingMinAnswers },
-            reminderWord: reminderWord()
+            reminderWord: reminderWord(),
+            wordLists: wordLists()
         }, null, 2) + "\n");
     }
 

@@ -448,6 +448,12 @@ so no session really means none. A session is a sitting, answers less than
 `sessionRule.gapMinutes` (30) apart, with at least `sessionRule.minAnswers` (5)
 answers or any Lecture answer. A sitting counts on the day it started.
 
+`wordLists` (additive, for Mox's `showHablo`) holds up to ten words for each of
+`random`, `wrong` (most missed, after two tries), `new` (never played) and `stale`
+(played, untouched for longest by `lastPlayed`). Each entry carries the word, part
+of speech, pronunciation, definition, English, sentence with its English,
+`attempts`, `exact` and `lastPlayed` (a day, or empty).
+
 ## Lecture (understanding)
 
 Read a short story, then write what you understood. It tests understanding, not
