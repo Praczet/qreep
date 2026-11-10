@@ -56,7 +56,7 @@ Scope {
         }
 
         function setLevel(level: string): string {
-            if (["easy", "normal", "hard", "extreme"].indexOf(level) < 0)
+            if (["easy", "normal", "hard", "extreme", "auto"].indexOf(level) < 0)
                 return "unknown level: " + level;
 
             habloService.hangmanLevel = level;
@@ -64,7 +64,7 @@ Scope {
         }
 
         function setPuzzleLevel(level: string): string {
-            if (["easy", "normal", "hard"].indexOf(level) < 0)
+            if (["easy", "normal", "hard", "auto"].indexOf(level) < 0)
                 return "unknown level: " + level;
 
             habloService.puzzleLevel = level;

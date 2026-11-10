@@ -144,7 +144,8 @@ FocusScope {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "F" + (levelButton.index + 5) + " " + rootHabloDefinitionPanel.t(levelButton.modelData)
+                        // Auto says what it picked for this word.
+                        text: "F" + (levelButton.index + 5) + " " + rootHabloDefinitionPanel.t(levelButton.modelData) + (levelButton.modelData === "auto" && levelButton.active ? " · " + rootHabloDefinitionPanel.t(game.level) : "")
                         color: levelButton.active ? rootHabloDefinitionPanel.st.accentColor : rootHabloDefinitionPanel.st.secondaryTextColor
                         font.pixelSize: rootHabloDefinitionPanel.st.headerPixelSize
                     }

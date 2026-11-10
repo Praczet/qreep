@@ -22,6 +22,8 @@ QtObject {
     // Everything on the board, shuffled: { text, fake }. The index is the tile's id.
     property var tiles: []
     // One per slot: a tile id or -1.
+    // Fixed when the round starts: auto, your override or the Échelle's step.
+    property string level: "easy"
     property var placed: []
     property var locked: []
     property int lives: maxLives
@@ -36,7 +38,7 @@ QtObject {
     readonly property bool full: placed.length > 0 && placed.every(tile => tile >= 0)
 
     function start(card) {
-        const level = service.puzzleLevel;
+        level = card ? service.puzzleLevelFor(card.word) : "easy";
 
         word = card ? service.clean(card.word) : "";
         spoken = card ? card.word : "";
@@ -360,7 +362,7 @@ QtObject {
         verdict = result;
         service.audio.say(spoken);
         service.logAttempt({
-            task: "puzzle:" + service.puzzleLevel,
+            task: "puzzle:" + level,
             word: word,
             typed: tries.join(" / "),
             verdict: result,

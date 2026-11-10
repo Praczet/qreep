@@ -75,7 +75,7 @@ FloatingWindow {
         const step = service.rungTasks[Math.min(rung, top - 1)];
 
         if (step.indexOf("puzzle:") === 0) {
-            service.puzzleLevel = step.slice(7);
+            service.ladderPuzzleLevel = step.slice(7);
             ladderTask = "puzzle";
         } else {
             ladderTask = step;

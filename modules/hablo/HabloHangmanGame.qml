@@ -17,7 +17,10 @@ QtObject {
             hard: { shapes: false, markWrong: false, punishRepeat: false },
             extreme: { shapes: false, markWrong: false, punishRepeat: true }
         })
-    readonly property var rule: rules[service.hangmanLevel] || rules.easy
+    // Fixed when the round starts, so a word climbing a rung does not change the
+    // rules of the round it just finished.
+    property string level: "easy"
+    readonly property var rule: rules[level] || rules.easy
 
     property string word: ""
     property var letters: []
@@ -36,6 +39,7 @@ QtObject {
     property var remark: null
 
     function start(card) {
+        level = card ? service.hangmanLevelFor(card.word) : "easy";
         word = card ? card.word : "";
         letters = card ? Array.from(service.clean(card.word)) : [];
         // Apostrophes and hyphens are not worth a life.
@@ -121,7 +125,7 @@ QtObject {
         verdict = result;
         service.audio.say(word);
         service.logAttempt({
-            task: "hangman:" + service.hangmanLevel,
+            task: "hangman:" + level,
             word: word,
             typed: typed,
             verdict: result,

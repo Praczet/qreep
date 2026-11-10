@@ -1,7 +1,7 @@
 import QtQuick
 
 // Hangman: type or click a letter, every copy of it appears, every miss advances
-// the scene. F5-F8 pick the level, hold Tab for English, Enter for next word.
+// the scene. F5-F9 pick the level (F9 auto), hold Tab for English, Enter for next word.
 FocusScope {
     id: rootHabloHangmanPanel
 
@@ -18,7 +18,7 @@ FocusScope {
     readonly property bool hanged: game.verdict === "lost"
     readonly property int stage: game.maxLives - game.lives
     readonly property color verdictColor: hanged ? st.wrongColor : st.correctColor
-    readonly property var levels: ["easy", "normal", "hard", "extreme"]
+    readonly property var levels: ["easy", "normal", "hard", "extreme", "auto"]
     readonly property string remarkLine: service.remarkLine(game, peeking)
 
     onCardChanged: game.start(card)
@@ -65,7 +65,7 @@ FocusScope {
         focus: true
 
         Keys.onPressed: event => {
-            const levelIndex = [Qt.Key_F5, Qt.Key_F6, Qt.Key_F7, Qt.Key_F8].indexOf(event.key);
+            const levelIndex = [Qt.Key_F5, Qt.Key_F6, Qt.Key_F7, Qt.Key_F8, Qt.Key_F9].indexOf(event.key);
 
             if (event.key === Qt.Key_Escape) {
                 rootHabloHangmanPanel.closeRequested();
@@ -146,7 +146,8 @@ FocusScope {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "F" + (levelButton.index + 5) + " " + rootHabloHangmanPanel.t(levelButton.modelData)
+                            // Auto says what it picked for this word.
+                            text: "F" + (levelButton.index + 5) + " " + rootHabloHangmanPanel.t(levelButton.modelData) + (levelButton.modelData === "auto" && levelButton.active ? " · " + rootHabloHangmanPanel.t(game.level) : "")
                             color: levelButton.active ? rootHabloHangmanPanel.st.accentColor : rootHabloHangmanPanel.st.secondaryTextColor
                             font.pixelSize: rootHabloHangmanPanel.st.headerPixelSize
                         }

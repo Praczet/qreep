@@ -38,9 +38,13 @@ QtObject {
         return all.filter(remark => !remark.games || remark.games.indexOf(game) >= 0);
     }
     // easy | normal | hard | extreme. Lives here so it survives closing the panel.
-    property string hangmanLevel: "easy"
+    // Auto follows each word's spelling dots. Anything else is your override for
+    // this game until Qreep restarts; nothing here is saved.
+    property string hangmanLevel: "auto"
     // easy | normal | hard.
-    property string puzzleLevel: "easy"
+    property string puzzleLevel: "auto"
+    // What the Échelle asks the puzzle for. Its own, so the Puzzle tab keeps yours.
+    property string ladderPuzzleLevel: "easy"
 
     // A word climbs one rung when its current step is answered exactly without
     // peeking, and drops one when it is lost. Replayed from the attempts log, so
@@ -419,6 +423,27 @@ QtObject {
 
         if (lines && lines.length > 0)
             moxSay(lines[Math.floor(Math.random() * lines.length)].text);
+    }
+
+    // Auto: a new word is easy, then normal and hard as it climbs the puzzles.
+    function puzzleLevelFor(word) {
+        if (ladderActive)
+            return ladderPuzzleLevel;
+        if (puzzleLevel !== "auto")
+            return puzzleLevel;
+
+        return ["easy", "normal", "hard"][Math.min(rungOf(word), 2)];
+    }
+
+    // Auto: easy until the word is through the puzzles, normal on the hangman
+    // rung, hard after. Extreme is only ever chosen by hand.
+    function hangmanLevelFor(word) {
+        if (hangmanLevel !== "auto")
+            return hangmanLevel;
+
+        const rung = rungOf(word);
+
+        return rung < 3 ? "easy" : rung === 3 ? "normal" : "hard";
     }
 
     function definitionLevelFor(word) {

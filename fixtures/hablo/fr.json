@@ -167,8 +167,8 @@
           "mot suivant, une fois fini"
         ],
         [
-          "F5–F8",
-          "niveau : facile à très difficile"
+          "F5–F9",
+          "niveau : facile à très difficile, puis auto"
         ]
       ],
       "puzzle": [
@@ -189,8 +189,8 @@
           "vérifier, puis mot suivant"
         ],
         [
-          "F5–F7",
-          "niveau : facile à difficile"
+          "F5–F8",
+          "niveau : facile à difficile, puis auto"
         ]
       ],
       "cover": [
@@ -320,14 +320,14 @@
           "next word, once it is over"
         ],
         [
-          "F5–F8",
-          "level: easy to super hard"
+          "F5–F9",
+          "level: easy to super hard, then auto"
         ]
       ],
       "puzzle": [
         [
-          "1–9",
-          "place the numbered piece"
+          "1–9, 0",
+          "place the numbered piece (0: the tenth)"
         ],
         [
           "Drag, click",
@@ -342,8 +342,8 @@
           "check, then next word"
         ],
         [
-          "F5–F7",
-          "level: easy to hard"
+          "F5–F8",
+          "level: easy to hard, then auto"
         ]
       ],
       "cover": [

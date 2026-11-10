@@ -1,7 +1,7 @@
 import QtQuick
 
 // The word in pieces. Drag, click or press a number to place a piece, Enter to
-// check, Backspace to take the last one back. F5-F7 pick the level.
+// check, Backspace to take the last one back. F5-F8 pick the level, F8 being auto.
 FocusScope {
     id: rootHabloPuzzlePanel
 
@@ -18,7 +18,7 @@ FocusScope {
     readonly property bool hanged: game.verdict === "lost"
     readonly property bool won: game.verdict === "exact" || game.verdict === "won"
     readonly property color verdictColor: hanged ? st.wrongColor : st.correctColor
-    readonly property var levels: ["easy", "normal", "hard"]
+    readonly property var levels: ["easy", "normal", "hard", "auto"]
     readonly property string remarkLine: service.remarkLine(game, peeking)
 
     onCardChanged: game.start(card)
@@ -39,6 +39,12 @@ FocusScope {
         function onPuzzleLevelChanged() {
             game.start(rootHabloPuzzlePanel.card);
         }
+
+        // The Échelle picks its level after the card changes; catch up then.
+        function onLadderPuzzleLevelChanged() {
+            if (rootHabloPuzzlePanel.service.ladderActive)
+                game.start(rootHabloPuzzlePanel.card);
+        }
     }
 
     function t(key) {
@@ -58,12 +64,12 @@ FocusScope {
         focus: true
 
         Keys.onPressed: event => {
-            const levelIndex = [Qt.Key_F5, Qt.Key_F6, Qt.Key_F7].indexOf(event.key);
+            const levelIndex = [Qt.Key_F5, Qt.Key_F6, Qt.Key_F7, Qt.Key_F8].indexOf(event.key);
             const number = event.key === Qt.Key_0 ? 9 : event.key - Qt.Key_1;
 
             if (event.key === Qt.Key_Escape) {
                 rootHabloPuzzlePanel.closeRequested();
-            } else if (levelIndex >= 0) {
+            } else if (levelIndex >= 0 && !rootHabloPuzzlePanel.service.ladderActive) {
                 rootHabloPuzzlePanel.service.puzzleLevel = rootHabloPuzzlePanel.levels[levelIndex];
             } else if (event.key === Qt.Key_Tab) {
                 if (!event.isAutoRepeat) {
@@ -106,7 +112,9 @@ FocusScope {
         }
         spacing: rootHabloPuzzlePanel.st.sectionSpacing
 
+        // In the Échelle the word's rung decides; the dots in the tab show it.
         Row {
+            visible: !rootHabloPuzzlePanel.service.ladderActive
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: rootHabloPuzzlePanel.st.accentKeySpacing
 
@@ -139,7 +147,8 @@ FocusScope {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "F" + (levelButton.index + 5) + " " + rootHabloPuzzlePanel.t(levelButton.modelData)
+                        // Auto says what it picked for this word.
+                        text: "F" + (levelButton.index + 5) + " " + rootHabloPuzzlePanel.t(levelButton.modelData) + (levelButton.modelData === "auto" && levelButton.active ? " · " + rootHabloPuzzlePanel.t(game.level) : "")
                         color: levelButton.active ? rootHabloPuzzlePanel.st.accentColor : rootHabloPuzzlePanel.st.secondaryTextColor
                         font.pixelSize: rootHabloPuzzlePanel.st.headerPixelSize
                     }
