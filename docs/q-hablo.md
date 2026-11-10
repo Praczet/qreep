@@ -433,7 +433,9 @@ burst of answers. It is for readers outside the game, Mox first (Fovia's
 compare `lastPlayedDay` with its own date, because the file is not rewritten at
 midnight. `reminderWord.reason` is `most-missed`, `never-played` or
 `least-played`; the kind rotates by day, the word stays the same all day.
-`reminderWord` is `null` when there are no cards.
+`reminderWord` is `null` when there are no cards. `recentDays` (added for the
+dashboard, additive) maps each day of the last eighteen weeks that has answers to
+their count.
 
 ## Lecture (understanding)
 

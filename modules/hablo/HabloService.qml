@@ -477,6 +477,11 @@ QtObject {
         const days = Object.keys(playedDays).sort();
         const last = days.length > 0 ? days[days.length - 1] : "";
         const today = dayKey(Date.now());
+        // Answers per day for the last eighteen weeks, for the dashboard's grid.
+        const recent = {};
+        const cutoff = dayKey(Date.now() - 125 * 86400000);
+
+        days.filter(day => day >= cutoff).forEach(day => recent[day] = playedDays[day]);
 
         stateFile.setText(JSON.stringify({
             schemaVersion: 1,
@@ -487,6 +492,7 @@ QtObject {
             answersToday: playedDays[today] || 0,
             lastPlayedDay: last,
             streak: streak,
+            recentDays: recent,
             reminderWord: reminderWord()
         }, null, 2) + "\n");
     }
