@@ -188,76 +188,61 @@ FocusScope {
             wrapMode: Text.WordWrap
         }
 
-        Item {
+        HabloCardRow {
             visible: !!rootHabloDefinitionPanel.card
             width: parent.width
-            height: sceneHost.height
+            st: rootHabloDefinitionPanel.st
+            scene: rootHabloDefinitionPanel.service.hangmanScene
+            stage: game.maxLives - game.lives
+            total: game.maxLives
+            lost: rootHabloDefinitionPanel.hanged
+            won: game.verdict === "exact" || game.verdict === "won"
 
-            Column {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - sceneHost.width - rootHabloDefinitionPanel.st.sectionSpacing
-                spacing: rootHabloDefinitionPanel.st.sectionSpacing
-
-                Text {
-                    width: parent.width
-                    text: rootHabloDefinitionPanel.card ? rootHabloDefinitionPanel.card.word : ""
-                    color: rootHabloDefinitionPanel.st.primaryTextColor
-                    font.pixelSize: rootHabloDefinitionPanel.st.wordPixelSize
-                    font.letterSpacing: rootHabloDefinitionPanel.st.wordLetterSpacing
-                    fontSizeMode: Text.HorizontalFit
-                    minimumPixelSize: rootHabloDefinitionPanel.st.bodyPixelSize
-                    horizontalAlignment: Text.AlignHCenter
-                }
-
-                Text {
-                    width: parent.width
-                    text: rootHabloDefinitionPanel.card && rootHabloDefinitionPanel.card.pronunciation ? rootHabloDefinitionPanel.card.pronunciation : ""
-                    color: rootHabloDefinitionPanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloDefinitionPanel.st.pronunciationPixelSize
-                    horizontalAlignment: Text.AlignHCenter
-                }
-
-                Text {
-                    width: parent.width
-                    text: rootHabloDefinitionPanel.statusText()
-                    color: rootHabloDefinitionPanel.done && !rootHabloDefinitionPanel.peeking ? rootHabloDefinitionPanel.verdictColor : rootHabloDefinitionPanel.st.accentColor
-                    font.pixelSize: rootHabloDefinitionPanel.st.metaPixelSize
-                    font.bold: rootHabloDefinitionPanel.peeking || rootHabloDefinitionPanel.done
-                    horizontalAlignment: Text.AlignHCenter
-                }
-
-                // Only once answered: the example sentence is a clue to the meaning.
-                Text {
-                    width: parent.width
-                    height: Math.max(implicitHeight, rootHabloDefinitionPanel.st.bodyMinHeight)
-                    text: {
-                        const card = rootHabloDefinitionPanel.card;
-
-                        if (!card || !game.answered)
-                            return "";
-
-                        return rootHabloDefinitionPanel.peeking ? card.sentenceEnglish : card.sentence;
-                    }
-                    color: rootHabloDefinitionPanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloDefinitionPanel.st.bodyPixelSize
-                    font.letterSpacing: rootHabloDefinitionPanel.st.bodyLetterSpacing
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                }
+            Text {
+                width: parent.width
+                text: rootHabloDefinitionPanel.card ? rootHabloDefinitionPanel.card.word : ""
+                color: rootHabloDefinitionPanel.st.primaryTextColor
+                font.pixelSize: rootHabloDefinitionPanel.st.wordPixelSize
+                font.letterSpacing: rootHabloDefinitionPanel.st.wordLetterSpacing
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: rootHabloDefinitionPanel.st.bodyPixelSize
+                horizontalAlignment: Text.AlignHCenter
             }
 
-            HabloSceneHost {
-                id: sceneHost
+            Text {
+                width: parent.width
+                text: rootHabloDefinitionPanel.card && rootHabloDefinitionPanel.card.pronunciation ? rootHabloDefinitionPanel.card.pronunciation : ""
+                color: rootHabloDefinitionPanel.st.secondaryTextColor
+                font.pixelSize: rootHabloDefinitionPanel.st.pronunciationPixelSize
+                horizontalAlignment: Text.AlignHCenter
+            }
 
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                st: rootHabloDefinitionPanel.st
-                scene: rootHabloDefinitionPanel.service.hangmanScene
-                stage: game.maxLives - game.lives
-                total: game.maxLives
-                lost: rootHabloDefinitionPanel.hanged
-                won: game.verdict === "exact" || game.verdict === "won"
+            Text {
+                width: parent.width
+                text: rootHabloDefinitionPanel.statusText()
+                color: rootHabloDefinitionPanel.done && !rootHabloDefinitionPanel.peeking ? rootHabloDefinitionPanel.verdictColor : rootHabloDefinitionPanel.st.accentColor
+                font.pixelSize: rootHabloDefinitionPanel.st.metaPixelSize
+                font.bold: rootHabloDefinitionPanel.peeking || rootHabloDefinitionPanel.done
+                horizontalAlignment: Text.AlignHCenter
+            }
+
+            // Only once answered: the example sentence is a clue to the meaning.
+            Text {
+                width: parent.width
+                height: Math.max(implicitHeight, rootHabloDefinitionPanel.st.bodyMinHeight)
+                text: {
+                    const card = rootHabloDefinitionPanel.card;
+
+                    if (!card || !game.answered)
+                        return "";
+
+                    return rootHabloDefinitionPanel.peeking ? card.sentenceEnglish : card.sentence;
+                }
+                color: rootHabloDefinitionPanel.st.secondaryTextColor
+                font.pixelSize: rootHabloDefinitionPanel.st.bodyPixelSize
+                font.letterSpacing: rootHabloDefinitionPanel.st.bodyLetterSpacing
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
             }
         }
 

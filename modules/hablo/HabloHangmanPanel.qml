@@ -190,154 +190,137 @@ FocusScope {
                 wrapMode: Text.WordWrap
             }
 
-            Item {
-                id: wordSlot
-
+            HabloCardRow {
                 visible: !!rootHabloHangmanPanel.card
                 width: parent.width
-                height: Math.max(textColumn.implicitHeight, rootHabloHangmanPanel.st.sceneHeight * rootHabloHangmanPanel.st.sceneScale)
+                st: rootHabloHangmanPanel.st
+                scene: rootHabloHangmanPanel.service.hangmanScene
+                stage: rootHabloHangmanPanel.stage
+                total: game.maxLives
+                lost: rootHabloHangmanPanel.hanged
+                won: game.verdict === "exact" || game.verdict === "won"
 
-                Column {
-                    id: textColumn
+                Item {
+                    id: wordArea
 
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - rootHabloHangmanPanel.st.sceneWidth * rootHabloHangmanPanel.st.sceneScale - rootHabloHangmanPanel.st.sectionSpacing
-                    spacing: rootHabloHangmanPanel.st.sectionSpacing
+                    readonly property real cellWidth: Math.min(rootHabloHangmanPanel.st.letterCellWidth, width / Math.max(1, game.letters.length) - rootHabloHangmanPanel.st.letterCellSpacing)
 
-                    Item {
-                        id: wordArea
+                    width: parent.width
+                    height: rootHabloHangmanPanel.st.letterCellHeight
 
-                        readonly property real cellWidth: Math.min(rootHabloHangmanPanel.st.letterCellWidth, width / Math.max(1, game.letters.length) - rootHabloHangmanPanel.st.letterCellSpacing)
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: rootHabloHangmanPanel.st.letterCellSpacing
 
-                        width: parent.width
-                        height: rootHabloHangmanPanel.st.letterCellHeight
+                        Repeater {
+                            model: game.letters
 
-                        Row {
-                            anchors.centerIn: parent
-                            spacing: rootHabloHangmanPanel.st.letterCellSpacing
+                            Item {
+                                id: letterCell
 
-                            Repeater {
-                                model: game.letters
+                                required property string modelData
+                                required property int index
+                                readonly property string cellState: game.states[index] || ""
+                                // Only the easy level draws handwriting lines.
+                                readonly property string shape: game.rule.shapes && cellState !== "fixed" ? rootHabloHangmanPanel.service.letterShape(modelData) : ""
 
-                                Item {
-                                    id: letterCell
+                                width: wordArea.cellWidth
+                                height: rootHabloHangmanPanel.st.letterCellHeight
 
-                                    required property string modelData
-                                    required property int index
-                                    readonly property string cellState: game.states[index] || ""
-                                    // Only the easy level draws handwriting lines.
-                                    readonly property string shape: game.rule.shapes && cellState !== "fixed" ? rootHabloHangmanPanel.service.letterShape(modelData) : ""
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.baseline: parent.top
+                                    anchors.baselineOffset: rootHabloHangmanPanel.st.guideBaseline
+                                    text: letterCell.cellState !== "" ? letterCell.modelData : ""
+                                    color: rootHabloHangmanPanel.letterColor(letterCell.cellState)
+                                    font.pixelSize: rootHabloHangmanPanel.st.wordPixelSize
+                                }
 
-                                    width: wordArea.cellWidth
-                                    height: rootHabloHangmanPanel.st.letterCellHeight
+                                // One rule per guide, each drawn only when this letter needs it.
+                                Repeater {
+                                    model: [
+                                        { y: rootHabloHangmanPanel.st.guideAscender, shown: letterCell.shape === "tall" },
+                                        { y: rootHabloHangmanPanel.st.guideXHeight, shown: letterCell.shape !== "" },
+                                        { y: rootHabloHangmanPanel.st.guideBaseline, shown: letterCell.shape !== "" },
+                                        { y: rootHabloHangmanPanel.st.guideDescender, shown: letterCell.shape === "long" },
+                                        { y: rootHabloHangmanPanel.st.underlineY, shown: letterCell.shape === "" && letterCell.cellState !== "fixed" }
+                                    ]
 
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        anchors.baseline: parent.top
-                                        anchors.baselineOffset: rootHabloHangmanPanel.st.guideBaseline
-                                        text: letterCell.cellState !== "" ? letterCell.modelData : ""
-                                        color: rootHabloHangmanPanel.letterColor(letterCell.cellState)
-                                        font.pixelSize: rootHabloHangmanPanel.st.wordPixelSize
-                                    }
+                                    Rectangle {
+                                        required property var modelData
 
-                                    // One rule per guide, each drawn only when this letter needs it.
-                                    Repeater {
-                                        model: [
-                                            { y: rootHabloHangmanPanel.st.guideAscender, shown: letterCell.shape === "tall" },
-                                            { y: rootHabloHangmanPanel.st.guideXHeight, shown: letterCell.shape !== "" },
-                                            { y: rootHabloHangmanPanel.st.guideBaseline, shown: letterCell.shape !== "" },
-                                            { y: rootHabloHangmanPanel.st.guideDescender, shown: letterCell.shape === "long" },
-                                            { y: rootHabloHangmanPanel.st.underlineY, shown: letterCell.shape === "" && letterCell.cellState !== "fixed" }
-                                        ]
-
-                                        Rectangle {
-                                            required property var modelData
-
-                                            visible: modelData.shown
-                                            y: modelData.y
-                                            width: letterCell.width
-                                            height: rootHabloHangmanPanel.st.guideLineHeight
-                                            color: rootHabloHangmanPanel.st.guideColor
-                                        }
+                                        visible: modelData.shown
+                                        y: modelData.y
+                                        width: letterCell.width
+                                        height: rootHabloHangmanPanel.st.guideLineHeight
+                                        color: rootHabloHangmanPanel.st.guideColor
                                     }
                                 }
                             }
                         }
                     }
-
-                    Text {
-                        visible: !!rootHabloHangmanPanel.card && !!rootHabloHangmanPanel.card.pronunciation
-                        width: parent.width
-                        text: rootHabloHangmanPanel.card && rootHabloHangmanPanel.card.pronunciation ? rootHabloHangmanPanel.card.pronunciation : ""
-                        color: rootHabloHangmanPanel.st.secondaryTextColor
-                        font.pixelSize: rootHabloHangmanPanel.st.pronunciationPixelSize
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    Text {
-                        visible: !!rootHabloHangmanPanel.card
-                        width: parent.width
-                        text: {
-                            const card = rootHabloHangmanPanel.card;
-
-                            if (!card)
-                                return "";
-                            if (rootHabloHangmanPanel.peeking)
-                                return card.english;
-
-                            return rootHabloHangmanPanel.done ? rootHabloHangmanPanel.t(game.verdict) : card.pos;
-                        }
-                        color: rootHabloHangmanPanel.done && !rootHabloHangmanPanel.peeking ? rootHabloHangmanPanel.verdictColor : rootHabloHangmanPanel.st.accentColor
-                        font.pixelSize: rootHabloHangmanPanel.st.metaPixelSize
-                        font.bold: rootHabloHangmanPanel.peeking || rootHabloHangmanPanel.done
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    Text {
-                        visible: !!rootHabloHangmanPanel.card
-                        width: parent.width
-                        height: Math.max(implicitHeight, rootHabloHangmanPanel.st.bodyMinHeight)
-                        text: rootHabloHangmanPanel.card ? (rootHabloHangmanPanel.peeking ? rootHabloHangmanPanel.card.englishDefinition : rootHabloHangmanPanel.card.definition) : ""
-                        color: rootHabloHangmanPanel.st.primaryTextColor
-                        font.pixelSize: rootHabloHangmanPanel.st.bodyPixelSize
-                        font.letterSpacing: rootHabloHangmanPanel.st.bodyLetterSpacing
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                    }
-
-                    // Gapped until the round is over: the sentence contains the answer.
-                    Text {
-                        visible: !!rootHabloHangmanPanel.card
-                        width: parent.width
-                        height: Math.max(implicitHeight, rootHabloHangmanPanel.st.bodyMinHeight)
-                        text: {
-                            const card = rootHabloHangmanPanel.card;
-
-                            if (!card)
-                                return "";
-                            if (rootHabloHangmanPanel.peeking)
-                                return card.sentenceEnglish;
-
-                            return rootHabloHangmanPanel.done ? card.sentence : rootHabloHangmanPanel.service.gapped(card.sentence, card.word);
-                        }
-                        color: rootHabloHangmanPanel.st.secondaryTextColor
-                        font.pixelSize: rootHabloHangmanPanel.st.bodyPixelSize
-                        font.letterSpacing: rootHabloHangmanPanel.st.bodyLetterSpacing
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                    }
                 }
 
-                HabloSceneHost {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    st: rootHabloHangmanPanel.st
-                    scene: rootHabloHangmanPanel.service.hangmanScene
-                    stage: rootHabloHangmanPanel.stage
-                    total: game.maxLives
-                    lost: rootHabloHangmanPanel.hanged
-                    won: game.verdict === "exact" || game.verdict === "won"
+                Text {
+                    visible: !!rootHabloHangmanPanel.card && !!rootHabloHangmanPanel.card.pronunciation
+                    width: parent.width
+                    text: rootHabloHangmanPanel.card && rootHabloHangmanPanel.card.pronunciation ? rootHabloHangmanPanel.card.pronunciation : ""
+                    color: rootHabloHangmanPanel.st.secondaryTextColor
+                    font.pixelSize: rootHabloHangmanPanel.st.pronunciationPixelSize
+                    horizontalAlignment: Text.AlignHCenter
+                }
+
+                Text {
+                    visible: !!rootHabloHangmanPanel.card
+                    width: parent.width
+                    text: {
+                        const card = rootHabloHangmanPanel.card;
+
+                        if (!card)
+                            return "";
+                        if (rootHabloHangmanPanel.peeking)
+                            return card.english;
+
+                        return rootHabloHangmanPanel.done ? rootHabloHangmanPanel.t(game.verdict) : card.pos;
+                    }
+                    color: rootHabloHangmanPanel.done && !rootHabloHangmanPanel.peeking ? rootHabloHangmanPanel.verdictColor : rootHabloHangmanPanel.st.accentColor
+                    font.pixelSize: rootHabloHangmanPanel.st.metaPixelSize
+                    font.bold: rootHabloHangmanPanel.peeking || rootHabloHangmanPanel.done
+                    horizontalAlignment: Text.AlignHCenter
+                }
+
+                Text {
+                    visible: !!rootHabloHangmanPanel.card
+                    width: parent.width
+                    height: Math.max(implicitHeight, rootHabloHangmanPanel.st.bodyMinHeight)
+                    text: rootHabloHangmanPanel.card ? (rootHabloHangmanPanel.peeking ? rootHabloHangmanPanel.card.englishDefinition : rootHabloHangmanPanel.card.definition) : ""
+                    color: rootHabloHangmanPanel.st.primaryTextColor
+                    font.pixelSize: rootHabloHangmanPanel.st.bodyPixelSize
+                    font.letterSpacing: rootHabloHangmanPanel.st.bodyLetterSpacing
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                }
+
+                // Gapped until the round is over: the sentence contains the answer.
+                Text {
+                    visible: !!rootHabloHangmanPanel.card
+                    width: parent.width
+                    height: Math.max(implicitHeight, rootHabloHangmanPanel.st.bodyMinHeight)
+                    text: {
+                        const card = rootHabloHangmanPanel.card;
+
+                        if (!card)
+                            return "";
+                        if (rootHabloHangmanPanel.peeking)
+                            return card.sentenceEnglish;
+
+                        return rootHabloHangmanPanel.done ? card.sentence : rootHabloHangmanPanel.service.gapped(card.sentence, card.word);
+                    }
+                    color: rootHabloHangmanPanel.st.secondaryTextColor
+                    font.pixelSize: rootHabloHangmanPanel.st.bodyPixelSize
+                    font.letterSpacing: rootHabloHangmanPanel.st.bodyLetterSpacing
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
                 }
             }
 

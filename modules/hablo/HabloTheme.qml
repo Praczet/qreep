@@ -192,6 +192,12 @@ QtObject {
     readonly property color guideColor: qreep.on_surface_variant
     readonly property color badgeTextColor: qreep.on_primary
     readonly property real separatorOpacity: 0.6
+    // A quiet surface behind a block that belongs together: the word and its clues,
+    // or the scene. Lighter than the panel, never a heavy box.
+    readonly property color cardColor: Qt.rgba(qreep.surfaceContainer.r, qreep.surfaceContainer.g, qreep.surfaceContainer.b, 0.72)
+    readonly property color cardBorderColor: Qt.rgba(qreep.outline.r, qreep.outline.g, qreep.outline.b, 0.45)
+    readonly property int cardRadius: 10
+    readonly property int cardPadding: 14
     readonly property color levelActiveColor: Qt.rgba(qreep.primary.r, qreep.primary.g, qreep.primary.b, 0.18)
 
     // More than 50% opaque for the qreep-blurred- Hyprland rule.

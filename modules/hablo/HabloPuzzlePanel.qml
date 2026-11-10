@@ -183,90 +183,73 @@ FocusScope {
             wrapMode: Text.WordWrap
         }
 
-        Item {
+        HabloCardRow {
             visible: !!rootHabloPuzzlePanel.card
             width: parent.width
-            height: Math.max(textColumn.implicitHeight, sceneHost.height)
+            st: rootHabloPuzzlePanel.st
+            scene: rootHabloPuzzlePanel.service.hangmanScene
+            stage: game.maxLives - game.lives
+            total: game.maxLives
+            lost: rootHabloPuzzlePanel.hanged
+            won: rootHabloPuzzlePanel.won
 
-            Column {
-                id: textColumn
-
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - sceneHost.width - rootHabloPuzzlePanel.st.sectionSpacing
-                spacing: rootHabloPuzzlePanel.st.sectionSpacing
-
-                Text {
-                    visible: !!rootHabloPuzzlePanel.card && !!rootHabloPuzzlePanel.card.pronunciation
-                    width: parent.width
-                    text: rootHabloPuzzlePanel.card && rootHabloPuzzlePanel.card.pronunciation ? rootHabloPuzzlePanel.card.pronunciation : ""
-                    color: rootHabloPuzzlePanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloPuzzlePanel.st.pronunciationPixelSize
-                    horizontalAlignment: Text.AlignHCenter
-                }
-
-                Text {
-                    width: parent.width
-                    text: {
-                        const card = rootHabloPuzzlePanel.card;
-
-                        if (!card)
-                            return "";
-                        if (rootHabloPuzzlePanel.peeking)
-                            return card.english;
-
-                        return rootHabloPuzzlePanel.done ? rootHabloPuzzlePanel.t(game.verdict) : card.pos;
-                    }
-                    color: rootHabloPuzzlePanel.done && !rootHabloPuzzlePanel.peeking ? rootHabloPuzzlePanel.verdictColor : rootHabloPuzzlePanel.st.accentColor
-                    font.pixelSize: rootHabloPuzzlePanel.st.metaPixelSize
-                    font.bold: rootHabloPuzzlePanel.peeking || rootHabloPuzzlePanel.done
-                    horizontalAlignment: Text.AlignHCenter
-                }
-
-                Text {
-                    width: parent.width
-                    height: Math.max(implicitHeight, rootHabloPuzzlePanel.st.bodyMinHeight)
-                    text: rootHabloPuzzlePanel.card ? (rootHabloPuzzlePanel.peeking ? rootHabloPuzzlePanel.card.englishDefinition : rootHabloPuzzlePanel.card.definition) : ""
-                    color: rootHabloPuzzlePanel.st.primaryTextColor
-                    font.pixelSize: rootHabloPuzzlePanel.st.bodyPixelSize
-                    font.letterSpacing: rootHabloPuzzlePanel.st.bodyLetterSpacing
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                }
-
-                // Gapped until the round is over: the sentence contains the answer.
-                Text {
-                    width: parent.width
-                    height: Math.max(implicitHeight, rootHabloPuzzlePanel.st.bodyMinHeight)
-                    text: {
-                        const card = rootHabloPuzzlePanel.card;
-
-                        if (!card)
-                            return "";
-                        if (rootHabloPuzzlePanel.peeking)
-                            return card.sentenceEnglish;
-
-                        return rootHabloPuzzlePanel.done ? card.sentence : rootHabloPuzzlePanel.service.gapped(card.sentence, card.word);
-                    }
-                    color: rootHabloPuzzlePanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloPuzzlePanel.st.bodyPixelSize
-                    font.letterSpacing: rootHabloPuzzlePanel.st.bodyLetterSpacing
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                }
+            Text {
+                visible: !!rootHabloPuzzlePanel.card && !!rootHabloPuzzlePanel.card.pronunciation
+                width: parent.width
+                text: rootHabloPuzzlePanel.card && rootHabloPuzzlePanel.card.pronunciation ? rootHabloPuzzlePanel.card.pronunciation : ""
+                color: rootHabloPuzzlePanel.st.secondaryTextColor
+                font.pixelSize: rootHabloPuzzlePanel.st.pronunciationPixelSize
+                horizontalAlignment: Text.AlignHCenter
             }
 
-            HabloSceneHost {
-                id: sceneHost
+            Text {
+                width: parent.width
+                text: {
+                    const card = rootHabloPuzzlePanel.card;
 
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                st: rootHabloPuzzlePanel.st
-                scene: rootHabloPuzzlePanel.service.hangmanScene
-                stage: game.maxLives - game.lives
-                total: game.maxLives
-                lost: rootHabloPuzzlePanel.hanged
-                won: rootHabloPuzzlePanel.won
+                    if (!card)
+                        return "";
+                    if (rootHabloPuzzlePanel.peeking)
+                        return card.english;
+
+                    return rootHabloPuzzlePanel.done ? rootHabloPuzzlePanel.t(game.verdict) : card.pos;
+                }
+                color: rootHabloPuzzlePanel.done && !rootHabloPuzzlePanel.peeking ? rootHabloPuzzlePanel.verdictColor : rootHabloPuzzlePanel.st.accentColor
+                font.pixelSize: rootHabloPuzzlePanel.st.metaPixelSize
+                font.bold: rootHabloPuzzlePanel.peeking || rootHabloPuzzlePanel.done
+                horizontalAlignment: Text.AlignHCenter
+            }
+
+            Text {
+                width: parent.width
+                height: Math.max(implicitHeight, rootHabloPuzzlePanel.st.bodyMinHeight)
+                text: rootHabloPuzzlePanel.card ? (rootHabloPuzzlePanel.peeking ? rootHabloPuzzlePanel.card.englishDefinition : rootHabloPuzzlePanel.card.definition) : ""
+                color: rootHabloPuzzlePanel.st.primaryTextColor
+                font.pixelSize: rootHabloPuzzlePanel.st.bodyPixelSize
+                font.letterSpacing: rootHabloPuzzlePanel.st.bodyLetterSpacing
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+            }
+
+            // Gapped until the round is over: the sentence contains the answer.
+            Text {
+                width: parent.width
+                height: Math.max(implicitHeight, rootHabloPuzzlePanel.st.bodyMinHeight)
+                text: {
+                    const card = rootHabloPuzzlePanel.card;
+
+                    if (!card)
+                        return "";
+                    if (rootHabloPuzzlePanel.peeking)
+                        return card.sentenceEnglish;
+
+                    return rootHabloPuzzlePanel.done ? card.sentence : rootHabloPuzzlePanel.service.gapped(card.sentence, card.word);
+                }
+                color: rootHabloPuzzlePanel.st.secondaryTextColor
+                font.pixelSize: rootHabloPuzzlePanel.st.bodyPixelSize
+                font.letterSpacing: rootHabloPuzzlePanel.st.bodyLetterSpacing
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
             }
         }
 
