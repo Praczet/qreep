@@ -12,8 +12,26 @@ Rectangle {
     // The ladder tab carries the current word's rungs while it is open: the dots
     // used to sit beside it and had nowhere to go.
     readonly property bool showsRungs: modelData === "ladder" && active
+    // Folded tabs shrink to nothing; the window decides which ones fold.
+    property bool folded: false
 
-    width: Math.max(st.tabWidth, tabContent.implicitWidth + st.tabPadding * 2)
+    width: folded ? 0 : Math.max(st.tabWidth, tabContent.implicitWidth + st.tabPadding * 2)
+    visible: width > 0.5
+    opacity: folded ? 0 : 1
+    clip: true
+
+    Behavior on width {
+        NumberAnimation {
+            duration: rootHabloTab.st.speedFoldDuration
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    Behavior on opacity {
+        NumberAnimation {
+            duration: rootHabloTab.st.speedFoldDuration
+        }
+    }
     height: st.tabHeight
     radius: st.tabRadius
     color: active ? st.levelActiveColor : tabHover.hovered ? st.hoverColor : "transparent"
@@ -27,7 +45,13 @@ Rectangle {
     }
 
     TapHandler {
-        onTapped: rootHabloTab.window.taskRequested(rootHabloTab.modelData)
+        // The game in play unfolds the others; any other tab switches to itself.
+        onTapped: {
+            if (rootHabloTab.active && rootHabloTab.modelData !== "carnet")
+                rootHabloTab.window.tabsPinned = !rootHabloTab.window.tabsPinned;
+            else
+                rootHabloTab.window.taskRequested(rootHabloTab.modelData);
+        }
     }
 
     Row {

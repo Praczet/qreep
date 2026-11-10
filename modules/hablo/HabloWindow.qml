@@ -16,6 +16,13 @@ FloatingWindow {
     // What the Ladder tab is showing. Changes with the word, never mid-round.
     property string ladderTask: "puzzle"
     property bool helpOpen: false
+    // The game tabs fold to the one in play, like the speed chip: hover or click
+    // it to see them all. With the Carnet open, the last game stays as the way back.
+    property string lastGame: task !== "carnet" ? task : "hangman"
+    readonly property string gameTab: task !== "carnet" ? task : lastGame
+    property bool tabsPinned: false
+    property bool tabsHovered: false
+    readonly property bool tabsOpen: tabsPinned || tabsHovered
 
     signal closeRequested
     signal interfaceToggled
@@ -37,6 +44,9 @@ FloatingWindow {
     onClosed: rootHabloWindow.closeRequested()
     onTaskChanged: {
         helpOpen = false;
+        tabsPinned = false;
+        if (task !== "carnet")
+            lastGame = task;
         applyLadder();
     }
     onHelpOpenChanged: {
@@ -375,16 +385,52 @@ FloatingWindow {
 
             // The games. The Carnet is not one, so it stands apart on the right.
             Row {
+                id: gameTabs
+
                 anchors.left: parent.left
                 spacing: rootHabloWindow.st.tabSpacing
+
+                HoverHandler {
+                    onHoveredChanged: {
+                        if (hovered) {
+                            tabsClose.stop();
+                            rootHabloWindow.tabsHovered = true;
+                        } else {
+                            tabsClose.restart();
+                        }
+                    }
+                }
 
                 Repeater {
                     model: rootHabloWindow.tabs.filter(tab => tab !== "carnet")
 
                     HabloTab {
                         window: rootHabloWindow
+                        folded: !rootHabloWindow.tabsOpen && modelData !== rootHabloWindow.gameTab
                     }
                 }
+
+                // Says there is more to unfold, and unfolds it on a click.
+                Text {
+                    visible: !rootHabloWindow.tabsOpen
+                    anchors.verticalCenter: parent.verticalCenter
+                    leftPadding: rootHabloWindow.st.accentKeySpacing
+                    text: "›"
+                    color: rootHabloWindow.st.secondaryTextColor
+                    font.pixelSize: rootHabloWindow.st.brandTitlePixelSize
+
+                    TapHandler {
+                        onTapped: rootHabloWindow.tabsPinned = true
+                    }
+                }
+            }
+
+            // A short grace period, so moving to a tab does not fold them away.
+            Timer {
+                id: tabsClose
+
+                interval: rootHabloWindow.st.speedFoldCloseDelay
+                onTriggered: rootHabloWindow.tabsHovered = false
             }
 
             HabloTab {
@@ -394,6 +440,8 @@ FloatingWindow {
 
                 anchors.right: parent.right
                 modelData: "carnet"
+                // Makes room while the games are unfolded; eight tabs do not fit in one row.
+                folded: rootHabloWindow.tabsOpen
             }
         }
 
