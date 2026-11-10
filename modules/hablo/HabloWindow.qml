@@ -141,7 +141,6 @@ FloatingWindow {
             interfaceLanguage: rootHabloWindow.interfaceLanguage
 
             onCloseRequested: rootHabloWindow.closeRequested()
-            onInterfaceToggled: rootHabloWindow.interfaceToggled()
         }
     }
 
@@ -154,7 +153,6 @@ FloatingWindow {
             interfaceLanguage: rootHabloWindow.interfaceLanguage
 
             onCloseRequested: rootHabloWindow.closeRequested()
-            onInterfaceToggled: rootHabloWindow.interfaceToggled()
         }
     }
 
@@ -167,7 +165,6 @@ FloatingWindow {
             interfaceLanguage: rootHabloWindow.interfaceLanguage
 
             onCloseRequested: rootHabloWindow.closeRequested()
-            onInterfaceToggled: rootHabloWindow.interfaceToggled()
         }
     }
 
@@ -180,7 +177,6 @@ FloatingWindow {
             interfaceLanguage: rootHabloWindow.interfaceLanguage
 
             onCloseRequested: rootHabloWindow.closeRequested()
-            onInterfaceToggled: rootHabloWindow.interfaceToggled()
         }
     }
 
@@ -193,7 +189,6 @@ FloatingWindow {
             interfaceLanguage: rootHabloWindow.interfaceLanguage
 
             onCloseRequested: rootHabloWindow.closeRequested()
-            onInterfaceToggled: rootHabloWindow.interfaceToggled()
         }
     }
 
@@ -206,7 +201,6 @@ FloatingWindow {
             interfaceLanguage: rootHabloWindow.interfaceLanguage
 
             onCloseRequested: rootHabloWindow.closeRequested()
-            onInterfaceToggled: rootHabloWindow.interfaceToggled()
         }
     }
 
@@ -214,7 +208,7 @@ FloatingWindow {
         anchors.fill: parent
         color: rootHabloWindow.st.panelColor
 
-        // Name, slogan, days in a row and the language being learned. The panels
+        // Name, slogan, days in a row and the interface language. The panels
         // keep their own header for the task; this one is the game's.
         Item {
             id: brand
@@ -280,16 +274,28 @@ FloatingWindow {
                     font.pixelSize: rootHabloWindow.st.brandStreakPixelSize
                 }
 
+                // The interface language, FR or EN. Click to switch; the task
+                // headers already say which language is being learned.
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: rootHabloWindow.st.languageBadgeSize
                     height: rootHabloWindow.st.languageBadgeSize
                     radius: width / 2
-                    color: rootHabloWindow.st.tileColor
+                    color: languageHover.hovered ? rootHabloWindow.st.hoverColor : rootHabloWindow.st.tileColor
+
+                    HoverHandler {
+                        id: languageHover
+
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    TapHandler {
+                        onTapped: rootHabloWindow.interfaceToggled()
+                    }
 
                     Text {
                         anchors.centerIn: parent
-                        text: rootHabloWindow.service.pack && rootHabloWindow.service.pack.language ? rootHabloWindow.service.pack.language.toUpperCase() : ""
+                        text: rootHabloWindow.interfaceLanguage.toUpperCase()
                         color: rootHabloWindow.st.secondaryTextColor
                         font.pixelSize: rootHabloWindow.st.headerPixelSize
                         font.bold: true

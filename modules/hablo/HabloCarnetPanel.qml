@@ -13,7 +13,6 @@ FocusScope {
     property bool peeking: false
 
     signal closeRequested
-    signal interfaceToggled
 
     readonly property QtObject st: theme.modules.hablo
     readonly property var filters: ["all", "due", "hard", "done", "new"]
@@ -250,33 +249,6 @@ FocusScope {
                 text: rootHabloCarnetPanel.rows.length + " / " + rootHabloCarnetPanel.service.cards.length + " " + rootHabloCarnetPanel.t("words")
                 color: rootHabloCarnetPanel.st.secondaryTextColor
                 font.pixelSize: rootHabloCarnetPanel.st.headerPixelSize
-            }
-
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: rootHabloCarnetPanel.st.languageButtonWidth
-                height: rootHabloCarnetPanel.st.languageButtonHeight
-                radius: rootHabloCarnetPanel.st.controlRadius
-                color: languageHover.hovered ? rootHabloCarnetPanel.st.hoverColor : "transparent"
-                border.width: 1
-                border.color: rootHabloCarnetPanel.st.borderColor
-
-                HoverHandler {
-                    id: languageHover
-
-                    cursorShape: Qt.PointingHandCursor
-                }
-
-                TapHandler {
-                    onTapped: rootHabloCarnetPanel.interfaceToggled()
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    text: rootHabloCarnetPanel.interfaceLanguage.toUpperCase()
-                    color: rootHabloCarnetPanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloCarnetPanel.st.headerPixelSize
-                }
             }
         }
     }

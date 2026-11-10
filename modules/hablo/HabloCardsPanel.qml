@@ -11,7 +11,6 @@ FocusScope {
     property bool peeking: false
 
     signal closeRequested
-    signal interfaceToggled
 
     readonly property QtObject st: theme.modules.hablo
     readonly property var cards: service.cards
@@ -114,33 +113,6 @@ FocusScope {
                     text: rootHabloCardsPanel.t("cardsLeft") + " " + game.queue.length
                     color: rootHabloCardsPanel.st.secondaryTextColor
                     font.pixelSize: rootHabloCardsPanel.st.headerPixelSize
-                }
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: rootHabloCardsPanel.st.languageButtonWidth
-                    height: rootHabloCardsPanel.st.languageButtonHeight
-                    radius: rootHabloCardsPanel.st.controlRadius
-                    color: languageHover.hovered ? rootHabloCardsPanel.st.hoverColor : "transparent"
-                    border.width: 1
-                    border.color: rootHabloCardsPanel.st.borderColor
-
-                    HoverHandler {
-                        id: languageHover
-
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    TapHandler {
-                        onTapped: rootHabloCardsPanel.interfaceToggled()
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: rootHabloCardsPanel.interfaceLanguage.toUpperCase()
-                        color: rootHabloCardsPanel.st.secondaryTextColor
-                        font.pixelSize: rootHabloCardsPanel.st.headerPixelSize
-                    }
                 }
             }
         }

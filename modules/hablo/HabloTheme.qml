@@ -29,7 +29,6 @@ QtObject {
     readonly property int accentKeyPixelSize: 17
     readonly property int accentKeySpacing: 5
     readonly property int inputLineHeight: 2
-    readonly property int languageButtonWidth: 38
     readonly property int languageButtonHeight: 24
 
     // One life per gallows piece: base, post, beam, rope, head, body, arms, legs.
