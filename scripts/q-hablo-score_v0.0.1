@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+# Description: Score a q-hablo understanding summary against a story's key points, through the Mistral API.
+# Usage: q-hablo-score_v0.0.1 REQUEST.json | --json 'REQUEST'   (prints the checked result as JSON, also saved to data-llm/scoring/)
+# Install: install -Dm755 scripts/q-hablo-score_v0.0.1 "$HOME/.local/bin/q-hablo-score"
+#
+# REQUEST.json: {"story": {"id", "title", "text", "keyPoints": [...]}, "summary": "..."}
+#
+# The summary may be in French or English. Understanding is scored either way; a
+# French summary also gets its mistakes pointed out. The model's reply is data:
+# it is rebuilt field by field here, and anything that does not fit is refused.
+# The key comes from MISTRAL_API_KEY or the same keyring entry Vibe uses.
+
+import json
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(os.environ.get("Q_HABLO_ROOT", Path.home() / "Data/qreep/q-hablo"))
+# Medium, not small: tried 2026-11-10, small scored the same summary differently
+# run to run and skipped points; medium gave the same verdict three times.
+MODEL = os.environ.get("Q_HABLO_SCORE_MODEL", "mistral-medium-latest")
+ENDPOINT = "https://api.mistral.ai/v1/chat/completions"
+COVERAGE = ("yes", "partly", "no")
+MAX_SUMMARY = 1500
+
+PROMPT = """You check a learner's summary of a short French story. The learner is about A2.
+
+Story title: {title}
+Story:
+{text}
+
+Key points, numbered:
+{points}
+
+Learner's summary:
+{summary}
+
+Reply with JSON only, exactly this shape:
+{{
+  "language": "fr" or "en" (the summary's language),
+  "points": [{{"covered": "yes" | "partly" | "no", "evidence": "exact words copied from the summary, or empty", "note": "max 100 chars, English"}}] (one per key point, same order),
+  "mistakes": [{{"wrong": "exact text from the summary", "right": "corrected text", "why": "max 100 chars, English"}}],
+  "comment": "one or two sentences in English, max 200 chars, honest and kind"
+}}
+
+Rules:
+- Judge understanding only by the key points. Different words are fine if the meaning is right.
+- A point is covered only if the summary says it. Copy the words that say it into "evidence".
+  If you cannot copy any words from the summary for a point, it is "no" with empty evidence.
+- The note says what is missing or wrong about that point; do not comment on grammar there.
+- "mistakes" only for a French summary: real grammar, spelling, accent or word-choice errors, at most 8.
+  For an English summary, "mistakes" is [].
+- "wrong" must be copied exactly from the summary.
+- Do not invent key points. Do not grade style."""
+
+
+def fail(message):
+    print(f"q-hablo-score: {message}", file=sys.stderr)
+    sys.exit(2)
+
+
+def api_key():
+    key = os.environ.get("MISTRAL_API_KEY", "").strip()
+    if key:
+        return key
+    try:
+        result = subprocess.run(
+            ["secret-tool", "lookup", "service", "ai.mistral.vibe", "username", "MISTRAL_API_KEY"],
+            capture_output=True, text=True, timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        result = None
+    key = result.stdout.strip() if result else ""
+    if not key:
+        fail("no Mistral key: is the keyring unlocked?")
+    return key
+
+
+def text(value, limit, label):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{label} is missing")
+    return value.strip()[:limit]
+
+
+def read_request(path, inline=None):
+    try:
+        request = json.loads(inline if inline is not None else Path(path).read_text(encoding="utf-8"))
+        story = request["story"]
+        points = story["keyPoints"]
+        if not isinstance(points, list) or not 1 <= len(points) <= 8:
+            raise ValueError("keyPoints must hold one to eight points")
+        return {
+            "id": text(story["id"], 80, "story id"),
+            "title": text(story["title"], 120, "title"),
+            "text": text(story["text"], 3000, "story text"),
+            "keyPoints": [text(point, 200, "key point") for point in points],
+            "summary": text(request["summary"], MAX_SUMMARY, "summary"),
+        }
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        fail(f"bad request: {error}")
+
+
+def ask(request, key):
+    prompt = PROMPT.format(
+        title=request["title"],
+        text=request["text"],
+        points="\n".join(f"{index + 1}. {point}" for index, point in enumerate(request["keyPoints"])),
+        summary=request["summary"],
+    )
+    body = json.dumps({
+        "model": MODEL,
+        "temperature": 0.1,
+        "response_format": {"type": "json_object"},
+        "messages": [{"role": "user", "content": prompt}],
+    }).encode("utf-8")
+    call = urllib.request.Request(ENDPOINT, data=body, method="POST", headers={
+        "Authorization": f"Bearer {key}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    })
+    try:
+        with urllib.request.urlopen(call, timeout=90) as response:
+            reply = json.load(response)
+    except urllib.error.HTTPError as error:
+        fail(f"Mistral answered {error.code}")
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
+        fail(f"Mistral did not answer: {error}")
+    try:
+        return json.loads(reply["choices"][0]["message"]["content"]), reply.get("usage", {})
+    except (KeyError, IndexError, TypeError, json.JSONDecodeError):
+        fail("Mistral's reply was not the JSON asked for")
+
+
+# The dumb check: shape, lengths, and a wrong text that really is in the summary.
+def check(raw, request):
+    if not isinstance(raw, dict):
+        fail("result is not an object")
+    language = raw.get("language")
+    if language not in ("fr", "en"):
+        fail("result language is neither fr nor en")
+    points = raw.get("points")
+    if not isinstance(points, list) or len(points) != len(request["keyPoints"]):
+        fail("result does not score every key point")
+    clean_points = []
+    for index, point in enumerate(points):
+        if not isinstance(point, dict) or point.get("covered") not in COVERAGE:
+            fail(f"point {index + 1} has no valid coverage")
+        evidence = str(point.get("evidence") or "").strip()
+        covered = point["covered"]
+        # No words from your summary behind it, no credit: the model's word is not enough.
+        if covered != "no" and (not evidence or evidence.lower() not in request["summary"].lower()):
+            covered = "no"
+        clean_points.append({
+            "point": request["keyPoints"][index],
+            "covered": covered,
+            "evidence": evidence[:200] if covered != "no" else "",
+            "note": str(point.get("note") or "").strip()[:140],
+        })
+    clean_mistakes = []
+    for mistake in raw.get("mistakes") or []:
+        if not isinstance(mistake, dict):
+            continue
+        wrong = str(mistake.get("wrong") or "").strip()
+        right = str(mistake.get("right") or "").strip()
+        # A "mistake" not found in what you wrote is the model's, not yours.
+        if not wrong or not right or wrong == right or wrong not in request["summary"]:
+            continue
+        clean_mistakes.append({"wrong": wrong[:120], "right": right[:120], "why": str(mistake.get("why") or "").strip()[:140]})
+    covered = sum(1 for point in clean_points if point["covered"] == "yes") + 0.5 * sum(1 for point in clean_points if point["covered"] == "partly")
+    return {
+        "schemaVersion": 1,
+        "storyId": request["id"],
+        "model": MODEL,
+        "language": language,
+        "points": clean_points,
+        "mistakes": clean_mistakes[:8] if language == "fr" else [],
+        "comment": str(raw.get("comment") or "").strip()[:240],
+        "score": round(covered / len(clean_points), 2),
+    }
+
+
+def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--json":
+        request = read_request(None, sys.argv[2])
+    elif len(sys.argv) == 2:
+        request = read_request(sys.argv[1])
+    else:
+        fail("usage: q-hablo-score REQUEST.json | --json 'REQUEST'")
+    raw, usage = ask(request, api_key())
+    result = check(raw, request)
+    result["usage"] = {key: usage.get(key) for key in ("prompt_tokens", "completion_tokens") if key in usage}
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    target = ROOT / "data-llm" / "scoring" / f"{stamp}-{request['id']}.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps({"request": request, "result": result}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
