@@ -173,8 +173,8 @@
       ],
       "puzzle": [
         [
-          "1–9",
-          "placer le morceau numéroté"
+          "1–9, 0",
+          "placer le morceau numéroté (0 : le dixième)"
         ],
         [
           "Glisser, cliquer",
