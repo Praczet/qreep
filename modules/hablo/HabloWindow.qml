@@ -317,39 +317,6 @@ FloatingWindow {
             }
             height: rootHabloWindow.st.tabHeight
 
-            component TabButton: Rectangle {
-                id: tabButton
-
-                required property string modelData
-                readonly property bool active: rootHabloWindow.task === modelData
-
-                width: Math.max(rootHabloWindow.st.tabWidth, tabLabel.implicitWidth + rootHabloWindow.st.tabPadding * 2)
-                height: rootHabloWindow.st.tabHeight
-                radius: rootHabloWindow.st.tabRadius
-                color: active ? rootHabloWindow.st.levelActiveColor : tabHover.hovered ? rootHabloWindow.st.hoverColor : "transparent"
-                border.width: 1
-                border.color: active ? rootHabloWindow.st.accentColor : rootHabloWindow.st.borderColor
-
-                HoverHandler {
-                    id: tabHover
-
-                    cursorShape: Qt.PointingHandCursor
-                }
-
-                TapHandler {
-                    onTapped: rootHabloWindow.taskRequested(tabButton.modelData)
-                }
-
-                Text {
-                    id: tabLabel
-
-                    anchors.centerIn: parent
-                    text: rootHabloWindow.service.ui(rootHabloWindow.interfaceLanguage, tabButton.modelData)
-                    color: tabButton.active ? rootHabloWindow.st.accentColor : rootHabloWindow.st.secondaryTextColor
-                    font.pixelSize: rootHabloWindow.st.headerPixelSize
-                }
-            }
-
             // The games. The Carnet is not one, so it stands apart on the right.
             Row {
                 anchors.left: parent.left
@@ -358,12 +325,16 @@ FloatingWindow {
                 Repeater {
                     model: rootHabloWindow.tabs.filter(tab => tab !== "carnet")
 
-                    TabButton {}
+                    HabloTab {
+                        window: rootHabloWindow
+                    }
                 }
             }
 
-            TabButton {
+            HabloTab {
                 id: carnetTab
+
+                window: rootHabloWindow
 
                 anchors.right: parent.right
                 modelData: "carnet"
