@@ -315,55 +315,65 @@ FloatingWindow {
                 rightMargin: rootHabloWindow.st.panelPadding
                 topMargin: rootHabloWindow.st.sectionSpacing
             }
-            height: rootHabloWindow.st.languageButtonHeight
+            height: rootHabloWindow.st.tabHeight
 
+            component TabButton: Rectangle {
+                id: tabButton
+
+                required property string modelData
+                readonly property bool active: rootHabloWindow.task === modelData
+
+                width: Math.max(rootHabloWindow.st.tabWidth, tabLabel.implicitWidth + rootHabloWindow.st.tabPadding * 2)
+                height: rootHabloWindow.st.tabHeight
+                radius: rootHabloWindow.st.tabRadius
+                color: active ? rootHabloWindow.st.levelActiveColor : tabHover.hovered ? rootHabloWindow.st.hoverColor : "transparent"
+                border.width: 1
+                border.color: active ? rootHabloWindow.st.accentColor : rootHabloWindow.st.borderColor
+
+                HoverHandler {
+                    id: tabHover
+
+                    cursorShape: Qt.PointingHandCursor
+                }
+
+                TapHandler {
+                    onTapped: rootHabloWindow.taskRequested(tabButton.modelData)
+                }
+
+                Text {
+                    id: tabLabel
+
+                    anchors.centerIn: parent
+                    text: rootHabloWindow.service.ui(rootHabloWindow.interfaceLanguage, tabButton.modelData)
+                    color: tabButton.active ? rootHabloWindow.st.accentColor : rootHabloWindow.st.secondaryTextColor
+                    font.pixelSize: rootHabloWindow.st.headerPixelSize
+                }
+            }
+
+            // The games. The Carnet is not one, so it stands apart on the right.
             Row {
                 anchors.left: parent.left
-                spacing: rootHabloWindow.st.accentKeySpacing
+                spacing: rootHabloWindow.st.tabSpacing
 
                 Repeater {
-                    model: rootHabloWindow.tabs
+                    model: rootHabloWindow.tabs.filter(tab => tab !== "carnet")
 
-                    Rectangle {
-                        id: tabButton
-
-                        required property string modelData
-                        required property int index
-                        readonly property bool active: rootHabloWindow.task === modelData
-
-                        width: Math.max(rootHabloWindow.st.tabWidth, tabLabel.implicitWidth + rootHabloWindow.st.tabPadding * 2)
-                        height: rootHabloWindow.st.languageButtonHeight
-                        radius: rootHabloWindow.st.controlRadius
-                        color: active ? rootHabloWindow.st.levelActiveColor : tabHover.hovered ? rootHabloWindow.st.hoverColor : "transparent"
-                        border.width: 1
-                        border.color: active ? rootHabloWindow.st.accentColor : rootHabloWindow.st.borderColor
-
-                        HoverHandler {
-                            id: tabHover
-
-                            cursorShape: Qt.PointingHandCursor
-                        }
-
-                        TapHandler {
-                            onTapped: rootHabloWindow.taskRequested(tabButton.modelData)
-                        }
-
-                        Text {
-                            id: tabLabel
-
-                            anchors.centerIn: parent
-                            text: rootHabloWindow.service.ui(rootHabloWindow.interfaceLanguage, tabButton.modelData)
-                            color: tabButton.active ? rootHabloWindow.st.accentColor : rootHabloWindow.st.secondaryTextColor
-                            font.pixelSize: rootHabloWindow.st.headerPixelSize
-                        }
-                    }
+                    TabButton {}
                 }
+            }
+
+            TabButton {
+                id: carnetTab
+
+                anchors.right: parent.right
+                modelData: "carnet"
             }
 
             // How far this word has climbed. Dots only: the tab bar must not spell.
             Row {
                 visible: rootHabloWindow.task === "ladder"
-                anchors.right: parent.right
+                anchors.right: carnetTab.left
+                anchors.rightMargin: rootHabloWindow.st.sectionSpacing
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: rootHabloWindow.st.accentKeySpacing
 

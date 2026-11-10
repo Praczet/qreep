@@ -50,8 +50,11 @@ QtObject {
     readonly property int brandStreakPixelSize: 15
     readonly property int languageBadgeSize: 30
     // Tabs grow to fit their label, never below this.
-    readonly property int tabWidth: 88
-    readonly property int tabPadding: 10
+    readonly property int tabWidth: 80
+    readonly property int tabPadding: 16
+    readonly property int tabHeight: 30
+    readonly property int tabRadius: 10
+    readonly property int tabSpacing: 6
     readonly property int rungDotSize: 9
 
     // Percent of normal speed. The saved values live in settings.json.
