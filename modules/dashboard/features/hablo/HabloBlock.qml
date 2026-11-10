@@ -170,6 +170,8 @@ Item {
             spacing: 8
 
             Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
                 text: rootHabloBlock.word ? "Mot à revoir · " + (rootHabloBlock.reasonLabels[rootHabloBlock.word.reason] || "") : "Mot à revoir"
                 color: rootHabloBlock.dt.secondaryTextColor
                 font.pixelSize: rootHabloBlock.dt.metaPixelSize
@@ -178,6 +180,7 @@ Item {
 
             Text {
                 width: parent.width
+                horizontalAlignment: Text.AlignHCenter
                 text: rootHabloBlock.word ? rootHabloBlock.word.word : "—"
                 color: rootHabloBlock.dt.primaryTextColor
                 font.pixelSize: 34
@@ -185,7 +188,19 @@ Item {
                 elide: Text.ElideRight
             }
 
+            // Only when the card has one; generated cards do not, yet.
             Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                visible: !!rootHabloBlock.word && !!rootHabloBlock.word.pronunciation
+                text: rootHabloBlock.word && rootHabloBlock.word.pronunciation ? rootHabloBlock.word.pronunciation : ""
+                color: rootHabloBlock.dt.secondaryTextColor
+                font.pixelSize: rootHabloBlock.dt.bodyPixelSize + 2
+            }
+
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
                 visible: !!rootHabloBlock.word && rootHabloBlock.word.pos.length > 0
                 text: rootHabloBlock.word ? rootHabloBlock.word.pos : ""
                 color: rootHabloBlock.dt.accentColor
@@ -194,6 +209,7 @@ Item {
 
             Text {
                 width: parent.width
+                horizontalAlignment: Text.AlignHCenter
                 text: rootHabloBlock.word ? rootHabloBlock.word.definition : ""
                 color: rootHabloBlock.dt.primaryTextColor
                 font.pixelSize: rootHabloBlock.dt.bodyPixelSize + 2
@@ -204,6 +220,7 @@ Item {
 
             Text {
                 width: parent.width
+                horizontalAlignment: Text.AlignHCenter
                 text: rootHabloBlock.word && rootHabloBlock.word.english ? rootHabloBlock.word.english : ""
                 color: rootHabloBlock.dt.secondaryTextColor
                 font.pixelSize: rootHabloBlock.dt.bodyPixelSize
@@ -211,6 +228,8 @@ Item {
             }
 
             Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
                 visible: !!rootHabloBlock.word && rootHabloBlock.word.attempts > 0
                 text: rootHabloBlock.word ? rootHabloBlock.word.exact + " / " + rootHabloBlock.word.attempts + " du premier coup" : ""
                 color: rootHabloBlock.dt.secondaryTextColor
