@@ -434,3 +434,26 @@ compare `lastPlayedDay` with its own date, because the file is not rewritten at
 midnight. `reminderWord.reason` is `most-missed`, `never-played` or
 `least-played`; the kind rotates by day, the word stays the same all day.
 `reminderWord` is `null` when there are no cards.
+
+## Lecture (understanding)
+
+Read a short story, then write what you understood, in French or English. The
+story is hidden while you write. `Ctrl+Enter` sends it to
+`scripts/q-hablo-score`, which asks Mistral (`mistral-medium-latest` through the
+API, key from the same keyring entry as Vibe) to check the summary against the
+story's key points. A French summary also gets its mistakes pointed out:
+crossed out, corrected, one line on why.
+
+The reply is data. The script rebuilds it field by field: every key point must be
+scored, a point only counts if the model quotes words that really are in your
+summary, and a "mistake" whose wrong text is not in your summary is dropped. Small
+was tried first (2026-11-10) and scored the same summary differently run to run;
+medium gave the same verdict three times, for about a tenth of a cent per summary.
+
+Scoring runs in the service, not the tab: switch to Révision while you wait and
+come back for the result. Each request and checked result is kept in
+`data-llm/scoring/`. The attempt is logged as task `understand` under the story's
+id: every point covered is exact, half or more a win, less wrong.
+
+Stories live in the pack's `stories` (three hand-written ones for now, with an
+English translation behind Tab). Generating them nightly is still a plan.

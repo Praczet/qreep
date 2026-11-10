@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 
 // One normal Hyprland window for every task, so changing game does not forget
-// where you put it. Ctrl+1-7 or the tabs switch; the Ladder tab picks the game
+// where you put it. Ctrl+1-8 or the tabs switch; the Ladder tab picks the game
 // from how far the current word has climbed. Ctrl+Delete throws the card away,
 // F1 shows the keys for whatever is on screen.
 FloatingWindow {
@@ -22,7 +22,7 @@ FloatingWindow {
     signal taskRequested(string task)
 
     readonly property QtObject st: theme.modules.hablo
-    readonly property var tabs: ["hangman", "puzzle", "cover", "definition", "cards", "ladder", "carnet"]
+    readonly property var tabs: ["hangman", "puzzle", "cover", "definition", "cards", "ladder", "understand", "carnet"]
     readonly property string shownTask: task === "ladder" ? ladderTask : task
     readonly property bool audioLocked: panelLoader.item ? panelLoader.item.speechLocked === true : false
     readonly property int currentRung: service.card ? service.rungOf(service.card.word) : 0
@@ -199,6 +199,18 @@ FloatingWindow {
         id: cardsPanel
 
         HabloCardsPanel {
+            theme: rootHabloWindow.theme
+            service: rootHabloWindow.service
+            interfaceLanguage: rootHabloWindow.interfaceLanguage
+
+            onCloseRequested: rootHabloWindow.closeRequested()
+        }
+    }
+
+    Component {
+        id: understandPanel
+
+        HabloUnderstandPanel {
             theme: rootHabloWindow.theme
             service: rootHabloWindow.service
             interfaceLanguage: rootHabloWindow.interfaceLanguage
@@ -419,6 +431,7 @@ FloatingWindow {
                     cover: coverPanel,
                     definition: definitionPanel,
                     cards: cardsPanel,
+                    understand: understandPanel,
                     carnet: carnetPanel
                 })[rootHabloWindow.shownTask] || puzzlePanel
             onLoaded: item.forceActiveFocus()

@@ -106,6 +106,45 @@ QtObject {
     property bool moxReachable: true
     property string moxPending: ""
 
+    // Understanding: short stories from the pack, read and then told back.
+    readonly property var stories: pack && pack.stories ? pack.stories : []
+    property int storyIndex: 0
+    readonly property var story: stories.length > 0 ? stories[storyIndex % stories.length] : null
+    // One scoring run at a time, held here so switching tabs does not lose it.
+    // Waiting is part of the game: go and do flashcards, come back for the result.
+    property string scoreStoryId: ""
+    property string scoreSummary: ""
+    property var scoreResult: null
+    property string scoreError: ""
+    readonly property bool scoring: scoreProcess.running
+    property var scoreCommand: [Quickshell.shellDir + "/scripts/q-hablo-score_v0.0.1"]
+
+    // Process has no "could not start" signal, so a start that never arrives counts as one.
+    property bool scoreStarting: false
+
+    readonly property Timer scoreStartCheck: Timer {
+        interval: 1000
+        onTriggered: {
+            if (rootHabloService.scoreStarting) {
+                rootHabloService.scoreStarting = false;
+                rootHabloService.scoreError = "the scoring script did not start: " + rootHabloService.scoreCommand[0];
+            }
+        }
+    }
+
+    readonly property Process scoreProcess: Process {
+        onStarted: rootHabloService.scoreStarting = false
+
+        stdout: StdioCollector {
+            id: scoreStdout
+        }
+        stderr: StdioCollector {
+            id: scoreStderr
+        }
+
+        onExited: exitCode => rootHabloService.finishScore(exitCode, scoreStdout.text, scoreStderr.text)
+    }
+
     readonly property Process moxProcess: Process {
         onExited: exitCode => {
             rootHabloService.moxReachable = exitCode === 0;
@@ -660,6 +699,62 @@ QtObject {
             return "tall";
 
         return shapes.long && shapes.long.indexOf(base) >= 0 ? "long" : "normal";
+    }
+
+    function scoreStory(summary) {
+        if (!story || scoreProcess.running || summary.trim().length === 0)
+            return;
+
+        scoreStoryId = story.id;
+        scoreSummary = summary.trim();
+        scoreResult = null;
+        scoreError = "";
+        scoreProcess.command = scoreCommand.concat(["--json", JSON.stringify({
+                story: story,
+                summary: scoreSummary
+            })]);
+        scoreStarting = true;
+        scoreProcess.running = true;
+        scoreStartCheck.restart();
+    }
+
+    function finishScore(exitCode, text, errorText) {
+        if (exitCode !== 0) {
+            scoreError = errorText.trim().replace(/^q-hablo-score: /, "") || "scoring failed";
+            return;
+        }
+
+        try {
+            scoreResult = JSON.parse(text);
+        } catch (error) {
+            scoreError = "unreadable result";
+            return;
+        }
+
+        // Logged under the story's id. Every point covered is exact, half or more is
+        // a win with gaps, less is wrong; the French mistakes ride along.
+        const score = scoreResult.score || 0;
+
+        logAttempt({
+            task: "understand",
+            word: scoreStoryId,
+            typed: scoreSummary,
+            verdict: score >= 1 ? "exact" : score >= 0.5 ? "won" : "wrong",
+            mistakes: (scoreResult.mistakes || []).map(mistake => ({ letter: mistake.wrong, kind: "grammar" })),
+            peeked: false,
+            durationMs: 0
+        });
+    }
+
+    function nextStory() {
+        if (scoreProcess.running)
+            return;
+
+        scoreStoryId = "";
+        scoreSummary = "";
+        scoreResult = null;
+        scoreError = "";
+        storyIndex = stories.length > 0 ? (storyIndex + 1) % stories.length : 0;
     }
 
     function next() {

@@ -117,11 +117,49 @@
       }
     }
   },
+  "stories": [
+    {
+      "id": "parapluie",
+      "title": "Le parapluie oublié",
+      "text": "Ce matin, il pleut. Léa prend le bus pour aller au travail. Elle lit un livre et elle oublie son parapluie dans le bus. Le soir, quelqu'un sonne à sa porte. C'est un vieux monsieur avec le parapluie. Il a lu le nom de Léa sur la poignée. Léa est très contente et elle l'invite à boire un café.",
+      "english": "This morning it is raining. Léa takes the bus to work. She reads a book and leaves her umbrella on the bus. In the evening, someone rings at her door. It is an old man with the umbrella. He read Léa's name on the handle. Léa is very happy and invites him for a coffee.",
+      "keyPoints": [
+        "Léa oublie son parapluie dans le bus.",
+        "Un vieux monsieur rapporte le parapluie chez elle.",
+        "Il a trouvé son nom sur le parapluie.",
+        "Léa le remercie avec un café."
+      ]
+    },
+    {
+      "id": "chat-voisin",
+      "title": "Le chat du voisin",
+      "text": "Chaque matin, le chat du voisin entre par la fenêtre de Paul. Il saute sur la table et il mange le petit-déjeuner de Paul. Un jour, Paul ferme la fenêtre. Mais le chat reste dehors et il miaule très fort, pendant une heure. Alors Paul achète des croquettes. Maintenant, le matin, ils mangent ensemble.",
+      "english": "Every morning, the neighbour's cat comes in through Paul's window. It jumps on the table and eats Paul's breakfast. One day, Paul closes the window. But the cat stays outside and meows very loudly, for an hour. So Paul buys cat food. Now, in the morning, they eat together.",
+      "keyPoints": [
+        "Le chat du voisin vient chez Paul chaque matin.",
+        "Le chat mange le petit-déjeuner de Paul.",
+        "Fermer la fenêtre ne marche pas : le chat miaule fort.",
+        "Paul achète de la nourriture pour chat et ils mangent ensemble."
+      ]
+    },
+    {
+      "id": "train-retard",
+      "title": "Le train en retard",
+      "text": "Samedi, Inès va voir sa grand-mère à Lyon. Mais le train a deux heures de retard. Dans le train, Inès parle avec une femme assise à côté d'elle. Surprise : cette femme connaît sa grand-mère ! Elles chantent dans la même chorale. À la gare de Lyon, la grand-mère attend Inès, et elle rit beaucoup quand elle les voit arriver ensemble.",
+      "english": "On Saturday, Inès goes to see her grandmother in Lyon. But the train is two hours late. On the train, Inès talks with a woman sitting next to her. Surprise: this woman knows her grandmother! They sing in the same choir. At the station in Lyon, the grandmother is waiting for Inès, and she laughs a lot when she sees them arrive together.",
+      "keyPoints": [
+        "Inès va voir sa grand-mère à Lyon.",
+        "Le train a deux heures de retard.",
+        "Dans le train, elle rencontre une femme qui connaît sa grand-mère (même chorale).",
+        "La grand-mère les voit arriver ensemble et rit."
+      ]
+    }
+  ],
   "help": {
     "fr": {
       "global": [
         [
-          "Ctrl+1–7",
+          "Ctrl+1–8",
           "changer d'onglet"
         ],
         [
@@ -269,12 +307,30 @@
           "effacer le filtre, puis quitter"
         ]
       ],
-      "ladderNote": "L'échelle choisit le jeu selon le mot : puzzle facile, normal, difficile, puis le pendu, puis regarde-écris. Une réponse exacte sans anglais fait monter d'un barreau, un mot perdu fait descendre. Voici les touches du jeu en cours."
+      "ladderNote": "L'échelle choisit le jeu selon le mot : puzzle facile, normal, difficile, puis le pendu, puis regarde-écris. Une réponse exacte sans anglais fait monter d'un barreau, un mot perdu fait descendre. Voici les touches du jeu en cours.",
+      "understand": [
+        [
+          "Entrée",
+          "lire, puis écrire ce que tu as compris"
+        ],
+        [
+          "Ctrl+Entrée",
+          "envoyer ta réponse"
+        ],
+        [
+          "Échap",
+          "pendant l'écriture : relire l'histoire"
+        ],
+        [
+          "Tab maintenu",
+          "l'histoire en anglais"
+        ]
+      ]
     },
     "en": {
       "global": [
         [
-          "Ctrl+1–7",
+          "Ctrl+1–8",
           "switch tab"
         ],
         [
@@ -422,7 +478,25 @@
           "clear the filter, then quit"
         ]
       ],
-      "ladderNote": "The ladder picks the game from the word: easy, normal and hard puzzle, then hangman, then look-cover-write. An exact answer without peeking climbs one rung, a lost word drops one. These are the keys of the game on screen."
+      "ladderNote": "The ladder picks the game from the word: easy, normal and hard puzzle, then hangman, then look-cover-write. An exact answer without peeking climbs one rung, a lost word drops one. These are the keys of the game on screen.",
+      "understand": [
+        [
+          "Enter",
+          "read, then write what you understood"
+        ],
+        [
+          "Ctrl+Enter",
+          "send your answer"
+        ],
+        [
+          "Esc",
+          "while writing: read the story again"
+        ],
+        [
+          "Hold Tab",
+          "the story in English"
+        ]
+      ]
     }
   },
   "ui": {
@@ -456,6 +530,19 @@
       "speedSlow": "Lent",
       "speedSlowest": "Très lent",
       "noAudio": "Pas d'audio",
+      "understand": "Lecture",
+      "story": "Histoire",
+      "storiesNone": "Pas encore d'histoire dans ce paquet.",
+      "understandAsk": "Raconte ce que tu as compris, en français ou en anglais. En français, tes fautes seront aussi corrigées.",
+      "understandWaiting": "Mox lit ta réponse…",
+      "understandFailed": "La correction n'a pas marché :",
+      "understandScore": "Compris : %1 %",
+      "understandMistakes": "Ton français",
+      "hintUnderstandRead": "Entrée : écrire ce que tu as compris · Tab maintenu : anglais · Échap : quitter",
+      "hintUnderstandWrite": "Ctrl+Entrée : envoyer · Échap : relire l'histoire",
+      "hintUnderstandWaiting": "Ça peut prendre un moment. Va réviser (Ctrl+5) et reviens ici.",
+      "hintUnderstandError": "Entrée : réessayer · Échap : quitter",
+      "hintUnderstandResult": "Entrée : histoire suivante · Échap : quitter",
       "setFirstTry": "du premier coup",
       "setMistakes": "erreurs",
       "setMissed": "À revoir",
@@ -566,6 +653,19 @@
       "speedSlow": "Slow",
       "speedSlowest": "Very slow",
       "noAudio": "No audio",
+      "understand": "Reading",
+      "story": "Story",
+      "storiesNone": "No stories in this pack yet.",
+      "understandAsk": "Tell what you understood, in French or English. In French, your mistakes get corrected too.",
+      "understandWaiting": "Mox is reading your answer…",
+      "understandFailed": "Scoring did not work:",
+      "understandScore": "Understood: %1 %",
+      "understandMistakes": "Your French",
+      "hintUnderstandRead": "Enter: write what you understood · Hold Tab: English · Esc: quit",
+      "hintUnderstandWrite": "Ctrl+Enter: send · Esc: read the story again",
+      "hintUnderstandWaiting": "This can take a moment. Go and review (Ctrl+5), then come back.",
+      "hintUnderstandError": "Enter: try again · Esc: quit",
+      "hintUnderstandResult": "Enter: next story · Esc: quit",
       "setFirstTry": "first time",
       "setMistakes": "mistakes",
       "setMissed": "Worth another look",

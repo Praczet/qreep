@@ -12,7 +12,7 @@ Scope {
     property bool open: false
     // Not saved yet, like everything else here.
     property string interfaceLanguage: "fr"
-    // hangman | puzzle | cover | definition | cards | ladder | carnet
+    // hangman | puzzle | cover | definition | cards | ladder | understand | carnet
     property string task: "hangman"
     readonly property alias service: habloService
 
@@ -47,7 +47,7 @@ Scope {
         }
 
         function play(task: string): string {
-            if (["hangman", "puzzle", "cover", "definition", "cards", "ladder", "carnet"].indexOf(task) < 0)
+            if (["hangman", "puzzle", "cover", "definition", "cards", "ladder", "understand", "carnet"].indexOf(task) < 0)
                 return "unknown task: " + task;
 
             rootHablo.task = task;

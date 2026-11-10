@@ -10,7 +10,7 @@ Item {
     required property QtObject service
     required property string interfaceLanguage
 
-    readonly property var games: ["hangman", "puzzle", "cover", "definition", "cards"]
+    readonly property var games: ["hangman", "puzzle", "cover", "definition", "cards", "understand"]
     readonly property var tasks: service.totals.tasks
     readonly property var kinds: service.totals.kinds
     // Grouped by where the mistake can happen.
@@ -22,7 +22,10 @@ Item {
     readonly property var worstWords: {
         const stats = service.wordStats;
 
-        return Object.keys(stats).filter(word => stats[word].attempts >= st.summaryMinAttempts).map(word => ({
+        // Stories are logged under their id; only real words belong in this list.
+        const words = service.cards.map(item => service.clean(item.word));
+
+        return Object.keys(stats).filter(word => words.indexOf(word) >= 0 && stats[word].attempts >= st.summaryMinAttempts).map(word => ({
                     word: word,
                     attempts: stats[word].attempts,
                     exact: stats[word].exact,

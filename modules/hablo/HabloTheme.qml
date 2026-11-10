@@ -40,7 +40,8 @@ QtObject {
     readonly property real usedKeyOpacity: 0.3
     readonly property int levelButtonWidth: 138
 
-    readonly property int windowWidth: 800
+    // 840 for eight roomy tabs.
+    readonly property int windowWidth: 840
     readonly property int windowHeight: 835
     // The window's own header: badge, name and slogan, streak and language.
     readonly property int brandBadgeSize: 38
@@ -134,6 +135,10 @@ QtObject {
     // Solid: the finished set must not show through the words you missed.
     readonly property color summaryCardColor: Qt.rgba(qreep.surfaceContainer.r, qreep.surfaceContainer.g, qreep.surfaceContainer.b, 1)
     readonly property color summaryBackdropColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.7)
+
+    // Understanding.
+    readonly property real storyLineHeight: 1.25
+    readonly property int answerBoxHeight: 170
 
     readonly property int helpKeyWidth: 150
     readonly property int helpRowSpacing: 7
