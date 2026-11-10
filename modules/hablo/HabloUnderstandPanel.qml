@@ -1,7 +1,8 @@
 import QtQuick
 
-// Understanding: read a short story, then write what you understood, in French
-// or English. Mistral scores it against the story's key points and, for French,
+// Understanding: read a short story, then write what you understood. Levels, per
+// story: 0 story and English in view, answer in either language; 1 story in view,
+// answer in French; 2 from memory, in French. Auto climbs at 75 %. Mistral scores it against the story's key points and, for French,
 // points out the mistakes. Scoring lives in the service, so you can go and do
 // flashcards while it runs and come back to the result.
 FocusScope {
@@ -27,7 +28,33 @@ FocusScope {
     readonly property var card: null
     readonly property bool speechLocked: true
 
-    onStoryChanged: phase = "read"
+    readonly property var levels: ["0", "1", "2", "auto"]
+    // Fixed when the story starts, so a result that climbs does not change the screen.
+    property int level: 0
+
+    onStoryChanged: {
+        phase = "read";
+        pickLevel();
+    }
+
+    Component.onCompleted: pickLevel()
+
+    Connections {
+        target: rootHabloUnderstandPanel.service
+
+        function onUnderstandLevelChanged() {
+            if (rootHabloUnderstandPanel.shown === "read" || rootHabloUnderstandPanel.shown === "write")
+                rootHabloUnderstandPanel.pickLevel();
+        }
+    }
+
+    function pickLevel() {
+        level = story ? service.storyLevelFor(story.id) : 0;
+    }
+
+    function levelName(value) {
+        return t("understandLevel" + value);
+    }
 
     function t(key) {
         return service.ui(interfaceLanguage, key);
@@ -41,7 +68,7 @@ FocusScope {
             answer.text = "";
             service.nextStory();
         } else if (shown === "error") {
-            service.scoreStory(answer.text);
+            service.scoreStory(answer.text, level);
         }
     }
 
@@ -49,7 +76,7 @@ FocusScope {
         if (answer.text.trim().length === 0)
             return;
 
-        service.scoreStory(answer.text);
+        service.scoreStory(answer.text, level);
         keys.forceActiveFocus();
     }
 
@@ -64,6 +91,14 @@ FocusScope {
         focus: true
 
         Keys.onPressed: event => {
+            const levelIndex = [Qt.Key_F5, Qt.Key_F6, Qt.Key_F7, Qt.Key_F8].indexOf(event.key);
+
+            if (levelIndex >= 0) {
+                rootHabloUnderstandPanel.service.understandLevel = rootHabloUnderstandPanel.levels[levelIndex];
+                event.accepted = true;
+                return;
+            }
+
             if (event.key === Qt.Key_Escape) {
                 rootHabloUnderstandPanel.closeRequested();
             } else if (event.key === Qt.Key_Tab) {
@@ -96,6 +131,48 @@ FocusScope {
         }
         spacing: rootHabloUnderstandPanel.st.sectionSpacing
 
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: rootHabloUnderstandPanel.st.accentKeySpacing
+
+            Repeater {
+                model: rootHabloUnderstandPanel.levels
+
+                Rectangle {
+                    id: levelButton
+
+                    required property string modelData
+                    required property int index
+                    readonly property bool active: rootHabloUnderstandPanel.service.understandLevel === modelData
+
+                    width: rootHabloUnderstandPanel.st.levelButtonWidth
+                    height: rootHabloUnderstandPanel.st.languageButtonHeight
+                    radius: rootHabloUnderstandPanel.st.controlRadius
+                    color: active ? rootHabloUnderstandPanel.st.levelActiveColor : levelHover.hovered ? rootHabloUnderstandPanel.st.hoverColor : "transparent"
+                    border.width: 1
+                    border.color: active ? rootHabloUnderstandPanel.st.accentColor : rootHabloUnderstandPanel.st.borderColor
+
+                    HoverHandler {
+                        id: levelHover
+
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    TapHandler {
+                        onTapped: rootHabloUnderstandPanel.service.understandLevel = levelButton.modelData
+                    }
+
+                    // Auto says what it picked for this story.
+                    Text {
+                        anchors.centerIn: parent
+                        text: "F" + (levelButton.index + 5) + " " + (levelButton.modelData === "auto" ? rootHabloUnderstandPanel.t("auto") + (levelButton.active ? " · " + rootHabloUnderstandPanel.levelName(String(rootHabloUnderstandPanel.level)) : "") : rootHabloUnderstandPanel.levelName(levelButton.modelData))
+                        color: levelButton.active ? rootHabloUnderstandPanel.st.accentColor : rootHabloUnderstandPanel.st.secondaryTextColor
+                        font.pixelSize: rootHabloUnderstandPanel.st.headerPixelSize
+                    }
+                }
+            }
+        }
+
         Item {
             width: parent.width
             height: rootHabloUnderstandPanel.st.languageButtonHeight
@@ -127,9 +204,10 @@ FocusScope {
             horizontalAlignment: Text.AlignHCenter
         }
 
-        // Reading. Tab shows the English.
+        // Reading, and still there while you write below level 2: this is about
+        // understanding, not memory. Tab shows the English at level 0 only.
         HabloCard {
-            visible: !!rootHabloUnderstandPanel.story && rootHabloUnderstandPanel.shown === "read"
+            visible: !!rootHabloUnderstandPanel.story && (rootHabloUnderstandPanel.shown === "read" || (rootHabloUnderstandPanel.shown === "write" && rootHabloUnderstandPanel.level < 2))
             width: parent.width
             st: rootHabloUnderstandPanel.st
 
@@ -143,7 +221,7 @@ FocusScope {
 
             Text {
                 width: parent.width
-                text: !rootHabloUnderstandPanel.story ? "" : rootHabloUnderstandPanel.peeking ? rootHabloUnderstandPanel.story.english : rootHabloUnderstandPanel.story.text
+                text: !rootHabloUnderstandPanel.story ? "" : rootHabloUnderstandPanel.peeking && rootHabloUnderstandPanel.level === 0 ? rootHabloUnderstandPanel.story.english : rootHabloUnderstandPanel.story.text
                 color: rootHabloUnderstandPanel.st.primaryTextColor
                 font.pixelSize: rootHabloUnderstandPanel.st.bodyPixelSize
                 font.letterSpacing: rootHabloUnderstandPanel.st.bodyLetterSpacing
@@ -160,7 +238,7 @@ FocusScope {
 
             Text {
                 width: parent.width
-                text: rootHabloUnderstandPanel.t("understandAsk")
+                text: rootHabloUnderstandPanel.t("understandAsk" + rootHabloUnderstandPanel.level)
                 color: rootHabloUnderstandPanel.st.secondaryTextColor
                 font.pixelSize: rootHabloUnderstandPanel.st.metaPixelSize
                 wrapMode: Text.WordWrap
@@ -330,6 +408,26 @@ FocusScope {
                         wrapMode: Text.WordWrap
                     }
                 }
+            }
+
+            // Where this story goes next, so the level is never a surprise.
+            Text {
+                width: parent.width
+                text: !rootHabloUnderstandPanel.result || !rootHabloUnderstandPanel.story ? "" : rootHabloUnderstandPanel.t("understandNext").replace("%1", rootHabloUnderstandPanel.levelName(String(rootHabloUnderstandPanel.level))).replace("%2", rootHabloUnderstandPanel.levelName(String(rootHabloUnderstandPanel.service.storyLevelFor(rootHabloUnderstandPanel.story.id))))
+                color: rootHabloUnderstandPanel.st.secondaryTextColor
+                font.pixelSize: rootHabloUnderstandPanel.st.headerPixelSize
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                visible: !!rootHabloUnderstandPanel.result && rootHabloUnderstandPanel.level >= 1 && rootHabloUnderstandPanel.result.language !== "fr"
+                width: parent.width
+                text: rootHabloUnderstandPanel.t("understandEnglishNoClimb")
+                color: rootHabloUnderstandPanel.st.nearColor
+                font.pixelSize: rootHabloUnderstandPanel.st.headerPixelSize
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
             }
 
             Text {

@@ -439,8 +439,19 @@ their count.
 
 ## Lecture (understanding)
 
-Read a short story, then write what you understood, in French or English. The
-story is hidden while you write. `Ctrl+Enter` sends it to
+Read a short story, then write what you understood. It tests understanding, not
+memory, so each story climbs its own levels:
+
+| Level | While writing | Answer in |
+| --- | --- | --- |
+| 0 | Story in view, Tab shows the English | French or English |
+| 1 | Story in view | French |
+| 2 | Story hidden | French |
+
+Auto (the default) starts a story at 0, climbs a level at 75 % or more (in French
+from level 1 up; English there counts as understood but does not climb) and drops
+one under 50 %. F5-F7 pick a level for the session, F8 is Auto. The result says
+which level comes next. `Ctrl+Enter` sends the answer to
 `scripts/q-hablo-score`, which asks Mistral (`mistral-medium-latest` through the
 API, key from the same keyring entry as Vibe) to check the summary against the
 story's key points. A French summary also gets its mistakes pointed out:
@@ -454,8 +465,8 @@ medium gave the same verdict three times, for about a tenth of a cent per summar
 
 Scoring runs in the service, not the tab: switch to Révision while you wait and
 come back for the result. Each request and checked result is kept in
-`data-llm/scoring/`. The attempt is logged as task `understand` under the story's
-id: every point covered is exact, half or more a win, less wrong.
+`data-llm/scoring/`. The attempt is logged as task `understand:<level>` under the
+story's id: 75 % or more is exact, half or more a win, less wrong.
 
 Stories live in the pack's `stories` (three hand-written ones for now, with an
 English translation behind Tab). Generating them nightly is still a plan.

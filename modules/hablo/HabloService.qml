@@ -117,6 +117,13 @@ QtObject {
     property var scoreResult: null
     property string scoreError: ""
     readonly property bool scoring: scoreProcess.running
+    // Each story climbs its own levels: 0 story and English in view, answer in
+    // either language; 1 story in view, answer in French; 2 from memory, in French.
+    readonly property var understandTasks: ["understand:0", "understand:1", "understand:2"]
+    property var storyRungs: ({})
+    // auto, or 0 / 1 / 2 as your override until restart.
+    property string understandLevel: "auto"
+    property int scoreLevel: 0
     property var scoreCommand: [Quickshell.shellDir + "/scripts/q-hablo-score_v0.0.1"]
 
     // Process has no "could not start" signal, so a start that never arrives counts as one.
@@ -194,7 +201,7 @@ QtObject {
 
     // A small summary for anyone outside the game, Mox first: did you play today,
     // and one word worth a reminder. Read-only for them; only Hablo writes it.
-    readonly property string statePath: Quickshell.env("HOME") + "/.cache/qreep/hablo/state.json"
+    property string statePath: Quickshell.env("HOME") + "/.cache/qreep/hablo/state.json"
 
     readonly property FileView stateFile: FileView {
         path: rootHabloService.statePath
@@ -281,6 +288,7 @@ QtObject {
     function parseRungs(text) {
         const spelling = {};
         const meaning = {};
+        const told = {};
         const reviewed = {};
         const stats = {};
         const days = {};
@@ -292,6 +300,7 @@ QtObject {
 
                 spelling[key] = nextRung(spelling[key] || 0, row.task, row.verdict, row.peeked === 1, rungTasks);
                 meaning[key] = nextRung(meaning[key] || 0, row.task, row.verdict, row.peeked === 1, meaningTasks);
+                told[key] = nextRung(told[key] || 0, row.task, row.verdict, false, understandTasks);
                 if (row.task === "flashcard")
                     reviewed[key] = reviewAfter(reviewed[key], row.verdict, row.at);
                 stats[key] = statsAfter(stats[key], row);
@@ -304,6 +313,7 @@ QtObject {
 
         rungs = spelling;
         meaningRungs = meaning;
+        storyRungs = told;
         reviews = reviewed;
         wordStats = stats;
         playedDays = days;
@@ -521,6 +531,13 @@ QtObject {
         const meaning = nextRung(meaningBefore, entry.task, entry.verdict, entry.peeked, meaningTasks);
         const move = (spelling - spellingBefore) || (meaning - meaningBefore);
 
+        if (entry.task.indexOf("understand:") === 0) {
+            const told = Object.assign({}, storyRungs);
+
+            told[key] = nextRung(told[key] || 0, entry.task, entry.verdict, false, understandTasks);
+            storyRungs = told;
+        }
+
         if (entry.task === "flashcard") {
             const copy = Object.assign({}, reviews);
 
@@ -708,10 +725,18 @@ QtObject {
         return shapes.long && shapes.long.indexOf(base) >= 0 ? "long" : "normal";
     }
 
-    function scoreStory(summary) {
+    function storyLevelFor(id) {
+        if (understandLevel !== "auto")
+            return Number(understandLevel);
+
+        return Math.min(storyRungs[clean(id)] || 0, 2);
+    }
+
+    function scoreStory(summary, level) {
         if (!story || scoreProcess.running || summary.trim().length === 0)
             return;
 
+        scoreLevel = level;
         scoreStoryId = story.id;
         scoreSummary = summary.trim();
         scoreResult = null;
@@ -738,15 +763,21 @@ QtObject {
             return;
         }
 
-        // Logged under the story's id. Every point covered is exact, half or more is
-        // a win with gaps, less is wrong; the French mistakes ride along.
+        // Logged under the story's id and level. 75 % or more climbs a level, under
+        // half drops one. From level 1 the answer must be French to climb: English
+        // there still counts as understood, it just does not move you up.
         const score = scoreResult.score || 0;
+        const french = scoreResult.language === "fr";
+        let verdict = score >= 0.75 ? "exact" : score >= 0.5 ? "won" : "wrong";
+
+        if (verdict === "exact" && scoreLevel >= 1 && !french)
+            verdict = "won";
 
         logAttempt({
-            task: "understand",
+            task: "understand:" + scoreLevel,
             word: scoreStoryId,
             typed: scoreSummary,
-            verdict: score >= 1 ? "exact" : score >= 0.5 ? "won" : "wrong",
+            verdict: verdict,
             mistakes: (scoreResult.mistakes || []).map(mistake => ({ letter: mistake.wrong, kind: "grammar" })),
             peeked: false,
             durationMs: 0

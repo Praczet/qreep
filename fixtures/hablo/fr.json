@@ -319,11 +319,15 @@
         ],
         [
           "Échap",
-          "pendant l'écriture : relire l'histoire"
+          "pendant l'écriture : revenir à la lecture"
         ],
         [
           "Tab maintenu",
-          "l'histoire en anglais"
+          "niveau 0 : l'histoire en anglais"
+        ],
+        [
+          "F5–F8",
+          "niveau : avec l'anglais, en français, de mémoire, auto"
         ]
       ]
     },
@@ -490,11 +494,15 @@
         ],
         [
           "Esc",
-          "while writing: read the story again"
+          "while writing: back to reading"
         ],
         [
           "Hold Tab",
-          "the story in English"
+          "level 0: the story in English"
+        ],
+        [
+          "F5–F8",
+          "level: with English, in French, from memory, auto"
         ]
       ]
     }
@@ -530,10 +538,17 @@
       "speedSlow": "Lent",
       "speedSlowest": "Très lent",
       "noAudio": "Pas d'audio",
+      "understandLevel0": "Avec l'anglais",
+      "understandLevel1": "En français",
+      "understandLevel2": "De mémoire",
+      "understandAsk0": "Raconte ce que tu as compris, en français ou en anglais. L'histoire reste là (Tab : anglais).",
+      "understandAsk1": "Raconte ce que tu as compris, en français. L'histoire reste là.",
+      "understandAsk2": "Raconte ce que tu as compris, en français, de mémoire.",
+      "understandNext": "Cette fois : %1 · la prochaine fois : %2",
+      "understandEnglishNoClimb": "Réponse en anglais : comprise, mais pour monter de niveau ici, il faut le français.",
       "understand": "Lecture",
       "story": "Histoire",
       "storiesNone": "Pas encore d'histoire dans ce paquet.",
-      "understandAsk": "Raconte ce que tu as compris, en français ou en anglais. En français, tes fautes seront aussi corrigées.",
       "understandWaiting": "Mox lit ta réponse…",
       "understandFailed": "La correction n'a pas marché :",
       "understandScore": "Compris : %1 %",
@@ -653,10 +668,17 @@
       "speedSlow": "Slow",
       "speedSlowest": "Very slow",
       "noAudio": "No audio",
+      "understandLevel0": "With English",
+      "understandLevel1": "In French",
+      "understandLevel2": "From memory",
+      "understandAsk0": "Tell what you understood, in French or English. The story stays in view (Tab: English).",
+      "understandAsk1": "Tell what you understood, in French. The story stays in view.",
+      "understandAsk2": "Tell what you understood, in French, from memory.",
+      "understandNext": "This time: %1 · next time: %2",
+      "understandEnglishNoClimb": "Answered in English: understood, but climbing from here takes French.",
       "understand": "Reading",
       "story": "Story",
       "storiesNone": "No stories in this pack yet.",
-      "understandAsk": "Tell what you understood, in French or English. In French, your mistakes get corrected too.",
       "understandWaiting": "Mox is reading your answer…",
       "understandFailed": "Scoring did not work:",
       "understandScore": "Understood: %1 %",
