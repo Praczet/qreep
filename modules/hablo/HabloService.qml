@@ -17,7 +17,14 @@ QtObject {
     // Cards that passed scripts/q-hablo-inbox, after the hand-written ones.
     property var acceptedCards: []
     readonly property string acceptedPath: pack && pack.language ? Quickshell.env("HOME") + "/Data/qreep/q-hablo/data/accepted/" + pack.language + "/cards.json" : ""
-    readonly property var cards: (pack && pack.cards ? pack.cards : []).concat(acceptedCards)
+    // Cards thrown away with the bad card key: { word, at } each. Their words are
+    // never played again, and scripts/q-hablo-inbox keeps the model off them.
+    property var thrown: []
+    readonly property string thrownPath: pack && pack.language ? Quickshell.env("HOME") + "/Data/qreep/q-hablo/data/thrown/" + pack.language + ".json" : ""
+    readonly property var thrownWords: thrown.map(entry => clean(entry.word))
+    // The last word thrown, for a short note under the task.
+    property string lastThrown: ""
+    readonly property var cards: (pack && pack.cards ? pack.cards : []).concat(acceptedCards).filter(item => thrownWords.indexOf(clean(item.word)) < 0)
     readonly property var card: cards.length > 0 ? cards[cardIndex % cards.length] : null
     readonly property var accents: pack && pack.accents ? pack.accents : []
     readonly property string languageName: pack && pack.languageName ? pack.languageName : ""
@@ -121,6 +128,45 @@ QtObject {
         onLoaded: rootHabloService.parseAccepted(text())
         onFileChanged: reload()
         onLoadFailed: rootHabloService.acceptedCards = []
+    }
+
+    readonly property FileView thrownFile: FileView {
+        path: rootHabloService.thrownPath
+        preload: true
+        watchChanges: true
+        atomicWrites: true
+        printErrors: false
+
+        onLoaded: rootHabloService.parseThrown(text())
+        onFileChanged: reload()
+        onLoadFailed: rootHabloService.thrown = []
+    }
+
+    readonly property Timer thrownNoteTimer: Timer {
+        interval: 4000
+        onTriggered: rootHabloService.lastThrown = ""
+    }
+
+    // No file just means nothing has been thrown yet. Deleting a line brings the card back.
+    function parseThrown(text) {
+        try {
+            const parsed = JSON.parse(text);
+
+            thrown = Array.isArray(parsed) ? parsed.filter(entry => entry && typeof entry.word === "string") : [];
+        } catch (error) {
+            console.warn("q-hablo: unreadable thrown cards");
+        }
+    }
+
+    // The bad card key. One card, gone for good; you are the only check on the French.
+    function throwCard(word) {
+        if (!word || thrownPath.length === 0 || thrownWords.indexOf(clean(word)) >= 0)
+            return;
+
+        thrown = thrown.concat([{ word: clean(word), at: new Date().toISOString() }]);
+        thrownFile.setText(JSON.stringify(thrown, null, 2) + "\n");
+        lastThrown = clean(word);
+        thrownNoteTimer.restart();
     }
 
     // No file just means nothing has been accepted yet.

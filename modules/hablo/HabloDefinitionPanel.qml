@@ -24,7 +24,7 @@ FocusScope {
     // Hearing the right definition before choosing would be a little too helpful.
     readonly property bool speechLocked: !game.answered
 
-    onCardsChanged: game.start()
+    onCardsChanged: game.sync()
 
     Component.onCompleted: game.start()
 

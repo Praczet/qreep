@@ -57,6 +57,46 @@ QtObject {
         deal();
     }
 
+    // The card list changed. A set nobody has touched yet just starts again, as
+    // before; a set in progress only loses the cards that were thrown away.
+    function sync() {
+        const words = service.cards.map(item => item.word);
+        const kept = order.filter(item => words.indexOf(item.word) >= 0);
+        const touched = position > 0 || answered || verdict !== "";
+
+        if (kept.length === order.length) {
+            if (!touched)
+                start();
+            return;
+        }
+
+        if (kept.length === 0) {
+            start();
+            return;
+        }
+
+        const current = card;
+        const stillHere = current && words.indexOf(current.word) >= 0;
+
+        position = order.slice(0, position).filter(item => words.indexOf(item.word) >= 0).length;
+        order = kept;
+
+        if (stillHere) {
+            // Its wrong answers may have been the thrown card's definition.
+            if (!answered)
+                roll();
+            return;
+        }
+
+        // The thrown card was the last one: a fresh set beats an empty screen.
+        if (position >= order.length) {
+            start();
+            return;
+        }
+
+        deal();
+    }
+
     function deal() {
         card = order.length > 0 ? order[position] : null;
         picked = -1;

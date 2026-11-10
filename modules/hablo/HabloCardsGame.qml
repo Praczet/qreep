@@ -38,6 +38,25 @@ QtObject {
         startedAt = now;
     }
 
+    // The card list changed: drop what was thrown away and keep the queue's order,
+    // or start over when nothing was thrown (new cards arrived).
+    function sync() {
+        const words = service.cards.map(item => item.word);
+        const kept = queue.filter(item => words.indexOf(item.word) >= 0);
+
+        if (kept.length === queue.length) {
+            start(false);
+            return;
+        }
+
+        if (card && words.indexOf(card.word) < 0) {
+            revealed = false;
+            startedAt = Date.now();
+        }
+
+        queue = kept;
+    }
+
     function reveal() {
         if (!card)
             return;

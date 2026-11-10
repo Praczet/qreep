@@ -24,7 +24,7 @@ FocusScope {
         { verdict: "never", label: "never", color: st.wrongColor }
     ]
 
-    onCardsChanged: game.start(false)
+    onCardsChanged: game.sync()
 
     Component.onCompleted: game.start(false)
 

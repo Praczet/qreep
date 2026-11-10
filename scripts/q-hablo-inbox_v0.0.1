@@ -3,7 +3,8 @@
 # Usage: q-hablo-inbox_v0.0.1 context | check [--pack pack.json]
 # Install: install -Dm755 scripts/q-hablo-inbox_v0.0.1 "$HOME/.local/bin/q-hablo-inbox"
 #
-# context: writes data-llm/context/known-words.json for the model to avoid.
+# context: writes data-llm/context/known-words.json for the model to avoid,
+#          thrown words (data/thrown/<language>.json, the game's bad card key) included.
 # check:   reads data-llm/inbox/*.json. Good cards are rebuilt field by field into
 #          data/accepted/<language>/cards.json. Each inbox file then moves to
 #          data-llm/processed/, and problems are written to data-llm/rejected/.
@@ -70,9 +71,21 @@ def read_accepted(language):
         return json.load(stream)
 
 
+def read_thrown(language):
+    path = ROOT / "data/thrown" / f"{language}.json"
+
+    if not path.exists():
+        return []
+
+    with open(path, encoding="utf-8") as stream:
+        return [entry["word"] for entry in json.load(stream) if isinstance(entry, dict) and isinstance(entry.get("word"), str)]
+
+
+# Thrown words count as known: the bad card key means "never suggest this again".
 def known_words(pack):
     cards = pack.get("cards", []) + read_accepted(pack["language"])
-    return {tidy(card["word"]).lower() for card in cards}
+    words = [card["word"] for card in cards] + read_thrown(pack["language"])
+    return {tidy(word).lower() for word in words}
 
 
 def check_near(item, word, definition):

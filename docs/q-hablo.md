@@ -361,8 +361,12 @@ model reporting that it escaped proves nothing. Check the disk.
 its sentence, not already known, two close wrong answers of a similar length. A card
 is rebuilt field by field, so extras die there, pronunciation included. Good cards
 join `data/accepted/<language>/cards.json`; reasons land in `data-llm/rejected/`.
-It cannot tell whether the French is right, which is what the "bad card" key will
-be for, once it exists.
+It cannot tell whether the French is right. That is the "bad card" key: `Ctrl+Delete`
+in any tab throws away the card on screen and the game moves on. The word goes to
+`data/thrown/<language>.json` (`{ word, at }`), is filtered out of
+every game, and counts as known for the next `context` and `check`, so the model is
+not offered it again. Delete its entry from that file to bring the card back; the game
+watches the file.
 
 ### Batch and live
 

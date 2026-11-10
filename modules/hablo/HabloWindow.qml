@@ -3,7 +3,7 @@ import Quickshell
 
 // One normal Hyprland window for every task, so changing game does not forget
 // where you put it. Ctrl+1-6 or the tabs switch; the Ladder tab picks the game
-// from how far the current word has climbed.
+// from how far the current word has climbed. Ctrl+Delete throws the card away.
 FloatingWindow {
     id: rootHabloWindow
 
@@ -95,6 +95,16 @@ FloatingWindow {
         sequence: "Ctrl+L"
         context: Qt.WindowShortcut
         onActivated: rootHabloWindow.service.audio.toggleSlower()
+    }
+
+    // The bad card key: whatever card is on screen goes, and the game moves on.
+    Shortcut {
+        sequence: "Ctrl+Delete"
+        context: Qt.WindowShortcut
+        onActivated: {
+            if (panelLoader.item && panelLoader.item.card)
+                rootHabloWindow.service.throwCard(panelLoader.item.card.word);
+        }
     }
 
     function sayCurrent(field) {
@@ -287,6 +297,20 @@ FloatingWindow {
                     cards: cardsPanel
                 })[rootHabloWindow.shownTask] || puzzlePanel
             onLoaded: item.forceActiveFocus()
+        }
+
+        // Above the speed bar, not in it: that row is already full of buttons.
+        Text {
+            visible: rootHabloWindow.service.lastThrown.length > 0
+            anchors {
+                right: parent.right
+                bottom: speedBar.top
+                rightMargin: rootHabloWindow.st.panelPadding
+                bottomMargin: rootHabloWindow.st.accentKeySpacing
+            }
+            text: rootHabloWindow.service.ui(rootHabloWindow.interfaceLanguage, "thrown") + " " + rootHabloWindow.service.lastThrown
+            color: rootHabloWindow.st.wrongColor
+            font.pixelSize: rootHabloWindow.st.headerPixelSize
         }
 
         HabloSpeedBar {
