@@ -85,6 +85,19 @@
         "en": "Sugar! Wasn't it 1234?"
       }
     },
+    "shark": {
+      "remarks": [
+        { "text": "Encore une boule de neige. L'eau monte.", "en": "Another snowball. The water is rising." },
+        { "text": "Le requin a mis sa serviette.", "en": "The shark has put on its napkin." },
+        { "text": "Ton ami commence à transpirer.", "en": "Your friend is starting to sweat." }
+      ],
+      "lastWords": {
+        "speaker": "Ton ami",
+        "speakerEn": "Your friend",
+        "text": "Je savais que j'aurais dû apprendre à nager.",
+        "en": "I knew I should have learned to swim."
+      }
+    },
     "gallows": {
       "remarks": [
         { "text": "La corde te remercie.", "en": "The rope thanks you." },

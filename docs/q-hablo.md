@@ -163,7 +163,10 @@ The punishment is a scene: one file in `modules/hablo/scenes/` that only hears
 language pack. Scenes draw on a small fixed stage, and `sceneScale` in the theme
 sets how large it is shown. Built: `ufo` (one cow per life), `gallows`, `station` (one ray
 lit per miss, all of them fire on the last), and `door` (one red light per wrong
-code while an egg cracks behind the astronaut; the last one hatches it). Each word
+code while an egg cracks behind the astronaut; the last one hatches it), and `shark`
+(a nod to an old C64 torture screen: each miss is a snowball shoved into the pool,
+the water rises under your swinging friend, and the last one brings the shark up;
+no clock, unlike the original). Each word
 gets a random one, never the same twice running; `setScene` can pin one. Ideas
 waiting their turn: Mox destroying cards, guillotine, *la grève*,
 Cyrano's duel, Don Quixote, the Wawel Dragon, Icarus, Sisyphus, Pompeii.

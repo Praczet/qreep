@@ -152,6 +152,22 @@ QtObject {
     readonly property color doorEggColor: qreep.on_surface_variant
     readonly property color doorCreatureColor: qreep.successColor
 
+    readonly property int sharkPushDuration: 560
+    readonly property int sharkRiseDuration: 420
+    readonly property int sharkLeapDuration: 900
+    readonly property int sharkFinDuration: 2600
+    readonly property int sharkSwingDuration: 1500
+    // Degrees either way, from dry feet to the last notch.
+    readonly property real sharkSwingMin: 3
+    readonly property real sharkSwingMax: 11
+    readonly property color sharkWaterColor: Qt.rgba(qreep.primaryFixedDim.r, qreep.primaryFixedDim.g, qreep.primaryFixedDim.b, 0.42)
+    readonly property color sharkWaterLineColor: qreep.primaryFixedDim
+    readonly property color sharkColor: qreep.on_surface_variant
+    readonly property color sharkSnowColor: qreep.on_surface
+    readonly property color sharkInkColor: qreep.surface
+    readonly property color sharkLedgeColor: qreep.surfaceContainerHighest
+    readonly property color sharkFriendColor: qreep.warningColor
+
     readonly property int gallowsWidth: 112
     readonly property int gallowsLineWidth: 3
     readonly property int gallowsEyeLineWidth: 2

@@ -66,7 +66,7 @@ QtObject {
     signal rungsLoaded
 
     // One scene file each, in scenes/.
-    readonly property var sceneIds: ["ufo", "gallows", "station", "door"]
+    readonly property var sceneIds: ["ufo", "gallows", "station", "door", "shark"]
     // random, or one of sceneIds to stay on it.
     property string sceneChoice: "random"
     // What is on screen for the current word.
