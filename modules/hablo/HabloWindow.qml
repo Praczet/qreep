@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 
 // One normal Hyprland window for every task, so changing game does not forget
-// where you put it. Ctrl+1-6 or the tabs switch; the Ladder tab picks the game
+// where you put it. Ctrl+1-7 or the tabs switch; the Ladder tab picks the game
 // from how far the current word has climbed. Ctrl+Delete throws the card away.
 FloatingWindow {
     id: rootHabloWindow
@@ -20,7 +20,7 @@ FloatingWindow {
     signal taskRequested(string task)
 
     readonly property QtObject st: theme.modules.hablo
-    readonly property var tabs: ["hangman", "puzzle", "cover", "definition", "cards", "ladder"]
+    readonly property var tabs: ["hangman", "puzzle", "cover", "definition", "cards", "ladder", "carnet"]
     readonly property string shownTask: task === "ladder" ? ladderTask : task
     readonly property bool audioLocked: panelLoader.item ? panelLoader.item.speechLocked === true : false
     readonly property int currentRung: service.card ? service.rungOf(service.card.word) : 0
@@ -197,6 +197,19 @@ FloatingWindow {
         }
     }
 
+    Component {
+        id: carnetPanel
+
+        HabloCarnetPanel {
+            theme: rootHabloWindow.theme
+            service: rootHabloWindow.service
+            interfaceLanguage: rootHabloWindow.interfaceLanguage
+
+            onCloseRequested: rootHabloWindow.closeRequested()
+            onInterfaceToggled: rootHabloWindow.interfaceToggled()
+        }
+    }
+
     Rectangle {
         anchors.fill: parent
         color: rootHabloWindow.st.panelColor
@@ -228,7 +241,7 @@ FloatingWindow {
                         required property int index
                         readonly property bool active: rootHabloWindow.task === modelData
 
-                        width: rootHabloWindow.st.tabWidth
+                        width: Math.max(rootHabloWindow.st.tabWidth, tabLabel.implicitWidth + rootHabloWindow.st.tabPadding * 2)
                         height: rootHabloWindow.st.languageButtonHeight
                         radius: rootHabloWindow.st.controlRadius
                         color: active ? rootHabloWindow.st.levelActiveColor : tabHover.hovered ? rootHabloWindow.st.hoverColor : "transparent"
@@ -246,6 +259,8 @@ FloatingWindow {
                         }
 
                         Text {
+                            id: tabLabel
+
                             anchors.centerIn: parent
                             text: rootHabloWindow.service.ui(rootHabloWindow.interfaceLanguage, tabButton.modelData)
                             color: tabButton.active ? rootHabloWindow.st.accentColor : rootHabloWindow.st.secondaryTextColor
@@ -294,7 +309,8 @@ FloatingWindow {
                     puzzle: puzzlePanel,
                     cover: coverPanel,
                     definition: definitionPanel,
-                    cards: cardsPanel
+                    cards: cardsPanel,
+                    carnet: carnetPanel
                 })[rootHabloWindow.shownTask] || puzzlePanel
             onLoaded: item.forceActiveFocus()
         }

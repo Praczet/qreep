@@ -43,7 +43,9 @@ QtObject {
 
     readonly property int windowWidth: 800
     readonly property int windowHeight: 775
-    readonly property int tabWidth: 104
+    // Tabs grow to fit their label, never below this.
+    readonly property int tabWidth: 88
+    readonly property int tabPadding: 10
     readonly property int rungDotSize: 9
 
     // Percent of normal speed. The saved values live in settings.json.
@@ -71,6 +73,25 @@ QtObject {
     readonly property int definitionSetLength: 10
     readonly property int optionHeight: 58
     readonly property int optionPixelSize: 17
+
+    // The Carnet: a word list on the left, the selected word on the right.
+    readonly property real carnetListShare: 0.56
+    readonly property int carnetRowHeight: 32
+    readonly property int carnetRowPadding: 10
+    readonly property int carnetRowPixelSize: 16
+    readonly property int carnetScoreWidth: 34
+    readonly property int carnetDueWidth: 66
+    readonly property int carnetDotSpacing: 3
+    readonly property int carnetPageStep: 10
+    readonly property int carnetWordPixelSize: 30
+    readonly property int carnetBodyPixelSize: 15
+    readonly property int carnetDetailSpacing: 8
+    readonly property int carnetFactLabelWidth: 92
+    readonly property int carnetMarkWidth: 12
+    readonly property int carnetDateWidth: 44
+    readonly property int carnetTroubleCount: 3
+    // Below this share of exact answers, after two tries, a word counts as hard.
+    readonly property real carnetHardRatio: 0.6
 
     readonly property int cardsReturnAfter: 3
     readonly property int cardBackHeight: 170

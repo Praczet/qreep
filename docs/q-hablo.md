@@ -5,8 +5,10 @@ and for a few minutes the desktop tries to teach you something. It is not called
 French because it should work for any language. French is just the first victim.
 
 Status: design written 2026-11-09. Built so far: hangman, puzzle, look-cover-write,
-definitions, flashcards and the ladder in `modules/hablo/`, in one normal Hyprland
-window with tabs (Ctrl+1-6), over hand-written cards in `fixtures/hablo/fr.json`, opened by
+definitions, flashcards, the ladder and the Carnet (every word, its rungs, score,
+review date, trouble spots and last attempts, all read from the log) in `modules/hablo/`,
+in one normal Hyprland window with tabs (Ctrl+1-7), over hand-written cards in
+`fixtures/hablo/fr.json`, opened by
 IPC. Each answer is logged to `data/hablo.db` through the `sqlite3` CLI, and Mox
 comments through Fovara. No Mox offer yet, no Vibe, no helper, no charts. The rest
 of this page is still a plan, including the parts that sound confident.

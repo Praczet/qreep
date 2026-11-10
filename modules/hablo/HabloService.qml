@@ -50,6 +50,13 @@ QtObject {
     property var meaningRungs: ({})
     // word -> { at, last, streak } from the flashcards.
     property var reviews: ({})
+    // word -> { attempts, exact, trouble: { piece: count }, history: newest first }.
+    // For the Carnet; rebuilt from the log like everything else.
+    property var wordStats: ({})
+    // Only the spelling games say which piece went wrong. A wrong hangman guess is
+    // a guess, not a spelling mistake.
+    readonly property var troubleTasks: ["cover", "puzzle"]
+    readonly property int historyLength: 8
     // easy | normal | hard, or auto to follow each word's meaning track.
     property string definitionLevel: "auto"
     property bool rungsRequested: false
@@ -196,7 +203,7 @@ QtObject {
             return;
 
         rungsRequested = true;
-        rungProcess.command = ["sqlite3", "-readonly", "-json", dbPath, "SELECT at, task, word, verdict, peeked FROM attempts WHERE language = " + sqlText(pack.language || "") + " ORDER BY id"];
+        rungProcess.command = ["sqlite3", "-readonly", "-json", dbPath, "SELECT at, task, word, typed, verdict, mistakes, peeked FROM attempts WHERE language = " + sqlText(pack.language || "") + " ORDER BY id"];
         rungProcess.running = true;
     }
 
@@ -204,6 +211,7 @@ QtObject {
         const spelling = {};
         const meaning = {};
         const reviewed = {};
+        const stats = {};
 
         try {
             (text.trim().length > 0 ? JSON.parse(text) : []).forEach(row => {
@@ -213,6 +221,7 @@ QtObject {
                 meaning[key] = nextRung(meaning[key] || 0, row.task, row.verdict, row.peeked === 1, meaningTasks);
                 if (row.task === "flashcard")
                     reviewed[key] = reviewAfter(reviewed[key], row.verdict, row.at);
+                stats[key] = statsAfter(stats[key], row);
             });
         } catch (error) {
             console.warn("q-hablo ladder: unreadable history");
@@ -221,6 +230,7 @@ QtObject {
         rungs = spelling;
         meaningRungs = meaning;
         reviews = reviewed;
+        wordStats = stats;
         rungsLoaded();
     }
 
@@ -234,6 +244,47 @@ QtObject {
             return peeked ? rung : rung + 1;
 
         return verdict === "lost" || verdict === "wrong" ? Math.max(0, rung - 1) : rung;
+    }
+
+    function statsAfter(previous, row) {
+        const stats = previous ? {
+            attempts: previous.attempts,
+            exact: previous.exact,
+            trouble: Object.assign({}, previous.trouble),
+            history: previous.history
+        } : { attempts: 0, exact: 0, trouble: {}, history: [] };
+        let mistakes = row.mistakes;
+
+        if (typeof mistakes === "string") {
+            try {
+                mistakes = JSON.parse(mistakes);
+            } catch (error) {
+                mistakes = [];
+            }
+        }
+
+        stats.attempts++;
+        if (row.verdict === "exact" || row.verdict === "known")
+            stats.exact++;
+        if (troubleTasks.indexOf(row.task.split(":")[0]) >= 0)
+            (Array.isArray(mistakes) ? mistakes : []).forEach(mistake => {
+                if (mistake && mistake.letter)
+                    stats.trouble[mistake.letter] = (stats.trouble[mistake.letter] || 0) + 1;
+            });
+        stats.history = [{ at: row.at, task: row.task, typed: row.typed || "", verdict: row.verdict }].concat(stats.history).slice(0, historyLength);
+
+        return stats;
+    }
+
+    function statsOf(word) {
+        return wordStats[clean(word)] || { attempts: 0, exact: 0, trouble: {}, history: [] };
+    }
+
+    // The pieces that went wrong most often, most often first.
+    function troubleOf(word, count) {
+        const trouble = statsOf(word).trouble;
+
+        return Object.keys(trouble).sort((left, right) => trouble[right] - trouble[left]).slice(0, count);
     }
 
     function rungOf(word) {
@@ -350,6 +401,17 @@ QtObject {
 
         logQueue = logQueue.concat([sql]);
         flushLog();
+
+        const stats = Object.assign({}, wordStats);
+
+        stats[clean(entry.word)] = statsAfter(stats[clean(entry.word)], {
+            at: Date.now(),
+            task: entry.task,
+            typed: entry.typed,
+            verdict: entry.verdict,
+            mistakes: entry.mistakes
+        });
+        wordStats = stats;
         recordRung(entry);
     }
 

@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 
 // q-hablo: the language game from docs/q-hablo.md. So far hangman, puzzle,
-// look-cover-write, definitions, flashcards and a ladder, over a fixture pack.
+// look-cover-write, definitions, flashcards, a ladder, and the Carnet word list.
 // Attempts are logged, Mox comments through Fovara when it answers. No Vibe yet.
 Scope {
     id: rootHablo
@@ -12,7 +12,7 @@ Scope {
     property bool open: false
     // Not saved yet, like everything else here.
     property string interfaceLanguage: "fr"
-    // hangman | puzzle | cover | definition | cards | ladder
+    // hangman | puzzle | cover | definition | cards | ladder | carnet
     property string task: "hangman"
     readonly property alias service: habloService
 
@@ -47,7 +47,7 @@ Scope {
         }
 
         function play(task: string): string {
-            if (["hangman", "puzzle", "cover", "definition", "cards", "ladder"].indexOf(task) < 0)
+            if (["hangman", "puzzle", "cover", "definition", "cards", "ladder", "carnet"].indexOf(task) < 0)
                 return "unknown task: " + task;
 
             rootHablo.task = task;
