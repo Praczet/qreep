@@ -57,6 +57,11 @@ QtObject {
     // a guess, not a spelling mistake.
     readonly property var troubleTasks: ["cover", "puzzle"]
     readonly property int historyLength: 8
+    // { tasks: { game: { attempts, exact } }, kinds: { kind: count } } for the
+    // Carnet's Bilan. Games by base name, flashcards as "cards".
+    property var totals: ({ tasks: {}, kinds: {} })
+    // Mistakes that say something about you. Hangman's wrong guesses are guesses.
+    readonly property var countedKinds: ["accent", "wrong", "missing", "extra", "misplaced", "fake", "close", "unrelated"]
     // Answers per local day, as "YYYY-MM-DD" -> count. For the streak and the
     // Carnet's activity grid.
     property var playedDays: ({})
@@ -218,6 +223,7 @@ QtObject {
         const reviewed = {};
         const stats = {};
         const days = {};
+        let sums = { tasks: {}, kinds: {} };
 
         try {
             (text.trim().length > 0 ? JSON.parse(text) : []).forEach(row => {
@@ -229,6 +235,7 @@ QtObject {
                     reviewed[key] = reviewAfter(reviewed[key], row.verdict, row.at);
                 stats[key] = statsAfter(stats[key], row);
                 days[dayKey(row.at)] = (days[dayKey(row.at)] || 0) + 1;
+                sums = totalsAfter(sums, row);
             });
         } catch (error) {
             console.warn("q-hablo ladder: unreadable history");
@@ -239,6 +246,7 @@ QtObject {
         reviews = reviewed;
         wordStats = stats;
         playedDays = days;
+        totals = sums;
         rungsLoaded();
     }
 
@@ -319,6 +327,49 @@ QtObject {
         });
 
         return best;
+    }
+
+    function totalsAfter(previous, row) {
+        const base = row.task.split(":")[0];
+        const game = base === "flashcard" ? "cards" : base;
+        const tasks = Object.assign({}, previous.tasks);
+        const kinds = Object.assign({}, previous.kinds);
+        const before = tasks[game] || { attempts: 0, exact: 0 };
+        let mistakes = row.mistakes;
+
+        if (typeof mistakes === "string") {
+            try {
+                mistakes = JSON.parse(mistakes);
+            } catch (error) {
+                mistakes = [];
+            }
+        }
+
+        tasks[game] = {
+            attempts: before.attempts + 1,
+            exact: before.exact + (row.verdict === "exact" || row.verdict === "known" ? 1 : 0)
+        };
+        // The cover game marks a wrong letter "wrong" too; hangman's are guesses.
+        if (base !== "hangman")
+            (Array.isArray(mistakes) ? mistakes : []).forEach(mistake => {
+                if (mistake && countedKinds.indexOf(mistake.kind) >= 0)
+                    kinds[mistake.kind] = (kinds[mistake.kind] || 0) + 1;
+            });
+
+        return { tasks: tasks, kinds: kinds };
+    }
+
+    // The pieces that went wrong most often over every word, most often first.
+    function troubleEverywhere(count) {
+        const merged = {};
+
+        Object.keys(wordStats).forEach(word => {
+            const trouble = wordStats[word].trouble;
+
+            Object.keys(trouble).forEach(piece => merged[piece] = (merged[piece] || 0) + trouble[piece]);
+        });
+
+        return Object.keys(merged).sort((left, right) => merged[right] - merged[left]).slice(0, count).map(piece => ({ piece: piece, count: merged[piece] }));
     }
 
     function statsOf(word) {
@@ -457,6 +508,11 @@ QtObject {
             mistakes: entry.mistakes
         });
         wordStats = stats;
+        totals = totalsAfter(totals, {
+            task: entry.task,
+            verdict: entry.verdict,
+            mistakes: entry.mistakes
+        });
 
         const days = Object.assign({}, playedDays);
 

@@ -15,9 +15,9 @@ FocusScope {
     signal closeRequested
 
     readonly property QtObject st: theme.modules.hablo
-    // activity | words. Opens on activity every time.
-    readonly property var views: ["activity", "words"]
-    readonly property var viewLabels: views.map(id => t(id === "activity" ? "carnetActivity" : "carnetWords"))
+    // activity | words | summary. Opens on activity every time.
+    readonly property var views: ["activity", "words", "summary"]
+    readonly property var viewLabels: views.map(id => t("carnet" + id.charAt(0).toUpperCase() + id.slice(1)))
     property string view: "activity"
     readonly property bool wordsShown: view === "words"
     readonly property var filters: ["all", "due", "hard", "done", "new"]
@@ -323,7 +323,24 @@ FocusScope {
     }
 
     HabloCarnetActivity {
-        visible: !rootHabloCarnetPanel.wordsShown
+        visible: rootHabloCarnetPanel.view === "activity"
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: filterBar.bottom
+            bottom: hint.top
+            leftMargin: rootHabloCarnetPanel.st.panelPadding
+            rightMargin: rootHabloCarnetPanel.st.panelPadding
+            topMargin: rootHabloCarnetPanel.st.sectionSpacing
+            bottomMargin: rootHabloCarnetPanel.st.sectionSpacing
+        }
+        st: rootHabloCarnetPanel.st
+        service: rootHabloCarnetPanel.service
+        interfaceLanguage: rootHabloCarnetPanel.interfaceLanguage
+    }
+
+    HabloCarnetSummary {
+        visible: rootHabloCarnetPanel.view === "summary"
         anchors {
             left: parent.left
             right: parent.right
@@ -639,7 +656,11 @@ FocusScope {
             // Clear of the window's "card thrown away" note just below.
             bottomMargin: rootHabloCarnetPanel.st.sectionSpacing * 2
         }
-        text: rootHabloCarnetPanel.t(rootHabloCarnetPanel.wordsShown ? "hintCarnet" : "hintCarnetActivity")
+        text: rootHabloCarnetPanel.t(({
+                activity: "hintCarnetActivity",
+                words: "hintCarnet",
+                summary: "hintCarnetSummary"
+            })[rootHabloCarnetPanel.view])
         color: rootHabloCarnetPanel.st.secondaryTextColor
         font.pixelSize: rootHabloCarnetPanel.st.hintPixelSize
         horizontalAlignment: Text.AlignHCenter

@@ -118,6 +118,16 @@ QtObject {
     readonly property color activityEmptyColor: Qt.rgba(qreep.outline.r, qreep.outline.g, qreep.outline.b, 0.22)
 
     // Wide enough for Ctrl+Shift+Space in a chip.
+    // The Carnet's Bilan.
+    readonly property int summaryRowHeight: 24
+    readonly property int summaryBarHeight: 6
+    readonly property int summaryLabelWidth: 120
+    readonly property int summaryValueWidth: 72
+    // A word needs this many tries before it can be called one of the worst.
+    readonly property int summaryMinAttempts: 2
+    readonly property int summaryWorstCount: 5
+    readonly property int summaryPieceCount: 12
+
     readonly property int helpKeyWidth: 150
     readonly property int helpRowSpacing: 7
 
