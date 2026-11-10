@@ -2,7 +2,7 @@ import QtQuick
 import "../../components" as Components
 
 // Under every task: say the word, sentence or definition again, and how fast. A preset list
-// or plus and minus, both landing in the same remembered percentage.
+// or plus and minus, both landing in the same remembered percentage, folded into one chip.
 Item {
     id: rootHabloSpeedBar
 
@@ -94,34 +94,122 @@ Item {
         }
     }
 
-    Row {
+    // Folded to one chip: N at normal speed, the percentage otherwise. Hover or
+    // click slides the presets and the stepper out to the left; a click keeps
+    // them out until the next click.
+    Item {
+        id: fold
+
+        property bool pinned: false
+        property bool hovered: false
+        readonly property bool open: pinned || hovered
+
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        spacing: rootHabloSpeedBar.st.accentKeySpacing
+        height: rootHabloSpeedBar.st.languageButtonHeight + 8
+        width: speedChip.width + (open ? controls.implicitWidth + rootHabloSpeedBar.st.accentKeySpacing : 0)
+        clip: true
 
-        Components.QySegmented {
-            anchors.verticalCenter: parent.verticalCenter
-            tokens: rootHabloSpeedBar.theme.modules.qyui
-            options: rootHabloSpeedBar.presetLabels
-            current: rootHabloSpeedBar.currentLabel
-            onPicked: option => rootHabloSpeedBar.audio.setSpeed(rootHabloSpeedBar.presets[rootHabloSpeedBar.presetLabels.indexOf(option)].value)
+        Behavior on width {
+            NumberAnimation {
+                duration: rootHabloSpeedBar.st.speedFoldDuration
+                easing.type: Easing.OutCubic
+            }
         }
 
-        Components.QyStepper {
-            anchors.verticalCenter: parent.verticalCenter
-            tokens: rootHabloSpeedBar.theme.modules.qyui
-            value: rootHabloSpeedBar.audio.speed
-            minimum: rootHabloSpeedBar.st.audioMinSpeed
-            maximum: rootHabloSpeedBar.st.audioMaxSpeed
-            step: rootHabloSpeedBar.st.audioSpeedStep
-            onStepped: value => rootHabloSpeedBar.audio.setSpeed(value)
+        HoverHandler {
+            onHoveredChanged: {
+                if (hovered) {
+                    foldClose.stop();
+                    fold.hovered = true;
+                } else {
+                    foldClose.restart();
+                }
+            }
         }
 
-        Text {
+        // A short grace period, so reaching for a button does not fold it away.
+        Timer {
+            id: foldClose
+
+            interval: rootHabloSpeedBar.st.speedFoldCloseDelay
+            onTriggered: fold.hovered = false
+        }
+
+        Row {
+            id: controls
+
+            anchors.right: speedChip.left
+            anchors.rightMargin: rootHabloSpeedBar.st.accentKeySpacing
             anchors.verticalCenter: parent.verticalCenter
-            text: "%"
-            color: rootHabloSpeedBar.st.secondaryTextColor
-            font.pixelSize: rootHabloSpeedBar.st.headerPixelSize
+            spacing: rootHabloSpeedBar.st.accentKeySpacing
+            opacity: fold.open ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: rootHabloSpeedBar.st.speedFoldDuration
+                }
+            }
+
+            Components.QySegmented {
+                anchors.verticalCenter: parent.verticalCenter
+                tokens: rootHabloSpeedBar.theme.modules.qyui
+                options: rootHabloSpeedBar.presetLabels
+                current: rootHabloSpeedBar.currentLabel
+                onPicked: option => rootHabloSpeedBar.audio.setSpeed(rootHabloSpeedBar.presets[rootHabloSpeedBar.presetLabels.indexOf(option)].value)
+            }
+
+            Components.QyStepper {
+                anchors.verticalCenter: parent.verticalCenter
+                tokens: rootHabloSpeedBar.theme.modules.qyui
+                value: rootHabloSpeedBar.audio.speed
+                minimum: rootHabloSpeedBar.st.audioMinSpeed
+                maximum: rootHabloSpeedBar.st.audioMaxSpeed
+                step: rootHabloSpeedBar.st.audioSpeedStep
+                onStepped: value => rootHabloSpeedBar.audio.setSpeed(value)
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "%"
+                color: rootHabloSpeedBar.st.secondaryTextColor
+                font.pixelSize: rootHabloSpeedBar.st.headerPixelSize
+            }
+        }
+
+        Rectangle {
+            id: speedChip
+
+            readonly property bool normal: rootHabloSpeedBar.audio.speed === rootHabloSpeedBar.st.audioDefaultSpeed
+
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(rootHabloSpeedBar.st.languageButtonHeight + 8, chipLabel.implicitWidth + rootHabloSpeedBar.st.sectionSpacing)
+            height: rootHabloSpeedBar.st.languageButtonHeight + 4
+            radius: rootHabloSpeedBar.st.controlRadius
+            color: fold.pinned ? rootHabloSpeedBar.st.levelActiveColor : chipHover.hovered ? rootHabloSpeedBar.st.hoverColor : "transparent"
+            border.width: 1
+            border.color: fold.open ? rootHabloSpeedBar.st.accentColor : rootHabloSpeedBar.st.borderColor
+
+            HoverHandler {
+                id: chipHover
+
+                cursorShape: Qt.PointingHandCursor
+            }
+
+            TapHandler {
+                onTapped: fold.pinned = !fold.pinned
+            }
+
+            Text {
+                id: chipLabel
+
+                anchors.centerIn: parent
+                text: speedChip.normal ? "N" : rootHabloSpeedBar.audio.speed + "%"
+                color: speedChip.normal ? rootHabloSpeedBar.st.secondaryTextColor : rootHabloSpeedBar.st.accentColor
+                font.pixelSize: rootHabloSpeedBar.st.headerPixelSize
+                font.bold: true
+            }
         }
     }
 }

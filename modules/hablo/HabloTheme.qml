@@ -63,6 +63,8 @@ QtObject {
     readonly property int audioMinSpeed: 50
     readonly property int audioMaxSpeed: 150
     readonly property int audioSpeedStep: 5
+    readonly property int speedFoldDuration: 180
+    readonly property int speedFoldCloseDelay: 700
     readonly property int audioSpeed: qreep.config.int("hablo.audio.speed", audioDefaultSpeed, audioMinSpeed, audioMaxSpeed)
     readonly property int audioSlower: qreep.config.int("hablo.audio.slower", audioDefaultSlower, audioMinSpeed, 95)
 
