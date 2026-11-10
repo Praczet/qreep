@@ -383,30 +383,6 @@ FloatingWindow {
                 anchors.right: parent.right
                 modelData: "carnet"
             }
-
-            // How far this word has climbed. Dots only: the tab bar must not spell.
-            Row {
-                visible: rootHabloWindow.task === "ladder"
-                anchors.right: carnetTab.left
-                anchors.rightMargin: rootHabloWindow.st.sectionSpacing
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: rootHabloWindow.st.accentKeySpacing
-
-                Repeater {
-                    model: rootHabloWindow.service.rungTasks.length
-
-                    Rectangle {
-                        required property int index
-
-                        width: rootHabloWindow.st.rungDotSize
-                        height: rootHabloWindow.st.rungDotSize
-                        radius: width / 2
-                        color: index < rootHabloWindow.currentRung ? rootHabloWindow.st.accentColor : "transparent"
-                        border.width: 1
-                        border.color: index <= rootHabloWindow.currentRung ? rootHabloWindow.st.accentColor : rootHabloWindow.st.borderColor
-                    }
-                }
-            }
         }
 
         Rectangle {

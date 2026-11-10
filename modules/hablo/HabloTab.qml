@@ -9,8 +9,11 @@ Rectangle {
     required property string modelData
     readonly property QtObject st: window.st
     readonly property bool active: window.task === modelData
+    // The ladder tab carries the current word's rungs while it is open: the dots
+    // used to sit beside it and had nowhere to go.
+    readonly property bool showsRungs: modelData === "ladder" && active
 
-    width: Math.max(st.tabWidth, tabLabel.implicitWidth + st.tabPadding * 2)
+    width: Math.max(st.tabWidth, tabContent.implicitWidth + st.tabPadding * 2)
     height: st.tabHeight
     radius: st.tabRadius
     color: active ? st.levelActiveColor : tabHover.hovered ? st.hoverColor : "transparent"
@@ -27,12 +30,38 @@ Rectangle {
         onTapped: rootHabloTab.window.taskRequested(rootHabloTab.modelData)
     }
 
-    Text {
-        id: tabLabel
+    Row {
+        id: tabContent
 
         anchors.centerIn: parent
-        text: rootHabloTab.window.service.ui(rootHabloTab.window.interfaceLanguage, rootHabloTab.modelData)
-        color: rootHabloTab.active ? rootHabloTab.st.accentColor : rootHabloTab.st.secondaryTextColor
-        font.pixelSize: rootHabloTab.st.headerPixelSize
+        spacing: rootHabloTab.st.accentKeySpacing * 2
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: rootHabloTab.window.service.ui(rootHabloTab.window.interfaceLanguage, rootHabloTab.modelData)
+            color: rootHabloTab.active ? rootHabloTab.st.accentColor : rootHabloTab.st.secondaryTextColor
+            font.pixelSize: rootHabloTab.st.headerPixelSize
+        }
+
+        Row {
+            visible: rootHabloTab.showsRungs
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: rootHabloTab.st.carnetDotSpacing
+
+            Repeater {
+                model: rootHabloTab.showsRungs ? rootHabloTab.window.service.rungTasks.length : 0
+
+                Rectangle {
+                    required property int index
+
+                    width: rootHabloTab.st.rungDotSize
+                    height: rootHabloTab.st.rungDotSize
+                    radius: width / 2
+                    color: index < rootHabloTab.window.currentRung ? rootHabloTab.st.accentColor : "transparent"
+                    border.width: 1
+                    border.color: index <= rootHabloTab.window.currentRung ? rootHabloTab.st.accentColor : rootHabloTab.st.secondaryTextColor
+                }
+            }
+        }
     }
 }
