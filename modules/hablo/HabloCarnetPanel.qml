@@ -466,38 +466,43 @@ FocusScope {
             width: parent.width
             spacing: rootHabloCarnetPanel.st.carnetDetailSpacing
 
-            Text {
+            HabloCard {
                 width: parent.width
-                text: detail.card ? detail.card.word : ""
-                color: rootHabloCarnetPanel.st.primaryTextColor
-                font.pixelSize: rootHabloCarnetPanel.st.carnetWordPixelSize
-                font.letterSpacing: rootHabloCarnetPanel.st.wordLetterSpacing
-                elide: Text.ElideRight
-            }
+                st: rootHabloCarnetPanel.st
 
-            Text {
-                width: parent.width
-                text: detail.card ? (rootHabloCarnetPanel.peeking ? detail.card.english : [detail.card.pronunciation || "", detail.card.pos].filter(part => part.length > 0).join(" · ")) : ""
-                color: rootHabloCarnetPanel.st.accentColor
-                font.pixelSize: rootHabloCarnetPanel.st.metaPixelSize
-                wrapMode: Text.WordWrap
-            }
+                Text {
+                    width: parent.width
+                    text: detail.card ? detail.card.word : ""
+                    color: rootHabloCarnetPanel.st.primaryTextColor
+                    font.pixelSize: rootHabloCarnetPanel.st.carnetWordPixelSize
+                    font.letterSpacing: rootHabloCarnetPanel.st.wordLetterSpacing
+                    elide: Text.ElideRight
+                }
 
-            Text {
-                width: parent.width
-                text: detail.card ? (rootHabloCarnetPanel.peeking ? detail.card.englishDefinition : detail.card.definition) : ""
-                color: rootHabloCarnetPanel.st.primaryTextColor
-                font.pixelSize: rootHabloCarnetPanel.st.carnetBodyPixelSize
-                wrapMode: Text.WordWrap
-            }
+                Text {
+                    width: parent.width
+                    text: detail.card ? (rootHabloCarnetPanel.peeking ? detail.card.english : [detail.card.pronunciation || "", detail.card.pos].filter(part => part.length > 0).join(" · ")) : ""
+                    color: rootHabloCarnetPanel.st.accentColor
+                    font.pixelSize: rootHabloCarnetPanel.st.metaPixelSize
+                    wrapMode: Text.WordWrap
+                }
 
-            Text {
-                width: parent.width
-                text: detail.card ? (rootHabloCarnetPanel.peeking ? detail.card.sentenceEnglish : detail.card.sentence) : ""
-                color: rootHabloCarnetPanel.st.secondaryTextColor
-                font.pixelSize: rootHabloCarnetPanel.st.carnetBodyPixelSize
-                font.italic: true
-                wrapMode: Text.WordWrap
+                Text {
+                    width: parent.width
+                    text: detail.card ? (rootHabloCarnetPanel.peeking ? detail.card.englishDefinition : detail.card.definition) : ""
+                    color: rootHabloCarnetPanel.st.primaryTextColor
+                    font.pixelSize: rootHabloCarnetPanel.st.carnetBodyPixelSize
+                    wrapMode: Text.WordWrap
+                }
+
+                Text {
+                    width: parent.width
+                    text: detail.card ? (rootHabloCarnetPanel.peeking ? detail.card.sentenceEnglish : detail.card.sentence) : ""
+                    color: rootHabloCarnetPanel.st.secondaryTextColor
+                    font.pixelSize: rootHabloCarnetPanel.st.carnetBodyPixelSize
+                    font.italic: true
+                    wrapMode: Text.WordWrap
+                }
             }
 
             Item {
