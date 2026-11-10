@@ -340,4 +340,13 @@ FocusScope {
             wrapMode: Text.WordWrap
         }
     }
+
+    HabloSetSummary {
+        anchors.fill: parent
+        st: rootHabloDefinitionPanel.st
+        service: rootHabloDefinitionPanel.service
+        interfaceLanguage: rootHabloDefinitionPanel.interfaceLanguage
+        game: game
+        peeking: rootHabloDefinitionPanel.peeking
+    }
 }

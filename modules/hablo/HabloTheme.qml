@@ -128,6 +128,13 @@ QtObject {
     readonly property int summaryWorstCount: 5
     readonly property int summaryPieceCount: 12
 
+    // The card at the end of a definition set.
+    readonly property int setSummaryWidth: 560
+    readonly property int setSummaryWordWidth: 130
+    // Solid: the finished set must not show through the words you missed.
+    readonly property color summaryCardColor: Qt.rgba(qreep.surfaceContainer.r, qreep.surfaceContainer.g, qreep.surfaceContainer.b, 1)
+    readonly property color summaryBackdropColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.7)
+
     readonly property int helpKeyWidth: 150
     readonly property int helpRowSpacing: 7
 

@@ -28,6 +28,9 @@ QtObject {
     property bool peeked: false
     property real startedAt: 0
     property var remark: null
+    // One entry per answered word of this set, for the summary at the end:
+    // { word, definition, en, correct }.
+    property var results: []
 
     readonly property bool answered: picked >= 0
     readonly property int total: order.length
@@ -51,6 +54,7 @@ QtObject {
         position = 0;
         lives = maxLives;
         wrongPicks = 0;
+        results = [];
         verdict = "";
         remark = null;
         service.pickScene();
@@ -137,6 +141,13 @@ QtObject {
             peeked: peeked,
             durationMs: Date.now() - startedAt
         });
+
+        results = results.concat([{
+                word: card.word,
+                definition: card.definition,
+                en: card.englishDefinition,
+                correct: choice.correct
+            }]);
 
         if (choice.correct)
             return;
