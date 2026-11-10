@@ -22,7 +22,7 @@ Item {
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        width: parent.width - sceneCard.width - rootHabloCardRow.st.sectionSpacing
+        width: (parent.width - rootHabloCardRow.st.sectionSpacing) / 2
         radius: rootHabloCardRow.st.cardRadius
         color: rootHabloCardRow.st.cardColor
         border.width: 1
@@ -35,7 +35,8 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        width: sceneHost.width + rootHabloCardRow.st.cardPadding * 2
+        // Same width as the word card: uneven halves look like a mistake.
+        width: textCard.width
         radius: rootHabloCardRow.st.cardRadius
         color: rootHabloCardRow.st.cardColor
         border.width: 1
