@@ -71,6 +71,12 @@ QtObject {
     // Answers per local day, as "YYYY-MM-DD" -> count. For the streak and the
     // Carnet's activity grid.
     property var playedDays: ({})
+    // Sittings: answers less than sittingGapMinutes apart belong together. One
+    // counts as a session with sittingMinAnswers answers, or any Lecture answer.
+    // Mox's vitality reads sessions per day through Fovia's import.
+    property var sittings: []
+    readonly property int sittingGapMinutes: 30
+    readonly property int sittingMinAnswers: 5
     // Days in a row, ending today, or yesterday if today has not been played yet.
     readonly property int streak: streakFrom(playedDays)
     // easy | normal | hard, or auto to follow each word's meaning track.
@@ -292,6 +298,7 @@ QtObject {
         const reviewed = {};
         const stats = {};
         const days = {};
+        const sat = [];
         let sums = { tasks: {}, kinds: {} };
 
         try {
@@ -306,6 +313,7 @@ QtObject {
                 stats[key] = statsAfter(stats[key], row);
                 days[dayKey(row.at)] = (days[dayKey(row.at)] || 0) + 1;
                 sums = totalsAfter(sums, row);
+                sittingAfter(sat, row.at, row.task);
             });
         } catch (error) {
             console.warn("q-hablo ladder: unreadable history");
@@ -317,6 +325,7 @@ QtObject {
         reviews = reviewed;
         wordStats = stats;
         playedDays = days;
+        sittings = sat;
         totals = sums;
         rungsLoaded();
         publishTimer.restart();
@@ -481,6 +490,45 @@ QtObject {
         };
     }
 
+    // Adds one answer to the sitting list, in place. Rows arrive in time order.
+    function sittingAfter(list, at, task) {
+        const last = list.length > 0 ? list[list.length - 1] : null;
+
+        if (!last || at - last.lastAt > sittingGapMinutes * 60000)
+            list.push({ day: dayKey(at), answers: 0, lecture: false, lastAt: at });
+
+        const current = list[list.length - 1];
+
+        current.answers++;
+        current.lecture = current.lecture || task.indexOf("understand") === 0;
+        current.lastAt = at;
+    }
+
+    // Sessions per day from the first day Hablo has, zero days included: inside
+    // that range the log is the authority, so no session really means none.
+    function sessionsByDay(fromDay) {
+        const result = {};
+        const first = sittings.length > 0 ? sittings[0].day : "";
+
+        if (first.length === 0)
+            return result;
+
+        const day = new Date(Math.max(new Date(first + "T12:00:00").getTime(), new Date(fromDay + "T12:00:00").getTime()));
+        const today = dayKey(Date.now());
+
+        while (dayKey(day.getTime()) <= today) {
+            result[dayKey(day.getTime())] = 0;
+            day.setDate(day.getDate() + 1);
+        }
+
+        sittings.forEach(sitting => {
+            if (result[sitting.day] !== undefined && (sitting.answers >= sittingMinAnswers || sitting.lecture))
+                result[sitting.day]++;
+        });
+
+        return result;
+    }
+
     function publishState() {
         if (!pack)
             return;
@@ -504,6 +552,8 @@ QtObject {
             lastPlayedDay: last,
             streak: streak,
             recentDays: recent,
+            recentSessions: sessionsByDay(cutoff),
+            sessionRule: { gapMinutes: sittingGapMinutes, minAnswers: sittingMinAnswers },
             reminderWord: reminderWord()
         }, null, 2) + "\n");
     }
@@ -672,6 +722,13 @@ QtObject {
             mistakes: entry.mistakes
         });
         wordStats = stats;
+
+        const sat = sittings.slice();
+
+        if (sat.length > 0)
+            sat[sat.length - 1] = Object.assign({}, sat[sat.length - 1]);
+        sittingAfter(sat, Date.now(), entry.task);
+        sittings = sat;
         totals = totalsAfter(totals, {
             task: entry.task,
             verdict: entry.verdict,

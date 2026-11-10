@@ -437,6 +437,13 @@ midnight. `reminderWord.reason` is `most-missed`, `never-played` or
 dashboard, additive) maps each day of the last eighteen weeks that has answers to
 their count.
 
+`recentSessions` (additive, for Mox's vitality through Fovia's `import-hablo`) maps
+every day from the first day in the log (at most eighteen weeks back) to the number
+of sessions that day, zeros included: inside that range the log is the authority,
+so no session really means none. A session is a sitting, answers less than
+`sessionRule.gapMinutes` (30) apart, with at least `sessionRule.minAnswers` (5)
+answers or any Lecture answer. A sitting counts on the day it started.
+
 ## Lecture (understanding)
 
 Read a short story, then write what you understood. It tests understanding, not
