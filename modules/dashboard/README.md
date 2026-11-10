@@ -46,6 +46,9 @@ Current real blocks:
 - `bloom`: last Unclaimed Bloom wallpaper/profile/palette card.
 - `borg`: last Borg backup card. It watches `~/.cache/qreep/borg/state.json`
   and falls back to `~/.cache/qreep/borg/final.json` for archive metadata.
+- `hablo`: Q-Hablo streak, today's answers, a small activity grid, and the
+  reminder word Mox would bring up. It watches `~/.cache/qreep/hablo/state.json`
+  and nothing else. Config: `weeks` (16), `cellSize` (16).
 
 Blocks use explicit `width` and `height`. Preferred placement is anchored:
 
