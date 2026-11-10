@@ -6,6 +6,7 @@ import "./features/wotd" as WotdFeature
 import "./features/aegis" as AegisFeature
 import "./features/borg" as BorgFeature
 import "./features/bloom" as BloomFeature
+import "./features/hablo" as HabloFeature
 
 Rectangle {
     id: rootDashboardCard
@@ -142,7 +143,7 @@ Rectangle {
         }
 
         Text {
-            visible: rootDashboardCard.block.type !== "weather" && rootDashboardCard.block.type !== "clock" && rootDashboardCard.block.type !== "digital-clock" && rootDashboardCard.block.type !== "image" && rootDashboardCard.block.type !== "word-of-the-day" && rootDashboardCard.block.type !== "borg" && rootDashboardCard.block.type !== "bloom" && !rootDashboardCard.isAegisBlock()
+            visible: rootDashboardCard.block.type !== "weather" && rootDashboardCard.block.type !== "clock" && rootDashboardCard.block.type !== "digital-clock" && rootDashboardCard.block.type !== "image" && rootDashboardCard.block.type !== "word-of-the-day" && rootDashboardCard.block.type !== "borg" && rootDashboardCard.block.type !== "bloom" && rootDashboardCard.block.type !== "hablo" && !rootDashboardCard.isAegisBlock()
             width: parent.width
             text: String(rootDashboardCard.block.text || rootDashboardCard.block.type || "fake")
             color: rootDashboardCard.cardTextColor
@@ -191,6 +192,14 @@ Rectangle {
 
         BloomFeature.BloomBlock {
             visible: rootDashboardCard.block.type === "bloom"
+            width: parent.width
+            height: Math.max(1, parent.height - y)
+            theme: rootDashboardCard.theme
+            config: rootDashboardCard.block.config || ({})
+        }
+
+        HabloFeature.HabloBlock {
+            visible: rootDashboardCard.block.type === "hablo"
             width: parent.width
             height: Math.max(1, parent.height - y)
             theme: rootDashboardCard.theme

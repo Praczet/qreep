@@ -146,10 +146,10 @@
       }
     },
     {
-      "id": "potato-fasting",
-      "type": "image",
-      "title": "POTATO fasting",
-      "preset": "chart",
+      "id": "hablo",
+      "type": "hablo",
+      "title": "Q-Hablo",
+      "preset": "wide",
       "anchorPoint": "top-center",
       "dx": 200,
       "dy": 770,
@@ -158,11 +158,10 @@
       "from": "bottom-right",
       "showTitle": false,
       "showBackground": true,
-      "showBorder": false,
+      "showBorder": true,
       "config": {
-        "path": "~/.cache/potato/fasting.svg",
-        "fillMode": "preserveAspectFit",
-        "radius": 18
+        "weeks": 16,
+        "cellSize": 16
       }
     }
   ]
