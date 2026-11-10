@@ -112,6 +112,314 @@
       }
     }
   },
+  "help": {
+    "fr": {
+      "global": [
+        [
+          "Ctrl+1–7",
+          "changer d'onglet"
+        ],
+        [
+          "F1",
+          "cette aide"
+        ],
+        [
+          "Tab maintenu",
+          "voir l'anglais"
+        ],
+        [
+          "Ctrl+Espace",
+          "écouter le mot"
+        ],
+        [
+          "Ctrl+Maj+Espace",
+          "écouter la phrase"
+        ],
+        [
+          "Ctrl+D",
+          "écouter la définition"
+        ],
+        [
+          "Ctrl+L",
+          "plus lent, ou normal"
+        ],
+        [
+          "Ctrl+Suppr",
+          "carte ratée : la jeter pour de bon"
+        ],
+        [
+          "Échap",
+          "quitter"
+        ]
+      ],
+      "hangman": [
+        [
+          "a–z, é…",
+          "proposer une lettre"
+        ],
+        [
+          "Entrée",
+          "mot suivant, une fois fini"
+        ],
+        [
+          "F5–F8",
+          "niveau : facile à très difficile"
+        ]
+      ],
+      "puzzle": [
+        [
+          "1–9",
+          "placer le morceau numéroté"
+        ],
+        [
+          "Glisser, cliquer",
+          "placer ou reprendre un morceau"
+        ],
+        [
+          "Retour",
+          "reprendre le dernier"
+        ],
+        [
+          "Entrée",
+          "vérifier, puis mot suivant"
+        ],
+        [
+          "F5–F7",
+          "niveau : facile à difficile"
+        ]
+      ],
+      "cover": [
+        [
+          "Entrée",
+          "cacher le mot, vérifier, puis mot suivant"
+        ],
+        [
+          "Clic sur un accent",
+          "l'ajouter à ta réponse"
+        ]
+      ],
+      "definition": [
+        [
+          "1–3",
+          "choisir une définition"
+        ],
+        [
+          "Entrée",
+          "mot suivant, ou nouvelle série"
+        ],
+        [
+          "F5–F8",
+          "niveau : facile, normal, difficile, auto"
+        ]
+      ],
+      "cards": [
+        [
+          "Entrée, Espace",
+          "retourner la carte"
+        ],
+        [
+          "1",
+          "je sais"
+        ],
+        [
+          "2",
+          "pas encore"
+        ],
+        [
+          "3",
+          "vraiment pas : revient bientôt"
+        ],
+        [
+          "Entrée",
+          "s'il n'y a rien à réviser : tout réviser"
+        ]
+      ],
+      "carnet": [
+        [
+          "1, 2",
+          "activité ou mots"
+        ],
+        [
+          "↑ ↓",
+          "mot précédent ou suivant"
+        ],
+        [
+          "Page ↑ ↓, Début, Fin",
+          "sauter dans la liste"
+        ],
+        [
+          "← →",
+          "changer de filtre"
+        ],
+        [
+          "Lettres",
+          "filtrer par mot ; Retour efface"
+        ],
+        [
+          "Entrée",
+          "écouter le mot"
+        ],
+        [
+          "Échap",
+          "effacer le filtre, puis quitter"
+        ]
+      ],
+      "ladderNote": "L'échelle choisit le jeu selon le mot : puzzle facile, normal, difficile, puis le pendu, puis regarde-écris. Une réponse exacte sans anglais fait monter d'un barreau, un mot perdu fait descendre. Voici les touches du jeu en cours."
+    },
+    "en": {
+      "global": [
+        [
+          "Ctrl+1–7",
+          "switch tab"
+        ],
+        [
+          "F1",
+          "this help"
+        ],
+        [
+          "Hold Tab",
+          "show English"
+        ],
+        [
+          "Ctrl+Space",
+          "hear the word"
+        ],
+        [
+          "Ctrl+Shift+Space",
+          "hear the sentence"
+        ],
+        [
+          "Ctrl+D",
+          "hear the definition"
+        ],
+        [
+          "Ctrl+L",
+          "slower, or back to normal"
+        ],
+        [
+          "Ctrl+Del",
+          "bad card: throw it away for good"
+        ],
+        [
+          "Esc",
+          "quit"
+        ]
+      ],
+      "hangman": [
+        [
+          "a–z, é…",
+          "guess a letter"
+        ],
+        [
+          "Enter",
+          "next word, once it is over"
+        ],
+        [
+          "F5–F8",
+          "level: easy to super hard"
+        ]
+      ],
+      "puzzle": [
+        [
+          "1–9",
+          "place the numbered piece"
+        ],
+        [
+          "Drag, click",
+          "place or take back a piece"
+        ],
+        [
+          "Backspace",
+          "take the last one back"
+        ],
+        [
+          "Enter",
+          "check, then next word"
+        ],
+        [
+          "F5–F7",
+          "level: easy to hard"
+        ]
+      ],
+      "cover": [
+        [
+          "Enter",
+          "hide the word, check, then next word"
+        ],
+        [
+          "Click an accent",
+          "add it to your answer"
+        ]
+      ],
+      "definition": [
+        [
+          "1–3",
+          "pick a definition"
+        ],
+        [
+          "Enter",
+          "next word, or a new set"
+        ],
+        [
+          "F5–F8",
+          "level: easy, normal, hard, auto"
+        ]
+      ],
+      "cards": [
+        [
+          "Enter, Space",
+          "turn the card"
+        ],
+        [
+          "1",
+          "known"
+        ],
+        [
+          "2",
+          "not yet"
+        ],
+        [
+          "3",
+          "totally not yet: comes back soon"
+        ],
+        [
+          "Enter",
+          "when nothing is due: review everything"
+        ]
+      ],
+      "carnet": [
+        [
+          "1, 2",
+          "activity or words"
+        ],
+        [
+          "↑ ↓",
+          "previous or next word"
+        ],
+        [
+          "Page ↑ ↓, Home, End",
+          "jump through the list"
+        ],
+        [
+          "← →",
+          "change filter"
+        ],
+        [
+          "Letters",
+          "filter by word; Backspace deletes"
+        ],
+        [
+          "Enter",
+          "hear the word"
+        ],
+        [
+          "Esc",
+          "clear the filter, then quit"
+        ]
+      ],
+      "ladderNote": "The ladder picks the game from the word: easy, normal and hard puzzle, then hangman, then look-cover-write. An exact answer without peeking climbs one rung, a lost word drops one. These are the keys of the game on screen."
+    }
+  },
   "ui": {
     "fr": {
       "puzzle": "Puzzle",
@@ -143,6 +451,9 @@
       "speedSlow": "Lent",
       "speedSlowest": "Très lent",
       "noAudio": "Pas d'audio",
+      "help": "Aide",
+      "helpEverywhere": "Partout",
+      "hintHelp": "F1 ou Échap : fermer l'aide",
       "carnetActivity": "Activité",
       "carnetWords": "Mots",
       "streakNow": "jours de suite",
@@ -229,6 +540,9 @@
       "speedSlow": "Slow",
       "speedSlowest": "Very slow",
       "noAudio": "No audio",
+      "help": "Help",
+      "helpEverywhere": "Everywhere",
+      "hintHelp": "F1 or Esc: close help",
       "carnetActivity": "Activity",
       "carnetWords": "Words",
       "streakNow": "days in a row",

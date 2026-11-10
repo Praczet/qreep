@@ -3,7 +3,8 @@ import Quickshell
 
 // One normal Hyprland window for every task, so changing game does not forget
 // where you put it. Ctrl+1-7 or the tabs switch; the Ladder tab picks the game
-// from how far the current word has climbed. Ctrl+Delete throws the card away.
+// from how far the current word has climbed. Ctrl+Delete throws the card away,
+// F1 shows the keys for whatever is on screen.
 FloatingWindow {
     id: rootHabloWindow
 
@@ -14,6 +15,7 @@ FloatingWindow {
     property string interfaceLanguage: "fr"
     // What the Ladder tab is showing. Changes with the word, never mid-round.
     property string ladderTask: "puzzle"
+    property bool helpOpen: false
 
     signal closeRequested
     signal interfaceToggled
@@ -33,7 +35,14 @@ FloatingWindow {
     surfaceFormat.opaque: false
 
     onClosed: rootHabloWindow.closeRequested()
-    onTaskChanged: applyLadder()
+    onTaskChanged: {
+        helpOpen = false;
+        applyLadder();
+    }
+    onHelpOpenChanged: {
+        if (!helpOpen && panelLoader.item)
+            panelLoader.item.forceActiveFocus();
+    }
 
     Component.onCompleted: applyLadder()
 
@@ -71,6 +80,12 @@ FloatingWindow {
         } else {
             ladderTask = step;
         }
+    }
+
+    Shortcut {
+        sequence: "F1"
+        context: Qt.WindowShortcut
+        onActivated: rootHabloWindow.helpOpen = !rootHabloWindow.helpOpen
     }
 
     Shortcut {
@@ -266,6 +281,35 @@ FloatingWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: rootHabloWindow.st.sectionSpacing
 
+                // The way into F1 for anyone who has not met F1 yet.
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: rootHabloWindow.st.languageBadgeSize
+                    height: rootHabloWindow.st.languageBadgeSize
+                    radius: width / 2
+                    color: rootHabloWindow.helpOpen ? rootHabloWindow.st.levelActiveColor : helpHover.hovered ? rootHabloWindow.st.hoverColor : "transparent"
+                    border.width: 1
+                    border.color: rootHabloWindow.helpOpen ? rootHabloWindow.st.accentColor : rootHabloWindow.st.borderColor
+
+                    HoverHandler {
+                        id: helpHover
+
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    TapHandler {
+                        onTapped: rootHabloWindow.helpOpen = !rootHabloWindow.helpOpen
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "?"
+                        color: rootHabloWindow.helpOpen ? rootHabloWindow.st.accentColor : rootHabloWindow.st.secondaryTextColor
+                        font.pixelSize: rootHabloWindow.st.headerPixelSize
+                        font.bold: true
+                    }
+                }
+
                 // Days in a row, straight from the log. Zero is shown too: it is true.
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
@@ -384,6 +428,8 @@ FloatingWindow {
         Loader {
             id: panelLoader
 
+            // Hidden, not unloaded, under the help: the round in progress survives.
+            visible: !rootHabloWindow.helpOpen
             anchors {
                 left: parent.left
                 right: parent.right
@@ -414,6 +460,23 @@ FloatingWindow {
             text: rootHabloWindow.service.ui(rootHabloWindow.interfaceLanguage, "thrown") + " " + rootHabloWindow.service.lastThrown
             color: rootHabloWindow.st.wrongColor
             font.pixelSize: rootHabloWindow.st.headerPixelSize
+        }
+
+        Loader {
+            active: rootHabloWindow.helpOpen
+            anchors.fill: panelLoader
+            z: 1
+
+            sourceComponent: HabloHelp {
+                st: rootHabloWindow.st
+                service: rootHabloWindow.service
+                interfaceLanguage: rootHabloWindow.interfaceLanguage
+                task: rootHabloWindow.task
+                shownTask: rootHabloWindow.shownTask
+
+                onCloseRequested: rootHabloWindow.helpOpen = false
+            }
+            onLoaded: item.forceActiveFocus()
         }
 
         HabloSpeedBar {

@@ -117,6 +117,10 @@ QtObject {
     readonly property var activityOpacities: [0.3, 0.5, 0.75, 1]
     readonly property color activityEmptyColor: Qt.rgba(qreep.outline.r, qreep.outline.g, qreep.outline.b, 0.22)
 
+    // Wide enough for Ctrl+Shift+Space in a chip.
+    readonly property int helpKeyWidth: 150
+    readonly property int helpRowSpacing: 7
+
     readonly property int cardsReturnAfter: 3
     readonly property int cardBackHeight: 170
     readonly property int ratingWidth: 210
