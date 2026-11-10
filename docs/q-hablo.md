@@ -354,8 +354,9 @@ model reporting that it escaped proves nothing. Check the disk.
 
 ### Making cards
 
-`scripts/q-hablo-generate [count] [max-price]` runs the chain by hand: write
-`context/known-words.json`, ask the sandboxed model with
+`scripts/q-hablo-generate [count] [max-price] [word...]` runs the chain by hand: write
+`context/known-words.json` (and `context/wanted-words.json`, empty unless words were
+named, which is how a deleted card gets redone), ask the sandboxed model with
 `modules/hablo/prompts/generate-cards.md`, check, speak what passed.
 `scripts/q-hablo-inbox check` is the dumb part: shape, lengths, the word really in
 its sentence, not already known, two close wrong answers of a similar length. A card
