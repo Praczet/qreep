@@ -84,7 +84,8 @@ FocusScope {
         anchors {
             left: parent.left
             right: parent.right
-            verticalCenter: parent.verticalCenter
+            top: parent.top
+            topMargin: rootHabloCardsPanel.st.sectionSpacing
             leftMargin: rootHabloCardsPanel.st.panelPadding
             rightMargin: rootHabloCardsPanel.st.panelPadding
         }

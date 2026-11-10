@@ -104,38 +104,12 @@ FocusScope {
         anchors {
             left: parent.left
             right: parent.right
-            verticalCenter: parent.verticalCenter
+            top: parent.top
+            topMargin: rootHabloDefinitionPanel.st.sectionSpacing
             leftMargin: rootHabloDefinitionPanel.st.panelPadding
             rightMargin: rootHabloDefinitionPanel.st.panelPadding
         }
         spacing: rootHabloDefinitionPanel.st.sectionSpacing
-
-        Item {
-            width: parent.width
-            height: rootHabloDefinitionPanel.st.languageButtonHeight
-
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: rootHabloDefinitionPanel.service.languageName + " · " + rootHabloDefinitionPanel.t("definition")
-                color: rootHabloDefinitionPanel.st.secondaryTextColor
-                font.pixelSize: rootHabloDefinitionPanel.st.headerPixelSize
-                font.bold: true
-            }
-
-            Row {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: rootHabloDefinitionPanel.st.sectionSpacing
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: (game.position + 1) + " / " + game.total + " · " + rootHabloDefinitionPanel.t("lives") + " " + game.lives + " / " + game.maxLives
-                    color: rootHabloDefinitionPanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloDefinitionPanel.st.headerPixelSize
-                }
-            }
-        }
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -174,6 +148,33 @@ FocusScope {
                         color: levelButton.active ? rootHabloDefinitionPanel.st.accentColor : rootHabloDefinitionPanel.st.secondaryTextColor
                         font.pixelSize: rootHabloDefinitionPanel.st.headerPixelSize
                     }
+                }
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: rootHabloDefinitionPanel.st.languageButtonHeight
+
+            Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                text: rootHabloDefinitionPanel.service.languageName + " · " + rootHabloDefinitionPanel.t("definition")
+                color: rootHabloDefinitionPanel.st.secondaryTextColor
+                font.pixelSize: rootHabloDefinitionPanel.st.headerPixelSize
+                font.bold: true
+            }
+
+            Row {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: rootHabloDefinitionPanel.st.sectionSpacing
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: (game.position + 1) + " / " + game.total + " · " + rootHabloDefinitionPanel.t("lives") + " " + game.lives + " / " + game.maxLives
+                    color: rootHabloDefinitionPanel.st.secondaryTextColor
+                    font.pixelSize: rootHabloDefinitionPanel.st.headerPixelSize
                 }
             }
         }

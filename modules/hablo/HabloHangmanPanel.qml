@@ -106,38 +106,12 @@ FocusScope {
             anchors {
                 left: parent.left
                 right: parent.right
-                verticalCenter: parent.verticalCenter
+                top: parent.top
+                topMargin: rootHabloHangmanPanel.st.sectionSpacing
                 leftMargin: rootHabloHangmanPanel.st.panelPadding
                 rightMargin: rootHabloHangmanPanel.st.panelPadding
             }
             spacing: rootHabloHangmanPanel.st.sectionSpacing
-
-            Item {
-                width: parent.width
-                height: rootHabloHangmanPanel.st.languageButtonHeight
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: rootHabloHangmanPanel.service.languageName + " · " + rootHabloHangmanPanel.t("hangman")
-                    color: rootHabloHangmanPanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloHangmanPanel.st.headerPixelSize
-                    font.bold: true
-                }
-
-                Row {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: rootHabloHangmanPanel.st.sectionSpacing
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: rootHabloHangmanPanel.t("lives") + " " + game.lives + " / " + game.maxLives
-                        color: rootHabloHangmanPanel.st.secondaryTextColor
-                        font.pixelSize: rootHabloHangmanPanel.st.headerPixelSize
-                    }
-                }
-            }
 
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -176,6 +150,33 @@ FocusScope {
                             color: levelButton.active ? rootHabloHangmanPanel.st.accentColor : rootHabloHangmanPanel.st.secondaryTextColor
                             font.pixelSize: rootHabloHangmanPanel.st.headerPixelSize
                         }
+                    }
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: rootHabloHangmanPanel.st.languageButtonHeight
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: rootHabloHangmanPanel.service.languageName + " · " + rootHabloHangmanPanel.t("hangman")
+                    color: rootHabloHangmanPanel.st.secondaryTextColor
+                    font.pixelSize: rootHabloHangmanPanel.st.headerPixelSize
+                    font.bold: true
+                }
+
+                Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: rootHabloHangmanPanel.st.sectionSpacing
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: rootHabloHangmanPanel.t("lives") + " " + game.lives + " / " + game.maxLives
+                        color: rootHabloHangmanPanel.st.secondaryTextColor
+                        font.pixelSize: rootHabloHangmanPanel.st.headerPixelSize
                     }
                 }
             }

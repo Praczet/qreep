@@ -99,38 +99,12 @@ FocusScope {
         anchors {
             left: parent.left
             right: parent.right
-            verticalCenter: parent.verticalCenter
+            top: parent.top
+            topMargin: rootHabloPuzzlePanel.st.sectionSpacing
             leftMargin: rootHabloPuzzlePanel.st.panelPadding
             rightMargin: rootHabloPuzzlePanel.st.panelPadding
         }
         spacing: rootHabloPuzzlePanel.st.sectionSpacing
-
-        Item {
-            width: parent.width
-            height: rootHabloPuzzlePanel.st.languageButtonHeight
-
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: rootHabloPuzzlePanel.service.languageName + " · " + rootHabloPuzzlePanel.t("puzzle")
-                color: rootHabloPuzzlePanel.st.secondaryTextColor
-                font.pixelSize: rootHabloPuzzlePanel.st.headerPixelSize
-                font.bold: true
-            }
-
-            Row {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: rootHabloPuzzlePanel.st.sectionSpacing
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: rootHabloPuzzlePanel.t("lives") + " " + game.lives + " / " + game.maxLives
-                    color: rootHabloPuzzlePanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloPuzzlePanel.st.headerPixelSize
-                }
-            }
-        }
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -169,6 +143,33 @@ FocusScope {
                         color: levelButton.active ? rootHabloPuzzlePanel.st.accentColor : rootHabloPuzzlePanel.st.secondaryTextColor
                         font.pixelSize: rootHabloPuzzlePanel.st.headerPixelSize
                     }
+                }
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: rootHabloPuzzlePanel.st.languageButtonHeight
+
+            Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                text: rootHabloPuzzlePanel.service.languageName + " · " + rootHabloPuzzlePanel.t("puzzle")
+                color: rootHabloPuzzlePanel.st.secondaryTextColor
+                font.pixelSize: rootHabloPuzzlePanel.st.headerPixelSize
+                font.bold: true
+            }
+
+            Row {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: rootHabloPuzzlePanel.st.sectionSpacing
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: rootHabloPuzzlePanel.t("lives") + " " + game.lives + " / " + game.maxLives
+                    color: rootHabloPuzzlePanel.st.secondaryTextColor
+                    font.pixelSize: rootHabloPuzzlePanel.st.headerPixelSize
                 }
             }
         }
