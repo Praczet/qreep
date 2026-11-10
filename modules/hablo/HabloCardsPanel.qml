@@ -130,61 +130,67 @@ FocusScope {
             wrapMode: Text.WordWrap
         }
 
-        Text {
+        HabloCard {
             visible: !!rootHabloCardsPanel.card
             width: parent.width
-            height: rootHabloCardsPanel.st.answerSlotHeight
-            text: rootHabloCardsPanel.card ? rootHabloCardsPanel.card.word : ""
-            color: rootHabloCardsPanel.st.primaryTextColor
-            font.pixelSize: rootHabloCardsPanel.st.wordPixelSize
-            font.letterSpacing: rootHabloCardsPanel.st.wordLetterSpacing
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-
-        Text {
-            visible: !!rootHabloCardsPanel.card
-            width: parent.width
-            text: rootHabloCardsPanel.card && rootHabloCardsPanel.card.pronunciation ? rootHabloCardsPanel.card.pronunciation : ""
-            color: rootHabloCardsPanel.st.secondaryTextColor
-            font.pixelSize: rootHabloCardsPanel.st.pronunciationPixelSize
-            horizontalAlignment: Text.AlignHCenter
-        }
-
-        // The back of the card. Held open so turning it does not move the word.
-        Column {
-            visible: !!rootHabloCardsPanel.card
-            width: parent.width
-            height: rootHabloCardsPanel.st.cardBackHeight
-            spacing: rootHabloCardsPanel.st.sectionSpacing
-            opacity: game.revealed ? 1 : 0
+            st: rootHabloCardsPanel.st
 
             Text {
+                visible: !!rootHabloCardsPanel.card
                 width: parent.width
-                text: rootHabloCardsPanel.card ? (rootHabloCardsPanel.peeking ? rootHabloCardsPanel.card.english : rootHabloCardsPanel.card.pos) : ""
-                color: rootHabloCardsPanel.st.accentColor
-                font.pixelSize: rootHabloCardsPanel.st.metaPixelSize
-                horizontalAlignment: Text.AlignHCenter
-            }
-
-            Text {
-                width: parent.width
-                text: rootHabloCardsPanel.card ? (rootHabloCardsPanel.peeking ? rootHabloCardsPanel.card.englishDefinition : rootHabloCardsPanel.card.definition) : ""
+                height: rootHabloCardsPanel.st.answerSlotHeight
+                text: rootHabloCardsPanel.card ? rootHabloCardsPanel.card.word : ""
                 color: rootHabloCardsPanel.st.primaryTextColor
-                font.pixelSize: rootHabloCardsPanel.st.bodyPixelSize
-                font.letterSpacing: rootHabloCardsPanel.st.bodyLetterSpacing
+                font.pixelSize: rootHabloCardsPanel.st.wordPixelSize
+                font.letterSpacing: rootHabloCardsPanel.st.wordLetterSpacing
                 horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
+                verticalAlignment: Text.AlignVCenter
             }
 
             Text {
+                visible: !!rootHabloCardsPanel.card
                 width: parent.width
-                text: rootHabloCardsPanel.card ? (rootHabloCardsPanel.peeking ? rootHabloCardsPanel.card.sentenceEnglish : rootHabloCardsPanel.card.sentence) : ""
+                text: rootHabloCardsPanel.card && rootHabloCardsPanel.card.pronunciation ? rootHabloCardsPanel.card.pronunciation : ""
                 color: rootHabloCardsPanel.st.secondaryTextColor
-                font.pixelSize: rootHabloCardsPanel.st.bodyPixelSize
-                font.letterSpacing: rootHabloCardsPanel.st.bodyLetterSpacing
+                font.pixelSize: rootHabloCardsPanel.st.pronunciationPixelSize
                 horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
+            }
+
+            // The back of the card. Held open so turning it does not move the word.
+            Column {
+                visible: !!rootHabloCardsPanel.card
+                width: parent.width
+                height: rootHabloCardsPanel.st.cardBackHeight
+                spacing: rootHabloCardsPanel.st.sectionSpacing
+                opacity: game.revealed ? 1 : 0
+
+                Text {
+                    width: parent.width
+                    text: rootHabloCardsPanel.card ? (rootHabloCardsPanel.peeking ? rootHabloCardsPanel.card.english : rootHabloCardsPanel.card.pos) : ""
+                    color: rootHabloCardsPanel.st.accentColor
+                    font.pixelSize: rootHabloCardsPanel.st.metaPixelSize
+                    horizontalAlignment: Text.AlignHCenter
+                }
+
+                Text {
+                    width: parent.width
+                    text: rootHabloCardsPanel.card ? (rootHabloCardsPanel.peeking ? rootHabloCardsPanel.card.englishDefinition : rootHabloCardsPanel.card.definition) : ""
+                    color: rootHabloCardsPanel.st.primaryTextColor
+                    font.pixelSize: rootHabloCardsPanel.st.bodyPixelSize
+                    font.letterSpacing: rootHabloCardsPanel.st.bodyLetterSpacing
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                }
+
+                Text {
+                    width: parent.width
+                    text: rootHabloCardsPanel.card ? (rootHabloCardsPanel.peeking ? rootHabloCardsPanel.card.sentenceEnglish : rootHabloCardsPanel.card.sentence) : ""
+                    color: rootHabloCardsPanel.st.secondaryTextColor
+                    font.pixelSize: rootHabloCardsPanel.st.bodyPixelSize
+                    font.letterSpacing: rootHabloCardsPanel.st.bodyLetterSpacing
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                }
             }
         }
 

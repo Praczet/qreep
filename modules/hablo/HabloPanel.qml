@@ -116,182 +116,188 @@ FocusScope {
                 wrapMode: Text.WordWrap
             }
 
-            // One slot, three faces.
-            Item {
+            HabloCard {
                 visible: !!rootHabloPanel.card
                 width: parent.width
-                height: rootHabloPanel.st.answerSlotHeight
+                st: rootHabloPanel.st
 
-                Text {
-                    visible: rootHabloPanel.phase === "look"
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: rootHabloPanel.card ? rootHabloPanel.card.word : ""
-                    color: rootHabloPanel.st.primaryTextColor
-                    font.pixelSize: rootHabloPanel.st.wordPixelSize
-                    font.letterSpacing: rootHabloPanel.st.wordLetterSpacing
-                }
-
-                // Stays alive in every phase: it is the keyboard's only home.
-                TextInput {
-                    id: answerInput
-
-                    anchors.verticalCenter: parent.verticalCenter
+                // One slot, three faces.
+                Item {
+                    visible: !!rootHabloPanel.card
                     width: parent.width
-                    focus: true
-                    opacity: rootHabloPanel.phase === "write" ? 1 : 0
-                    readOnly: rootHabloPanel.phase !== "write"
-                    horizontalAlignment: TextInput.AlignHCenter
-                    color: rootHabloPanel.st.primaryTextColor
-                    selectionColor: rootHabloPanel.st.accentColor
-                    font.pixelSize: rootHabloPanel.st.wordPixelSize
-                    font.letterSpacing: rootHabloPanel.st.wordLetterSpacing
-                    inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                    height: rootHabloPanel.st.answerSlotHeight
 
-                    Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Escape) {
-                            rootHabloPanel.closeRequested();
-                        } else if (event.key === Qt.Key_Tab) {
-                            if (!event.isAutoRepeat) {
-                                rootHabloPanel.peeking = true;
-                                rootHabloPanel.peekedThisCard = true;
-                            }
-                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                            rootHabloPanel.advance();
-                        } else {
-                            return;
-                        }
-                        event.accepted = true;
+                    Text {
+                        visible: rootHabloPanel.phase === "look"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: rootHabloPanel.card ? rootHabloPanel.card.word : ""
+                        color: rootHabloPanel.st.primaryTextColor
+                        font.pixelSize: rootHabloPanel.st.wordPixelSize
+                        font.letterSpacing: rootHabloPanel.st.wordLetterSpacing
                     }
 
-                    Keys.onReleased: event => {
-                        if (event.key === Qt.Key_Tab && !event.isAutoRepeat) {
-                            rootHabloPanel.peeking = false;
+                    // Stays alive in every phase: it is the keyboard's only home.
+                    TextInput {
+                        id: answerInput
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        focus: true
+                        opacity: rootHabloPanel.phase === "write" ? 1 : 0
+                        readOnly: rootHabloPanel.phase !== "write"
+                        horizontalAlignment: TextInput.AlignHCenter
+                        color: rootHabloPanel.st.primaryTextColor
+                        selectionColor: rootHabloPanel.st.accentColor
+                        font.pixelSize: rootHabloPanel.st.wordPixelSize
+                        font.letterSpacing: rootHabloPanel.st.wordLetterSpacing
+                        inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+
+                        Keys.onPressed: event => {
+                            if (event.key === Qt.Key_Escape) {
+                                rootHabloPanel.closeRequested();
+                            } else if (event.key === Qt.Key_Tab) {
+                                if (!event.isAutoRepeat) {
+                                    rootHabloPanel.peeking = true;
+                                    rootHabloPanel.peekedThisCard = true;
+                                }
+                            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                rootHabloPanel.advance();
+                            } else {
+                                return;
+                            }
                             event.accepted = true;
                         }
-                    }
 
-                    Rectangle {
-                        anchors.top: parent.bottom
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: parent.width * 0.6
-                        height: rootHabloPanel.st.inputLineHeight
-                        color: rootHabloPanel.st.accentColor
-                    }
-                }
-
-                Column {
-                    visible: rootHabloPanel.phase === "compare" && !!rootHabloPanel.result
-                    anchors.centerIn: parent
-
-                    Row {
-                        anchors.horizontalCenter: parent.horizontalCenter
-
-                        Repeater {
-                            model: rootHabloPanel.result ? rootHabloPanel.result.target : []
-
-                            Text {
-                                required property var modelData
-
-                                text: modelData.letter
-                                color: rootHabloPanel.letterColor(modelData.state)
-                                font.pixelSize: rootHabloPanel.st.wordPixelSize
-                                font.letterSpacing: rootHabloPanel.st.wordLetterSpacing
-                                font.underline: modelData.state !== "ok"
+                        Keys.onReleased: event => {
+                            if (event.key === Qt.Key_Tab && !event.isAutoRepeat) {
+                                rootHabloPanel.peeking = false;
+                                event.accepted = true;
                             }
                         }
+
+                        Rectangle {
+                            anchors.top: parent.bottom
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: parent.width * 0.6
+                            height: rootHabloPanel.st.inputLineHeight
+                            color: rootHabloPanel.st.accentColor
+                        }
                     }
 
-                    Row {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: rootHabloPanel.st.attemptLetterSpacing * 3
-
-                        Text {
-                            text: rootHabloPanel.t("typed")
-                            color: rootHabloPanel.st.secondaryTextColor
-                            font.pixelSize: rootHabloPanel.st.metaPixelSize
-                            anchors.baseline: attemptLetters.baseline
-                        }
+                    Column {
+                        visible: rootHabloPanel.phase === "compare" && !!rootHabloPanel.result
+                        anchors.centerIn: parent
 
                         Row {
-                            id: attemptLetters
+                            anchors.horizontalCenter: parent.horizontalCenter
 
                             Repeater {
-                                model: rootHabloPanel.result ? rootHabloPanel.result.attempt : []
+                                model: rootHabloPanel.result ? rootHabloPanel.result.target : []
 
                                 Text {
                                     required property var modelData
 
                                     text: modelData.letter
                                     color: rootHabloPanel.letterColor(modelData.state)
-                                    font.pixelSize: rootHabloPanel.st.attemptPixelSize
-                                    font.letterSpacing: rootHabloPanel.st.attemptLetterSpacing
+                                    font.pixelSize: rootHabloPanel.st.wordPixelSize
+                                    font.letterSpacing: rootHabloPanel.st.wordLetterSpacing
                                     font.underline: modelData.state !== "ok"
+                                }
+                            }
+                        }
+
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: rootHabloPanel.st.attemptLetterSpacing * 3
+
+                            Text {
+                                text: rootHabloPanel.t("typed")
+                                color: rootHabloPanel.st.secondaryTextColor
+                                font.pixelSize: rootHabloPanel.st.metaPixelSize
+                                anchors.baseline: attemptLetters.baseline
+                            }
+
+                            Row {
+                                id: attemptLetters
+
+                                Repeater {
+                                    model: rootHabloPanel.result ? rootHabloPanel.result.attempt : []
+
+                                    Text {
+                                        required property var modelData
+
+                                        text: modelData.letter
+                                        color: rootHabloPanel.letterColor(modelData.state)
+                                        font.pixelSize: rootHabloPanel.st.attemptPixelSize
+                                        font.letterSpacing: rootHabloPanel.st.attemptLetterSpacing
+                                        font.underline: modelData.state !== "ok"
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            Text {
-                visible: !!rootHabloPanel.card && !!rootHabloPanel.card.pronunciation
-                width: parent.width
-                text: rootHabloPanel.card && rootHabloPanel.card.pronunciation ? rootHabloPanel.card.pronunciation : ""
-                color: rootHabloPanel.st.secondaryTextColor
-                font.pixelSize: rootHabloPanel.st.pronunciationPixelSize
-                horizontalAlignment: Text.AlignHCenter
-            }
-
-            Text {
-                visible: !!rootHabloPanel.card
-                width: parent.width
-                text: {
-                    if (rootHabloPanel.phase === "compare" && rootHabloPanel.result && !rootHabloPanel.peeking)
-                        return rootHabloPanel.t(rootHabloPanel.verdictKey);
-                    if (!rootHabloPanel.card)
-                        return "";
-
-                    return rootHabloPanel.peeking ? rootHabloPanel.card.english : rootHabloPanel.card.pos;
+                Text {
+                    visible: !!rootHabloPanel.card && !!rootHabloPanel.card.pronunciation
+                    width: parent.width
+                    text: rootHabloPanel.card && rootHabloPanel.card.pronunciation ? rootHabloPanel.card.pronunciation : ""
+                    color: rootHabloPanel.st.secondaryTextColor
+                    font.pixelSize: rootHabloPanel.st.pronunciationPixelSize
+                    horizontalAlignment: Text.AlignHCenter
                 }
-                color: rootHabloPanel.phase === "compare" && !rootHabloPanel.peeking ? rootHabloPanel.verdictColor : rootHabloPanel.st.accentColor
-                font.pixelSize: rootHabloPanel.st.metaPixelSize
-                font.bold: rootHabloPanel.peeking || rootHabloPanel.phase === "compare"
-                horizontalAlignment: Text.AlignHCenter
-            }
 
-            Text {
-                visible: !!rootHabloPanel.card
-                width: parent.width
-                height: Math.max(implicitHeight, rootHabloPanel.st.bodyMinHeight)
-                text: rootHabloPanel.card ? (rootHabloPanel.peeking ? rootHabloPanel.card.englishDefinition : rootHabloPanel.card.definition) : ""
-                color: rootHabloPanel.st.primaryTextColor
-                font.pixelSize: rootHabloPanel.st.bodyPixelSize
-                font.letterSpacing: rootHabloPanel.st.bodyLetterSpacing
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-            }
+                Text {
+                    visible: !!rootHabloPanel.card
+                    width: parent.width
+                    text: {
+                        if (rootHabloPanel.phase === "compare" && rootHabloPanel.result && !rootHabloPanel.peeking)
+                            return rootHabloPanel.t(rootHabloPanel.verdictKey);
+                        if (!rootHabloPanel.card)
+                            return "";
 
-            // The word is in the sentence, so the write phase gets the gapped one.
-            Text {
-                visible: !!rootHabloPanel.card
-                width: parent.width
-                height: Math.max(implicitHeight, rootHabloPanel.st.bodyMinHeight)
-                text: {
-                    const card = rootHabloPanel.card;
-
-                    if (!card)
-                        return "";
-                    if (rootHabloPanel.peeking)
-                        return card.sentenceEnglish;
-
-                    return rootHabloPanel.phase === "write" ? rootHabloPanel.service.gapped(card.sentence, card.word) : card.sentence;
+                        return rootHabloPanel.peeking ? rootHabloPanel.card.english : rootHabloPanel.card.pos;
+                    }
+                    color: rootHabloPanel.phase === "compare" && !rootHabloPanel.peeking ? rootHabloPanel.verdictColor : rootHabloPanel.st.accentColor
+                    font.pixelSize: rootHabloPanel.st.metaPixelSize
+                    font.bold: rootHabloPanel.peeking || rootHabloPanel.phase === "compare"
+                    horizontalAlignment: Text.AlignHCenter
                 }
-                color: rootHabloPanel.st.secondaryTextColor
-                font.pixelSize: rootHabloPanel.st.bodyPixelSize
-                font.letterSpacing: rootHabloPanel.st.bodyLetterSpacing
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
+
+                Text {
+                    visible: !!rootHabloPanel.card
+                    width: parent.width
+                    height: Math.max(implicitHeight, rootHabloPanel.st.bodyMinHeight)
+                    text: rootHabloPanel.card ? (rootHabloPanel.peeking ? rootHabloPanel.card.englishDefinition : rootHabloPanel.card.definition) : ""
+                    color: rootHabloPanel.st.primaryTextColor
+                    font.pixelSize: rootHabloPanel.st.bodyPixelSize
+                    font.letterSpacing: rootHabloPanel.st.bodyLetterSpacing
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                }
+
+                // The word is in the sentence, so the write phase gets the gapped one.
+                Text {
+                    visible: !!rootHabloPanel.card
+                    width: parent.width
+                    height: Math.max(implicitHeight, rootHabloPanel.st.bodyMinHeight)
+                    text: {
+                        const card = rootHabloPanel.card;
+
+                        if (!card)
+                            return "";
+                        if (rootHabloPanel.peeking)
+                            return card.sentenceEnglish;
+
+                        return rootHabloPanel.phase === "write" ? rootHabloPanel.service.gapped(card.sentence, card.word) : card.sentence;
+                    }
+                    color: rootHabloPanel.st.secondaryTextColor
+                    font.pixelSize: rootHabloPanel.st.bodyPixelSize
+                    font.letterSpacing: rootHabloPanel.st.bodyLetterSpacing
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                }
             }
 
             // Held open in every phase so the card does not jump.
