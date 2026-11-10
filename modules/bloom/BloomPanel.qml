@@ -16,6 +16,12 @@ PanelWindow {
     color: "transparent"
     exclusiveZone: 0
 
+    // The layer spans the full width; only the card takes input, the
+    // transparent rest lets clicks through to whatever is underneath.
+    mask: Region {
+        item: card
+    }
+
     anchors {
         top: true
         left: true
