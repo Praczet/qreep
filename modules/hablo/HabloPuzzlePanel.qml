@@ -128,7 +128,7 @@ FocusScope {
                     required property int index
                     readonly property bool active: rootHabloPuzzlePanel.service.puzzleLevel === modelData
 
-                    width: rootHabloPuzzlePanel.st.levelButtonWidth
+                    width: Math.max(rootHabloPuzzlePanel.st.levelButtonWidth, levelLabel.implicitWidth + rootHabloPuzzlePanel.st.tabPadding * 2)
                     height: rootHabloPuzzlePanel.st.languageButtonHeight
                     radius: rootHabloPuzzlePanel.st.controlRadius
                     color: active ? rootHabloPuzzlePanel.st.levelActiveColor : levelHover.hovered ? rootHabloPuzzlePanel.st.hoverColor : "transparent"
@@ -146,6 +146,9 @@ FocusScope {
                     }
 
                     Text {
+
+                        id: levelLabel
+
                         anchors.centerIn: parent
                         // Auto says what it picked for this word.
                         text: "F" + (levelButton.index + 5) + " " + rootHabloPuzzlePanel.t(levelButton.modelData) + (levelButton.modelData === "auto" && levelButton.active ? " · " + rootHabloPuzzlePanel.t(game.level) : "")

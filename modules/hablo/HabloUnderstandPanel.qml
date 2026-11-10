@@ -145,7 +145,7 @@ FocusScope {
                     required property int index
                     readonly property bool active: rootHabloUnderstandPanel.service.understandLevel === modelData
 
-                    width: rootHabloUnderstandPanel.st.levelButtonWidth
+                    width: Math.max(rootHabloUnderstandPanel.st.levelButtonWidth, levelLabel.implicitWidth + rootHabloUnderstandPanel.st.tabPadding * 2)
                     height: rootHabloUnderstandPanel.st.languageButtonHeight
                     radius: rootHabloUnderstandPanel.st.controlRadius
                     color: active ? rootHabloUnderstandPanel.st.levelActiveColor : levelHover.hovered ? rootHabloUnderstandPanel.st.hoverColor : "transparent"
@@ -164,6 +164,8 @@ FocusScope {
 
                     // Auto says what it picked for this story.
                     Text {
+                        id: levelLabel
+
                         anchors.centerIn: parent
                         text: "F" + (levelButton.index + 5) + " " + (levelButton.modelData === "auto" ? rootHabloUnderstandPanel.t("auto") + (levelButton.active ? " · " + rootHabloUnderstandPanel.levelName(String(rootHabloUnderstandPanel.level)) : "") : rootHabloUnderstandPanel.levelName(levelButton.modelData))
                         color: levelButton.active ? rootHabloUnderstandPanel.st.accentColor : rootHabloUnderstandPanel.st.secondaryTextColor

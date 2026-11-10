@@ -127,7 +127,7 @@ FocusScope {
                         required property int index
                         readonly property bool active: rootHabloHangmanPanel.service.hangmanLevel === modelData
 
-                        width: rootHabloHangmanPanel.st.levelButtonWidth
+                        width: Math.max(rootHabloHangmanPanel.st.levelButtonWidth, levelLabel.implicitWidth + rootHabloHangmanPanel.st.tabPadding * 2)
                         height: rootHabloHangmanPanel.st.languageButtonHeight
                         radius: rootHabloHangmanPanel.st.controlRadius
                         color: active ? rootHabloHangmanPanel.st.levelActiveColor : levelHover.hovered ? rootHabloHangmanPanel.st.hoverColor : "transparent"
@@ -145,6 +145,9 @@ FocusScope {
                         }
 
                         Text {
+
+                            id: levelLabel
+
                             anchors.centerIn: parent
                             // Auto says what it picked for this word.
                             text: "F" + (levelButton.index + 5) + " " + rootHabloHangmanPanel.t(levelButton.modelData) + (levelButton.modelData === "auto" && levelButton.active ? " · " + rootHabloHangmanPanel.t(game.level) : "")
