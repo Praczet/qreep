@@ -214,13 +214,97 @@ FloatingWindow {
         anchors.fill: parent
         color: rootHabloWindow.st.panelColor
 
+        // Name, slogan, days in a row and the language being learned. The panels
+        // keep their own header for the task; this one is the game's.
+        Item {
+            id: brand
+
+            anchors {
+                left: parent.left
+                right: parent.right
+                top: parent.top
+                leftMargin: rootHabloWindow.st.panelPadding
+                rightMargin: rootHabloWindow.st.panelPadding
+                topMargin: rootHabloWindow.st.sectionSpacing
+            }
+            height: rootHabloWindow.st.brandBadgeSize
+
+            Rectangle {
+                id: brandBadge
+
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: rootHabloWindow.st.brandBadgeSize
+                height: rootHabloWindow.st.brandBadgeSize
+                radius: rootHabloWindow.st.controlRadius * 1.5
+                color: rootHabloWindow.st.accentColor
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "Qh"
+                    color: rootHabloWindow.st.badgeTextColor
+                    font.pixelSize: rootHabloWindow.st.brandBadgePixelSize
+                    font.bold: true
+                }
+            }
+
+            Column {
+                anchors.left: brandBadge.right
+                anchors.leftMargin: rootHabloWindow.st.sectionSpacing * 0.75
+                anchors.verticalCenter: parent.verticalCenter
+
+                Text {
+                    text: "Q-Hablo"
+                    color: rootHabloWindow.st.primaryTextColor
+                    font.pixelSize: rootHabloWindow.st.brandTitlePixelSize
+                    font.bold: true
+                }
+
+                Text {
+                    text: rootHabloWindow.service.ui(rootHabloWindow.interfaceLanguage, "slogan")
+                    color: rootHabloWindow.st.secondaryTextColor
+                    font.pixelSize: rootHabloWindow.st.brandSloganPixelSize
+                }
+            }
+
+            Row {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: rootHabloWindow.st.sectionSpacing
+
+                // Days in a row, straight from the log. Zero is shown too: it is true.
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "🔥 " + rootHabloWindow.service.streak
+                    color: rootHabloWindow.service.streak > 0 ? rootHabloWindow.st.primaryTextColor : rootHabloWindow.st.secondaryTextColor
+                    font.pixelSize: rootHabloWindow.st.brandStreakPixelSize
+                }
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: rootHabloWindow.st.languageBadgeSize
+                    height: rootHabloWindow.st.languageBadgeSize
+                    radius: width / 2
+                    color: rootHabloWindow.st.tileColor
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: rootHabloWindow.service.pack && rootHabloWindow.service.pack.language ? rootHabloWindow.service.pack.language.toUpperCase() : ""
+                        color: rootHabloWindow.st.secondaryTextColor
+                        font.pixelSize: rootHabloWindow.st.headerPixelSize
+                        font.bold: true
+                    }
+                }
+            }
+        }
+
         Item {
             id: tabBar
 
             anchors {
                 left: parent.left
                 right: parent.right
-                top: parent.top
+                top: brand.bottom
                 leftMargin: rootHabloWindow.st.panelPadding
                 rightMargin: rootHabloWindow.st.panelPadding
                 topMargin: rootHabloWindow.st.sectionSpacing
@@ -294,13 +378,29 @@ FloatingWindow {
             }
         }
 
+        Rectangle {
+            id: separator
+
+            anchors {
+                left: parent.left
+                right: parent.right
+                top: tabBar.bottom
+                leftMargin: rootHabloWindow.st.panelPadding
+                rightMargin: rootHabloWindow.st.panelPadding
+                topMargin: rootHabloWindow.st.sectionSpacing
+            }
+            height: 1
+            color: rootHabloWindow.st.borderColor
+            opacity: rootHabloWindow.st.separatorOpacity
+        }
+
         Loader {
             id: panelLoader
 
             anchors {
                 left: parent.left
                 right: parent.right
-                top: tabBar.bottom
+                top: separator.bottom
                 bottom: speedBar.top
             }
             focus: true

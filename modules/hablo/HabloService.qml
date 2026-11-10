@@ -57,6 +57,10 @@ QtObject {
     // a guess, not a spelling mistake.
     readonly property var troubleTasks: ["cover", "puzzle"]
     readonly property int historyLength: 8
+    // Local days with at least one answer, as "YYYY-MM-DD" keys.
+    property var playedDays: ({})
+    // Days in a row, ending today, or yesterday if today has not been played yet.
+    readonly property int streak: streakFrom(playedDays)
     // easy | normal | hard, or auto to follow each word's meaning track.
     property string definitionLevel: "auto"
     property bool rungsRequested: false
@@ -212,6 +216,7 @@ QtObject {
         const meaning = {};
         const reviewed = {};
         const stats = {};
+        const days = {};
 
         try {
             (text.trim().length > 0 ? JSON.parse(text) : []).forEach(row => {
@@ -222,6 +227,7 @@ QtObject {
                 if (row.task === "flashcard")
                     reviewed[key] = reviewAfter(reviewed[key], row.verdict, row.at);
                 stats[key] = statsAfter(stats[key], row);
+                days[dayKey(row.at)] = true;
             });
         } catch (error) {
             console.warn("q-hablo ladder: unreadable history");
@@ -231,6 +237,7 @@ QtObject {
         meaningRungs = meaning;
         reviews = reviewed;
         wordStats = stats;
+        playedDays = days;
         rungsLoaded();
     }
 
@@ -274,6 +281,25 @@ QtObject {
         stats.history = [{ at: row.at, task: row.task, typed: row.typed || "", verdict: row.verdict }].concat(stats.history).slice(0, historyLength);
 
         return stats;
+    }
+
+    function dayKey(at) {
+        return Qt.formatDate(new Date(at), "yyyy-MM-dd");
+    }
+
+    function streakFrom(days) {
+        const day = new Date();
+        let count = 0;
+
+        if (!days[dayKey(day.getTime())])
+            day.setDate(day.getDate() - 1);
+
+        while (days[dayKey(day.getTime())]) {
+            count++;
+            day.setDate(day.getDate() - 1);
+        }
+
+        return count;
     }
 
     function statsOf(word) {
@@ -412,6 +438,13 @@ QtObject {
             mistakes: entry.mistakes
         });
         wordStats = stats;
+
+        if (!playedDays[dayKey(Date.now())]) {
+            const days = Object.assign({}, playedDays);
+
+            days[dayKey(Date.now())] = true;
+            playedDays = days;
+        }
         recordRung(entry);
     }
 

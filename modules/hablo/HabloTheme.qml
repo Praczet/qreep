@@ -42,7 +42,14 @@ QtObject {
     readonly property int levelButtonWidth: 138
 
     readonly property int windowWidth: 800
-    readonly property int windowHeight: 775
+    readonly property int windowHeight: 835
+    // The window's own header: badge, name and slogan, streak and language.
+    readonly property int brandBadgeSize: 38
+    readonly property int brandBadgePixelSize: 18
+    readonly property int brandTitlePixelSize: 17
+    readonly property int brandSloganPixelSize: 12
+    readonly property int brandStreakPixelSize: 15
+    readonly property int languageBadgeSize: 30
     // Tabs grow to fit their label, never below this.
     readonly property int tabWidth: 88
     readonly property int tabPadding: 10
@@ -184,6 +191,8 @@ QtObject {
     readonly property int underlineY: 62
     readonly property int guideLineHeight: 1
     readonly property color guideColor: qreep.on_surface_variant
+    readonly property color badgeTextColor: qreep.on_primary
+    readonly property real separatorOpacity: 0.6
     readonly property color levelActiveColor: Qt.rgba(qreep.primary.r, qreep.primary.g, qreep.primary.b, 0.18)
 
     // More than 50% opaque for the qreep-blurred- Hyprland rule.
