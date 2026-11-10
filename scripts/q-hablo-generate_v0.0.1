@@ -62,7 +62,14 @@ mox "Oooh… de nouveaux mots arrivent. Je surveille la livraison."
 "$inbox" context
 # Written every run, empty or not, so last run's wish list never lingers.
 jq -n '$ARGS.positional | {words: .}' --args "${wanted[@]}" >"$root/data-llm/context/wanted-words.json"
-"$vibe" --max-price "$max_price" "$prompt"
+# Vibe may stop on its price limit after the file is written, while it double-checks
+# its own work. That is fine: the dumb check below is the one that counts. Only an
+# empty inbox is a failure.
+"$vibe" --max-price "$max_price" "$prompt" || printf 'q-hablo-generate: vibe stopped early (exit %s), checking what it left\n' "$?" >&2
+if ! compgen -G "$root/data-llm/inbox/*.json" >/dev/null; then
+  printf 'q-hablo-generate: the model left nothing in the inbox\n' >&2
+  false
+fi
 "$inbox" check
 "$audio"
 
