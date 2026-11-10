@@ -153,6 +153,22 @@ QtObject {
         onLoadFailed: rootHabloService.acceptedCards = []
     }
 
+    // A small summary for anyone outside the game, Mox first: did you play today,
+    // and one word worth a reminder. Read-only for them; only Hablo writes it.
+    readonly property string statePath: Quickshell.env("HOME") + "/.cache/qreep/hablo/state.json"
+
+    readonly property FileView stateFile: FileView {
+        path: rootHabloService.statePath
+        atomicWrites: true
+        printErrors: false
+    }
+
+    // Answers come in bursts; one write after the burst is enough.
+    readonly property Timer publishTimer: Timer {
+        interval: 2000
+        onTriggered: rootHabloService.publishState()
+    }
+
     readonly property FileView thrownFile: FileView {
         path: rootHabloService.thrownPath
         preload: true
@@ -254,6 +270,7 @@ QtObject {
         playedDays = days;
         totals = sums;
         rungsLoaded();
+        publishTimer.restart();
     }
 
     function nextRung(rung, task, verdict, peeked, tasks) {
@@ -376,6 +393,63 @@ QtObject {
         });
 
         return Object.keys(merged).sort((left, right) => merged[right] - merged[left]).slice(0, count).map(piece => ({ piece: piece, count: merged[piece] }));
+    }
+
+    // One word a day worth bringing up: the most missed, one never played, or the
+    // least played. Which kind rotates by day, so it is not always the same nag.
+    function reminderWord() {
+        const pool = cards.map(item => ({
+                    card: item,
+                    stats: statsOf(item.word)
+                }));
+        const missed = pool.filter(entry => entry.stats.attempts >= 2 && entry.stats.exact / entry.stats.attempts < 0.6).sort((left, right) => left.stats.exact / left.stats.attempts - right.stats.exact / right.stats.attempts);
+        const never = pool.filter(entry => entry.stats.attempts === 0);
+        const least = pool.filter(entry => entry.stats.attempts > 0).sort((left, right) => left.stats.attempts - right.stats.attempts);
+        const kinds = [
+            { reason: "most-missed", list: missed },
+            { reason: "never-played", list: never },
+            { reason: "least-played", list: least }
+        ].filter(kind => kind.list.length > 0);
+
+        if (kinds.length === 0)
+            return null;
+
+        const now = new Date();
+        const day = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+        const kind = kinds[day % kinds.length];
+        // Same word all day: the day picks it too, among the first few.
+        const entry = kind.list[day % Math.min(kind.list.length, 3)];
+
+        return {
+            word: entry.card.word,
+            pos: entry.card.pos || "",
+            definition: entry.card.definition || "",
+            english: entry.card.english || "",
+            reason: kind.reason,
+            attempts: entry.stats.attempts,
+            exact: entry.stats.exact
+        };
+    }
+
+    function publishState() {
+        if (!pack)
+            return;
+
+        const days = Object.keys(playedDays).sort();
+        const last = days.length > 0 ? days[days.length - 1] : "";
+        const today = dayKey(Date.now());
+
+        stateFile.setText(JSON.stringify({
+            schemaVersion: 1,
+            generatedAt: new Date().toISOString(),
+            language: pack.language || "",
+            languageName: pack.languageName || "",
+            today: today,
+            answersToday: playedDays[today] || 0,
+            lastPlayedDay: last,
+            streak: streak,
+            reminderWord: reminderWord()
+        }, null, 2) + "\n");
     }
 
     function statsOf(word) {
@@ -546,6 +620,7 @@ QtObject {
         days[dayKey(Date.now())] = (days[dayKey(Date.now())] || 0) + 1;
         playedDays = days;
         recordRung(entry);
+        publishTimer.restart();
     }
 
     function flushLog() {

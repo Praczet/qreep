@@ -404,3 +404,33 @@ the game, so it does not matter whether it takes 5 seconds or 2 minutes.
 is a separate pipeline and q-hablo does not replace it, but it is the same shape:
 something outside the shell prepares JSON, and Qreep reads it without developing
 opinions about lexicography.
+
+## For Mox: `~/.cache/qreep/hablo/state.json`
+
+Hablo writes a small summary two seconds after it loads the log and after each
+burst of answers. It is for readers outside the game, Mox first (Fovia's
+`qreep-hablo` target). Only Hablo writes it; readers must not.
+
+```json
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-10T08:11:56.816Z",
+  "language": "fr",
+  "languageName": "Français",
+  "today": "2026-11-10",
+  "answersToday": 4,
+  "lastPlayedDay": "2026-11-10",
+  "streak": 2,
+  "reminderWord": {
+    "word": "toujours", "pos": "adverbe",
+    "definition": "Chaque fois, tout le temps, sans arrêt.", "english": "always",
+    "reason": "least-played", "attempts": 1, "exact": 0
+  }
+}
+```
+
+`today` is the day the file was written, not the reader's today: a reader should
+compare `lastPlayedDay` with its own date, because the file is not rewritten at
+midnight. `reminderWord.reason` is `most-missed`, `never-played` or
+`least-played`; the kind rotates by day, the word stays the same all day.
+`reminderWord` is `null` when there are no cards.
