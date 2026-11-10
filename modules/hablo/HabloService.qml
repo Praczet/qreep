@@ -462,6 +462,7 @@ QtObject {
         return {
             word: entry.card.word,
             pos: entry.card.pos || "",
+            pronunciation: entry.card.pronunciation || "",
             definition: entry.card.definition || "",
             english: entry.card.english || "",
             reason: kind.reason,
