@@ -104,6 +104,19 @@ QtObject {
     // Below this share of exact answers, after two tries, a word counts as hard.
     readonly property real carnetHardRatio: 0.6
 
+    // The Carnet's activity grid: one cell per day, weeks as columns.
+    readonly property int activityCell: 12
+    readonly property int activityGap: 3
+    readonly property int activityCellRadius: 3
+    readonly property int activityMaxWeeks: 53
+    readonly property int activityDayLabelWidth: 34
+    readonly property int activityMonthHeight: 16
+    readonly property int activityStatPixelSize: 24
+    // Answers in a day for each shade, and how strong each shade is.
+    readonly property var activityThresholds: [1, 10, 25, 50]
+    readonly property var activityOpacities: [0.3, 0.5, 0.75, 1]
+    readonly property color activityEmptyColor: Qt.rgba(qreep.outline.r, qreep.outline.g, qreep.outline.b, 0.22)
+
     readonly property int cardsReturnAfter: 3
     readonly property int cardBackHeight: 170
     readonly property int ratingWidth: 210

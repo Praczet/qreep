@@ -57,7 +57,8 @@ QtObject {
     // a guess, not a spelling mistake.
     readonly property var troubleTasks: ["cover", "puzzle"]
     readonly property int historyLength: 8
-    // Local days with at least one answer, as "YYYY-MM-DD" keys.
+    // Answers per local day, as "YYYY-MM-DD" -> count. For the streak and the
+    // Carnet's activity grid.
     property var playedDays: ({})
     // Days in a row, ending today, or yesterday if today has not been played yet.
     readonly property int streak: streakFrom(playedDays)
@@ -227,7 +228,7 @@ QtObject {
                 if (row.task === "flashcard")
                     reviewed[key] = reviewAfter(reviewed[key], row.verdict, row.at);
                 stats[key] = statsAfter(stats[key], row);
-                days[dayKey(row.at)] = true;
+                days[dayKey(row.at)] = (days[dayKey(row.at)] || 0) + 1;
             });
         } catch (error) {
             console.warn("q-hablo ladder: unreadable history");
@@ -300,6 +301,24 @@ QtObject {
         }
 
         return count;
+    }
+
+    // The longest run of played days ever, for the Carnet next to the current one.
+    function longestStreak(days) {
+        const keys = Object.keys(days).sort();
+        let best = 0;
+        let run = 0;
+        let previous = null;
+
+        keys.forEach(key => {
+            const day = new Date(key + "T12:00:00");
+
+            run = previous && Math.round((day - previous) / 86400000) === 1 ? run + 1 : 1;
+            best = Math.max(best, run);
+            previous = day;
+        });
+
+        return best;
     }
 
     function statsOf(word) {
@@ -439,12 +458,10 @@ QtObject {
         });
         wordStats = stats;
 
-        if (!playedDays[dayKey(Date.now())]) {
-            const days = Object.assign({}, playedDays);
+        const days = Object.assign({}, playedDays);
 
-            days[dayKey(Date.now())] = true;
-            playedDays = days;
-        }
+        days[dayKey(Date.now())] = (days[dayKey(Date.now())] || 0) + 1;
+        playedDays = days;
         recordRung(entry);
     }
 

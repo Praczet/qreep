@@ -1,9 +1,9 @@
 import QtQuick
 import "../../components" as Components
 
-// The Carnet: every word in the pack, how far it has climbed and how it has gone,
-// read from the same log as the ladder. Read-only; Ctrl+Delete still throws the
-// selected card away. Stats come later, in this same tab.
+// The Carnet: first how much you have played (HabloCarnetActivity), then every
+// word in the pack, how far it has climbed and how it has gone, read from the
+// same log as the ladder. Read-only; Ctrl+Delete still throws the selected card away.
 FocusScope {
     id: rootHabloCarnetPanel
 
@@ -15,6 +15,11 @@ FocusScope {
     signal closeRequested
 
     readonly property QtObject st: theme.modules.hablo
+    // activity | words. Opens on activity every time.
+    readonly property var views: ["activity", "words"]
+    readonly property var viewLabels: views.map(id => t(id === "activity" ? "carnetActivity" : "carnetWords"))
+    property string view: "activity"
+    readonly property bool wordsShown: view === "words"
     readonly property var filters: ["all", "due", "hard", "done", "new"]
     readonly property var filterLabels: filters.map(id => t("filter" + id.charAt(0).toUpperCase() + id.slice(1)))
     property string filter: "all"
@@ -23,7 +28,7 @@ FocusScope {
     readonly property var rows: buildRows(service.cards, service.wordStats, service.rungs, service.meaningRungs, service.reviews, filter, query)
     readonly property var row: rows.length > 0 ? rows[Math.min(list.currentIndex, rows.length - 1)] : null
     // What the window's speed bar and the bad card key act on.
-    readonly property var card: row ? row.card : null
+    readonly property var card: wordsShown && row ? row.card : null
     readonly property bool speechLocked: false
 
     function t(key) {
@@ -172,6 +177,22 @@ FocusScope {
         focus: true
 
         Keys.onPressed: event => {
+            const viewIndex = event.key - Qt.Key_1;
+
+            if (viewIndex >= 0 && viewIndex < rootHabloCarnetPanel.views.length && !(event.modifiers & Qt.ControlModifier)) {
+                rootHabloCarnetPanel.view = rootHabloCarnetPanel.views[viewIndex];
+                event.accepted = true;
+                return;
+            }
+
+            if (!rootHabloCarnetPanel.wordsShown) {
+                if (event.key === Qt.Key_Escape) {
+                    rootHabloCarnetPanel.closeRequested();
+                    event.accepted = true;
+                }
+                return;
+            }
+
             if (event.key === Qt.Key_Escape) {
                 if (rootHabloCarnetPanel.query.length > 0)
                     rootHabloCarnetPanel.query = "";
@@ -267,9 +288,21 @@ FocusScope {
         height: filterChoice.implicitHeight
 
         Components.QySegmented {
-            id: filterChoice
+            id: viewChoice
 
             anchors.left: parent.left
+            tokens: rootHabloCarnetPanel.theme.modules.qyui
+            options: rootHabloCarnetPanel.viewLabels
+            current: rootHabloCarnetPanel.viewLabels[rootHabloCarnetPanel.views.indexOf(rootHabloCarnetPanel.view)]
+            onPicked: option => rootHabloCarnetPanel.view = rootHabloCarnetPanel.views[rootHabloCarnetPanel.viewLabels.indexOf(option)]
+        }
+
+        Components.QySegmented {
+            id: filterChoice
+
+            visible: rootHabloCarnetPanel.wordsShown
+            anchors.left: viewChoice.right
+            anchors.leftMargin: rootHabloCarnetPanel.st.sectionSpacing
             tokens: rootHabloCarnetPanel.theme.modules.qyui
             options: rootHabloCarnetPanel.filterLabels
             current: rootHabloCarnetPanel.filterLabels[rootHabloCarnetPanel.filters.indexOf(rootHabloCarnetPanel.filter)]
@@ -280,6 +313,7 @@ FocusScope {
         }
 
         Text {
+            visible: rootHabloCarnetPanel.wordsShown
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: rootHabloCarnetPanel.query.length > 0 ? "⌕ " + rootHabloCarnetPanel.query : rootHabloCarnetPanel.t("carnetTypeToFilter")
@@ -288,9 +322,27 @@ FocusScope {
         }
     }
 
+    HabloCarnetActivity {
+        visible: !rootHabloCarnetPanel.wordsShown
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: filterBar.bottom
+            bottom: hint.top
+            leftMargin: rootHabloCarnetPanel.st.panelPadding
+            rightMargin: rootHabloCarnetPanel.st.panelPadding
+            topMargin: rootHabloCarnetPanel.st.sectionSpacing
+            bottomMargin: rootHabloCarnetPanel.st.sectionSpacing
+        }
+        st: rootHabloCarnetPanel.st
+        service: rootHabloCarnetPanel.service
+        interfaceLanguage: rootHabloCarnetPanel.interfaceLanguage
+    }
+
     ListView {
         id: list
 
+        visible: rootHabloCarnetPanel.wordsShown
         anchors {
             left: parent.left
             top: filterBar.bottom
@@ -408,7 +460,7 @@ FocusScope {
             rightMargin: rootHabloCarnetPanel.st.panelPadding
         }
         clip: true
-        visible: !!card
+        visible: rootHabloCarnetPanel.wordsShown && !!card
 
         Column {
             width: parent.width
@@ -582,7 +634,7 @@ FocusScope {
             // Clear of the window's "card thrown away" note just below.
             bottomMargin: rootHabloCarnetPanel.st.sectionSpacing * 2
         }
-        text: rootHabloCarnetPanel.t("hintCarnet")
+        text: rootHabloCarnetPanel.t(rootHabloCarnetPanel.wordsShown ? "hintCarnet" : "hintCarnetActivity")
         color: rootHabloCarnetPanel.st.secondaryTextColor
         font.pixelSize: rootHabloCarnetPanel.st.hintPixelSize
         horizontalAlignment: Text.AlignHCenter
