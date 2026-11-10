@@ -9,7 +9,12 @@
     { "text": "Tu le fais exprès ?", "en": "Are you doing this on purpose?" },
     { "text": "Courage. Enfin, non.", "en": "Courage. Well, no." },
     { "text": "Ton professeur de français pleure.", "en": "Your French teacher is crying." },
-    { "text": "Cette lettre n'existe pas ici. Comme ton talent.", "en": "That letter doesn't exist here. Like your talent." }
+    { "games": ["hangman"], "text": "Cette lettre n'existe pas ici. Comme ton talent.", "en": "That letter doesn't exist here. Like your talent." },
+    { "games": ["puzzle"], "text": "Ce morceau n'a rien à faire là. Toi non plus.", "en": "That piece doesn't belong there. Neither do you." },
+    { "games": ["puzzle"], "text": "Tu assembles comme tu parles : au hasard.", "en": "You put words together the way you speak: at random." },
+    { "games": ["definition"], "text": "Ce n'est pas ce que ce mot veut dire. Ni ce que tu voulais dire.", "en": "That's not what this word means. Nor what you meant." },
+    { "games": ["definition"], "text": "Le sens, ce n'est pas ton fort.", "en": "Meaning isn't your strong suit." },
+    { "games": ["definition"], "text": "Même le dictionnaire hésite à te répondre.", "en": "Even the dictionary hesitates to answer you." }
   ],
   "tts": { "model": "french", "voice": "estelle" },
   "puzzle": {
@@ -50,7 +55,7 @@
     "ufo": {
       "remarks": [
         { "text": "Une vache de moins. Félicitations.", "en": "One cow fewer. Congratulations." },
-        { "text": "Ils adorent ton orthographe.", "en": "They love your spelling." }
+        { "games": ["hangman", "puzzle"], "text": "Ils adorent ton orthographe.", "en": "They love your spelling." }
       ],
       "lastWords": {
         "speaker": "La dernière vache",

@@ -144,8 +144,10 @@ QtObject {
         wrongPicks++;
         lives--;
 
-        if (wrongPicks >= remarkAfter && service.remarks.length > 0) {
-            remark = service.remarks[Math.floor(Math.random() * service.remarks.length)];
+        const lines = service.remarksFor("definition");
+
+        if (wrongPicks >= remarkAfter && lines.length > 0) {
+            remark = lines[Math.floor(Math.random() * lines.length)];
             service.moxSay(remark.text);
         }
 

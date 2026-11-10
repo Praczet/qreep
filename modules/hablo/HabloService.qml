@@ -28,12 +28,14 @@ QtObject {
     readonly property var card: cards.length > 0 ? cards[cardIndex % cards.length] : null
     readonly property var accents: pack && pack.accents ? pack.accents : []
     readonly property string languageName: pack && pack.languageName ? pack.languageName : ""
-    // Mox's general material plus whatever fits the scene on screen.
-    readonly property var remarks: {
+    // Mox's general material plus whatever fits the scene on screen, kept to the
+    // lines that make sense in this game. A remark without "games" fits all of them.
+    function remarksFor(game) {
         const common = pack && pack.remarks ? pack.remarks : [];
         const scene = pack && pack.scenes ? pack.scenes[hangmanScene] : null;
+        const all = common.concat(scene && scene.remarks ? scene.remarks : []);
 
-        return common.concat(scene && scene.remarks ? scene.remarks : []);
+        return all.filter(remark => !remark.games || remark.games.indexOf(game) >= 0);
     }
     // easy | normal | hard | extreme. Lives here so it survives closing the panel.
     property string hangmanLevel: "easy"
