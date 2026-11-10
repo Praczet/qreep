@@ -5,6 +5,10 @@
 #
 # Run by hand for now. The nightly slot in modules/schedule/ can call this later.
 #
+# Mox announces it in his bubble (Fovara's say IPC, like the game's remarks): new
+# words on the way, how many arrived, or that it failed. He stays quiet from 23:00
+# to 07:00 or with Q_HABLO_QUIET=1, and a missing Mox never fails the run.
+#
 # Words after the price ask for those exact words (to redo a card you deleted from
 # data/accepted/); the count is then the number of words. A word that is still
 # known or thrown away is rejected by the check, as it should be.
@@ -31,11 +35,29 @@ tool() {
   fi
 }
 
+mox() {
+  local hour
+  hour=$((10#$(date +%H)))
+  if [[ -n "${Q_HABLO_QUIET:-}" ]] || ((hour < 7 || hour >= 23)); then
+    return 0
+  fi
+  quickshell -c fovara ipc call fovian say "$1" 9000 >/dev/null 2>&1 || true
+}
+
+accepted_count() {
+  local file="$root/data/accepted/fr/cards.json"
+  if [[ -f "$file" ]]; then jq 'length' "$file"; else echo 0; fi
+}
+
 inbox="$(tool q-hablo-inbox v0.0.1)"
 vibe="$(tool q-hablo-vibe v0.0.1)"
 audio="$(tool q-hablo-audio v0.0.2)"
 stamp="$(date +%Y%m%d-%H%M%S)"
 prompt="$(sed -e "s/{count}/$count/g" -e "s/{stamp}/$stamp/g" "$prompt_file")"
+
+trap 'mox "La livraison de mots a raté. Rien de cassé, on réessaiera."' ERR
+before="$(accepted_count)"
+mox "Oooh… de nouveaux mots arrivent. Je surveille la livraison."
 
 "$inbox" context
 # Written every run, empty or not, so last run's wish list never lingers.
@@ -43,3 +65,10 @@ jq -n '$ARGS.positional | {words: .}' --args "${wanted[@]}" >"$root/data-llm/con
 "$vibe" --max-price "$max_price" "$prompt"
 "$inbox" check
 "$audio"
+
+added=$(($(accepted_count) - before))
+if ((added > 0)); then
+  mox "$added nouveaux mots sont arrivés. Ils t'attendent dans Hablo."
+else
+  mox "Livraison vide : aucun mot n'a passé le contrôle."
+fi

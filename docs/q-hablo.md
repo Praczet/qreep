@@ -367,6 +367,10 @@ named, which is how a deleted card gets redone), ask the sandboxed model with
 its sentence, not already known, two close wrong answers of a similar length. A card
 is rebuilt field by field, so extras die there, pronunciation included. Good cards
 join `data/accepted/<language>/cards.json`; reasons land in `data-llm/rejected/`.
+Mox announces a run in his bubble through Fovara's `say`: new words on the way at
+the start, how many passed the check at the end, or that it failed. He stays quiet
+from 23:00 to 07:00 or with `Q_HABLO_QUIET=1`, and no Mox never fails the run.
+
 It cannot tell whether the French is right. That is the "bad card" key: `Ctrl+Delete`
 in any tab throws away the card on screen and the game moves on. The word goes to
 `data/thrown/<language>.json` (`{ word, at }`), is filtered out of
