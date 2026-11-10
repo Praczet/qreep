@@ -260,22 +260,28 @@ FloatingWindow {
             }
             height: rootHabloWindow.st.brandBadgeSize
 
-            Rectangle {
+            // The Qreep icon set's Hablo icon, in the theme's colours when Unclaimed
+            // Bloom has recoloured it (docs/orbit-icons.md), the plain one otherwise.
+            Image {
                 id: brandBadge
+
+                property bool themedFailed: false
 
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 width: rootHabloWindow.st.brandBadgeSize
                 height: rootHabloWindow.st.brandBadgeSize
-                radius: rootHabloWindow.st.controlRadius * 1.5
-                color: rootHabloWindow.st.accentColor
+                sourceSize.width: width * 2
+                sourceSize.height: height * 2
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                // Off, or a new theme would keep showing the old colours.
+                cache: false
+                source: themedFailed ? rootHabloWindow.st.iconPlain : rootHabloWindow.st.iconThemed
 
-                Text {
-                    anchors.centerIn: parent
-                    text: "Qh"
-                    color: rootHabloWindow.st.badgeTextColor
-                    font.pixelSize: rootHabloWindow.st.brandBadgePixelSize
-                    font.bold: true
+                onStatusChanged: {
+                    if (status === Image.Error && !themedFailed)
+                        themedFailed = true;
                 }
             }
 

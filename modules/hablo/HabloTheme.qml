@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 
 QtObject {
     id: rootHabloTheme
@@ -44,8 +45,10 @@ QtObject {
     readonly property int windowWidth: 840
     readonly property int windowHeight: 835
     // The window's own header: badge, name and slogan, streak and language.
-    readonly property int brandBadgeSize: 38
-    readonly property int brandBadgePixelSize: 18
+    readonly property int brandBadgeSize: 42
+    readonly property string iconName: "qreep_hablo_icon.svg"
+    readonly property string iconPlain: Qt.resolvedUrl("../../assets/orbit/" + iconName)
+    readonly property string iconThemed: "file://" + (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/qreep/orbit-icons/" + iconName
     readonly property int brandTitlePixelSize: 17
     readonly property int brandSloganPixelSize: 12
     readonly property int brandStreakPixelSize: 15
@@ -234,7 +237,6 @@ QtObject {
     readonly property int underlineY: 62
     readonly property int guideLineHeight: 1
     readonly property color guideColor: qreep.on_surface_variant
-    readonly property color badgeTextColor: qreep.on_primary
     readonly property real separatorOpacity: 0.6
     // A quiet surface behind a block that belongs together: the word and its clues,
     // or the scene. Lighter than the panel, never a heavy box.
