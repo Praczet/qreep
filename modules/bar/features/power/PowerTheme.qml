@@ -33,6 +33,10 @@ QtObject {
     readonly property int actionSelectedBorderWidth: 2
     readonly property real actionSelectedScale: 1.5
     readonly property real confirmSelectedScale: 1.25
+    // Slower than the shared fast duration: a 1.5x scale in 100 ms reads as a jump.
+    readonly property int buttonScaleDuration: 260
+    readonly property int buttonColorDuration: 200
+    readonly property int buttonScaleEasing: Easing.OutQuart
     readonly property int actionSpacing: 8
     readonly property int actionContentSpacing: 14
     readonly property int actionIconSize: 30

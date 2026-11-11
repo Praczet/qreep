@@ -374,14 +374,14 @@ PanelWindow {
 
                             Behavior on scale {
                                 NumberAnimation {
-                                    duration: rootPowerPanel.theme.animationFastDuration
-                                    easing.type: Easing.OutCubic
+                                    duration: rootPowerPanel.theme.modules.bar.power.buttonScaleDuration
+                                    easing.type: rootPowerPanel.theme.modules.bar.power.buttonScaleEasing
                                 }
                             }
 
                             Behavior on color {
                                 ColorAnimation {
-                                    duration: rootPowerPanel.theme.animationFastDuration
+                                    duration: rootPowerPanel.theme.modules.bar.power.buttonColorDuration
                                 }
                             }
                         }
@@ -476,14 +476,14 @@ PanelWindow {
 
                             Behavior on color {
                                 ColorAnimation {
-                                    duration: rootPowerPanel.theme.animationFastDuration
+                                    duration: rootPowerPanel.theme.modules.bar.power.buttonColorDuration
                                 }
                             }
 
                             Behavior on scale {
                                 NumberAnimation {
-                                    duration: rootPowerPanel.theme.animationFastDuration
-                                    easing.type: Easing.OutCubic
+                                    duration: rootPowerPanel.theme.modules.bar.power.buttonScaleDuration
+                                    easing.type: rootPowerPanel.theme.modules.bar.power.buttonScaleEasing
                                 }
                             }
                         }
@@ -560,14 +560,14 @@ PanelWindow {
 
                             Behavior on scale {
                                 NumberAnimation {
-                                    duration: rootPowerPanel.theme.animationFastDuration
-                                    easing.type: Easing.OutCubic
+                                    duration: rootPowerPanel.theme.modules.bar.power.buttonScaleDuration
+                                    easing.type: rootPowerPanel.theme.modules.bar.power.buttonScaleEasing
                                 }
                             }
 
                             Behavior on color {
                                 ColorAnimation {
-                                    duration: rootPowerPanel.theme.animationFastDuration
+                                    duration: rootPowerPanel.theme.modules.bar.power.buttonColorDuration
                                 }
                             }
                         }
@@ -608,14 +608,14 @@ PanelWindow {
 
                             Behavior on scale {
                                 NumberAnimation {
-                                    duration: rootPowerPanel.theme.animationFastDuration
-                                    easing.type: Easing.OutCubic
+                                    duration: rootPowerPanel.theme.modules.bar.power.buttonScaleDuration
+                                    easing.type: rootPowerPanel.theme.modules.bar.power.buttonScaleEasing
                                 }
                             }
 
                             Behavior on color {
                                 ColorAnimation {
-                                    duration: rootPowerPanel.theme.animationFastDuration
+                                    duration: rootPowerPanel.theme.modules.bar.power.buttonColorDuration
                                 }
                             }
                         }
