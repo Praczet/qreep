@@ -230,7 +230,7 @@ block, matched like kitty does) show a red name and `prod` in both.
 
 * `Places.qml` - controller: IPC, open state, service, lazy panel on the focused monitor.
 * `PlacesService.qml` - config, summaries, details, questlog/README watching, launching.
-* `PlacesPanel.qml` - overlay window, search, list, keys.
+* `PlacesPanel.qml` - the window (a normal Hyprland floating window, title `Qreep Places`), search, list, keys.
 * `PlacesProjectRow.qml` - one list row with its group header.
 * `PlacesDetail.qml` - the right pane.
 * `PlacesQuests.qml`, `PlacesStats.qml` - questlog and stats cards.

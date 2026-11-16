@@ -2,11 +2,11 @@ import QtQuick
 import QtQuick.Effects
 import "../kip" as Kip
 import Quickshell
-import Quickshell.Wayland
 
-// Places overlay: dimmed backdrop, one centered card with search on top,
-// the project list on the left and the selected project on the right.
-PanelWindow {
+// Places window: a normal Hyprland window (move, resize, float), one card
+// with search on top, the project list on the left and the selected project
+// on the right.
+FloatingWindow {
     id: rootPlacesPanel
 
     required property QtObject theme
@@ -134,20 +134,18 @@ PanelWindow {
     signal closeRequested
     signal openRequested
 
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
+    // The monitor that had focus on open. Only the first size comes from it;
+    // after that Hyprland owns size and position, like Prism.
+    property var targetScreen: null
 
-    WlrLayershell.namespace: "qreep-blurred-places"
-    WlrLayershell.layer: WlrLayer.Overlay
-    // Let go of the keyboard as soon as closing starts, not after the fade:
-    // whatever Places just launched should get it. Same as KIP.
-    WlrLayershell.keyboardFocus: panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    title: "Qreep Places"
+    implicitWidth: rootPlacesPanel.pt.panelWidthFor(targetScreen ? targetScreen.width : 1920, targetScreen ? targetScreen.height : 1080)
+    implicitHeight: rootPlacesPanel.pt.panelHeightFor(targetScreen ? targetScreen.width : 1920, targetScreen ? targetScreen.height : 1080)
+
+    color: "transparent"
+    surfaceFormat.opaque: false
+
+    onClosed: rootPlacesPanel.closeRequested()
 
     Component.onCompleted: {
         randomTip();
@@ -181,29 +179,9 @@ PanelWindow {
     }
 
     Rectangle {
-        anchors.fill: parent
-        color: rootPlacesPanel.pt.overlayColor
-        opacity: rootPlacesPanel.presented ? 1 : 0
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: rootPlacesPanel.pt.animationDuration
-            }
-        }
-    }
-
-    MouseArea {
-        anchors.fill: parent
-        onClicked: rootPlacesPanel.closeRequested()
-    }
-
-    Rectangle {
         id: card
 
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: rootPlacesPanel.presented ? 0 : 24
-        width: rootPlacesPanel.pt.panelWidthFor(parent.width, parent.height)
-        height: rootPlacesPanel.pt.panelHeightFor(parent.width, parent.height)
+        anchors.fill: parent
         radius: rootPlacesPanel.pt.panelRadius
         color: rootPlacesPanel.pt.panelColor
         border.width: 1
@@ -219,13 +197,6 @@ PanelWindow {
             }
         }
 
-        Behavior on anchors.verticalCenterOffset {
-            NumberAnimation {
-                duration: rootPlacesPanel.pt.animationDuration
-                easing.type: Easing.OutCubic
-            }
-        }
-
         Behavior on scale {
             NumberAnimation {
                 duration: rootPlacesPanel.pt.animationDuration
@@ -233,7 +204,7 @@ PanelWindow {
             }
         }
 
-        // Swallow clicks so only the backdrop closes.
+        // Swallow clicks so the content underneath the overlays stays put.
         MouseArea {
             anchors.fill: parent
         }

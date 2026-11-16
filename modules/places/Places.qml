@@ -3,8 +3,8 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 
-// Places controller: IPC, open state, the service, and a lazy overlay panel
-// on whichever monitor has focus when it opens.
+// Places controller: IPC, open state, the service, and a lazy window sized
+// for whichever monitor has focus when it opens.
 Scope {
     id: rootPlaces
 
@@ -69,7 +69,7 @@ Scope {
         active: rootPlaces.panelLoaded
 
         PlacesPanel {
-            screen: rootPlaces.targetScreen
+            targetScreen: rootPlaces.targetScreen
             theme: rootPlaces.theme
             service: placesService
             panelOpen: rootPlaces.open
