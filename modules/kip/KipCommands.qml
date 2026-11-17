@@ -426,6 +426,23 @@ QtObject {
             actions: "The list comes from quickshell ipc show for this process, so it is always what Qreep actually has; KipQreepCatalog.qml decides labels, groups, icons and what is worth listing. Script getters, hooks other programs call and duplicates are hidden; Ctrl+H shows them. Typing filters labels, targets and function names. Enter on an action without arguments calls it; with arguments it fills the input, and Tab cycles known values such as pill ids. Exact \"target function args\" calls hidden functions too. Calls that return nothing close KIP; calls that return a value show it."
         },
         {
+            name: "mox",
+            aliases: [],
+            label: "Mox",
+            description: "Ask Mox things: how he feels, sleep, dance, dream, wear a skin.",
+            helper: "Grouped from what Mox's Fovara registers. Enter asks him; Ctrl+H shows every function.",
+            eventKey: "mox.ready",
+            placeholder: "function [arguments]",
+            icon: "󰚩",
+            sourceHint: "quickshell -c fovara ipc · fovian",
+            kind: "mox",
+            takesArgument: true,
+            argumentOptional: true,
+            syntax: "/mox [function] [arguments]",
+            examples: ["/mox feeling", "/mox sleep", "/mox dance", "/mox skinSet robot"],
+            actions: "The list comes from quickshell -c fovara ipc show, so it is whatever Mox actually has; KipMoxCatalog.qml decides labels, groups and icons. Things you ask him to do (sleep, dance, dream, go home) fire and close KIP so you can watch; questions (How do you feel?) wait and show his answer, feeling as a sentence with its reasons. Every call also tells Mox it came from you (fromKeeper), so it warms his emotion like a click in his window. If Fovara is not running, the list says so."
+        },
+        {
             name: "help",
             aliases: ["?"],
             label: "Help",
@@ -487,6 +504,11 @@ QtObject {
             id: "qreep",
             title: "/qreep",
             keys: [["typing", "filter actions"], ["↑↓", "move"], ["Enter", "call it, or fill in its arguments"], ["Tab", "complete the name, then cycle argument values"], ["Ctrl+H", "show every function, debug and hidden too"]]
+        },
+        {
+            id: "mox",
+            title: "/mox",
+            keys: [["typing", "filter actions"], ["↑↓", "move"], ["Enter", "ask him, or fill in its arguments"], ["Tab", "complete the name, then cycle argument values"], ["Ctrl+H", "show every function, debug and hidden too"]]
         },
         {
             id: "shots",

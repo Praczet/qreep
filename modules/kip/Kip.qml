@@ -120,6 +120,35 @@ Scope {
         theme: rootKip.theme
     }
 
+    // /mox: the same machinery pointed at Mox (Fovara's `fovian` target).
+    KipQreepService {
+        id: moxService
+
+        theme: rootKip.theme
+        ipcCommand: ["quickshell", "-c", "fovara", "ipc"]
+        onlyTarget: "fovian"
+        eventPrefix: "mox"
+        catalog: moxCatalog
+        formatOutput: (entry, text) => moxCatalog.formatOutput(entry, text)
+
+        // What you ask of him through KIP counts as your attention, like a
+        // click in his own window. Scripts calling his IPC do not.
+        onCalled: (entry, args) => {
+            if (entry.name === "fromKeeper")
+                return;
+            moxKeeperNote.command = ["quickshell", "-c", "fovara", "ipc", "call", "fovian", "fromKeeper", entry.name];
+            moxKeeperNote.startDetached();
+        }
+    }
+
+    KipMoxCatalog {
+        id: moxCatalog
+    }
+
+    Process {
+        id: moxKeeperNote
+    }
+
     KipGrepService {
         id: grepService
 
@@ -268,6 +297,7 @@ Scope {
             browser: browseService
             grep: grepService
             qreep: qreepService
+            mox: moxService
             panelOpen: rootKip.open
 
             onCloseRequested: rootKip.hide()
@@ -329,6 +359,7 @@ Scope {
         browseService.cancel();
         grepService.cancel();
         qreepService.cancel();
+        moxService.cancel();
         unloadGuard.restart();
     }
 

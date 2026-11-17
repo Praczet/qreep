@@ -30,6 +30,7 @@ PanelWindow {
     required property QtObject browser
     required property QtObject grep
     required property QtObject qreep
+    required property QtObject mox
     required property bool panelOpen
 
     signal closeRequested
@@ -87,6 +88,7 @@ PanelWindow {
             run: runCommand,
             browse: browseCommand,
             qreep: qreepCommand,
+            mox: moxCommand,
             grep: grepCommand,
             files: filesCommand,
             shots: shotsCommand,
@@ -269,6 +271,15 @@ PanelWindow {
 
         host: rootKipPanel
         qreep: rootKipPanel.qreep
+    }
+
+    // /mox: the /qreep view against Mox's IPC, one target, no target word.
+    KipQreepCommand {
+        id: moxCommand
+
+        host: rootKipPanel
+        qreep: rootKipPanel.mox
+        contentKey: "mox"
     }
 
     KipGrepCommand {
@@ -1002,6 +1013,44 @@ PanelWindow {
                 font.pixelSize: rootKipPanel.kt.metaPixelSize + 2
             }
 
+            // /mox: Mox's curated IPC, and what he answered (feeling, mostly).
+            Text {
+                width: parent.width
+                visible: rootKipPanel.contentState === "mox"
+                text: moxCommand.status()
+                color: rootKipPanel.mox.status === "error" || rootKipPanel.mox.callStatus === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
+                font.pixelSize: rootKipPanel.kt.metaPixelSize
+                elide: Text.ElideMiddle
+            }
+
+            KipQreepList {
+                width: parent.width
+                height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.7)
+                visible: moxCommand.listVisible
+                kipTheme: rootKipPanel.kt
+                iconFontFamily: rootKipPanel.theme.iconFontFamily
+                groupIcons: rootKipPanel.mox.groupIcons
+                results: rootKipPanel.mox.results
+                currentIndex: moxCommand.index
+
+                onActivated: index => {
+                    moxCommand.index = index;
+                    moxCommand.submit();
+                }
+            }
+
+            TextEdit {
+                width: parent.width
+                visible: rootKipPanel.contentState === "mox" && rootKipPanel.mox.callOutput.length > 0
+                text: rootKipPanel.mox.callOutput
+                readOnly: true
+                selectByMouse: true
+                wrapMode: TextEdit.Wrap
+                color: rootKipPanel.mox.callStatus === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.primaryTextColor
+                font.family: rootKipPanel.kt.monoFontFamily
+                font.pixelSize: rootKipPanel.kt.metaPixelSize + 2
+            }
+
             // /rg: matching lines, path:line with the line itself underneath.
             Text {
                 width: parent.width
@@ -1488,6 +1537,12 @@ PanelWindow {
             return;
         }
 
+        // "/mox words": same, for Mox.
+        if (liveKind() === "mox") {
+            moxCommand.show();
+            return;
+        }
+
         // "/browse path/filter": the input is the location.
         if (liveKind() === "browse") {
             browseCommand.show();
@@ -1628,6 +1683,8 @@ PanelWindow {
             return "browse";
         if (contentState === "qreep")
             return "qreep";
+        if (contentState === "mox")
+            return "mox";
         if (contentState === "run")
             return "run";
         if (contentState === "shots")
@@ -1668,6 +1725,7 @@ PanelWindow {
         browseCommand.reset();
         grepCommand.reset();
         qreepCommand.reset();
+        moxCommand.reset();
         docMarkdown = "";
         docKind = "";
         docEventKey = "";
@@ -1986,6 +2044,9 @@ PanelWindow {
         switch (kind) {
         case "qreep":
             qreepCommand.show();
+            return;
+        case "mox":
+            moxCommand.show();
             return;
         case "grep":
             grepCommand.searchNow();

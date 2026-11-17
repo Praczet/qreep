@@ -296,6 +296,22 @@ QtObject {
                 neutral: ["That IPC call failed."],
                 dry: ["The shell declined. Details below.", "Something in Qreep said no.", "That call bounced. Arguments, perhaps?"]
             },
+            "mox.ready": {
+                neutral: ["Mox's actions, grouped. Enter asks him."],
+                dry: ["He's listening. Mostly.", "Ask nicely. He remembers.", "Mox, at your service. Within reason.", "Pick something. He'll pretend it was his idea."]
+            },
+            "mox.nomatch": {
+                neutral: ["Mox has no function by that name."],
+                dry: ["He doesn't know that one. Yet.", "Not in his repertoire.", "Nothing matches. Teach him in FoviaSprout?"]
+            },
+            "mox.called": {
+                neutral: ["Mox answered."],
+                dry: ["He answered. Thoughtfully, for him.", "Straight from the sprout.", "There you go. His words, roughly."]
+            },
+            "mox.error": {
+                neutral: ["Mox did not answer. Is Fovara running?"],
+                dry: ["No Mox on the line. Fovara may be asleep for real.", "He didn't pick up. Check quickshell -c fovara.", "That bounced off Mox. Details below."]
+            },
             "general.ready": {
                 neutral: ["General question. Enter sends it."],
                 dry: ["A question for my magnificent intellect? Proceed.", "No notes? Just raw intelligence? How flattering.", "Ask, mortal. I have a reputation to maintain.", "A question without context. My favourite kind of peril.", "You bring curiosity. I bring unreasonable confidence.", "Very well. Let's pretend I know everything."]

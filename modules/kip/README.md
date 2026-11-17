@@ -46,6 +46,7 @@ modules/kip/
 ├── KipQreepList.qml   # /qreep: grouped rows with icons
 ├── KipQreepToggleList.qml # /qreep: switch rows for toggle actions
 ├── KipQreepCommand.qml # /qreep in the panel: Tab completion, calling, Ctrl+H
+├── KipMoxCatalog.qml  # /mox: Mox's actions, groups, and the feeling formatter
 ├── KipGrepService.qml # /rg: ripgrep --json, capped, path:line hits
 ├── KipGrepCommand.qml # /rg in the panel: debounce, flag complaints, selection
 ├── KipBrowseService.qml # /browse: one folder via fd, local filter, preview bytes
@@ -252,6 +253,7 @@ The size survives closing KIP but not a Quickshell restart.
 | `/fd words [--f=<dir>] [--h]` (alias `/find`) | files and folders via `fd`, live |
 | `/rg text [--f=<dir>] [--h] [--t=<type>]` (alias `/grep`) | file contents via ripgrep, live from 3 chars |
 | `/qreep [target] [function] [args]` (alias `/q`) | call any Qreep IPC function; list from `ipc show` |
+| `/mox [function] [args]` | ask Mox (Fovara's `fovian` target): feeling, sleep, dance, dream, skins |
 | `/browse [path]` (aliases `/b`, `/ls`) | walk folders; the input is the path, text after the last `/` filters |
 | `/tldr tar`, `/tldr git commit` (alias `/tl`) | real tldr page from the local cache; live |
 | `/calc 5 km to mi` (aliases `/c`, `/=`) | qalc result plus how qalc read it; live, Enter copies and saves to history (↓ picks, Shift+Enter recalculates, Tab edits) |
@@ -470,6 +472,22 @@ from `~/.config/quickshell/qreep`, and `--path` to the repo finds nothing.
   `/qreep timer startCountdown 25m Tea break` passes `"Tea break"`.
 - `void` calls run detached and KIP closes, so the panel they open gets the
   focus. Calls returning a value stay and show the answer, selectable.
+
+## Mox
+
+`/mox ` is `/qreep` pointed at Mox: a second `KipQreepService` with
+`ipcCommand: quickshell -c fovara ipc`, `onlyTarget: fovian` (so it is
+`/mox sleep`, no target word), `KipMoxCatalog.qml`, and `mox.*` microcopy.
+Same list, filter, Tab, Ctrl+H and argument rules as above.
+
+- Things you ask him to do (`closes: true` in the catalog: sleep, wake, dance,
+  dream, go home, wear a skin) fire detached and KIP closes, so you can watch.
+- Questions wait. `/mox feeling` shows Core's emotion as a sentence plus its
+  reasons ("petted 4 times in the last 8 h  (+0.45 / +0.16)"), not raw JSON.
+- Every call is followed by `fovian fromKeeper <name>`, so Mox counts it as
+  your attention, the same as a click in his own window. Scripts calling his
+  IPC directly do not count.
+- If Fovara is not running, the list says so (`mox.error`) and Enter retries.
 
 ## Contents search
 
