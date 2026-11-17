@@ -120,6 +120,8 @@ PanelWindow {
         return JSON.stringify({
             schemaVersion: 1,
             screen: rootBar.screen ? rootBar.screen.name : "",
+            // Which screen edge the bar is on, for visitors who stand on it.
+            edge: rootBar.theme.modules.bar.position,
             updates: attentionIcon(upcheckerButton, "count", updatesKnown ? upchecker.service.updates.length : null),
             backup: attentionIcon(borg, "ageDays", age ? Number(age[1]) : null),
             // Every pill, by id, so a visitor can walk to "nightlight" or any
