@@ -23,7 +23,7 @@ PopupWindow {
     anchor {
         item: rootCalendarPopup.anchorItem
         rect.x: rootCalendarPopup.anchorItem.width / 2 - rootCalendarPopup.width / 2
-        rect.y: rootCalendarPopup.anchorItem.height + rootCalendarPopup.theme.modules.bar.calendar.popupOffsetY
+        rect.y: rootCalendarPopup.theme.modules.bar.popupY(rootCalendarPopup.anchorItem.height, rootCalendarPopup.height, rootCalendarPopup.theme.modules.bar.calendar.popupOffsetY)
     }
 
     implicitWidth: rootCalendarPopup.theme.modules.bar.calendar.popupWidth

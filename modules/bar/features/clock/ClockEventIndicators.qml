@@ -20,7 +20,10 @@ PopupWindow {
     anchor {
         item: rootClockEventIndicators.anchorItem
         rect.x: rootClockEventIndicators.anchorItem.width / 2 - rootClockEventIndicators.width / 2
-        rect.y: rootClockEventIndicators.anchorItem.height - rootClockEventIndicators.theme.modules.bar.clock.eventIndicatorSize / 2
+        // Straddles the clock's edge that faces away from the screen edge.
+        rect.y: rootClockEventIndicators.theme.modules.bar.atBottom
+            ? rootClockEventIndicators.theme.modules.bar.clock.eventIndicatorSize / 2 - rootClockEventIndicators.height
+            : rootClockEventIndicators.anchorItem.height - rootClockEventIndicators.theme.modules.bar.clock.eventIndicatorSize / 2
     }
 
     visible: !rootClockEventIndicators.repositioning && !rootClockEventIndicators.suppressed && rootClockEventIndicators.anchorItem.visible && rootClockEventIndicators.visibleEventItems.length > 0

@@ -11,7 +11,7 @@ PopupWindow {
     anchor {
         item: rootMprisPanel.anchorItem
         rect.x: rootMprisPanel.anchorItem.width - rootMprisPanel.width
-        rect.y: rootMprisPanel.anchorItem.height + rootMprisPanel.theme.modules.bar.mpris.panelTopOffset
+        rect.y: rootMprisPanel.theme.modules.bar.popupY(rootMprisPanel.anchorItem.height, rootMprisPanel.height, rootMprisPanel.theme.modules.bar.mpris.panelTopOffset)
     }
 
     implicitWidth: rootMprisPanel.theme.modules.bar.mpris.panelWidth

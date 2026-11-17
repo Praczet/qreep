@@ -31,6 +31,14 @@ QtObject {
     // Wait before rebuilding a bar whose output vanished. Long enough for
     // monitors.lua to finish its lid/profile change first.
     readonly property int surfaceRebuildDelay: 250
+    // Which screen edge the bar sits on. Everything that hangs off a pill asks
+    // popupY() instead of assuming "below", so it opens towards the screen.
+    readonly property string position: qreep.config.choice("bar.position", "top", ["top", "bottom"])
+    readonly property bool atBottom: position === "bottom"
+
+    function popupY(anchorHeight, popupHeight, gap) {
+        return atBottom ? -popupHeight - gap : anchorHeight + gap;
+    }
 
     readonly property color backgroundColor: "transparent"
     readonly property color moduleBackgroundColor: qreep.background

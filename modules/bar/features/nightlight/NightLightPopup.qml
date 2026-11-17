@@ -17,7 +17,7 @@ PopupWindow {
     anchor {
         item: rootNightLightPopup.anchorItem
         rect.x: rootNightLightPopup.anchorItem.width - rootNightLightPopup.width
-        rect.y: rootNightLightPopup.anchorItem.height + rootNightLightPopup.nt.popupTopOffset
+        rect.y: rootNightLightPopup.theme.modules.bar.popupY(rootNightLightPopup.anchorItem.height, rootNightLightPopup.height, rootNightLightPopup.nt.popupTopOffset)
     }
 
     implicitWidth: nt.popupWidth

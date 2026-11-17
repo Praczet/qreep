@@ -1,7 +1,7 @@
 import QtQuick
 import "../../components" as Components
 
-// The bar page: start mode, then one column per slot. Drag a card to move it, or use
+// The bar page: start mode and position, then one column per slot. Drag a card to move it, or use
 // the keyboard: arrows select, Shift+arrows move, Space shows/hides, P pins. Every
 // change goes through the bar's own services and lands on the bar immediately, so
 // the bar itself is the preview.
@@ -198,8 +198,36 @@ Item {
         }
 
         Text {
+            id: positionLabel
+
             anchors {
                 left: modePicker.right
+                leftMargin: 24
+                verticalCenter: parent.verticalCenter
+            }
+            text: "Position"
+            color: rootQyuiBarPage.t.secondaryTextColor
+            font.pixelSize: rootQyuiBarPage.t.bodyPixelSize
+        }
+
+        // Top is the default, so picking it drops the key instead of writing it.
+        Components.QySegmented {
+            id: positionPicker
+
+            anchors {
+                left: positionLabel.right
+                leftMargin: 12
+                verticalCenter: parent.verticalCenter
+            }
+            tokens: rootQyuiBarPage.t
+            options: ["top", "bottom"]
+            current: rootQyuiBarPage.theme.modules.bar.position
+            onPicked: option => option === "top" ? rootQyuiBarPage.theme.config.unset("bar.position") : rootQyuiBarPage.theme.config.set("bar.position", option)
+        }
+
+        Text {
+            anchors {
+                left: positionPicker.right
                 leftMargin: 12
                 right: resetButton.left
                 rightMargin: 12

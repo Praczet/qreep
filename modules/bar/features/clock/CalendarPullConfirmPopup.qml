@@ -12,7 +12,7 @@ PopupWindow {
     anchor {
         item: rootCalendarPullConfirmPopup.anchorItem
         rect.x: rootCalendarPullConfirmPopup.anchorItem.width / 2 - rootCalendarPullConfirmPopup.width / 2
-        rect.y: rootCalendarPullConfirmPopup.anchorItem.height + rootCalendarPullConfirmPopup.theme.modules.bar.calendar.popupOffsetY
+        rect.y: rootCalendarPullConfirmPopup.theme.modules.bar.popupY(rootCalendarPullConfirmPopup.anchorItem.height, rootCalendarPullConfirmPopup.height, rootCalendarPullConfirmPopup.theme.modules.bar.calendar.popupOffsetY)
     }
 
     implicitWidth: rootCalendarPullConfirmPopup.theme.modules.bar.calendar.pullConfirmWidth

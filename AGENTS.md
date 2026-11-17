@@ -1068,14 +1068,14 @@ v0.1.0 - usable enough to judge Waybar quietly
 
 Qreep currently has:
 
-- a top `PanelWindow` bar with left, center, right, and overlay slots;
+- a `PanelWindow` bar with left, center, right, and overlay slots, on the top or bottom screen edge (`bar.position`, set in QyUI's Bar page; popups open towards the screen through `BarTheme.popupY()`);
 - bar mode and bar screen runtime state in `modules/bar/BarModeService.qml`, exposed through IPC target `qreep-bar`; the bar starts on Hyprland's focused monitor, re-picks when its screen disappears, and moves on `qreep-bar moveToFocused` (Adam's Hyprland `monitors.lua` calls that after a lid/profile change) instead of following focus around; when Hyprland closes its surface because the output went away, `shell.qml` rebuilds the whole bar, which keeps what `settings.json` holds and resets the rest, including a temporary IPC mode;
 - current bar modes:
   - `reserved`: normal bar, keeps layer-shell exclusive zone;
   - `overlay`: normal bar, no exclusive zone;
   - `collapsed`: compact top strip unless a visible pinned pill needs overlay space;
 - pill state in `modules/bar/BarPillStateService.qml`, exposed through IPC target `qreep-bar-pill` and saved to `settings.json`;
-- user settings in `~/.config/qreep/settings.json`, read through `core/QreepConfig.qml` (`theme.config`). It holds only what differs from defaults, is watched, keeps the last good values and refuses to write while the file is invalid JSON. Saved so far: `bar.mode` (start mode, set from QyUI or by hand; IPC mode changes stay temporary), `bar.slots`, `bar.hiddenPills`, `bar.pinnedPills`, `bar.vitals.indicators`, and the `bar.workspaces.*`, `bar.calendar.*` and `bar.clock.maxEventDots` rows from `modules/qyui/QyuiCatalog.qml`;
+- user settings in `~/.config/qreep/settings.json`, read through `core/QreepConfig.qml` (`theme.config`). It holds only what differs from defaults, is watched, keeps the last good values and refuses to write while the file is invalid JSON. Saved so far: `bar.mode` (start mode, set from QyUI or by hand; IPC mode changes stay temporary), `bar.position` (`top` or `bottom`), `bar.slots`, `bar.hiddenPills`, `bar.pinnedPills`, `bar.vitals.indicators`, and the `bar.workspaces.*`, `bar.calendar.*` and `bar.clock.maxEventDots` rows from `modules/qyui/QyuiCatalog.qml`;
 - pill slots and order in `modules/bar/BarLayoutService.qml`, exposed through IPC target `qreep-bar-layout`; `launcher` and `power` can move but not hide;
 - current runtime pill IDs: `clock`, `workspaces`, `mpris`, `timer`, `record`, `awake`, `dnd`, `upchecker`, `monitorprofile`, `nightlight`, `borg`, `potato-fast`, `vitals`, `battery`, `network`, `language`, `volume`, `qreeper`, and `tray`;
 - enabled unpinned pills become 15px collapsed strips in collapsed mode; expanded pinned pills stay full-size, overlay content, use no top padding, and do not reserve Hyprland space;

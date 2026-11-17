@@ -23,7 +23,7 @@ PopupWindow {
     anchor {
         item: rootNetworkPanel.anchorItem
         rect.x: rootNetworkPanel.anchorItem.width - rootNetworkPanel.width
-        rect.y: rootNetworkPanel.anchorItem.height + rootNetworkPanel.theme.modules.bar.network.panelTopOffset
+        rect.y: rootNetworkPanel.theme.modules.bar.popupY(rootNetworkPanel.anchorItem.height, rootNetworkPanel.height, rootNetworkPanel.theme.modules.bar.network.panelTopOffset)
     }
 
     implicitWidth: rootNetworkPanel.theme.modules.bar.network.panelWidth

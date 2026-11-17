@@ -82,7 +82,9 @@ PanelWindow {
         const preferredX = anchorPoint.x - rootWorkspaceClients.popupWidth / 2 + rootWorkspaceClients.popupMargin;
 
         rootWorkspaceClients.popupX = Math.max(rootWorkspaceClients.popupMargin, Math.min(preferredX, rootWorkspaceClients.width - rootWorkspaceClients.popupWidth - rootWorkspaceClients.popupMargin));
-        rootWorkspaceClients.popupY = rootWorkspaceClients.popupMargin;
+        rootWorkspaceClients.popupY = rootWorkspaceClients.theme.modules.bar.atBottom
+            ? rootWorkspaceClients.height - rootWorkspaceClients.popupHeight - rootWorkspaceClients.popupMargin
+            : rootWorkspaceClients.popupMargin;
     }
 
     function appLabel(client) {

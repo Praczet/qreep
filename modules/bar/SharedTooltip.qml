@@ -18,7 +18,7 @@ PopupWindow {
     anchor {
         item: rootSharedTooltip.anchorItem
         rect.x: rootSharedTooltip.anchorItem ? rootSharedTooltip.anchorItem.width / 2 - rootSharedTooltip.width / 2 : 0
-        rect.y: rootSharedTooltip.anchorItem ? rootSharedTooltip.anchorItem.height + rootSharedTooltip.theme.modules.bar.tooltip.offsetY : 0
+        rect.y: rootSharedTooltip.anchorItem ? rootSharedTooltip.theme.modules.bar.popupY(rootSharedTooltip.anchorItem.height, rootSharedTooltip.height, rootSharedTooltip.theme.modules.bar.tooltip.offsetY) : 0
     }
 
     implicitWidth: Math.max(rootSharedTooltip.theme.modules.bar.tooltip.minimumWidth, tooltipTitle.implicitWidth + rootSharedTooltip.theme.modules.bar.tooltip.horizontalPadding * 2, tooltipText.implicitWidth + rootSharedTooltip.theme.modules.bar.tooltip.horizontalPadding * 2)

@@ -286,8 +286,11 @@ PanelWindow {
 
     Component.onCompleted: applyPillLayout()
 
+    // Collapsed strips stick to the screen edge, whichever one that is.
     function slotY(slot) {
-        return rootBar.collapsed ? 0 : Math.max(0, (slot.parent.height - slot.height) / 2);
+        if (rootBar.collapsed)
+            return rootBar.theme.modules.bar.atBottom ? Math.max(0, slot.parent.height - slot.height) : 0;
+        return Math.max(0, (slot.parent.height - slot.height) / 2);
     }
 
     function closeSurfacesForPill(id) {
@@ -397,7 +400,8 @@ PanelWindow {
     }
 
     anchors {
-        top: true
+        top: !rootBar.theme.modules.bar.atBottom
+        bottom: rootBar.theme.modules.bar.atBottom
         left: true
         right: true
     }
@@ -422,11 +426,14 @@ PanelWindow {
     WlrLayershell.namespace: "qreep-bar"
     WlrLayershell.exclusiveZone: rootBar.reservedMode ? rootBar.implicitHeight : 0
 
+    // The padding sits between the bar and the screen edge, so the bar hugs
+    // the far side of its window.
     Rectangle {
         anchors {
             left: parent.left
             right: parent.right
-            bottom: parent.bottom
+            top: rootBar.theme.modules.bar.atBottom ? parent.top : undefined
+            bottom: rootBar.theme.modules.bar.atBottom ? undefined : parent.bottom
             leftMargin: rootBar.theme.modules.bar.horizontalPadding
             rightMargin: rootBar.theme.modules.bar.horizontalPadding
         }

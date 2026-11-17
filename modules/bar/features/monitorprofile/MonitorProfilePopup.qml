@@ -16,7 +16,7 @@ PopupWindow {
     anchor {
         item: rootMonitorProfilePopup.anchorItem
         rect.x: rootMonitorProfilePopup.anchorItem.width - rootMonitorProfilePopup.width
-        rect.y: rootMonitorProfilePopup.anchorItem.height + rootMonitorProfilePopup.mt.popupTopOffset
+        rect.y: rootMonitorProfilePopup.theme.modules.bar.popupY(rootMonitorProfilePopup.anchorItem.height, rootMonitorProfilePopup.height, rootMonitorProfilePopup.mt.popupTopOffset)
     }
 
     implicitWidth: mt.popupWidth

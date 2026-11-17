@@ -12,7 +12,7 @@ PopupWindow {
     anchor {
         item: rootMprisTooltip.anchorItem
         rect.x: rootMprisTooltip.anchorItem ? rootMprisTooltip.anchorItem.width / 2 - rootMprisTooltip.width / 2 : 0
-        rect.y: rootMprisTooltip.anchorItem ? rootMprisTooltip.anchorItem.height + rootMprisTooltip.theme.modules.bar.tooltip.offsetY : 0
+        rect.y: rootMprisTooltip.anchorItem ? rootMprisTooltip.theme.modules.bar.popupY(rootMprisTooltip.anchorItem.height, rootMprisTooltip.height, rootMprisTooltip.theme.modules.bar.tooltip.offsetY) : 0
     }
 
     implicitWidth: rootMprisTooltip.theme.modules.bar.mpris.tooltipWidth

@@ -41,7 +41,7 @@ PopupWindow {
     anchor {
         item: rootBorgPanel.anchorItem
         rect.x: rootBorgPanel.anchorItem ? rootBorgPanel.anchorItem.width / 2 - rootBorgPanel.width / 2 : 0
-        rect.y: rootBorgPanel.anchorItem ? rootBorgPanel.anchorItem.height + rootBorgPanel.theme.modules.bar.tooltip.offsetY : 0
+        rect.y: rootBorgPanel.anchorItem ? rootBorgPanel.theme.modules.bar.popupY(rootBorgPanel.anchorItem.height, rootBorgPanel.height, rootBorgPanel.theme.modules.bar.tooltip.offsetY) : 0
     }
 
     // Visibility is set by hand, not bound: a focus-grabbing popup closes
