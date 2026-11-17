@@ -7,10 +7,27 @@ import Quickshell.Io
 // shell actually has, not a copy that drifts. Calls go back through the same
 // CLI. Arguments are typed after the function name; the last parameter takes
 // the rest of the line, so labels with spaces work.
+//
+// /mox runs a second instance against another shell (Fovara): `ipcCommand`
+// picks the shell, `onlyTarget` keeps one target so "/mox sleep" needs no
+// target word, and `catalog` and `eventPrefix` change the presentation.
 Item {
     id: rootKipQreepService
 
     required property QtObject theme
+
+    // How to reach the shell: this process by default.
+    property var ipcCommand: ["quickshell", "ipc", "--pid", String(Quickshell.processId)]
+    // Non-empty: list only this target, and take "function args" without it.
+    property string onlyTarget: ""
+    // Prefix of the KipMessages keys: qreep.ready, mox.called, ...
+    property string eventPrefix: "qreep"
+    // Turns a returned value into something readable; null shows it raw.
+    property var formatOutput: null
+    property QtObject catalog: defaultCatalog
+
+    // Every call KIP makes on the keeper's behalf, toggles included.
+    signal called(var entry, var args)
 
     readonly property QtObject kt: theme.modules.kip
 
@@ -28,6 +45,7 @@ Item {
     property string callStatus: "idle"
     property string callOutput: ""
     property string callLabel: ""
+    property var lastCalledEntry: null
     // Ctrl+H: debug and hidden functions too. The catalog tidies, it does not forbid.
     property bool showAll: false
     // Toggle list: the exact entry has catalog `toggles`. Items are
@@ -42,7 +60,7 @@ Item {
     property string toggleFilter: ""
 
     KipQreepCatalog {
-        id: catalog
+        id: defaultCatalog
     }
 
     // Section title -> icon for KipQreepList.
@@ -134,7 +152,7 @@ Item {
     }
 
     function ipcBase() {
-        return ["quickshell", "ipc", "--pid", String(Quickshell.processId)];
+        return ipcCommand.slice();
     }
 
     function load() {
@@ -152,7 +170,7 @@ Item {
         if (exitCode !== 0) {
             status = "error";
             errorText = String(stderrText || "").trim().split("\n")[0] || "quickshell ipc show exited " + exitCode;
-            eventKey = "qreep.error";
+            eventKey = eventPrefix + ".error";
             return;
         }
 
@@ -171,6 +189,8 @@ Item {
 
             if (!fn || target.length === 0)
                 continue;
+            if (onlyTarget.length > 0 && target !== onlyTarget)
+                continue;
 
             const params = fn[2].trim().length === 0 ? [] : fn[2].split(",").map(part => {
                 const pieces = part.split(":");
@@ -180,7 +200,7 @@ Item {
                     type: (pieces[1] || "").trim()
                 };
             });
-            const shortName = target.replace(/^qreep-/, "");
+            const shortName = onlyTarget.length > 0 ? "" : target.replace(/^qreep-/, "");
             const shown = catalog.describe(target, fn[1]);
             const group = catalog.group(shown.group);
 
@@ -190,12 +210,13 @@ Item {
                 name: fn[1],
                 params: params,
                 returns: fn[3],
-                label: shortName + " " + fn[1],
-                title: shown.label.length > 0 ? shown.label : shortName + " " + fn[1],
+                label: shortName.length > 0 ? shortName + " " + fn[1] : fn[1],
+                title: shown.label.length > 0 ? shown.label : shortName.length > 0 ? shortName + " " + fn[1] : fn[1],
                 icon: shown.icon,
                 choices: shown.choices,
                 suggest: shown.suggest,
                 toggles: shown.toggles,
+                closes: shown.closes === true,
                 listed: shown.visible,
                 group: group.id,
                 groupTitle: group.title,
@@ -209,7 +230,7 @@ Item {
         parsed.sort((left, right) => left.groupRank - right.groupRank || left.rank - right.rank || left.shortName.localeCompare(right.shortName) || left.name.localeCompare(right.name));
         entries = parsed;
         status = "ready";
-        eventKey = "qreep.ready";
+        eventKey = eventPrefix + ".ready";
         filter(lastArgument);
     }
 
@@ -238,7 +259,7 @@ Item {
             return lowered.every(word => haystack.indexOf(word) >= 0);
         });
         if (status === "ready")
-            eventKey = results.length > 0 ? "qreep.ready" : "qreep.nomatch";
+            eventKey = results.length > 0 ? eventPrefix + ".ready" : eventPrefix + ".nomatch";
     }
 
     function listedEntries() {
@@ -264,17 +285,20 @@ Item {
     }
 
     function resolve(words) {
-        if (words.length < 2)
+        // One target: "function args". Otherwise "target function args".
+        const skip = onlyTarget.length > 0 ? 1 : 2;
+
+        if (words.length < skip)
             return null;
 
-        const target = words[0].toLowerCase();
-        const name = words[1].toLowerCase();
-        const entry = entries.find(candidate => (candidate.shortName.toLowerCase() === target || candidate.target.toLowerCase() === target) && candidate.name.toLowerCase() === name);
+        const target = skip === 2 ? words[0].toLowerCase() : "";
+        const name = words[skip - 1].toLowerCase();
+        const entry = entries.find(candidate => (skip === 1 || candidate.shortName.toLowerCase() === target || candidate.target.toLowerCase() === target) && candidate.name.toLowerCase() === name);
 
         if (!entry)
             return null;
 
-        const rest = words.slice(2);
+        const rest = words.slice(skip);
         const count = entry.params.length;
         // The last parameter swallows the rest: "Tea break" stays one label.
         const args = count === 0 ? [] : rest.slice(0, count - 1).concat(rest.length >= count ? [rest.slice(count - 1).join(" ")] : []);
@@ -292,8 +316,10 @@ Item {
         const command = ipcBase().concat(["call", entry.target, entry.name]).concat(args || []);
 
         callLabel = entry.label + (args && args.length > 0 ? " " + args.join(" ") : "");
+        called(entry, args || []);
 
-        if (entry.returns === "void") {
+        // Catalog `closes`: asked, not answered. Fire and let KIP close.
+        if (entry.returns === "void" || entry.closes) {
             detachedCall.command = command;
             detachedCall.startDetached();
             callStatus = "done";
@@ -301,6 +327,7 @@ Item {
             return false;
         }
 
+        lastCalledEntry = entry;
         callProcess.running = false;
         callStatus = "running";
         callOutput = "";
@@ -313,13 +340,18 @@ Item {
         if (exitCode !== 0) {
             callStatus = "error";
             callOutput = String(stderrText || stdoutText || "").trim() || "exited " + exitCode;
-            eventKey = "qreep.error";
+            eventKey = eventPrefix + ".error";
             return;
         }
 
         callStatus = "done";
         callOutput = String(stdoutText || "").trim();
-        eventKey = "qreep.called";
+        if (formatOutput && callOutput.length > 0 && lastCalledEntry) {
+            const pretty = formatOutput(lastCalledEntry, callOutput);
+            if (typeof pretty === "string" && pretty.length > 0)
+                callOutput = pretty;
+        }
+        eventKey = eventPrefix + ".called";
     }
 
     function updateToggleEntry() {
@@ -397,6 +429,7 @@ Item {
             return;
 
         callLabel = toggleEntry.label + " " + item.id;
+        called(toggleEntry, [item.id]);
         flipProcess.command = ipcBase().concat(["call", toggleEntry.target, toggleEntry.name, item.id]);
         flipProcess.running = true;
     }

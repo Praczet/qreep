@@ -9,7 +9,9 @@ Item {
     required property QtObject host
     required property QtObject qreep
 
-    readonly property bool active: host.contentState === "qreep"
+    // "qreep", or "mox" for the second instance.
+    property string contentKey: "qreep"
+    readonly property bool active: host.contentState === contentKey
     property int index: 0
     // A toggle action named exactly: the list becomes its items with switches.
     readonly property bool toggleMode: active && qreep.toggleEntry !== null
@@ -17,7 +19,7 @@ Item {
     readonly property var toggleHit: toggleMode && qreep.toggleResults.length > 0 ? qreep.toggleResults[Math.min(toggleIndex, qreep.toggleResults.length - 1)] : null
     readonly property bool listVisible: active && qreep.results.length > 0 && !toggleMode
     readonly property var hit: listVisible ? qreep.results[Math.min(index, qreep.results.length - 1)] : null
-    readonly property string eventKey: qreep.eventKey || "qreep.ready"
+    readonly property string eventKey: qreep.eventKey || contentKey + ".ready"
 
     function reset() {
         qreep.reset();
@@ -27,7 +29,7 @@ Item {
     function show() {
         if (!active) {
             host.backToCompose();
-            host.contentState = "qreep";
+            host.contentState = contentKey;
             qreep.load();
         }
         // New typing, new question: the last call's answer goes.
@@ -53,12 +55,17 @@ Item {
         const current = choices.indexOf(typed);
         const next = current >= 0 ? choices[(current + 1) % choices.length] : (choices.find(choice => choice.startsWith(typed.toLowerCase())) || choices[0]);
 
-        host.setInput("/" + host.parsed.token + " " + exact.entry.shortName + " " + exact.entry.name + " " + next);
+        host.setInput("/" + host.parsed.token + " " + callName(exact.entry) + " " + next);
         return true;
     }
 
+    // "target function", or just "function" when the service has one target.
+    function callName(entry) {
+        return entry.shortName.length > 0 ? entry.shortName + " " + entry.name : entry.name;
+    }
+
     function complete(entry) {
-        host.setInput("/" + host.parsed.token + " " + entry.shortName + " " + entry.name + (entry.params.length > 0 ? " " : ""));
+        host.setInput("/" + host.parsed.token + " " + callName(entry) + (entry.params.length > 0 ? " " : ""));
     }
 
     // Exact "target function args": call when the arguments are there.
