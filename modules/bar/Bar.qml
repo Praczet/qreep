@@ -99,7 +99,11 @@ PanelWindow {
     }
 
     function attentionIcon(item, amountKey, amount) {
-        const icon = { visible: item.visible && item.width > 0 && item.parent.opacity > 0, x: 0, width: 0 };
+        const icon = {
+            visible: item.visible && item.width > 0 && item.parent.opacity > 0,
+            x: 0,
+            width: 0
+        };
         if (amountKey.length > 0)
             icon[amountKey] = amount;
         if (icon.visible) {
@@ -266,7 +270,11 @@ PanelWindow {
     // from there. A Row lays out its children in the order they arrived, so going
     // through the holder is what sets the order. No Loaders: popups anchor to these ids.
     function applyPillLayout() {
-        const rows = { left: leftSlot, center: centerSlot, right: rightSlot };
+        const rows = {
+            left: leftSlot,
+            center: centerSlot,
+            right: rightSlot
+        };
 
         for (const slot in rows) {
             for (const id of barLayoutService.slots[slot]) {
