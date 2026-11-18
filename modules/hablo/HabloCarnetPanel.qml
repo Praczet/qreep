@@ -588,6 +588,17 @@ FocusScope {
                 }
             }
 
+            // The day q-hablo-inbox accepted the card. Hand-written pack cards have none.
+            Fact {
+                label: rootHabloCarnetPanel.t("added")
+
+                Text {
+                    text: !detail.card ? "" : detail.card.added ? Qt.formatDate(new Date(detail.card.added), "dd.MM.yyyy") : rootHabloCarnetPanel.t("addedBuiltIn")
+                    color: detail.card && detail.card.added ? rootHabloCarnetPanel.st.primaryTextColor : rootHabloCarnetPanel.st.secondaryTextColor
+                    font.pixelSize: rootHabloCarnetPanel.st.headerPixelSize
+                }
+            }
+
             Item {
                 width: parent.width
                 height: rootHabloCarnetPanel.st.carnetDetailSpacing

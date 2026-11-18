@@ -366,7 +366,8 @@ named, which is how a deleted card gets redone), ask the sandboxed model with
 `scripts/q-hablo-inbox check` is the dumb part: shape, lengths, the word really in
 its sentence, not already known, two close wrong answers of a similar length. A card
 is rebuilt field by field, so extras die there, pronunciation included. Good cards
-join `data/accepted/<language>/cards.json`; reasons land in `data-llm/rejected/`.
+join `data/accepted/<language>/cards.json`, stamped with the day they were accepted
+(`"added": "2026-11-18"`), which the Carnet shows; reasons land in `data-llm/rejected/`.
 Mox announces a run in his bubble through Fovara's `say`: new words on the way at
 the start, how many passed the check at the end, or that it failed. He stays quiet
 from 23:00 to 07:00 or with `Q_HABLO_QUIET=1`, and no Mox never fails the run.

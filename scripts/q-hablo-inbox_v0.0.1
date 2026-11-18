@@ -6,8 +6,9 @@
 # context: writes data-llm/context/known-words.json for the model to avoid,
 #          thrown words (data/thrown/<language>.json, the game's bad card key) included.
 # check:   reads data-llm/inbox/*.json. Good cards are rebuilt field by field into
-#          data/accepted/<language>/cards.json. Each inbox file then moves to
-#          data-llm/processed/, and problems are written to data-llm/rejected/.
+#          data/accepted/<language>/cards.json, each stamped with the day it was
+#          accepted ("added"). Each inbox file then moves to data-llm/processed/,
+#          and problems are written to data-llm/rejected/.
 #
 # This is the only thing that crosses from data-llm/ into data/. It is deliberately
 # dumb: it checks shape, not whether the French is right.
@@ -231,6 +232,7 @@ def command_check(pack):
                 rejected_cards += 1
                 print(f"rejected: {word}: {'; '.join(reasons)}")
             else:
+                card["added"] = time.strftime("%Y-%m-%d")
                 accepted.append(card)
                 known.add(word)
                 added += 1
