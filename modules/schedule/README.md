@@ -16,7 +16,7 @@ should ──▶ can ──▶ doing ──▶ done
 | --- | --- |
 | `should` | The time came, or `run` was called. `onShould` runs, if there is one. |
 | `can` | Qreep waits for `"canI": "yes"` in the task's state file, re-reading it every second. Anyone may write it: Mox once he has arrived and said his line, a script, or `qreep-schedule allow <id>`. **No `onShould` means no gate**: Qreep says yes itself. After `canTimeoutSeconds` (default 90) it goes ahead anyway and records `timedOut: true`, so a sleeping Mox cannot cancel the night. |
-| `doing` | The `do` action runs, and is waited for (up to 30 s). |
+| `doing` | The `do` action runs, and is waited for (up to `doTimeoutSeconds`, default 30). |
 | `done` | `lastDoneAt` is stamped and `onDone` runs. Qreep's part ends here; whatever `onDone` starts is its own business. |
 
 ## Config
@@ -55,6 +55,7 @@ should ──▶ can ──▶ doing ──▶ done
 | `onShould` | Action that starts the gate. Optional; without it there is no gate. |
 | `canTimeoutSeconds` | How long the gate may stay closed. Default 90. |
 | `do` | The change. Required. |
+| `doTimeoutSeconds` | How long `do` may run before it is stopped. Default 30; raise it for slow jobs such as Hablo's card generation. |
 | `onDone` | Action after the change. Optional, not waited for. |
 
 Actions use Orbit's two words: `exec` (argv, no shell, `~/` expanded) or `ipc`

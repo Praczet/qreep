@@ -22,6 +22,7 @@ Scope {
 
     readonly property string id: String(spec.id)
     readonly property int canTimeoutSeconds: Math.max(1, Number(spec.canTimeoutSeconds) || controller.defaultCanTimeoutSeconds)
+    readonly property int doTimeoutSeconds: Math.max(1, Number(spec.doTimeoutSeconds) || controller.defaultDoTimeoutSeconds)
     readonly property bool gated: controller.commandFor(spec.onShould) !== null
     // Off: its times pass without a run. `run` over IPC still works, on purpose.
     readonly property bool enabled: spec.enabled !== false
@@ -93,13 +94,13 @@ Scope {
     }
 
     readonly property Timer doTimeout: Timer {
-        interval: 30000
+        interval: rootScheduleTask.doTimeoutSeconds * 1000
         repeat: false
         onTriggered: {
             if (rootScheduleTask.step !== "doing")
                 return;
             rootScheduleTask.doRunner.running = false;
-            rootScheduleTask.lastError = "do took longer than 30 s";
+            rootScheduleTask.lastError = "do took longer than " + rootScheduleTask.doTimeoutSeconds + " s";
             rootScheduleTask.enterDone();
         }
     }

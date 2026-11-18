@@ -20,6 +20,7 @@ Scope {
     readonly property string configPath: Quickshell.env("HOME") + "/.config/qreep/schedule.json"
     readonly property string stateDir: Quickshell.env("HOME") + "/.cache/qreep/schedule"
     readonly property int defaultCanTimeoutSeconds: 90
+    readonly property int defaultDoTimeoutSeconds: 30
 
     property var tasks: []
     property string configError: ""
@@ -177,6 +178,8 @@ Scope {
         }
         if (spec.canTimeoutSeconds !== undefined && !(Number(spec.canTimeoutSeconds) >= 1))
             return id + ": canTimeoutSeconds must be a number of seconds";
+        if (spec.doTimeoutSeconds !== undefined && !(Number(spec.doTimeoutSeconds) >= 1))
+            return id + ": doTimeoutSeconds must be a number of seconds";
         return "";
     }
 
