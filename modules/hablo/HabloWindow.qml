@@ -133,11 +133,23 @@ FloatingWindow {
     }
 
     function sayCurrent(field) {
+        const item = panelLoader.item;
+
+        if (!item || !item.card)
+            return;
+
+        // A tab with its own fields (Lecture: the story) answers Ctrl+Space
+        // with its first one, and locks it like any other clue.
+        if (item.speechFields) {
+            if (field === "word" && !audioLocked)
+                service.audio.say(item.card[item.speechFields[0].field]);
+            return;
+        }
+
         if (field !== "word" && audioLocked)
             return;
 
-        if (panelLoader.item && panelLoader.item.card)
-            service.audio.say(panelLoader.item.card[field]);
+        service.audio.say(item.card[field]);
     }
 
     Repeater {
@@ -536,6 +548,7 @@ FloatingWindow {
             theme: rootHabloWindow.theme
             service: rootHabloWindow.service
             card: panelLoader.item ? panelLoader.item.card : null
+            fields: panelLoader.item && panelLoader.item.speechFields ? panelLoader.item.speechFields : speedBar.defaultFields
             locked: rootHabloWindow.audioLocked
             interfaceLanguage: rootHabloWindow.interfaceLanguage
         }

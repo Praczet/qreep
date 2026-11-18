@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-# Description: Check what the model left in q-hablo's inbox and accept only the cards that pass.
+# Description: Check what the model left in q-hablo's inbox and accept only the cards and stories that pass.
 # Usage: q-hablo-inbox_v0.0.1 context | check [--pack pack.json]
 # Install: install -Dm755 scripts/q-hablo-inbox_v0.0.1 "$HOME/.local/bin/q-hablo-inbox"
 #
 # context: writes data-llm/context/known-words.json for the model to avoid,
-#          thrown words (data/thrown/<language>.json, the game's bad card key) included.
+#          thrown words (data/thrown/<language>.json, the game's bad card key) included,
+#          and data-llm/context/known-stories.json (ids and titles already taken).
 # check:   reads data-llm/inbox/*.json. Good cards are rebuilt field by field into
-#          data/accepted/<language>/cards.json, each stamped with the day it was
-#          accepted ("added"). Each inbox file then moves to data-llm/processed/,
-#          and problems are written to data-llm/rejected/.
+#          data/accepted/<language>/cards.json, good stories into .../stories.json,
+#          each stamped with the day it was accepted ("added"). Each inbox file then
+#          moves to data-llm/processed/, and problems are written to data-llm/rejected/.
 #
 # This is the only thing that crosses from data-llm/ into data/. It is deliberately
 # dumb: it checks shape, not whether the French is right.
@@ -33,6 +34,11 @@ MAX_LENGTH = {"pos": 30, "definition": 110, "english": 60, "englishDefinition": 
 MAX_SENTENCE_WORDS = 16
 # How far a close wrong answer may differ in length, or the longest one wins alone.
 LENGTH_RATIO = (0.6, 1.7)
+# The hand-written stories run 300 to 370 characters; a little room either side.
+STORY_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+STORY_LENGTH = {"title": (3, 60), "text": (200, 700), "english": (150, 900)}
+KEY_POINTS = (3, 5)
+KEY_POINT_LENGTH = (10, 140)
 
 
 def tidy(value):
@@ -58,18 +64,24 @@ def read_pack(path):
         return json.load(stream)
 
 
-def accepted_path(language):
-    return ROOT / "data/accepted" / language / "cards.json"
+def accepted_path(language, kind="cards"):
+    return ROOT / "data/accepted" / language / f"{kind}.json"
 
 
-def read_accepted(language):
-    path = accepted_path(language)
+def read_accepted(language, kind="cards"):
+    path = accepted_path(language, kind)
 
     if not path.exists():
         return []
 
     with open(path, encoding="utf-8") as stream:
         return json.load(stream)
+
+
+# Ids and titles both count: a new id on an old title is still the same story.
+def known_stories(pack):
+    stories = pack.get("stories", []) + read_accepted(pack["language"], "stories")
+    return {key for story in stories for key in (story.get("id", ""), tidy(story.get("title", "")).lower()) if key}
 
 
 def read_thrown(language):
@@ -184,17 +196,73 @@ def check_card(raw, known):
     return word, problems, None if problems else card
 
 
+def check_story(raw, known):
+    if not isinstance(raw, dict):
+        return "?", ["story is not an object"], None
+
+    story_id = raw.get("id")
+
+    if not isinstance(story_id, str) or not STORY_ID.match(story_id) or len(story_id) > 40:
+        return "?", ["id must be a short lowercase-dashed slug"], None
+
+    problems = []
+    story = {"id": story_id}
+
+    if story_id in known:
+        problems.append("id is already taken")
+
+    for field, (shortest, longest) in STORY_LENGTH.items():
+        value = raw.get(field)
+
+        if not isinstance(value, str) or not value.strip():
+            problems.append(f"{field} is missing")
+            continue
+
+        story[field] = tidy(value)
+
+        if not shortest <= len(story[field]) <= longest:
+            problems.append(f"{field} is {len(story[field])} characters, wants {shortest} to {longest}")
+
+    if "title" in story and story["title"].lower() in known:
+        problems.append("title is already taken")
+
+    points = raw.get("keyPoints")
+
+    if not isinstance(points, list) or not KEY_POINTS[0] <= len(points) <= KEY_POINTS[1]:
+        problems.append(f"keyPoints must hold {KEY_POINTS[0]} to {KEY_POINTS[1]} entries")
+    else:
+        story["keyPoints"] = []
+
+        for point in points:
+            if not isinstance(point, str) or not KEY_POINT_LENGTH[0] <= len(tidy(point)) <= KEY_POINT_LENGTH[1]:
+                problems.append("a key point is missing or the wrong length")
+            else:
+                story["keyPoints"].append(tidy(point))
+
+        if len(set(story["keyPoints"])) != len(story["keyPoints"]):
+            problems.append("key points repeat")
+
+    return story_id, problems, None if problems else story
+
+
 def command_context(pack):
     words = sorted(known_words(pack))
     write_json(LLM / "context/known-words.json", {"language": pack["language"], "words": words})
-    print(f"context: {len(words)} known words")
+    stories = pack.get("stories", []) + read_accepted(pack["language"], "stories")
+    taken = [{"id": story.get("id", ""), "title": story.get("title", "")} for story in stories]
+    write_json(LLM / "context/known-stories.json", {"language": pack["language"], "stories": taken})
+    print(f"context: {len(words)} known words, {len(taken)} known stories")
 
 
 def command_check(pack):
     language = pack["language"]
-    known = known_words(pack)
-    accepted = read_accepted(language)
-    added = rejected_cards = files = 0
+    today = time.strftime("%Y-%m-%d")
+    # kind -> what is known, what is accepted, how to check one, how many came in.
+    kinds = {
+        "cards": {"known": known_words(pack), "accepted": read_accepted(language), "check": check_card, "added": 0},
+        "stories": {"known": known_stories(pack), "accepted": read_accepted(language, "stories"), "check": check_story, "added": 0},
+    }
+    rejected = files = 0
     inbox = sorted((LLM / "inbox").glob("*.json"))
 
     for path in inbox:
@@ -209,35 +277,42 @@ def command_check(pack):
             data = None
             problems.append({"word": "?", "reasons": [f"unreadable JSON: {error}"]})
 
-        if isinstance(data, dict) and "cards" in data:
-            raw_cards = data["cards"]
-        elif isinstance(data, dict):
-            raw_cards = [data]
-        else:
-            raw_cards = []
-            if not problems:
-                problems.append({"word": "?", "reasons": ["top level must be an object"]})
+        # {"cards": [...]}, {"stories": [...]}, or one bare card.
+        batches = []
 
-        if not isinstance(raw_cards, list):
-            raw_cards = []
-            problems.append({"word": "?", "reasons": ["cards must be a list"]})
+        if isinstance(data, dict) and ("cards" in data or "stories" in data):
+            batches = [(kind, data[kind]) for kind in kinds if kind in data]
+        elif isinstance(data, dict):
+            batches = [("cards", [data])]
+        elif not problems:
+            problems.append({"word": "?", "reasons": ["top level must be an object"]})
 
         file_added = 0
 
-        for raw in raw_cards:
-            word, reasons, card = check_card(raw, known)
+        for kind, raw_items in batches:
+            if not isinstance(raw_items, list):
+                problems.append({"word": "?", "reasons": [f"{kind} must be a list"]})
+                continue
 
-            if card is None:
-                problems.append({"word": word, "reasons": reasons})
-                rejected_cards += 1
-                print(f"rejected: {word}: {'; '.join(reasons)}")
-            else:
-                card["added"] = time.strftime("%Y-%m-%d")
-                accepted.append(card)
-                known.add(word)
-                added += 1
+            entry = kinds[kind]
+
+            for raw in raw_items:
+                name, reasons, item = entry["check"](raw, entry["known"])
+
+                if item is None:
+                    problems.append({"word": name, "reasons": reasons})
+                    rejected += 1
+                    print(f"rejected: {name}: {'; '.join(reasons)}")
+                    continue
+
+                item["added"] = today
+                entry["accepted"].append(item)
+                entry["known"].add(name)
+                if kind == "stories":
+                    entry["known"].add(item["title"].lower())
+                entry["added"] += 1
                 file_added += 1
-                print(f"accepted: {word}")
+                print(f"accepted: {name}")
 
         target = "processed" if file_added else "rejected"
         destination = LLM / target / f"{stamp}-{path.name}"
@@ -247,10 +322,14 @@ def command_check(pack):
         if problems:
             write_json(LLM / "rejected" / f"{stamp}-{path.stem}.reasons.json", problems)
 
-    if added:
-        write_json(accepted_path(language), accepted)
+    for kind, entry in kinds.items():
+        if entry["added"]:
+            write_json(accepted_path(language, kind), entry["accepted"])
 
-    print(f"done: {files} files, {added} accepted, {rejected_cards} rejected, {len(accepted)} cards in total")
+    print(
+        f"done: {files} files, {kinds['cards']['added']} cards and {kinds['stories']['added']} stories accepted, "
+        f"{rejected} rejected, {len(kinds['cards']['accepted'])} cards and {len(kinds['stories']['accepted'])} stories in total"
+    )
 
 
 def main():

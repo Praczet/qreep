@@ -24,9 +24,11 @@ FocusScope {
     readonly property var result: mine ? service.scoreResult : null
     readonly property string error: mine && !service.scoring ? service.scoreError : ""
     readonly property string shown: waiting ? "waiting" : result ? "result" : error.length > 0 ? "error" : phase
-    // Nothing to read aloud yet: stories have no audio.
-    readonly property var card: null
-    readonly property bool speechLocked: true
+    // The speed bar reads `card`: here it is the story, played whole. From memory
+    // (level 2) the story stays silent while you write, like it stays hidden.
+    readonly property var card: story
+    readonly property var speechFields: [{ label: "story", field: "text" }]
+    readonly property bool speechLocked: shown === "write" && level >= 2
 
     readonly property var levels: ["0", "1", "2", "auto"]
     // Fixed when the story starts, so a result that climbs does not change the screen.

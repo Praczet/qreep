@@ -368,6 +368,19 @@ its sentence, not already known, two close wrong answers of a similar length. A 
 is rebuilt field by field, so extras die there, pronunciation included. Good cards
 join `data/accepted/<language>/cards.json`, stamped with the day they were accepted
 (`"added": "2026-11-18"`), which the Carnet shows; reasons land in `data-llm/rejected/`.
+
+`scripts/q-hablo-generate stories [count] [max-price]` does the same for Lecture
+with `modules/hablo/prompts/generate-stories.md`: 2 stories by default, $0.10 cap.
+`context` also writes `context/known-stories.json` (ids and titles already taken),
+and the check wants a slug id, a new title, 200 to 700 characters of French, an
+English translation and 3 to 5 key points. Good stories join
+`data/accepted/<language>/stories.json`, dated the same way, and the audio script
+speaks each one whole.
+
+Every morning at 07:10 the `hablo-words` task in `~/.config/qreep/schedule.json`
+runs cards, then stories, one after the other: both use the same inbox, and a
+check running while the other model is still writing would take its half-written
+file.
 Mox announces a run in his bubble through Fovara's `say`: new words on the way at
 the start, how many passed the check at the end, or that it failed. He stays quiet
 from 23:00 to 07:00 or with `Q_HABLO_QUIET=1`, and no Mox never fails the run.
@@ -486,5 +499,8 @@ come back for the result. Each request and checked result is kept in
 `data-llm/scoring/`. The attempt is logged as task `understand:<level>` under the
 story's id: 75 % or more is exact, half or more a win, less wrong.
 
-Stories live in the pack's `stories` (three hand-written ones for now, with an
-English translation behind Tab). Generating them nightly is still a plan.
+Stories come from the pack's `stories` (three hand-written ones, with an English
+translation behind Tab) and then from `data/accepted/<language>/stories.json`, two
+new ones each morning (see Making cards). `▶ Histoire` under the tab, or
+`Ctrl+Space`, reads the story aloud; from memory (level 2) it stays silent while
+you write, like the text stays hidden.

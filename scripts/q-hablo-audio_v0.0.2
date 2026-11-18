@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Description: Speak every word, sentence and definition of a q-hablo language pack with Pocket TTS.
+# Description: Speak every word, sentence, definition and Lecture story of a q-hablo language pack with Pocket TTS.
 # Usage: q-hablo-audio_v0.0.2 [pack.json]
 # Install: install -Dm755 scripts/q-hablo-audio_v0.0.2 "$HOME/.local/bin/q-hablo-audio"
 #
-# Speaks the hand-written pack and any cards accepted from the inbox.
+# Speaks the hand-written pack and any cards and stories accepted from the inbox.
 # One file per text, named by the MD5 of the text, in
 # ~/Data/qreep/q-hablo/data/audio/<language>/<voice>/. Existing files are skipped,
 # so running it again only speaks what is new. Audio is kept at normal speed with
@@ -27,6 +27,7 @@ model="$(jq -er '.tts.model' "$pack")"
 voice="$(jq -er '.tts.voice' "$pack")"
 target="$audio_root/$language/$voice"
 accepted="$root/data/accepted/$language/cards.json"
+accepted_stories="$root/data/accepted/$language/stories.json"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$target"
@@ -55,6 +56,11 @@ done < <(
   jq -r '.cards[] | .word, .sentence, .definition' "$pack"
   if [[ -f "$accepted" ]]; then
     jq -r '.[] | .word, .sentence, .definition' "$accepted"
+  fi
+  # A story is one file: Lecture plays it whole.
+  jq -r '.stories[]? | .text' "$pack"
+  if [[ -f "$accepted_stories" ]]; then
+    jq -r '.[] | .text' "$accepted_stories"
   fi
 )
 

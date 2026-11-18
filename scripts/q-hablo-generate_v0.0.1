@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Description: Generate new q-hablo cards: ask the sandboxed model, check the result, speak what passed.
+# Description: Generate new q-hablo cards or Lecture stories: ask the sandboxed model, check the result, speak what passed.
 # Usage: q-hablo-generate_v0.0.1 [card-count] [max-price-usd] [word...]
+#        q-hablo-generate_v0.0.1 stories [story-count] [max-price-usd]
 # Install: install -Dm755 scripts/q-hablo-generate_v0.0.1 "$HOME/.local/bin/q-hablo-generate"
 #
-# Run by hand for now. The nightly slot in modules/schedule/ can call this later.
+# The hablo-words task in ~/.config/qreep/schedule.json runs both every morning,
+# one after the other: they share the inbox, so never run two at once.
 #
 # Mox announces it in his bubble (Fovara's say IPC, like the game's remarks): new
-# words on the way, how many arrived, or that it failed. He stays quiet from 23:00
-# to 07:00 or with Q_HABLO_QUIET=1, and a missing Mox never fails the run.
+# words or stories on the way, how many arrived, or that it failed. He stays quiet
+# from 23:00 to 07:00 or with Q_HABLO_QUIET=1, and a missing Mox never fails the run.
 #
 # Words after the price ask for those exact words (to redo a card you deleted from
 # data/accepted/); the count is then the number of words. A word that is still
@@ -15,16 +17,28 @@
 
 set -euo pipefail
 
-count="${1:-12}"
-max_price="${2:-0.25}"
-shift $(($# < 2 ? $# : 2))
-wanted=("$@")
-if ((${#wanted[@]} > 0)); then
-  count="${#wanted[@]}"
+kind="cards"
+if [[ "${1:-}" == "stories" ]]; then
+  kind="stories"
+  shift
+fi
+
+if [[ "$kind" == "stories" ]]; then
+  count="${1:-2}"
+  max_price="${2:-0.10}"
+  wanted=()
+else
+  count="${1:-12}"
+  max_price="${2:-0.25}"
+  shift $(($# < 2 ? $# : 2))
+  wanted=("$@")
+  if ((${#wanted[@]} > 0)); then
+    count="${#wanted[@]}"
+  fi
 fi
 root="${Q_HABLO_ROOT:-$HOME/Data/qreep/q-hablo}"
 qreep="$HOME/.config/quickshell/qreep"
-prompt_file="$qreep/modules/hablo/prompts/generate-cards.md"
+prompt_file="$qreep/modules/hablo/prompts/generate-$kind.md"
 
 # The versioned file from the repo, or the installed stable name.
 tool() {
@@ -45,7 +59,7 @@ mox() {
 }
 
 accepted_count() {
-  local file="$root/data/accepted/fr/cards.json"
+  local file="$root/data/accepted/fr/$kind.json"
   if [[ -f "$file" ]]; then jq 'length' "$file"; else echo 0; fi
 }
 
@@ -55,9 +69,21 @@ audio="$(tool q-hablo-audio v0.0.2)"
 stamp="$(date +%Y%m%d-%H%M%S)"
 prompt="$(sed -e "s/{count}/$count/g" -e "s/{stamp}/$stamp/g" "$prompt_file")"
 
-trap 'mox "La livraison de mots a raté. Rien de cassé, on réessaiera."' ERR
+if [[ "$kind" == "stories" ]]; then
+  say_start="Des histoires toutes fraîches arrivent pour la Lecture."
+  say_failed="La livraison d'histoires a raté. Rien de cassé, on réessaiera."
+  say_added="%d nouvelles histoires t'attendent dans la Lecture."
+  say_empty="Livraison vide : aucune histoire n'a passé le contrôle."
+else
+  say_start="Oooh… de nouveaux mots arrivent. Je surveille la livraison."
+  say_failed="La livraison de mots a raté. Rien de cassé, on réessaiera."
+  say_added="%d nouveaux mots sont arrivés. Ils t'attendent dans Hablo."
+  say_empty="Livraison vide : aucun mot n'a passé le contrôle."
+fi
+
+trap 'mox "$say_failed"' ERR
 before="$(accepted_count)"
-mox "Oooh… de nouveaux mots arrivent. Je surveille la livraison."
+mox "$say_start"
 
 "$inbox" context
 # Written every run, empty or not, so last run's wish list never lingers.
@@ -75,7 +101,8 @@ fi
 
 added=$(($(accepted_count) - before))
 if ((added > 0)); then
-  mox "$added nouveaux mots sont arrivés. Ils t'attendent dans Hablo."
+  # shellcheck disable=SC2059 # the format is ours, chosen above
+  mox "$(printf "$say_added" "$added")"
 else
-  mox "Livraison vide : aucun mot n'a passé le contrôle."
+  mox "$say_empty"
 fi

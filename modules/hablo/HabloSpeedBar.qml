@@ -12,6 +12,13 @@ Item {
     property string interfaceLanguage: "fr"
     // Sentence and definition are clues while the panel is still hiding them.
     property bool locked: false
+    // What can be played, and from which field of `card`. Lecture plays its story.
+    readonly property var defaultFields: [
+        { label: "word", field: "word" },
+        { label: "sentence", field: "sentence" },
+        { label: "definition", field: "definition" }
+    ]
+    property var fields: defaultFields
 
     readonly property QtObject st: theme.modules.hablo
     readonly property QtObject audio: service.audio
@@ -40,11 +47,7 @@ Item {
         spacing: rootHabloSpeedBar.st.accentKeySpacing
 
         Repeater {
-            model: [
-                { label: "word", field: "word" },
-                { label: "sentence", field: "sentence" },
-                { label: "definition", field: "definition" }
-            ]
+            model: rootHabloSpeedBar.fields
 
             Rectangle {
                 id: playButton

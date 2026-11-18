@@ -112,8 +112,11 @@ QtObject {
     property bool moxReachable: true
     property string moxPending: ""
 
-    // Understanding: short stories from the pack, read and then told back.
-    readonly property var stories: pack && pack.stories ? pack.stories : []
+    // Understanding: short stories from the pack, read and then told back, then
+    // the ones scripts/q-hablo-inbox accepted, newest last.
+    property var acceptedStories: []
+    readonly property string acceptedStoriesPath: pack && pack.language ? Quickshell.env("HOME") + "/Data/qreep/q-hablo/data/accepted/" + pack.language + "/stories.json" : ""
+    readonly property var stories: (pack && pack.stories ? pack.stories : []).concat(acceptedStories)
     property int storyIndex: 0
     readonly property var story: stories.length > 0 ? stories[storyIndex % stories.length] : null
     // One scoring run at a time, held here so switching tabs does not lose it.
@@ -205,6 +208,17 @@ QtObject {
         onLoadFailed: rootHabloService.acceptedCards = []
     }
 
+    readonly property FileView acceptedStoriesFile: FileView {
+        path: rootHabloService.acceptedStoriesPath
+        preload: true
+        watchChanges: true
+        printErrors: false
+
+        onLoaded: rootHabloService.parseAcceptedStories(text())
+        onFileChanged: reload()
+        onLoadFailed: rootHabloService.acceptedStories = []
+    }
+
     // A small summary for anyone outside the game, Mox first: did you play today,
     // and one word worth a reminder. Read-only for them; only Hablo writes it.
     property string statePath: Quickshell.env("HOME") + "/.cache/qreep/hablo/state.json"
@@ -268,6 +282,17 @@ QtObject {
             acceptedCards = Array.isArray(parsed) ? parsed : [];
         } catch (error) {
             console.warn("q-hablo: unreadable accepted cards");
+        }
+    }
+
+    // No file just means no story has been generated yet.
+    function parseAcceptedStories(text) {
+        try {
+            const parsed = JSON.parse(text);
+
+            acceptedStories = Array.isArray(parsed) ? parsed.filter(story => story && typeof story.id === "string" && typeof story.text === "string") : [];
+        } catch (error) {
+            console.warn("q-hablo: unreadable accepted stories");
         }
     }
 
