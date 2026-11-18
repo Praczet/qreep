@@ -330,7 +330,7 @@ Scope {
             if (changes[key] === undefined)
                 delete edited[key];
             else
-                edited[key] = changes[key];
+                edited[key] = plain(changes[key]);
         }
 
         const problem = validate(edited, list.filter((other, otherIndex) => otherIndex !== index));
@@ -350,12 +350,13 @@ Scope {
 
         const payload = JSON.parse(configText);
         const list = Array.isArray(payload.tasks) ? payload.tasks : [];
-        const problem = validate(spec, list);
+        const task = plain(spec);
+        const problem = validate(task, list);
 
         if (problem.length > 0)
             return problem;
 
-        payload.tasks = list.concat([spec]);
+        payload.tasks = list.concat([task]);
         writeConfig(payload);
         return "";
     }
@@ -376,6 +377,12 @@ Scope {
         payload.tasks = kept;
         writeConfig(payload);
         return "";
+    }
+
+    // What QyUI hands over may hold Qt lists, which Array.isArray rejects and
+    // formatJson would write as {"0": ..., "1": ...}. JSON makes them arrays.
+    function plain(value) {
+        return JSON.parse(JSON.stringify(value));
     }
 
     // FileView does not report its own setText as a change, so apply it here
