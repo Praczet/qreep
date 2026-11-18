@@ -218,8 +218,19 @@ FocusScope {
                                 anchors.baseline: attemptLetters.baseline
                             }
 
+                            // A Row's baseline is its top edge; give it its letters'
+                            // baseline so the label lines up instead of floating above.
                             Row {
                                 id: attemptLetters
+
+                                baselineOffset: attemptMetrics.ascent
+
+                                FontMetrics {
+                                    id: attemptMetrics
+
+                                    font.pixelSize: rootHabloPanel.st.attemptPixelSize
+                                    font.letterSpacing: rootHabloPanel.st.attemptLetterSpacing
+                                }
 
                                 Repeater {
                                     model: rootHabloPanel.result ? rootHabloPanel.result.attempt : []
