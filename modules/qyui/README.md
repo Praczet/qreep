@@ -78,7 +78,9 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qyui sh
 
 1. In the feature's theme file, read it through `qreep.config.bool`, `int` or
    `choice`, with the default right there.
-2. Add a row in `QyuiCatalog.qml`, naming the key and the theme property.
+2. Add a row in `QyuiCatalog.qml`, naming the key and the theme property. Row
+   types are `bool`, `int` (stepper), `slider` (the same whole number on a track,
+   for wide ranges, with an optional `unit`) and `choice`.
 3. Check that the consumer reacts when the value changes. A value read once at
    startup will look broken in the window.
 

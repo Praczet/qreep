@@ -30,7 +30,7 @@ Item {
 
         if (row.type === "bool") {
             config.set(row.key, !value);
-        } else if (row.type === "int") {
+        } else if (row.type === "int" || row.type === "slider") {
             config.set(row.key, Math.max(minimumOf(row), Math.min(row.maximum, value + direction * (row.step || 1))));
         } else if (row.type === "choice") {
             const count = row.options.length;

@@ -3,8 +3,9 @@ import QtQuick
 // The pages, and the settings each one shows, in display order. Hand-picked on
 // purpose. A row names the settings.json key and the theme property that reads it:
 // defaults live in the theme, so they are not written down twice.
-// type: bool | int | choice. int takes minimum/maximum, an optional step, and
-// minimumFrom to use another property of the same theme as its minimum. choice takes options.
+// type: bool | int | slider | choice. int takes minimum/maximum, an optional step, and
+// minimumFrom to use another property of the same theme as its minimum. slider is
+// an int on a track, for wide ranges, with an optional unit. choice takes options.
 // A page with `kind` instead of rows has its own file (the Schedule page edits
 // schedule.json, not settings.json).
 QtObject {
@@ -14,6 +15,7 @@ QtObject {
     readonly property QtObject workspaces: theme.modules.bar.workspaces
     readonly property QtObject calendar: theme.modules.bar.calendar
     readonly property QtObject clock: theme.modules.bar.clock
+    readonly property QtObject wayvibes: theme.modules.bar.wayvibes
 
     readonly property var pages: [
         { id: "bar", label: "Bar", icon: "󱔓" },
@@ -40,6 +42,15 @@ QtObject {
                 { key: "bar.calendar.upcomingPersonalLimit", target: calendar, prop: "upcomingPersonalEventLimit", type: "int", minimum: 1, maximum: 30, label: "How many personal events", about: "The most it lists at once." },
                 { key: "bar.calendar.defaultReminders", target: calendar, prop: "useDefaultReminders", type: "bool", label: "Remind me by default", about: "For events with no reminder of their own. Their own always win." },
                 { key: "bar.calendar.defaultReminderMinutes", target: calendar, prop: "defaultReminderMinutes", type: "int", minimum: 0, maximum: 240, step: 5, label: "Minutes before", about: "When the default reminder fires." }
+            ]
+        },
+        {
+            id: "wayvibes",
+            label: "Wayvibes",
+            icon: "󰌌",
+            rows: [
+                { key: "bar.wayvibes.keyboardVolume", target: wayvibes, prop: "keyboardVolume", type: "slider", minimum: 0, maximum: 100, step: 5, unit: "%", label: "Keyboard volume", about: "Of the keyboard's click stream. Applies at once if it is running, otherwise next start." },
+                { key: "bar.wayvibes.mouseVolume", target: wayvibes, prop: "mouseVolume", type: "slider", minimum: 0, maximum: 100, step: 5, unit: "%", label: "Mouse volume", about: "Same, for the mouse. The script's -v stays the base level." }
             ]
         },
         { id: "schedule", label: "Schedule", icon: "󰃰", kind: "schedule" }

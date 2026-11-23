@@ -105,6 +105,39 @@ Rectangle {
                 onStepped: value => rootQyuiSettingRow.valueRequested(value)
             }
 
+            // A whole number like "int", drawn as a track for wide ranges
+            // where tapping minus forty times would be a lifestyle.
+            Row {
+                anchors {
+                    right: parent.right
+                    verticalCenter: parent.verticalCenter
+                }
+                visible: rootQyuiSettingRow.row.type === "slider"
+                spacing: 8
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: rootQyuiSettingRow.tokens.stepperValueWidth + 8
+                    horizontalAlignment: Text.AlignRight
+                    text: settingSlider.shownValue + (rootQyuiSettingRow.row.unit || "")
+                    color: rootQyuiSettingRow.tokens.primaryTextColor
+                    font.pixelSize: rootQyuiSettingRow.tokens.bodyPixelSize
+                }
+
+                Components.QySlider {
+                    id: settingSlider
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: rootQyuiSettingRow.tokens.settingControlWidth - rootQyuiSettingRow.tokens.stepperValueWidth - 16
+                    tokens: rootQyuiSettingRow.tokens
+                    value: parent.visible ? rootQyuiSettingRow.value : 0
+                    minimum: rootQyuiSettingRow.minimum
+                    maximum: rootQyuiSettingRow.row.maximum || 0
+                    step: rootQyuiSettingRow.row.step || 1
+                    onCommitted: value => rootQyuiSettingRow.valueRequested(value)
+                }
+            }
+
             Components.QySegmented {
                 anchors {
                     right: parent.right
