@@ -60,7 +60,7 @@ Components.QreepModule {
             lines.push(colored(escapeHtml(s.error), tokens.errorColor));
 
         lines.push("");
-        lines.push(colored("Click turns clicking " + (s.running ? "off" : "on"), tokens.tooltipLabelColor));
+        lines.push(colored("Click turns clicking " + (s.running ? "off" : "on") + "<br>Right click for volume", tokens.tooltipLabelColor));
         return lines.join("<br>");
     }
 

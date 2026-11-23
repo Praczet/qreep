@@ -38,6 +38,8 @@ QtObject {
     readonly property int buttonPadding: 12
     readonly property int controlRadius: 8
     readonly property int stepperValueWidth: 34
+    readonly property int sliderTrackHeight: 4
+    readonly property int sliderHandleSize: 14
 
     readonly property int titlePixelSize: 19
     readonly property int bodyPixelSize: 13

@@ -8,6 +8,7 @@ files); the pill only asks it and tells it start or stop.
 | --- | --- |
 | Hover | Profile, keyboard and mouse state with pids, the keyboard device |
 | Left click | `wayvibes-manager stop` if anything plays, `start` otherwise |
+| Right click | Popup: on/off switch and a volume slider each for keyboard and mouse |
 
 The icon is a keycap with a speaker on it: sound waves when on, no waves
 (dimmed) when off, and red when the script failed. The SVGs live in
@@ -54,5 +55,6 @@ quickshell -c qreep ipc call qreep-wayvibes start
 quickshell -c qreep ipc call qreep-wayvibes stop
 quickshell -c qreep ipc call qreep-wayvibes refresh   # pulses the pill
 quickshell -c qreep ipc call qreep-wayvibes state     # JSON, with volumes
+quickshell -c qreep ipc call qreep-wayvibes togglePopup
 quickshell -c qreep ipc call qreep-wayvibes setVolume keyboard 60   # 0-100, saved
 ```

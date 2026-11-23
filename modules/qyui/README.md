@@ -86,5 +86,6 @@ Add settings by hand instead of generating them from the theme files. Nobody wan
 1,500 sliders.
 
 The shared controls are in `components/`: `QySwitch`, `QyButton`, `QySegmented`,
-`QyStepper`, `QyTextField`. They take a `tokens` object for sizes and colours, which is `QyuiTheme`
-for now.
+`QyStepper`, `QySlider`, `QyTextField`. They take a `tokens` object for sizes and
+colours, which is `QyuiTheme` for now. `QySlider` reports `moved` while dragging
+and `committed` on release; save only the second.

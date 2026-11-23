@@ -50,6 +50,8 @@ QtObject {
     readonly property bool busy: pendingAction.length > 0
 
     signal pulseRequested
+    // The bar owns the popup; the service only asks for it (IPC, Orbit, KIP).
+    signal popupToggleRequested
 
     readonly property Core.Log fallbackLog: Core.Log {}
 
@@ -161,6 +163,10 @@ QtObject {
 
         function state(): string {
             return rootWayvibesService.stateJson();
+        }
+
+        function togglePopup(): void {
+            rootWayvibesService.popupToggleRequested();
         }
 
         // role: keyboard | mouse; percent: 0-100. Saved to settings.json.

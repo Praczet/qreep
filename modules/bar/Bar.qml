@@ -243,6 +243,8 @@ PanelWindow {
         config: rootBar.theme.config
         keyboardVolume: rootBar.theme.modules.bar.wayvibes.keyboardVolume
         mouseVolume: rootBar.theme.modules.bar.wayvibes.mouseVolume
+
+        onPopupToggleRequested: wayvibesPopup.visible = !wayvibesPopup.visible
     }
 
     readonly property Process audioMixerRunner: Process {}
@@ -335,6 +337,11 @@ PanelWindow {
 
         if (id === "nightlight") {
             nightLightPopup.visible = false;
+            return;
+        }
+
+        if (id === "wayvibes") {
+            wayvibesPopup.visible = false;
             return;
         }
 
@@ -821,6 +828,10 @@ PanelWindow {
 
                 // Tooltip stays up on purpose: it updates in place to show the new state.
                 onClicked: wayvibesService.toggle()
+                onRightClicked: {
+                    sharedTooltip.hideLater();
+                    wayvibesPopup.visible = !wayvibesPopup.visible;
+                }
                 onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
@@ -1021,6 +1032,14 @@ PanelWindow {
             theme: rootBar.theme
             controller: rootBar.nightLightController
             anchorItem: nightLightButton
+        }
+
+        WayvibesFeature.WayvibesPopup {
+            id: wayvibesPopup
+
+            theme: rootBar.theme
+            service: wayvibesService
+            anchorItem: wayvibesButton
         }
 
         MprisFeature.MprisPanel {

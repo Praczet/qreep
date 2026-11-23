@@ -37,6 +37,20 @@ QtObject {
     readonly property int mouseVolume: qreep.config.int("bar.wayvibes.mouseVolume", 100, 0, 100)
     readonly property int volumeStep: 5
 
+    // Right-click popup: on/off and one volume slider per device.
+    readonly property int popupWidth: 270
+    readonly property int popupPadding: 14
+    readonly property int popupRadius: 14
+    readonly property int popupTopOffset: 10
+    readonly property int popupRowSpacing: 10
+    readonly property int popupHeaderHeight: 36
+    readonly property int popupLabelSpacing: 4
+    readonly property int popupTitlePixelSize: 14
+    readonly property int popupBodyPixelSize: 13
+    readonly property int popupMetaPixelSize: 11
+    readonly property color textColor: qreep.on_surface
+    readonly property color mutedTextColor: qreep.on_surface_variant
+
     readonly property real pulseScale: 1.16
     readonly property int pulseOutDuration: 140
     readonly property int pulseInDuration: 180
