@@ -23,6 +23,29 @@ The script is run as `bash wayvibes-manager ...`, not executed directly. A blank
 line above its shebang makes `exec` refuse it, and an interactive shell hides
 that by quietly falling back. Fix the script and this still works.
 
+## Volume
+
+`wayvibes` only takes volume at start (`-v`), so changing it through the script
+means a restart per slider step. Qreep goes around that: each `wayvibes` process
+plays through its own PipeWire stream, and the service sets that stream's volume
+live. The script's `-v` stays the base level; the slider scales on top of it.
+
+- Both streams are called `wayvibes`. The service tracks them by name, which
+  binds them, and then tells keyboard from mouse by `application.process.id`
+  against the pids from `status --json`.
+- Nothing but the role is remembered. Pids and PipeWire ids change on every
+  restart, so the stream is found again each time and gets the saved volume as
+  soon as it is bound.
+- A stream nobody can place (Wayvibes restarted outside Qreep) makes the service
+  ask `status --json` again, even while the pill is hidden. Once per new stream,
+  not on a timer.
+- Saved as whole percent in `settings.json`: `bar.wayvibes.keyboardVolume` and
+  `bar.wayvibes.mouseVolume`, default 100 (not written). The popup saves when you
+  let go of the slider and only previews while dragging. QyUI's Wayvibes page
+  edits the same two keys.
+- A device that is not running keeps its slider, greyed out. The value applies
+  the next time it starts.
+
 ## IPC
 
 ```bash
@@ -30,5 +53,6 @@ quickshell -c qreep ipc call qreep-wayvibes toggle
 quickshell -c qreep ipc call qreep-wayvibes start
 quickshell -c qreep ipc call qreep-wayvibes stop
 quickshell -c qreep ipc call qreep-wayvibes refresh   # pulses the pill
-quickshell -c qreep ipc call qreep-wayvibes state     # JSON
+quickshell -c qreep ipc call qreep-wayvibes state     # JSON, with volumes
+quickshell -c qreep ipc call qreep-wayvibes setVolume keyboard 60   # 0-100, saved
 ```

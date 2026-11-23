@@ -1,5 +1,7 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
+import Quickshell.Services.Pipewire
 import "../../../../core" as Core
 
 // A remote for wayvibes-manager. The script owns the processes, the pid files
@@ -27,12 +29,54 @@ QtObject {
     property string pendingAction: ""
     property bool pendingRefresh: false
 
+    // Volume per role, whole percent, bound from the theme (settings.json).
+    // Qreep owns these; PipeWire ids and pids change on every restart, so
+    // nothing but the role is remembered. The stream is found again each time.
+    property QtObject config
+    property int keyboardVolume: 100
+    property int mouseVolume: 100
+
+    // Each wayvibes process plays through its own PipeWire stream, tagged
+    // with its pid. Both are called "wayvibes", so the pid is the only way
+    // to tell the keyboard from the mouse. The name is known straight away;
+    // properties (and so the pid) only once the tracker below binds the node.
+    readonly property var streams: Pipewire.ready ? Pipewire.nodes.values.filter(node => node && node.isStream && node.name === "wayvibes") : []
+    readonly property var keyboardNode: streamFor(keyboardPid)
+    readonly property var mouseNode: streamFor(mousePid)
+    readonly property bool keyboardAdjustable: keyboardNode !== null
+    readonly property bool mouseAdjustable: mouseNode !== null
+
     readonly property bool running: keyboardRunning || mouseRunning
     readonly property bool busy: pendingAction.length > 0
 
     signal pulseRequested
 
     readonly property Core.Log fallbackLog: Core.Log {}
+
+    // Binds every wayvibes stream (two, normally): that fills in their pid
+    // and makes audio.volume writable.
+    readonly property PwObjectTracker streamTracker: PwObjectTracker {
+        objects: rootWayvibesService.streams
+    }
+
+    // A stream is only writable once bound; set the saved volume the moment it is.
+    readonly property Connections keyboardNodeWatch: Connections {
+        target: rootWayvibesService.keyboardNode
+        ignoreUnknownSignals: true
+
+        function onReadyChanged() {
+            rootWayvibesService.applyVolume("keyboard");
+        }
+    }
+
+    readonly property Connections mouseNodeWatch: Connections {
+        target: rootWayvibesService.mouseNode
+        ignoreUnknownSignals: true
+
+        function onReadyChanged() {
+            rootWayvibesService.applyVolume("mouse");
+        }
+    }
 
     readonly property Process statusRunner: Process {
         id: statusRunner
@@ -118,7 +162,77 @@ QtObject {
         function state(): string {
             return rootWayvibesService.stateJson();
         }
+
+        // role: keyboard | mouse; percent: 0-100. Saved to settings.json.
+        function setVolume(role: string, percent: int): string {
+            return rootWayvibesService.saveVolume(role, percent);
+        }
     }
+
+    function streamFor(pid) {
+        if (pid <= 0)
+            return null;
+
+        const match = streams.find(node => node.ready && node.properties && String(node.properties["application.process.id"]) === String(pid));
+        return match || null;
+    }
+
+    function nodeFor(role) {
+        return role === "keyboard" ? keyboardNode : role === "mouse" ? mouseNode : null;
+    }
+
+    function savedVolume(role) {
+        return role === "keyboard" ? keyboardVolume : mouseVolume;
+    }
+
+    function clampPercent(percent) {
+        return Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
+    }
+
+    // Live only, nothing saved: for a slider while it is being dragged.
+    function previewVolume(role, percent) {
+        const node = nodeFor(role);
+
+        if (node && node.ready && node.audio)
+            node.audio.volume = clampPercent(percent) / 100;
+    }
+
+    function applyVolume(role) {
+        previewVolume(role, savedVolume(role));
+    }
+
+    // Saves the value; the theme binding brings it back here and applies it.
+    // Default (100) is unset rather than written, so settings.json only holds
+    // what differs.
+    function saveVolume(role, percent) {
+        if (role !== "keyboard" && role !== "mouse")
+            return "unknown role: " + role;
+
+        const value = clampPercent(percent);
+        const key = "bar.wayvibes." + role + "Volume";
+
+        previewVolume(role, value);
+
+        if (!config)
+            return "no config";
+
+        const saved = value === 100 ? config.unset(key) : config.set(key, value);
+        return saved ? role + " " + value : "not saved: settings.json is broken";
+    }
+
+    // A stream nobody can place means status is behind the processes (just
+    // restarted, or started outside Qreep). Ask again, even while hidden: it
+    // happens once per new process, not on a timer.
+    function noticeStreams() {
+        if (streams.some(node => node !== keyboardNode && node !== mouseNode))
+            refresh();
+    }
+
+    onStreamsChanged: noticeStreams()
+    onKeyboardNodeChanged: applyVolume("keyboard")
+    onMouseNodeChanged: applyVolume("mouse")
+    onKeyboardVolumeChanged: applyVolume("keyboard")
+    onMouseVolumeChanged: applyVolume("mouse")
 
     function toggle() {
         return run(running ? "stop" : "start");
@@ -200,11 +314,15 @@ QtObject {
             keyboard: {
                 device: keyboardDevice,
                 running: keyboardRunning,
-                pid: keyboardPid
+                pid: keyboardPid,
+                volume: keyboardVolume,
+                stream: keyboardAdjustable
             },
             mouse: {
                 running: mouseRunning,
-                pid: mousePid
+                pid: mousePid,
+                volume: mouseVolume,
+                stream: mouseAdjustable
             },
             busy: pendingAction,
             error: error

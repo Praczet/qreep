@@ -240,6 +240,9 @@ PanelWindow {
         command: rootBar.theme.modules.bar.wayvibes.command
         refreshInterval: rootBar.theme.modules.bar.wayvibes.refreshInterval
         active: barPillStateService.isVisible("wayvibes")
+        config: rootBar.theme.config
+        keyboardVolume: rootBar.theme.modules.bar.wayvibes.keyboardVolume
+        mouseVolume: rootBar.theme.modules.bar.wayvibes.mouseVolume
     }
 
     readonly property Process audioMixerRunner: Process {}

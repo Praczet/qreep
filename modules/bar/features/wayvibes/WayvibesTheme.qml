@@ -30,6 +30,13 @@ QtObject {
     readonly property color tooltipOnColor: qreep.primary
     readonly property color tooltipOffColor: qreep.on_surface_variant
 
+    // Per-device loudness, whole percent of the PipeWire stream volume. It
+    // scales on top of wayvibes-manager's own -v, which stays the base level.
+    // Saved in settings.json by the popup and QyUI; 100 means "as the script set it".
+    readonly property int keyboardVolume: qreep.config.int("bar.wayvibes.keyboardVolume", 100, 0, 100)
+    readonly property int mouseVolume: qreep.config.int("bar.wayvibes.mouseVolume", 100, 0, 100)
+    readonly property int volumeStep: 5
+
     readonly property real pulseScale: 1.16
     readonly property int pulseOutDuration: 140
     readonly property int pulseInDuration: 180
