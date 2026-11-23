@@ -22,6 +22,7 @@ import "./features/network" as NetworkFeature
 import "./features/workspaces" as WorkspacesFeature
 import "./features/launcher" as LauncherFeature
 import "./features/language" as LanguageFeature
+import "./features/wayvibes" as WayvibesFeature
 import "./features/battery" as BatteryFeature
 import "./features/volume" as VolumeFeature
 
@@ -65,6 +66,7 @@ PanelWindow {
             "battery": battery,
             "network": networkButton,
             "language": languageButton,
+            "wayvibes": wayvibesButton,
             "volume": volumeButton,
             "qreeper": qreeperButton,
             "tray": tray,
@@ -82,7 +84,7 @@ PanelWindow {
     readonly property int activeBarHeight: rootBar.theme.modules.bar.height
     readonly property int activeTopPadding: collapsed ? 0 : rootBar.theme.modules.bar.topPadding
     readonly property int visibleFootprintHeight: collapsed ? rootBar.theme.modules.bar.collapsedHeight : rootBar.activeTopPadding + rootBar.activeBarHeight
-    readonly property var runtimePillIds: ["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "upchecker", "monitorprofile", "nightlight", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
+    readonly property var runtimePillIds: ["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "upchecker", "monitorprofile", "nightlight", "borg", "potato-fast", "vitals", "battery", "network", "language", "wayvibes", "volume", "qreeper", "tray"]
     // Launcher and power are not runtime pills, so they never keep a collapsed slot open.
     readonly property bool leftSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.left)
     readonly property bool centerSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.center)
@@ -230,6 +232,14 @@ PanelWindow {
     LanguageFeature.LanguageService {
         id: languageService
         log: qreepLog
+    }
+
+    WayvibesFeature.WayvibesService {
+        id: wayvibesService
+        log: qreepLog
+        command: rootBar.theme.modules.bar.wayvibes.command
+        refreshInterval: rootBar.theme.modules.bar.wayvibes.refreshInterval
+        active: barPillStateService.isVisible("wayvibes")
     }
 
     readonly property Process audioMixerRunner: Process {}
@@ -794,6 +804,20 @@ PanelWindow {
                     languageService.switchToNext();
                     sharedTooltip.hideLater();
                 }
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipHideRequested: sharedTooltip.hideLater()
+            }
+
+            WayvibesFeature.WayvibesButton {
+                id: wayvibesButton
+
+                visible: rootBar.pillEnabled("wayvibes")
+                collapsedPill: rootBar.pillCollapsed("wayvibes")
+                theme: rootBar.theme
+                service: wayvibesService
+
+                // Tooltip stays up on purpose: it updates in place to show the new state.
+                onClicked: wayvibesService.toggle()
                 onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }

@@ -46,6 +46,7 @@ Item {
             "battery": { label: "Battery", icon: "󰁹", about: "Battery state from UPower." },
             "network": { label: "Network", icon: "󰤨", about: "Wired, Wi-Fi and Bluetooth, with a panel." },
             "language": { label: "Language", icon: "󰗊", about: "Keyboard layout. Click cycles." },
+            "wayvibes": { label: "Wayvibes", icon: "󰝚", about: "Key and click sounds through wayvibes-manager. Click turns them on or off. Stops polling while hidden." },
             "volume": { label: "Volume", icon: "󰕾", about: "Output volume. Scroll to change, click to mute, right click picks the device." },
             "qreeper": { label: "Qreeper", icon: "󰍍", about: "Map compass for a Qreeper session.", waiting: "waiting for a Qreeper session" },
             "tray": { label: "Tray", icon: "󰇘", about: "StatusNotifier items.", waiting: "no tray items" },

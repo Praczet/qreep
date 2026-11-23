@@ -1,0 +1,32 @@
+import QtQuick
+import Quickshell
+
+QtObject {
+    id: rootWayvibesTheme
+
+    required property QtObject qreep
+
+    // Full path: the shell's PATH does not always include ~/.local/bin.
+    readonly property string command: Quickshell.env("HOME") + "/.local/bin/wayvibes-manager"
+    readonly property int refreshInterval: 30000
+
+    readonly property string onIcon: "󰝚"
+    readonly property string offIcon: "󰝛"
+    readonly property int iconPixelSize: 18
+
+    readonly property color onColor: qreep.primary
+    readonly property color offColor: qreep.on_surface_variant
+    readonly property color errorColor: qreep.error
+    readonly property real offOpacity: 0.55
+    readonly property real busyOpacity: 0.4
+
+    // Tooltip rows. Rich text, so colours go in as hex strings.
+    readonly property color tooltipLabelColor: qreep.on_surface_variant
+    readonly property color tooltipValueColor: qreep.on_surface
+    readonly property color tooltipOnColor: qreep.primary
+    readonly property color tooltipOffColor: qreep.on_surface_variant
+
+    readonly property real pulseScale: 1.16
+    readonly property int pulseOutDuration: 140
+    readonly property int pulseInDuration: 180
+}

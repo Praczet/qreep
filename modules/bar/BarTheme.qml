@@ -13,6 +13,7 @@ import "./features/tray" as TrayFeature
 import "./features/upchecker" as UpcheckerFeature
 import "./features/vitals" as VitalsFeature
 import "./features/volume" as VolumeFeature
+import "./features/wayvibes" as WayvibesFeature
 import "./features/workspaces" as WorkspacesFeature
 import "./features/battery/" as BatteryFeature
 
@@ -86,6 +87,9 @@ QtObject {
         qreep: rootBarTheme.qreep
     }
     readonly property QtObject volume: VolumeFeature.VolumeTheme {
+        qreep: rootBarTheme.qreep
+    }
+    readonly property QtObject wayvibes: WayvibesFeature.WayvibesTheme {
         qreep: rootBarTheme.qreep
     }
     readonly property QtObject workspaces: WorkspacesFeature.WorkspacesTheme {

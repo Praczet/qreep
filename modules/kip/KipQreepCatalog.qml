@@ -58,6 +58,7 @@ QtObject {
             "qreep-screenshot": "󰹑",
             "qreep-sound": "󰓃",
             "qreep-timer": "󰔛",
+            "qreep-wayvibes": "󰝚",
             "qreep-qyui": "󰒓",
             "qreep-triage": "󰏖",
             "qreep-upchecker": "󰏕",
@@ -111,6 +112,7 @@ QtObject {
         { key: "qreep-borg.backup", group: "system", label: "Back up now (Borg)", icon: "󰁯" },
         { key: "qreep-borg.refresh", group: "system", label: "Check backup status", icon: "󰁯" },
         { key: "qreep-language.next", group: "system", label: "Next keyboard layout", icon: "󰗊" },
+        { key: "qreep-wayvibes.toggle", group: "system", label: "Keyboard click sounds", icon: "󰝚" },
         { key: "qreep-awake.toggle", group: "system", label: "Stay awake", icon: "󰅶" },
         { key: "qreep-awake.startFor", group: "system", label: "Stay awake for", icon: "󰔟", choices: ["30m", "1h", "2h"], suggest: true },
         { key: "qreep-notification.toggleDnd", group: "system", label: "Do not disturb", icon: "󰂛" },
@@ -156,7 +158,7 @@ QtObject {
         "qreep-bar.getMode", "qreep-bar-pill.listPills", "qreep-bar-pill.state",
         "qreep-vitals.listIndicators", "qreep-vitals.state", "qreep-places.state",
         "qreep-bar-attention.state",
-        "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state", "qreep-record.state", "qreep-awake.state", "qreep-notification.dndState", "qreep-sound.state", "qreep-nightlight.state",
+        "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state", "qreep-record.state", "qreep-awake.state", "qreep-notification.dndState", "qreep-sound.state", "qreep-nightlight.state", "qreep-wayvibes.state",
         "qreep-schedule.list", "qreep-schedule.state", "qreep-schedule.run", "qreep-schedule.allow",
         "qreep-qreeper.state", "qreep-qreeper.fontScale", "qreep-qreeper.setFontScale", "qreep-qreeper.resetFontScale", "qreep-qreeper.rearrange"
     ]
