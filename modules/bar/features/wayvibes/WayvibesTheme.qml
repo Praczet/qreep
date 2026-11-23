@@ -10,9 +10,13 @@ QtObject {
     readonly property string command: Quickshell.env("HOME") + "/.local/bin/wayvibes-manager"
     readonly property int refreshInterval: 30000
 
-    readonly property string onIcon: "󰝚"
-    readonly property string offIcon: "󰝛"
+    // Symbolic keycaps: drawn white, tinted with the colours below in QML,
+    // so Bloom repaints them like any glyph. Sources live in ~/Documents/Art/Qreep.
+    readonly property url onIcon: Qt.resolvedUrl("../../../../assets/bar/qreep_wayvibes_on_icon.svg")
+    readonly property url offIcon: Qt.resolvedUrl("../../../../assets/bar/qreep_wayvibes_off_icon.svg")
+    // The keycap is wider than tall (126:90); height drives, width follows.
     readonly property int iconPixelSize: 18
+    readonly property int iconWidth: Math.round(iconPixelSize * 126 / 90)
 
     readonly property color onColor: qreep.primary
     readonly property color offColor: qreep.on_surface_variant

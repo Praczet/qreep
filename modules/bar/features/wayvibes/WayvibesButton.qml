@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import "../../../../components" as Components
 
 Components.QreepModule {
@@ -78,7 +79,7 @@ Components.QreepModule {
     Item {
         id: wayvibesIconWrapper
 
-        width: rootWayvibesButton.tokens.iconPixelSize
+        width: rootWayvibesButton.tokens.iconWidth
         height: rootWayvibesButton.tokens.iconPixelSize
         opacity: rootWayvibesButton.service.busy ? rootWayvibesButton.tokens.busyOpacity : (rootWayvibesButton.service.running || rootWayvibesButton.failed ? 1 : rootWayvibesButton.tokens.offOpacity)
         transformOrigin: Item.Center
@@ -90,15 +91,26 @@ Components.QreepModule {
             }
         }
 
-        Text {
+        // The SVG is white; colorization 1 turns white into statusColor, so
+        // the icon follows Bloom without a second copy per colour.
+        Image {
             id: wayvibesIcon
 
-            anchors.centerIn: parent
-            text: rootWayvibesButton.service.running ? rootWayvibesButton.tokens.onIcon : rootWayvibesButton.tokens.offIcon
-            color: rootWayvibesButton.statusColor
-            font.family: rootWayvibesButton.theme.iconFontFamily
-            font.pixelSize: rootWayvibesButton.tokens.iconPixelSize
-            lineHeight: 1
+            anchors.fill: parent
+            source: rootWayvibesButton.service.running ? rootWayvibesButton.tokens.onIcon : rootWayvibesButton.tokens.offIcon
+            sourceSize.width: width * 2
+            sourceSize.height: height * 2
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            mipmap: true
+            visible: false
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            source: wayvibesIcon
+            colorization: 1
+            colorizationColor: rootWayvibesButton.statusColor
         }
     }
 
