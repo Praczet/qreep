@@ -385,7 +385,8 @@ QtObject {
             icon: "󰋩",
             sourceHint: "plants keep · ~/Pictures/plants",
             kind: "wallcapture",
-            takesArgument: false,
+            takesArgument: true,
+            argumentOptional: true,  // as /last: only commands that take an argument run on Enter
             syntax: "/capture",
             examples: ["/capture"],
             actions: "Enter copies ~/.local/share/plants/wallpaper.png to ~/Pictures/plants, named by when it was rendered, and shows the path. Nothing else changes."
