@@ -1928,6 +1928,36 @@ PanelWindow {
         }
     }
 
+    // /capture: plants keep copies the wallpaper on screen to ~/Pictures/plants and prints where.
+    Process {
+        id: wallKeep
+
+        command: ["plants", "keep"]
+        stdout: StdioCollector {
+            id: wallKeepOut
+
+            waitForEnd: true
+        }
+        stderr: StdioCollector {
+            id: wallKeepErr
+
+            waitForEnd: true
+        }
+        onExited: exitCode => {
+            const said = (exitCode === 0 ? wallKeepOut.text : wallKeepErr.text).trim();
+
+            rootKipPanel.notice = exitCode === 0 ? "Captured the wallpaper: " + said : (said || "plants keep failed (exit " + exitCode + "). Is plants installed in ~/.local/bin?");
+        }
+    }
+
+    function captureWallpaper() {
+        if (wallKeep.running)
+            return;
+
+        notice = "Capturing the wallpaper…";
+        wallKeep.running = true;
+    }
+
     function submit(shifted) {
         // /calc history row: Enter copies the saved result, Shift+Enter runs
         // qalc again first (today, now, ... change). Either way it moves up.
@@ -2078,6 +2108,9 @@ PanelWindow {
             return;
         case "timer":
             showTimerPreview();
+            return;
+        case "wallcapture":
+            captureWallpaper();
             return;
         case "windows":
             windowsCommand.show();

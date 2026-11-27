@@ -375,6 +375,22 @@ QtObject {
             actions: "Shows the exact note, nothing is saved until Enter. Everything after --example is literal, so quotes need no care. /kip list shows your notes; Mox picks them up from there."
         },
         {
+            name: "capture",
+            aliases: ["wallpaper"],
+            label: "Capture wallpaper",
+            description: "Save the living wallpaper on screen now, with plants keep.",
+            helper: "Enter saves a copy to ~/Pictures/plants and says where.",
+            eventKey: "wallcapture.ready",
+            placeholder: "",
+            icon: "󰋩",
+            sourceHint: "plants keep · ~/Pictures/plants",
+            kind: "wallcapture",
+            takesArgument: false,
+            syntax: "/capture",
+            examples: ["/capture"],
+            actions: "Enter copies ~/.local/share/plants/wallpaper.png to ~/Pictures/plants, named by when it was rendered, and shows the path. Nothing else changes."
+        },
+        {
             name: "timer",
             aliases: ["t"],
             label: "Timer",
