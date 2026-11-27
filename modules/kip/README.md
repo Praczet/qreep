@@ -263,7 +263,7 @@ The size survives closing KIP but not a Quickshell restart.
 | `/ssh [words]` (alias `/hosts`) | the ssh hosts from Places' ssh blocks, dimmed when unreachable, a red `prod` chip when kitty's `ssh.conf` gives them the prod theme; Enter connects in kitty with `kitten ssh` |
 | `/keys [words]` (aliases `/binds`, `/k`) | Hyprland keybindings by description or keys; Enter copies the keys |
 | `/kip text`, `try text`, `idea text`, `todo text`, `list [kind]` (alias `/remember`) | keep it in today's Logseq journal through `kip`; preview, then Enter saves |
-| `/capture` (alias `/wallpaper`) | Enter saves the plants wallpaper on screen to `~/Pictures/plants` with `plants keep`, and shows the path |
+| `/capture` (alias `/wallpaper`) | Enter saves the plants wallpaper on screen to `~/Pictures/plants` with `plants keep --notify`: a notification shows the picture, the notice the path |
 | `/timer 25m Tea`, `15:03 x`, `up x`, `pause`, `resume`, `stop` (alias `/t`) | preview, then Enter does it |
 | `/run <command>` (alias `/r`) | run what you typed, in Ghostty or the background; preview first |
 | `/help`, `/help fd` (alias `/?`) | commands and keys, or one command's syntax, flags, examples; live |

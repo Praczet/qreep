@@ -1932,7 +1932,7 @@ PanelWindow {
     Process {
         id: wallKeep
 
-        command: ["plants", "keep"]
+        command: ["plants", "keep", "--notify"]
         stdout: StdioCollector {
             id: wallKeepOut
 
