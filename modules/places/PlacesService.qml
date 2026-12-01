@@ -1770,6 +1770,13 @@ Item {
         if (!project || !project.iconName)
             return "";
 
+        // A path ("/…", "~/…", "file://…") is used as is: no theme lookup.
+        const name = project.iconName;
+        if (name.indexOf("file://") === 0)
+            return name;
+        if (name.indexOf("/") === 0 || name === "~" || name.indexOf("~/") === 0)
+            return "file://" + expand(name);
+
         // Theme first; then the ADArtWork folder. A missing file just makes
         // PlacesIcon fall back to the glyph or the first letter.
         return Quickshell.iconPath(project.iconName, true) || "file://" + pt.iconFallbackDir + "/" + project.iconName + ".svg";
