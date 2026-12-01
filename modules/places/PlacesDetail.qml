@@ -414,6 +414,7 @@ Flickable {
                 height: width
                 source: rootPlacesDetail.service.iconSource(rootPlacesDetail.project)
                 glyph: rootPlacesDetail.project ? rootPlacesDetail.project.icon : ""
+                tint: !rootPlacesDetail.project || rootPlacesDetail.project.tint !== false
                 name: rootPlacesDetail.project ? rootPlacesDetail.project.name : ""
                 color: rootPlacesDetail.pt.accentColor
                 fontFamily: rootPlacesDetail.theme.iconFontFamily

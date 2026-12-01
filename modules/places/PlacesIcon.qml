@@ -1,8 +1,9 @@
 import QtQuick
 import QtQuick.Effects
 
-// Project icon: a themed (usually symbolic) icon tinted to `color`, else the
-// config's nerd-font glyph, else the first letter of the name.
+// Project icon: a themed (usually symbolic) icon tinted to `color` (or in its
+// own colours when `tint` is false), else the config's nerd-font glyph, else
+// the first letter of the name.
 Item {
     id: rootPlacesIcon
 
@@ -11,6 +12,7 @@ Item {
     property string name: ""
     property color color: "white"
     property string fontFamily: ""
+    property bool tint: true
 
     Image {
         id: image
@@ -29,9 +31,9 @@ Item {
         anchors.fill: parent
         source: image
         visible: image.status === Image.Ready
-        colorization: 1
+        colorization: rootPlacesIcon.tint ? 1 : 0
         colorizationColor: rootPlacesIcon.color
-        brightness: 1
+        brightness: rootPlacesIcon.tint ? 1 : 0
     }
 
     Text {

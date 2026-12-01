@@ -48,7 +48,8 @@ next look without restarting Qreep. Minimum per project: a name and a path.
 | --- | --- |
 | `name`, `path` | Required. `~` is expanded. |
 | `id` | Stable key; defaults to the name. |
-| `iconName` | Icon theme name, or a path to an image (`/…`, `~/…` or `file://…`, usually an SVG). A name is looked up in the Qt icon theme, then in `~/.local/share/icons/ADArtWork/scalable/apps/` (`PlacesTheme.iconFallbackDir`); a path is used as is. Either way the icon is tinted to the text colour, so a colourful SVG comes out as a one-colour shape. |
+| `iconName` | Icon theme name, or a path to an image (`/…`, `~/…` or `file://…`, usually an SVG). A name is looked up in the Qt icon theme, then in `~/.local/share/icons/ADArtWork/scalable/apps/` (`PlacesTheme.iconFallbackDir`); a path is used as is. Either way the icon is tinted to the text colour, so a colourful SVG comes out as a one-colour shape, unless `tint` is `false`. |
+| `tint` | `false` shows the `iconName` icon in its own colours. Default `true`: tinted like the text. |
 | `icon` | Nerd-font glyph when there is no icon file. Otherwise the first letter. |
 | `editor` | Per-project editor key from `editors`; else `defaultEditor`. |
 | `description` | One line for the header. Without it: first paragraph of `README.md`, else of `AGENTS.md`, else nothing. |

@@ -66,6 +66,7 @@ Item {
             height: width
             source: rootPlacesProjectRow.service.iconSource(rootPlacesProjectRow.project)
             glyph: rootPlacesProjectRow.project.icon
+            tint: rootPlacesProjectRow.project.tint !== false
             name: rootPlacesProjectRow.project.name
             color: rootPlacesProjectRow.selected ? rootPlacesProjectRow.pt.accentColor : rootPlacesProjectRow.pt.primaryTextColor
             fontFamily: rootPlacesProjectRow.theme.iconFontFamily

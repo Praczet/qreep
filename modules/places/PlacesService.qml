@@ -1319,6 +1319,7 @@ Item {
                     blocks: parseBlocks(entry.blocks, path),
                     iconName: String(entry.iconName || ""),
                     icon: String(entry.icon || ""),
+                    tint: entry.tint !== false,
                     editor: String(entry.editor || ""),
                     cockpit: Array.isArray(entry.cockpit) ? entry.cockpit.map(String) : [],
                     links: (Array.isArray(entry.links) ? entry.links : []).map(link => ({
