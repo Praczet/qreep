@@ -15,6 +15,7 @@ import "modules/nightlight" as NightLightModule
 import "modules/orbit" as OrbitModule
 import "modules/osd" as OsdModule
 import "modules/places" as PlacesModule
+import "modules/questlog" as QuestLogModule
 import "modules/polkit" as PolkitModule
 import "modules/qreeper" as QreeperModule
 import "modules/qyui" as QyuiModule
@@ -163,6 +164,11 @@ ShellRoot {
 
         theme: qreepTheme
         kipController: kip
+    }
+
+    QuestLogModule.QuestLog {
+        theme: qreepTheme
+        placesService: places.service
     }
 
     OrbitModule.Orbit {
