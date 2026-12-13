@@ -60,7 +60,7 @@ QtObject {
         iconName = "dialog-password-symbolic";
         userName = "adam";
         message = "Authentication is required to install system packages.";
-        detailText = "Preview mode. Qreep is not the active Polkit agent yet, and no privileged command will run.";
+        detailText = "Preview mode. Authentication is simulated.";
         actionId = "org.qreep.demo.install-updates";
         inputPrompt = "Password";
         statusText = "";

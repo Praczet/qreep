@@ -5,7 +5,8 @@ QtObject {
 
     required property QtObject qreep
 
-    readonly property int panelWidth: 850
+    readonly property int panelWidth: 760
+    readonly property int topMargin: 80
     readonly property int panelPadding: 18
     readonly property int panelRadius: 15
     readonly property int sectionSpacing: 14
@@ -22,7 +23,6 @@ QtObject {
     readonly property int actionPixelSize: 11
     readonly property int animationDuration: 150
 
-    readonly property color overlayColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, 0.42)
     readonly property color panelColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.94)
     readonly property color fieldColor: Qt.rgba(qreep.surfaceContainerHighest.r, qreep.surfaceContainerHighest.g, qreep.surfaceContainerHighest.b, 0.74)
     readonly property color actionColor: qreep.primary

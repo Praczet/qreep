@@ -42,6 +42,9 @@ No privileged command is run. The password field only proves focus, submit
 states, error text, and the general shape of the dialog. This is a costume
 rehearsal, not root access with nicer furniture.
 
+The prompt appears below the bar at the top center and puts keyboard focus
+in the password field as soon as it opens.
+
 Real Polkit requests are opened by Polkit itself when Qreep is registered. The
 panel maps the active `AuthFlow` into the same UI:
 
@@ -155,7 +158,7 @@ Before replacing `hyprpolkitagent` in the real session:
 
 1. Run one focused test with `pkexec true`.
 2. Run one package-management-shaped test.
-3. Check success, wrong password, Escape, outside click, and Cancel.
+3. Check success, wrong password, Escape, and Cancel.
 4. Confirm logs show start, failed attempts, and terminal outcome.
 5. Only then remove or disable the old agent startup.
 

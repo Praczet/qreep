@@ -16,19 +16,20 @@ PanelWindow {
     signal closeRequested(string reason)
     signal authenticated
 
-    implicitWidth: screen.width
-    implicitHeight: screen.height
+    implicitWidth: Math.min(theme.modules.polkit.panelWidth, (screen?.width ?? theme.modules.polkit.panelWidth) - 28)
+    implicitHeight: formContent.implicitHeight + theme.modules.polkit.panelPadding * 2
 
-    color: rootPolkitPanel.theme.modules.polkit.overlayColor
+    anchors.top: true
+    margins.top: theme.modules.polkit.topMargin
+    color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
 
     WlrLayershell.namespace: "qreep-polkit"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     Component.onCompleted: {
-        passwordInput.forceActiveFocus();
         if (panelOpen)
             enterTimer.restart();
     }
@@ -36,7 +37,6 @@ PanelWindow {
     onPanelOpenChanged: {
         if (panelOpen) {
             passwordInput.text = "";
-            passwordInput.forceActiveFocus();
             enterTimer.restart();
             return;
         }
@@ -56,21 +56,16 @@ PanelWindow {
 
         interval: 16
         repeat: false
-        onTriggered: presented = true
-    }
-
-    MouseArea {
-        anchors.fill: parent
-        onClicked: rootPolkitPanel.closeRequested("outside")
+        onTriggered: {
+            passwordInput.forceActiveFocus();
+            presented = true;
+        }
     }
 
     Rectangle {
         id: card
 
-        width: Math.min(rootPolkitPanel.theme.modules.polkit.panelWidth, rootPolkitPanel.width - 28)
-        height: formContent.implicitHeight + rootPolkitPanel.theme.modules.polkit.panelPadding * 2
-
-        anchors.centerIn: parent
+        anchors.fill: parent
 
         radius: rootPolkitPanel.theme.modules.polkit.panelRadius
         color: rootPolkitPanel.theme.modules.polkit.panelColor
@@ -95,10 +90,6 @@ PanelWindow {
             }
         }
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: mouse => mouse.accepted = true
-        }
         /*
      * This rectangle provides the alpha mask.
      * ShaderEffectSource hides the actual white rectangle while still
@@ -131,11 +122,11 @@ PanelWindow {
             Rectangle {
                 id: artworkFrame
 
-                width: visible ? rootPolkitPanel.theme.modules.polkit.artworkRailWidth : 0
+                width: visible ? Math.min(rootPolkitPanel.theme.modules.polkit.artworkRailWidth, parent.width * 0.33) : 0
                 height: parent.height
                 color: "transparent"
                 clip: true
-                visible: rootPolkitPanel.service.artworkSource.length > 0
+                visible: parent.width >= 540 && rootPolkitPanel.service.artworkSource.length > 0
 
                 Image {
                     anchors.fill: parent
@@ -162,7 +153,7 @@ PanelWindow {
                     }
                     spacing: rootPolkitPanel.theme.modules.polkit.sectionSpacing
 
-                    readonly property bool hasDetails: rootPolkitPanel.service.detailText.length > 0 || rootPolkitPanel.service.actionId.length > 0
+                    readonly property bool hasDetails: rootPolkitPanel.service.realRequestActive || rootPolkitPanel.service.detailText.length > 0 || rootPolkitPanel.service.actionId.length > 0
 
                     Row {
                         width: parent.width
@@ -191,6 +182,7 @@ PanelWindow {
                             Text {
                                 width: parent.width
                                 text: rootPolkitPanel.service.title
+                                textFormat: Text.PlainText
                                 color: rootPolkitPanel.theme.modules.polkit.primaryTextColor
                                 font.pixelSize: rootPolkitPanel.theme.modules.polkit.titlePixelSize
                                 font.bold: true
@@ -200,6 +192,7 @@ PanelWindow {
                             Text {
                                 width: parent.width
                                 text: rootPolkitPanel.service.sourceLabel
+                                textFormat: Text.PlainText
                                 color: rootPolkitPanel.theme.modules.polkit.secondaryTextColor
                                 font.pixelSize: rootPolkitPanel.theme.modules.polkit.metaPixelSize
                                 elide: Text.ElideRight
@@ -210,6 +203,7 @@ PanelWindow {
                     Text {
                         width: parent.width
                         text: rootPolkitPanel.service.message
+                        textFormat: Text.PlainText
                         color: rootPolkitPanel.theme.modules.polkit.primaryTextColor
                         font.pixelSize: rootPolkitPanel.theme.modules.polkit.bodyPixelSize
                         wrapMode: Text.Wrap
@@ -236,9 +230,19 @@ PanelWindow {
                             spacing: 5
 
                             Text {
+                                visible: rootPolkitPanel.service.realRequestActive
+                                width: parent.width
+                                text: "Requesting application unavailable"
+                                color: rootPolkitPanel.theme.modules.polkit.secondaryTextColor
+                                font.pixelSize: rootPolkitPanel.theme.modules.polkit.actionPixelSize
+                                wrapMode: Text.Wrap
+                            }
+
+                            Text {
                                 visible: rootPolkitPanel.service.detailText.length > 0
                                 width: parent.width
                                 text: rootPolkitPanel.service.detailText
+                                textFormat: Text.PlainText
                                 color: rootPolkitPanel.theme.modules.polkit.secondaryTextColor
                                 font.pixelSize: rootPolkitPanel.theme.modules.polkit.detailPixelSize
                                 wrapMode: Text.Wrap
@@ -247,10 +251,11 @@ PanelWindow {
                             Text {
                                 visible: rootPolkitPanel.service.actionId.length > 0
                                 width: parent.width
-                                text: "Action: " + rootPolkitPanel.service.actionId
+                                text: "Policy action · " + rootPolkitPanel.service.actionId
+                                textFormat: Text.PlainText
                                 color: rootPolkitPanel.theme.modules.polkit.primaryTextColor
                                 font.pixelSize: rootPolkitPanel.theme.modules.polkit.actionPixelSize
-                                elide: Text.ElideRight
+                                wrapMode: Text.Wrap
                             }
                         }
                     }
