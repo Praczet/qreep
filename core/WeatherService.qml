@@ -6,7 +6,9 @@ import Quickshell.Io
 // dashboard block still fetches its own forecast while it is open; this one is
 // always alive, asks Open-Meteo every 30 minutes, and leaves a small snapshot at
 // ~/.cache/qreep/weather/current.json. The file holds a coarse condition, the
-// temperature, wind and day/night. No location, on purpose.
+// temperature, wind speed and the direction it comes from, and day/night. No
+// location, on purpose. (The wind direction is for plants' wallpaper, so hair
+// blows the right way. Yes, really.)
 //
 // Location comes from settings.json (weather.latitude, weather.longitude,
 // weather.timezone) and defaults to the dashboard's Luxembourg.
@@ -28,7 +30,7 @@ QtObject {
     readonly property string requestUrl: "https://api.open-meteo.com/v1/forecast"
         + "?latitude=" + encodeURIComponent(latitude)
         + "&longitude=" + encodeURIComponent(longitude)
-        + "&current=temperature_2m,weather_code,wind_speed_10m,is_day"
+        + "&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day"
         + "&timezone=" + encodeURIComponent(timezone)
         + "&wind_speed_unit=kmh"
 
@@ -83,12 +85,15 @@ QtObject {
             if (!Number.isFinite(code) || !Number.isFinite(temperature))
                 throw new Error("no current weather in the answer");
             const wind = Number(current.wind_speed_10m);
+            const windFrom = Number(current.wind_direction_10m);
             snapshot = {
                 schemaVersion: 1,
                 fetchedAt: new Date().toISOString(),
                 condition: conditionGroup(code),
                 temperatureC: Math.round(temperature * 10) / 10,
                 windKmh: Number.isFinite(wind) ? Math.round(wind) : null,
+                // Degrees the wind comes from: 0 north, 90 east. Optional for readers.
+                windDirectionDeg: Number.isFinite(windFrom) ? Math.round(windFrom) % 360 : null,
                 isDay: Number(current.is_day) === 1
             };
             lastError = "";
