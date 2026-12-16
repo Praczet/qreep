@@ -199,6 +199,25 @@
       "config": {
         "history": 14
       }
+    },
+    {
+      "id": "books",
+      "type": "books",
+      "title": "Books",
+      "anchorPoint": "top-center",
+      "dx": 840,
+      "dy": 430,
+      "width": 440,
+      "height": 650,
+      "from": "bottom-right",
+      "showTitle": false,
+      "showBackground": true,
+      "showBorder": true,
+      "config": {
+        "pagesDir": "~/Notes/Logseq/pages",
+        "nextLimit": 3,
+        "finishedLimit": 5
+      }
     }
   ]
 }
