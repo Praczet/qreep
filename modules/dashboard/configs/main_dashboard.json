@@ -236,7 +236,9 @@
       "config": {
         "pagesDir": "~/Notes/Logseq/pages",
         "nextLimit": 3,
-        "finishedLimit": 5
+        "finishedLimit": 3,
+        "years": 3,
+        "showStats": true
       }
     }
   ]
