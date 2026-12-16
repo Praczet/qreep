@@ -172,7 +172,7 @@
       "dx": -970,
       "dy": 110,
       "width": 440,
-      "height": 640,
+      "height": 300,
       "from": "top-left",
       "showTitle": false,
       "showBackground": true,
@@ -181,6 +181,26 @@
         "personalLimit": 2,
         "tomorrowLimit": 3,
         "showSchedule": true
+      }
+    },
+    {
+      "id": "commits",
+      "type": "commits",
+      "title": "Commits",
+      "anchorPoint": "top-center",
+      "dx": -970,
+      "dy": 430,
+      "width": 440,
+      "height": 320,
+      "from": "left",
+      "showTitle": false,
+      "showBackground": true,
+      "showBorder": true,
+      "config": {
+        "roots": ["~/Development"],
+        "weeks": 26,
+        "workPaths": ["work/"],
+        "topLimit": 3
       }
     },
     {

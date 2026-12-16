@@ -11,6 +11,7 @@ import "./features/today" as TodayFeature
 import "./features/potatofast" as PotatoFastFeature
 import "./features/books" as BooksFeature
 import "./features/birthdays" as BirthdaysFeature
+import "./features/commits" as CommitsFeature
 
 Rectangle {
     id: rootDashboardCard
@@ -242,6 +243,14 @@ Rectangle {
             config: rootDashboardCard.block.config || ({})
         }
 
+        CommitsFeature.CommitsBlock {
+            visible: rootDashboardCard.block.type === "commits"
+            width: parent.width
+            height: Math.max(1, parent.height - y)
+            theme: rootDashboardCard.theme
+            config: rootDashboardCard.block.config || ({})
+        }
+
         AegisFeature.AegisBlock {
             visible: rootDashboardCard.isAegisBlock()
             width: parent.width
@@ -255,7 +264,7 @@ Rectangle {
 
     function isLifeBlock() {
         const value = String(block.type || "");
-        return value === "today" || value === "potato-fast" || value === "books" || value === "birthdays";
+        return value === "today" || value === "potato-fast" || value === "books" || value === "birthdays" || value === "commits";
     }
 
     function isAegisBlock() {
