@@ -4,7 +4,8 @@ import Quickshell.Io
 import "../../../bar/features/clock" as ClockFeature
 
 // What today holds: the rest of today's events, the next personal (AD…) ones,
-// tomorrow's first few, and how the scheduled routines went. It reads the same
+// tomorrow's first few, a strip of the next seven days with event dots, and how
+// the scheduled routines went. It reads the same
 // calendar files as the bar clock (through its own EventStore, IPC off) and the
 // Schedule config and state files. It writes nothing.
 Item {
@@ -24,9 +25,12 @@ Item {
     property var todayEvents: []
     property var tomorrowEvents: []
     property var personalEvents: []
+    property var weekDays: []
     property var tasks: []
     property var taskStates: ({})
     readonly property int indent: Number(config.indent ?? 14)
+    readonly property bool showWeek: config.showWeek !== false
+    readonly property int weekDots: Number(config.weekDots ?? 4)
 
     clip: true
 
@@ -113,6 +117,7 @@ Item {
             todayEvents = [];
             tomorrowEvents = [];
             personalEvents = [];
+            weekDays = [];
             return;
         }
 
@@ -126,6 +131,16 @@ Item {
         todayEvents = today;
         tomorrowEvents = tomorrow.slice(0, tomorrowLimit);
         personalEvents = personal.filter(event => !shownIds[event.id]).slice(0, personalLimit);
+
+        const days = [];
+        for (let offset = 0; offset < 7; offset++) {
+            const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+            days.push({
+                date: date,
+                events: store.eventsForDate(date)
+            });
+        }
+        weekDays = days;
     }
 
     function cleanTitle(title) {
@@ -213,18 +228,88 @@ Item {
         spacing: 6
 
         Text {
-            text: "Today"
-            color: rootTodayBlock.dt.secondaryTextColor
-            font.pixelSize: rootTodayBlock.dt.metaPixelSize
-            font.bold: true
-        }
-
-        Text {
             width: parent.width
             text: Qt.formatDate(rootTodayBlock.now, "dddd d MMMM")
             color: rootTodayBlock.dt.primaryTextColor
             font.pixelSize: 26
             elide: Text.ElideRight
+        }
+
+        // Today and the six days after it: weekday, date, one dot per event.
+        Row {
+            id: weekRow
+
+            visible: rootTodayBlock.showWeek
+            x: rootTodayBlock.indent
+            width: parent.width - rootTodayBlock.indent
+            spacing: 4
+
+            Repeater {
+                model: rootTodayBlock.weekDays
+
+                Rectangle {
+                    id: dayCell
+
+                    required property var modelData
+                    required property int index
+                    readonly property bool isToday: index === 0
+                    readonly property bool isWeekend: modelData.date.getDay() === 0 || modelData.date.getDay() === 6
+                    readonly property int extra: modelData.events.length - rootTodayBlock.weekDots
+
+                    width: (weekRow.width - weekRow.spacing * 6) / 7
+                    height: 46
+                    radius: 8
+                    color: isToday ? rootTodayBlock.theme.primaryContainer : "transparent"
+
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 2
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: Qt.formatDate(dayCell.modelData.date, "ddd")
+                            color: dayCell.isToday ? rootTodayBlock.theme.on_primary_container : rootTodayBlock.dt.secondaryTextColor
+                            opacity: dayCell.isWeekend && !dayCell.isToday ? 0.6 : 1
+                            font.pixelSize: rootTodayBlock.dt.metaPixelSize - 1
+                        }
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: dayCell.modelData.date.getDate()
+                            color: dayCell.isToday ? rootTodayBlock.theme.on_primary_container : rootTodayBlock.dt.primaryTextColor
+                            font.pixelSize: rootTodayBlock.dt.bodyPixelSize
+                            font.bold: dayCell.isToday
+                        }
+
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            height: 5
+                            spacing: 3
+
+                            Repeater {
+                                model: dayCell.modelData.events.slice(0, rootTodayBlock.weekDots)
+
+                                Rectangle {
+                                    required property var modelData
+
+                                    width: 5
+                                    height: 5
+                                    radius: 2.5
+                                    color: rootTodayBlock.store ? rootTodayBlock.store.eventColor(modelData, rootTodayBlock.dt.accentColor) : rootTodayBlock.dt.accentColor
+                                }
+                            }
+
+                            Text {
+                                visible: dayCell.extra > 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "+"
+                                color: dayCell.isToday ? rootTodayBlock.theme.on_primary_container : rootTodayBlock.dt.secondaryTextColor
+                                font.pixelSize: 9
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         SectionLabel {
