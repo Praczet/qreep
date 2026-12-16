@@ -6,9 +6,10 @@ This is the dashboard engine and the main dashboard instance. Aegis also uses
 this renderer, but it has its own IPC target and config. Do not make the main
 dashboard carry Aegis blocks just because the renderer can.
 
-The first draft is deliberately fake: it loads configured blocks and proves the
-canvas, card sizing, positioning, title/chrome flags, and entry animation. Real
-blocks can arrive after the surface stops doing interpretive dance.
+It started as a fake canvas to prove sizing, placement and the entry
+animation. It now has real blocks, and the main dashboard is for life, not the
+system: today, health, learning, reading, people. CPU, disks, Borg and updates
+belong in Aegis.
 
 ## IPC
 
@@ -42,6 +43,8 @@ modules/dashboard/configs/aegis_dashboard.json
 Current real blocks:
 
 - `clock` / `digital-clock`: local clock displays.
+- `weather`, `image`, `word-of-the-day`: see their READMEs under `features/`.
+  `image` loads its `path` only while it is the visible block.
 - `aegis*`: system overview blocks backed by the Aegis service.
 - `bloom`: last Unclaimed Bloom wallpaper/profile/palette card.
 - `borg`: last Borg backup card. It watches `~/.cache/qreep/borg/state.json`
@@ -49,6 +52,40 @@ Current real blocks:
 - `hablo`: Q-Hablo streak, today's answers, a small activity grid, and the
   reminder word Mox would bring up. It watches `~/.cache/qreep/hablo/state.json`
   and nothing else. Config: `weeks` (16), `cellSize` (16).
+
+Life blocks (main dashboard only):
+
+| Type | Reads | Config (default) |
+| --- | --- | --- |
+| `today` | the bar clock's calendar files, through its own `EventStore` with `ipcEnabled: false`; `~/.config/qreep/schedule.json` and `~/.cache/qreep/schedule/*.json` | `personalLimit` (2), `tomorrowLimit` (3), `showSchedule` (true), `indent` (14) |
+| `potato-fast` | `potato-fast --json` through the bar's `PotatoFastService` (`ipcEnabled: false`); dates and `fastHours` from `~/.cache/potato/health.json` | `history` (14 fasts) |
+| `books` | Logseq pages with `type:: book`, properties only, through `grep` | `pagesDir` (`~/Notes/Logseq/pages`), `nextLimit` (3), `finishedLimit` (3), `years` (3), `showStats` (true) |
+| `birthdays` | the ``## Name `YYYY-MM-DD` `` headings of a Markdown file; year `0000` or `xxxx` means unknown | `path` (`~/Notes/docs/me-social.md`), `days` (30), `limit` (6), `showAge` (true) |
+
+Notes that save a trip into the QML:
+
+- `today` shows what is still ahead today, tomorrow's first events, the next
+  personal (`AD…`) events, and each enabled Schedule task as `at 22:00`,
+  `waiting for a yes`, `done 07:28` or `not run today`.
+- `potato-fast` never reads the journal `note` field.
+- `books` reads `title`, `author`, `series`, `volume`, `status`
+  (`in-progress`, `to-read`, `finished`), `medium` and `finished`. `medium`
+  is `audio`, `ebook` (also `kindle`, `epub`) or `book` (also `paper`,
+  `physical`, `print`, `paperback`, `hardcover`); anything else counts as
+  other. Stats: a donut per recent year, this year's months, this month's
+  finishing days.
+- `birthdays` reads only the heading lines; the notes about each person stay
+  unread and off screen. Keep `days` short if the dashboard ever meets a screen
+  share.
+
+Every card holds every block type and shows one. A block that reads files or
+runs commands must gate that on `visible`, or twelve hidden copies will do the
+work. A block that reuses a service with an `IpcHandler` must turn its IPC off
+(`ipcEnabled: false`), or the log fills with duplicate-target warnings.
+
+Quickshell has refused inline `component Foo: ...` types that `qmllint`
+accepted. Give reusable pieces their own files (`BooksRow.qml`,
+`BirthdaysDateTile.qml`).
 
 Blocks use explicit `width` and `height`. Preferred placement is anchored:
 
