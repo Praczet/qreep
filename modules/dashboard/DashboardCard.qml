@@ -8,6 +8,7 @@ import "./features/borg" as BorgFeature
 import "./features/bloom" as BloomFeature
 import "./features/hablo" as HabloFeature
 import "./features/today" as TodayFeature
+import "./features/potatofast" as PotatoFastFeature
 
 Rectangle {
     id: rootDashboardCard
@@ -215,6 +216,14 @@ Rectangle {
             config: rootDashboardCard.block.config || ({})
         }
 
+        PotatoFastFeature.PotatoFastBlock {
+            visible: rootDashboardCard.block.type === "potato-fast"
+            width: parent.width
+            height: Math.max(1, parent.height - y)
+            theme: rootDashboardCard.theme
+            config: rootDashboardCard.block.config || ({})
+        }
+
         AegisFeature.AegisBlock {
             visible: rootDashboardCard.isAegisBlock()
             width: parent.width
@@ -228,7 +237,7 @@ Rectangle {
 
     function isLifeBlock() {
         const value = String(block.type || "");
-        return value === "today";
+        return value === "today" || value === "potato-fast";
     }
 
     function isAegisBlock() {

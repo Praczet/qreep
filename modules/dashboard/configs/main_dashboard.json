@@ -182,6 +182,23 @@
         "tomorrowLimit": 3,
         "showSchedule": true
       }
+    },
+    {
+      "id": "potato-fast",
+      "type": "potato-fast",
+      "title": "POTATO fast",
+      "anchorPoint": "top-center",
+      "dx": 840,
+      "dy": 110,
+      "width": 440,
+      "height": 300,
+      "from": "top-right",
+      "showTitle": false,
+      "showBackground": true,
+      "showBorder": true,
+      "config": {
+        "history": 14
+      }
     }
   ]
 }
