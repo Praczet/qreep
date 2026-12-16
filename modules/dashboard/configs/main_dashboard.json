@@ -163,6 +163,25 @@
         "weeks": 16,
         "cellSize": 16
       }
+    },
+    {
+      "id": "today",
+      "type": "today",
+      "title": "Today",
+      "anchorPoint": "top-center",
+      "dx": -970,
+      "dy": 110,
+      "width": 440,
+      "height": 640,
+      "from": "top-left",
+      "showTitle": false,
+      "showBackground": true,
+      "showBorder": true,
+      "config": {
+        "personalLimit": 2,
+        "tomorrowLimit": 3,
+        "showSchedule": true
+      }
     }
   ]
 }

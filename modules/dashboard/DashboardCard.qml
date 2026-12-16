@@ -7,6 +7,7 @@ import "./features/aegis" as AegisFeature
 import "./features/borg" as BorgFeature
 import "./features/bloom" as BloomFeature
 import "./features/hablo" as HabloFeature
+import "./features/today" as TodayFeature
 
 Rectangle {
     id: rootDashboardCard
@@ -143,7 +144,7 @@ Rectangle {
         }
 
         Text {
-            visible: rootDashboardCard.block.type !== "weather" && rootDashboardCard.block.type !== "clock" && rootDashboardCard.block.type !== "digital-clock" && rootDashboardCard.block.type !== "image" && rootDashboardCard.block.type !== "word-of-the-day" && rootDashboardCard.block.type !== "borg" && rootDashboardCard.block.type !== "bloom" && rootDashboardCard.block.type !== "hablo" && !rootDashboardCard.isAegisBlock()
+            visible: rootDashboardCard.block.type !== "weather" && rootDashboardCard.block.type !== "clock" && rootDashboardCard.block.type !== "digital-clock" && rootDashboardCard.block.type !== "image" && rootDashboardCard.block.type !== "word-of-the-day" && rootDashboardCard.block.type !== "borg" && rootDashboardCard.block.type !== "bloom" && rootDashboardCard.block.type !== "hablo" && !rootDashboardCard.isLifeBlock() && !rootDashboardCard.isAegisBlock()
             width: parent.width
             text: String(rootDashboardCard.block.text || rootDashboardCard.block.type || "fake")
             color: rootDashboardCard.cardTextColor
@@ -206,6 +207,14 @@ Rectangle {
             config: rootDashboardCard.block.config || ({})
         }
 
+        TodayFeature.TodayBlock {
+            visible: rootDashboardCard.block.type === "today"
+            width: parent.width
+            height: Math.max(1, parent.height - y)
+            theme: rootDashboardCard.theme
+            config: rootDashboardCard.block.config || ({})
+        }
+
         AegisFeature.AegisBlock {
             visible: rootDashboardCard.isAegisBlock()
             width: parent.width
@@ -215,6 +224,11 @@ Rectangle {
             type: String(rootDashboardCard.block.type || "aegis")
             config: rootDashboardCard.block.config || ({})
         }
+    }
+
+    function isLifeBlock() {
+        const value = String(block.type || "");
+        return value === "today";
     }
 
     function isAegisBlock() {
