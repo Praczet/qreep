@@ -184,6 +184,26 @@
       }
     },
     {
+      "id": "birthdays",
+      "type": "birthdays",
+      "title": "Birthdays",
+      "anchorPoint": "top-center",
+      "dx": -970,
+      "dy": 770,
+      "width": 440,
+      "height": 310,
+      "from": "bottom-left",
+      "showTitle": false,
+      "showBackground": true,
+      "showBorder": true,
+      "config": {
+        "path": "~/Notes/docs/me-social.md",
+        "days": 30,
+        "limit": 5,
+        "showAge": true
+      }
+    },
+    {
       "id": "potato-fast",
       "type": "potato-fast",
       "title": "POTATO fast",
