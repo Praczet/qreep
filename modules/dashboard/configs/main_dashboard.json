@@ -60,12 +60,7 @@
         "latitude": 49.5,
         "longitude": 6.1,
         "timezone": "Europe/Luxembourg",
-        "refreshInterval": 1800000,
-        "temperature": "37°C",
-        "condition": "Overcast",
-        "wind": "Wind 9 km/h",
-        "icon": "weather-overcast-symbolic",
-        "forecast": []
+        "refreshInterval": 1800000
       }
     },
     {
