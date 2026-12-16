@@ -10,6 +10,8 @@ QtObject {
     required property QtObject theme
     property var events: []
     property int revision: 0
+    // Only the bar's copy answers qreep-calendar; other readers (the dashboard) turn it off.
+    property bool ipcEnabled: true
     readonly property string localEventPath: Quickshell.shellDir + "/events.json"
     readonly property string generatedEventPath: Quickshell.env("HOME") + "/.cache/qreep/calendar/events.json"
     readonly property string microsoftGeneratedEventPath: Quickshell.env("HOME") + "/.cache/qreep/calendar/microsoft-events.json"
@@ -20,6 +22,7 @@ QtObject {
 
     readonly property IpcHandler ipc: IpcHandler {
         target: "qreep-calendar"
+        enabled: rootEventStore.ipcEnabled
 
         function refresh(): string {
             rootEventStore.reloadFiles();
