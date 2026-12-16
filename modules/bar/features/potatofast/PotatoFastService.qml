@@ -10,6 +10,8 @@ QtObject {
     property int refreshInterval: 60000
     // False while the pill is hidden: nothing shows the result, so nothing runs.
     property bool active: true
+    // Only the bar's copy answers qreep-potato-fast; the dashboard's turns it off.
+    property bool ipcEnabled: true
     property string state: "unknown"
     property string className: "no-data"
     property string timeText: ""
@@ -60,6 +62,7 @@ QtObject {
 
     readonly property IpcHandler ipc: IpcHandler {
         target: "qreep-potato-fast"
+        enabled: rootPotatoFastService.ipcEnabled
 
         function refresh() {
             rootPotatoFastService.refreshWithPulse();
