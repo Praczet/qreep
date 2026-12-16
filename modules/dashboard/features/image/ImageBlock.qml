@@ -32,7 +32,8 @@ Item {
         id: chartImage
 
         anchors.fill: parent
-        source: rootImageBlock.imagePath
+        // Every card holds every block type; only the visible image block loads its path.
+        source: rootImageBlock.visible ? rootImageBlock.imagePath : ""
         fillMode: rootImageBlock.imageFillMode
         // horizontalAlignment: rootImageBlock.imageHorizontalAlignment
         // verticalAlignment: rootImageBlock.imageVerticalAlignment
