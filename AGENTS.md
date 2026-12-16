@@ -140,7 +140,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 
 | File | Synced against | Sync date |
 | --- | --- | --- |
-| `AGENTS.md` | `1720de4` | `2026-12-16` |
+| `AGENTS.md` | `ba6b6a3` | `2026-12-16` |
 | `README.md` | `01efa6a` | `2026-11-03` |
 | `README_when_bored.md` | `01efa6a` | `2026-11-03` |
 | `docs/archive/README.md` | `865c8af` | `2026-10-23` |
@@ -167,7 +167,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/bar/features/workspaces/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/bloom/README.md` | `865c8af` | `2026-10-23` |
 | `modules/clipboard/README.md` | `865c8af` | `2026-10-23` |
-| `modules/dashboard/README.md` | `1720de4` | `2026-12-16` |
+| `modules/dashboard/README.md` | `ba6b6a3` | `2026-12-16` |
 | `modules/dashboard/features/clock/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/dashboard/features/image/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/dashboard/features/weather/README.md` | `1a769ca` | `2026-07-08` |
@@ -1104,7 +1104,7 @@ Qreep currently has:
 - confirmed power actions wired through `modules/bar/features/power/PowerService.qml`;
 - an Upchecker feature controller in `modules/bar/features/upchecker/Upchecker.qml` that owns `UpcheckerService` and lazy-loads the standalone `qreep-popup-upchecker` panel;
 - a top-level Aegis module in `modules/aegis/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-aegis`, using the shared dashboard renderer with `modules/dashboard/configs/aegis_dashboard.json` and the Aegis feature/service under `modules/dashboard/features/aegis/`;
-- a top-level Dashboard module in `modules/dashboard/`, hosted directly by `shell.qml`, using `modules/dashboard/configs/main_dashboard.json` and not waking Aegis just because Aegis exists; the main dashboard is for life, not the system (system blocks go to Aegis): besides clock, weather, POTATO charts, word of the day and Hablo it has `today` (calendar + Schedule states), `potato-fast`, `books` (Logseq `type:: book` pages, stats by medium) and `birthdays` (headings of `~/Notes/docs/me-social.md` only), each documented in `modules/dashboard/README.md`;
+- a top-level Dashboard module in `modules/dashboard/`, hosted directly by `shell.qml`, using `modules/dashboard/configs/main_dashboard.json` and not waking Aegis just because Aegis exists; the main dashboard is for life, not the system (system blocks go to Aegis): besides clock, weather, POTATO charts, word of the day and Hablo it has `today` (calendar + Schedule states), `potato-fast`, `books` (Logseq `type:: book` pages, stats by medium), `commits` (your git commits across `~/Development`, work vs personal) and `birthdays` (headings of `~/Notes/docs/me-social.md` only), each documented in `modules/dashboard/README.md`;
 - a top-level Bloom module in `modules/bloom/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-bloom`, and watching Unclaimed Bloom runtime cache files;
 - a top-level Clipboard module in `modules/clipboard/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-clipboard`, and backed by `clipvault`;
 - the Clipboard panel currently supports a bottom overlay, search/filter, pins filter, keyboard navigation, text/code/color/image cards, runtime image previews, restore notifications, delete, and star/unstar metadata in `~/.local/share/clipvault/pinned.json`;
