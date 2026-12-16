@@ -167,7 +167,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/bar/features/workspaces/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/bloom/README.md` | `865c8af` | `2026-10-23` |
 | `modules/clipboard/README.md` | `865c8af` | `2026-10-23` |
-| `modules/dashboard/README.md` | `ba6b6a3` | `2026-12-16` |
+| `modules/dashboard/README.md` | `16e4636` | `2026-12-16` |
 | `modules/dashboard/features/clock/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/dashboard/features/image/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/dashboard/features/weather/README.md` | `1a769ca` | `2026-07-08` |

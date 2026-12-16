@@ -57,7 +57,7 @@ Life blocks (main dashboard only):
 
 | Type | Reads | Config (default) |
 | --- | --- | --- |
-| `today` | the bar clock's calendar files, through its own `EventStore` with `ipcEnabled: false`; `~/.config/qreep/schedule.json` and `~/.cache/qreep/schedule/*.json` | `personalLimit` (2), `tomorrowLimit` (3), `showSchedule` (true), `indent` (14) |
+| `today` | the bar clock's calendar files, through its own `EventStore` with `ipcEnabled: false`; `~/.config/qreep/schedule.json` and `~/.cache/qreep/schedule/*.json` | `personalLimit` (2), `tomorrowLimit` (3), `showSchedule` (true), `indent` (14), `showWeek` (true), `weekDots` (4) |
 | `potato-fast` | `potato-fast --json` through the bar's `PotatoFastService` (`ipcEnabled: false`); dates and `fastHours` from `~/.cache/potato/health.json` | `history` (14 fasts) |
 | `books` | Logseq pages with `type:: book`, properties only, through `grep` | `pagesDir` (`~/Notes/Logseq/pages`), `nextLimit` (3), `finishedLimit` (3), `years` (3), `showStats` (true) |
 | `birthdays` | the ``## Name `YYYY-MM-DD` `` headings of a Markdown file; year `0000` or `xxxx` means unknown | `path` (`~/Notes/docs/me-social.md`), `days` (30), `limit` (6), `showAge` (true) |
@@ -65,9 +65,11 @@ Life blocks (main dashboard only):
 
 Notes that save a trip into the QML:
 
-- `today` shows what is still ahead today, tomorrow's first events, the next
-  personal (`AD…`) events, and each enabled Schedule task as `at 22:00`,
-  `waiting for a yes`, `done 07:28` or `not run today`.
+- `today` shows a strip of today and the next six days (one dot per event, up
+  to `weekDots`, then `+`), what is still ahead today, tomorrow's first events,
+  the next personal (`AD…`) events, and each enabled Schedule task as
+  `at 22:00`, `waiting for a yes`, `done 07:28` or `not run today`. It needs
+  about 360 px of height; less cuts off the bottom sections first.
 - `potato-fast` never reads the journal `note` field.
 - `books` reads `title`, `author`, `series`, `volume`, `status`
   (`in-progress`, `to-read`, `finished`), `medium` and `finished`. `medium`
@@ -80,7 +82,8 @@ Notes that save a trip into the QML:
   prefix counts as work. The streak ends today, or yesterday if today has no
   commit yet. `Android/Sdk` and `node_modules` are skipped.
 - `birthdays` reads only the heading lines; the notes about each person stay
-  unread and off screen. Keep `days` short if the dashboard ever meets a screen
+  unread and off screen. Rows that do not fit above the timeline are left
+  out; their dots stay on the line. Keep `days` short if the dashboard ever meets a screen
   share.
 
 Every card holds every block type and shows one. A block that reads files or
