@@ -103,6 +103,13 @@ Item {
 
     readonly property var first: upcoming.length > 0 ? upcoming[0] : null
     readonly property var rest: upcoming.slice(1)
+    readonly property real smallTileSize: 34
+    // Small rows that fit above the timeline; the rest keep only their dot on it.
+    readonly property int fittingRows: {
+        const start = list.y + firstRow.height + list.spacing;
+        const room = timeline.y - 6 - start + list.spacing;
+        return Math.max(0, Math.floor(room / (smallTileSize * 1.1 + list.spacing)));
+    }
 
     Row {
         id: header
@@ -138,6 +145,8 @@ Item {
     }
 
     Column {
+        id: list
+
         visible: !!rootBirthdaysBlock.first
         anchors.top: header.bottom
         anchors.topMargin: 14
@@ -146,6 +155,8 @@ Item {
 
         // The nearest one gets the big page.
         Row {
+            id: firstRow
+
             spacing: 18
 
             BirthdaysDateTile {
@@ -176,7 +187,7 @@ Item {
         }
 
         Repeater {
-            model: rootBirthdaysBlock.rest
+            model: rootBirthdaysBlock.rest.slice(0, rootBirthdaysBlock.fittingRows)
 
             Row {
                 id: personRow
@@ -191,12 +202,12 @@ Item {
                     theme: rootBirthdaysBlock.theme
                     day: personRow.modelData.date
                     highlight: personRow.modelData.inDays <= 1
-                    size: 34
+                    size: rootBirthdaysBlock.smallTileSize
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: personRow.width - 34 - 14 - 150
+                    width: personRow.width - rootBirthdaysBlock.smallTileSize - personRow.spacing * 2 - 160
                     text: (personRow.modelData.inDays === 0 ? "🎂 " : "") + personRow.modelData.name
                     color: rootBirthdaysBlock.dt.primaryTextColor
                     font.pixelSize: rootBirthdaysBlock.dt.bodyPixelSize + 1
@@ -205,7 +216,7 @@ Item {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 150
+                    width: 160
                     horizontalAlignment: Text.AlignRight
                     text: rootBirthdaysBlock.detailText(personRow.modelData)
                     color: rootBirthdaysBlock.dt.secondaryTextColor
