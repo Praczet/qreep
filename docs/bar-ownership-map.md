@@ -93,7 +93,6 @@ as bar-owned objects:
 | Right | `NetworkButton` | Click toggles network panel. |
 | Right | `LanguageButton` | Shows the active keyboard layout; click switches to the next configured layout. |
 | Right | `VolumeButton` | Click toggles mute, right-click opens the Sound device picker, scroll adjusts volume. |
-| Right | `QreeperButton` | Click asks the shell-hosted `Qreeper` controller to toggle the minimap; right-click toggles the Atlas. The bar owns no Qreeper state. |
 | Right | `Tray` | StatusNotifier items in one pill; hidden while no item is registered. |
 | Right | `PowerButton` | Click toggles power panel. Hidden in collapsed mode. |
 
@@ -147,7 +146,7 @@ then the state model starts wearing a false mustache.
 `BarPillStateService`:
 
 ```qml
-["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "doctor", "upchecker", "monitorprofile", "nightlight", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
+["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "doctor", "upchecker", "monitorprofile", "nightlight", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "tray"]
 ```
 
 Unknown pill IDs return an error. `listPills` returns the current state for all
@@ -165,7 +164,7 @@ The bar directly hosts these anchored or lightweight surfaces:
 | `WorkspaceClients` | `Workspaces` | Anchored client list popup. |
 | `CalendarPopup` | `Clock` | Anchored calendar popup. |
 | `CalendarPullConfirmPopup` | `Clock` | Anchored confirmation before manual calendar pull. |
-| `ClockEventIndicators` | `Clock` | Popup-based event dots, suppressed while Dashboard, Expose, the Qreeper Atlas, or fullscreen Power is open (`shellFullscreenSurfaceOpen` comes from `shell.qml`). |
+| `ClockEventIndicators` | `Clock` | Popup-based event dots, suppressed while Dashboard, Expose, KIP, Orbit, or fullscreen Power is open (`shellFullscreenSurfaceOpen` comes from `shell.qml`). |
 | `MprisPanel` | `MprisButton` | Anchored player panel. Larger than a tooltip, but still button-owned for now. |
 | `NetworkPanel` | `NetworkButton` | Anchored network panel. |
 | `WifiManagerPanel` | `NetworkButton` | Wi-Fi network manager opened from the network panel. |
@@ -214,7 +213,6 @@ These are hosted by `shell.qml`, not `Bar.qml`:
 | `modules/polkit/Polkit.qml` | Session Polkit agent and prompt. |
 | `modules/screenshot/Screenshot.qml` | Delayed region screenshot panel. |
 | `modules/triage/Triage.qml` | Package triage surface; the bar's Upchecker gets `triageController` to open it. |
-| `modules/qreeper/Qreeper.qml` | Minimap and Atlas; the bar gets `qreeperController` for the compass pill and owns no Qreeper state. |
 
 The bar also receives `timerController`/`timerService`, `aegisController`, and
 `sensorsService` from `shell.qml`. Controllers go in; the bar does not create

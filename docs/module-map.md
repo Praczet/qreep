@@ -15,7 +15,7 @@ Qreep currently has:
 - pill state in `modules/bar/BarPillStateService.qml`, exposed through IPC target `qreep-bar-pill` and saved to `settings.json`;
 - user settings in `~/.config/qreep/settings.json`, read through `core/QreepConfig.qml` (`theme.config`). It holds only what differs from defaults, is watched, keeps the last good values and refuses to write while the file is invalid JSON. Saved so far: `bar.mode` (start mode, set from QyUI or by hand; IPC mode changes stay temporary), `bar.position` (`top` or `bottom`), `bar.slots`, `bar.hiddenPills`, `bar.pinnedPills`, `bar.vitals.indicators`, and the `bar.workspaces.*`, `bar.calendar.*`, `bar.wayvibes.*` and `bar.clock.maxEventDots` rows from `modules/qyui/QyuiCatalog.qml`;
 - pill slots and order in `modules/bar/BarLayoutService.qml`, exposed through IPC target `qreep-bar-layout`; `launcher` and `power` can move but not hide;
-- current runtime pill IDs: `clock`, `workspaces`, `mpris`, `timer`, `record`, `awake`, `dnd`, `upchecker`, `monitorprofile`, `nightlight`, `borg`, `potato-fast`, `vitals`, `battery`, `network`, `language`, `wayvibes`, `volume`, `qreeper`, and `tray`;
+- current runtime pill IDs: `clock`, `workspaces`, `mpris`, `timer`, `record`, `awake`, `dnd`, `upchecker`, `monitorprofile`, `nightlight`, `borg`, `potato-fast`, `vitals`, `battery`, `network`, `language`, `wayvibes`, `volume`, and `tray`;
 - enabled unpinned pills become 15px collapsed strips in collapsed mode; expanded pinned pills stay full-size, overlay content, use no top padding, and do not reserve Hyprland space;
 - a reusable `QreepModule` wrapper with hover, left/middle/right click, overlay, and shared-tooltip request support;
 - a launcher button in the left slot that delegates to `LauncherService`;
@@ -74,7 +74,6 @@ Qreep currently has:
 - a top-level Schedule module in `modules/schedule/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-schedule` (`list`, `state <id>`, `run <id>`, `allow <id>`): daily tasks from `~/.config/qreep/schedule.json` (watched), each walking should -> can -> doing -> done with its state in `~/.cache/qreep/schedule/<id>.json`; `onShould` opens a gate that anyone (Mox, a script, `allow`) closes by writing `"canI": "yes"`, with a `canTimeoutSeconds` fallback; tasks sharing a `group` replace each other on catch-up, and a new task waits for its first real time. Qreep knows nothing about Mox; he takes part only through the gate. `qreep-bar-attention state` now also reports every pill's position under `pills`, and the bar's screen edge under `edge`, so visitors can find any pill and Mox can follow the bar to the bottom;
 - a Wayvibes pill in `modules/bar/features/wayvibes/` (runtime pill `wayvibes`, IPC `qreep-wayvibes`): click toggles key/click sounds through `~/.local/bin/wayvibes-manager`, hover shows profile and keyboard/mouse state, right click opens a popup with per-device volume sliders that set each `wayvibes` PipeWire stream live (matched by pid, saved per role as `bar.wayvibes.keyboardVolume` / `mouseVolume`); the icon is a white symbolic SVG in `assets/bar/` tinted with `MultiEffect`;
 - a system tray pill in `modules/bar/features/tray/` (runtime pill `tray`) hosting StatusNotifier items, hidden while none are registered;
-- a top-level Qreeper module in `modules/qreeper/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-qreeper`, reading the read-only Qreeper map snapshot at `~/.local/state/qreeper/map.json` (override with `QREEP_QREEPER_MAP_PATH`), with a movable Top-layer minimap, a full-screen Atlas, and a bar compass pill (`qreeper`) where left click toggles the minimap and right click toggles the Atlas. Qreeper is on demand: asleep (no watch, no polling, no pill) until `start` or opening the minimap/Atlas, back asleep on `stop`. QREEP never reads the Qreeper SQLite database or parses MUD text; the producer is the Qreeper Blightmud plugin's `publisher/` (atomic writes, 60 s heartbeat). Test without Blightmud using `scripts/qreep-qreeper-fixture_v0.0.1` and `fixtures/qreeper/`;
 - a top-level Timer module in `modules/timer/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-timer`, with count-up/countdown modes, duration and finish-at starts, presets, labels, pause/resume, stop, selectable completion feedback through notify-send or Qreep OSD, OSD completion using bottom-center placement for 10 seconds with a 128px alarm icon, persisted state at `~/.cache/qreep/timer/state.json`, and a bar pill fed by the same service;
 - a top-level Triage module in `modules/triage/`; its Rust helper lives in `tools/triagectl/`, installs as `triagectl`, stores local state in SQLite, is read-only against system package state in v1, and shares package-update context with Upchecker;
 - a top-level Wallpaper module in `modules/wallpaper/`, hosted directly by `shell.qml`, exposed through IPC target `qreep-wallpaper` (bound to `SUPER+T`; Unclaimed Bloom's `wallset` without a path opens it), replacing wallset's rofi picker: a normal Hyprland `FloatingWindow` (like Triage) with a grid (S/M/L/XL tiles) or list of `~/.config/backgrounds`, a preview pane for list/S/M, filter by name, hex, or CSS colour name (palettes extracted by `wallpaper-thumbs`), view and size remembered in `~/.local/state/qreep/wallpaper.json`; Enter runs `wallset <path>` (sow, grow, awww, plant). Thumbnails (800x600 and 400x300, letterboxed) are made by the `wallpaper-thumbs` worker into `~/.cache/qreep/wallpapers/`, in parallel, only for new or changed images;
@@ -226,16 +225,6 @@ Useful QyUI IPC commands:
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qyui toggle
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qyui showMe
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qyui hideMe
-```
-
-Useful Qreeper IPC commands:
-
-```bash
-quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qreeper toggleMinimap
-quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qreeper toggleAtlas
-quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qreeper refresh
-quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qreeper recenter
-quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-qreeper state
 ```
 
 Useful notification IPC commands:

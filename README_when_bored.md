@@ -41,7 +41,7 @@ modules/bar/features/   bar-owned pills, panels, services, and popups
 theme/           public theme entry point and generated colours
 scripts/         helper scripts, systemd units, Polkit policy, install
 tools/           jarvis (KIP backend), kip (Logseq one-liners), triagectl (Triage helper)
-fixtures/        test data, currently for Qreeper
+fixtures/        test data, currently for q-hablo
 docs/            bar ownership map, mot-du-jour pipeline, archive
 ```
 
@@ -69,7 +69,6 @@ Adam's Hyprland `binds.lua`, not something Qreep sets.
 | Places | project cockpit plus folders, drives, shares, hosts | `qreep-places` | `SUPER+grave` | [README](modules/places/README.md) |
 | Polkit | session auth agent, with a demo mode | `qreep-polkit` | — | [README](modules/polkit/README.md) |
 | Prism | colour history, favourites, palettes, harmonies | `qreep-prism` | `SUPER+P` (pick), `SUPER+SHIFT+P` | [README](modules/prism/README.md) |
-| Qreeper | Qreeper map minimap and Atlas, on demand | `qreep-qreeper` | — | [README](modules/qreeper/README.md) |
 | QyUI | settings window: bar layout, pills, start mode | `qreep-qyui` | — | [README](modules/qyui/README.md) |
 | Screenshot | delayed region screenshot panel | `qreep-screenshot` | `Ctrl+Print` | [README](modules/screenshot/README.md) |
 | Timer | count-up and countdown panel | `qreep-timer` | `SUPER+Q` | [README](modules/timer/README.md) |
@@ -90,7 +89,6 @@ Bar features under `modules/bar/features/`:
 | network | wired, Wi-Fi, and Bluetooth pill and panel | — | [README](modules/bar/features/network/README.md) |
 | potatofast | POTATO fasting progress pill | `qreep-potato-fast` | [README](modules/bar/features/potatofast/README.md) |
 | power | power panel, normal and fullscreen | `qreep-power` | [README](modules/bar/features/power/README.md) |
-| qreeper | compass pill, only during a Qreeper session | — | [`modules/qreeper/README.md`](modules/qreeper/README.md) |
 | timer | active timer pill | — | [README](modules/bar/features/timer/README.md) |
 | tray | StatusNotifier system tray | — | [README](modules/bar/features/tray/README.md) |
 | upchecker | update pill and panel, with Triage badges | `qreep-upchecker` | [README](modules/bar/features/upchecker/README.md) |
@@ -182,7 +180,7 @@ lifestyle choice.
 
 Current known runtime pills are `clock`, `workspaces`, `mpris`, `timer`,
 `upchecker`, `monitorprofile`, `borg`, `potato-fast`, `vitals`, `battery`,
-`network`, `language`, `volume`, `qreeper`, and `tray`. Unknown pill IDs return
+`network`, `language`, `volume`, and `tray`. Unknown pill IDs return
 an error instead of inventing state for `banana`, which is growth.
 
 ## Hyprland layer rules
@@ -217,8 +215,6 @@ What Adam's config currently does:
 | `qreep-notification`, `qreep-notification-center` | yes | 0.1 | surfaces are input-masked too |
 | `qreep-polkit`, `qreep-fast-password` | yes | 0.1 | |
 | `qreep-blurred-*` | yes | 0.5 | one regex rule; today sound, record, screenshot, places, bloom |
-
-Not given rules yet: `qreep-qreeper-minimap` and `qreep-qreeper-atlas`.
 
 New blurred panels: name the layer `qreep-blurred-<name>` and keep the card
 above 50% opacity, the rest at most ~40%. The one rule covers them:

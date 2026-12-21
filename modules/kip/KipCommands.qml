@@ -429,7 +429,7 @@ QtObject {
             name: "qreep",
             aliases: ["q"],
             label: "Qreep",
-            description: "Qreep actions: open panels, check updates, run the bar, wake Qreeper.",
+            description: "Qreep actions: open panels, check updates, run the bar.",
             helper: "Grouped actions from what the running shell registers. Enter calls it; Ctrl+H shows every function.",
             eventKey: "qreep.ready",
             placeholder: "target function [arguments]",

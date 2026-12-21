@@ -7,7 +7,6 @@ import "./features/borg" as BorgFeature
 import "./features/clock" as ClockFeature
 import "./features/power" as PowerFeature
 import "./features/potatofast" as PotatoFastFeature
-import "./features/qreeper" as QreeperFeature
 import "./features/record" as RecordFeature
 import "./features/awake" as AwakeFeature
 import "./features/dnd" as DndFeature
@@ -72,12 +71,10 @@ PanelWindow {
             "language": languageButton,
             "wayvibes": wayvibesButton,
             "volume": volumeButton,
-            "qreeper": qreeperButton,
             "tray": tray,
             "power": powerButton
         })
     property var triageController: null
-    property var qreeperController: null
     property var aegisController: null
     property var displaysController: null
     property var doctorController: null
@@ -89,7 +86,7 @@ PanelWindow {
     readonly property int activeBarHeight: rootBar.theme.modules.bar.height
     readonly property int activeTopPadding: collapsed ? 0 : rootBar.theme.modules.bar.topPadding
     readonly property int visibleFootprintHeight: collapsed ? rootBar.theme.modules.bar.collapsedHeight : rootBar.activeTopPadding + rootBar.activeBarHeight
-    readonly property var runtimePillIds: ["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "doctor", "upchecker", "monitorprofile", "nightlight", "thememode", "borg", "potato-fast", "vitals", "battery", "network", "language", "wayvibes", "volume", "qreeper", "tray"]
+    readonly property var runtimePillIds: ["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "doctor", "upchecker", "monitorprofile", "nightlight", "thememode", "borg", "potato-fast", "vitals", "battery", "network", "language", "wayvibes", "volume", "tray"]
     // Launcher and power are not runtime pills, so they never keep a collapsed slot open.
     readonly property bool leftSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.left)
     readonly property bool centerSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.center)
@@ -930,27 +927,6 @@ PanelWindow {
                     sharedTooltip.hideLater();
                 }
                 onVolumeChangedByScroll: sharedTooltip.hideLater()
-                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
-                onTooltipHideRequested: sharedTooltip.hideLater()
-            }
-
-            QreeperFeature.QreeperButton {
-                id: qreeperButton
-
-                // Only during a Qreeper session; see Qreeper.qml start/stop.
-                visible: rootBar.qreeperController && rootBar.qreeperController.active && rootBar.pillEnabled("qreeper")
-                collapsedPill: rootBar.pillCollapsed("qreeper")
-                theme: rootBar.theme
-                service: rootBar.qreeperController ? rootBar.qreeperController.service : null
-
-                onClicked: {
-                    rootBar.qreeperController.toggleMinimap();
-                    sharedTooltip.hideLater();
-                }
-                onRightClicked: {
-                    rootBar.qreeperController.toggleAtlas();
-                    sharedTooltip.hideLater();
-                }
                 onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }

@@ -36,6 +36,4 @@ tools/*/target/
 *~
 .DS_Store
 
-# Qreeper fixture helper output; the committed fixtures stay clean.
-fixtures/qreeper/live-*
 .ai/

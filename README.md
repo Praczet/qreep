@@ -36,8 +36,7 @@ The daily visible part of Qreep includes:
 - a system tray for the apps that insist on one;
 - a launcher button (it opens KIP) and monitor-profile controls;
 - update checking;
-- Borg backup state and progress;
-- a Qreeper compass, only while a Qreeper session is running.
+- Borg backup state and progress.
 
 The bar can run in `reserved`, `overlay`, or `collapsed` mode. Individual pills may also be enabled or expanded independently, because apparently even a bar can have moods.
 
@@ -100,7 +99,6 @@ Some things are too large to pretend they are bar widgets:
 - **Wallpaper** — the wallpaper picker for Unclaimed Bloom, with colour search;
 - **Prism** — colour history, favourites, and palettes, fed by a picker and the clipboard;
 - **Screenshot** — select a region, wait, then capture it;
-- **Qreeper** — a minimap and Atlas for my MUD mapper;
 - **Expose** — a searchable, keyboard-friendly window overview;
 - **Clipboard** — clipboard history with search and selection;
 - **Fast Password** — a quick password entry picker that authenticates first and only shows allowlisted entries;
@@ -342,7 +340,6 @@ modules/osd/               on-screen display
 modules/places/            project cockpit and other places
 modules/polkit/            Polkit auth prompt and demo surface
 modules/prism/             colour history, favourites, palettes
-modules/qreeper/           Qreeper minimap and Atlas
 modules/screenshot/        delayed region screenshots
 modules/timer/             timer and countdown panel
 modules/triage/            Arch package triage

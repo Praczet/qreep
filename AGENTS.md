@@ -34,7 +34,6 @@ qreep/
 │   ├── places/
 │   ├── polkit/
 │   ├── prism/
-│   ├── qreeper/
 │   ├── questlog/
 │   ├── qyui/
 │   ├── record/
@@ -193,7 +192,6 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/places/README.md` | `865c8af` | `2026-10-23` |
 | `modules/polkit/README.md` | `63f3bf5` | `2026-07-15` |
 | `modules/prism/README.md` | `fcd38ff` | `2026-10-19` |
-| `modules/qreeper/README.md` | `292493f` | `2026-10-12` |
 | `modules/qyui/README.md` | `52fcacb` | `2026-11-04` |
 | `modules/resume/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/schedule/README.md` | `9f36a5f` | `2026-11-06` |
@@ -236,7 +234,6 @@ modules/bar/features/
 ├── nightlight/
 ├── power/
 ├── potatofast/
-├── qreeper/
 ├── record/
 ├── thememode/
 ├── timer/
@@ -685,8 +682,7 @@ Boundaries that hold in every session, whether or not you read the map:
   `pkexec`, and `plan-remove` decisions are not applied. QML never opens its
   database, only `triagectl` does. There is one update command path, in
   `UpcheckerService`.
-- **Places, Orbit and Qreeper** only read. Qreep never reads the Qreeper database
-  or parses MUD text.
+- **Places and Orbit** only read.
 - **Jarvis:** edit `tools/jarvis/`, never the installed copy. Its `--json` output is
   KIP's contract.
 - **Notifications:** keep the input masks on the layer surfaces, and keep popup
@@ -719,9 +715,8 @@ instead of inventing a roadmap with confidence.
 
 Known open items, each its own unit:
 
-1. Give `qreep-qreeper-minimap` and `qreep-qreeper-atlas` Hyprland layer rules if they need blur or animation; they have none today. (Screenshot, Record and Sound are covered by the `qreep-blurred-` rule.)
-2. Revisit MPRIS only if its panel/tooltip/service wiring keeps expanding.
-3. Leave Clipboard alone unless a real issue appears. The follow-ups live in `modules/clipboard/README.md`.
+1. Revisit MPRIS only if its panel/tooltip/service wiring keeps expanding.
+2. Leave Clipboard alone unless a real issue appears. The follow-ups live in `modules/clipboard/README.md`.
 
 Keep the ownership map current when ownership changes. It is only useful if it
 tells the truth, which is apparently a demanding requirement.

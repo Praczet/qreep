@@ -19,7 +19,6 @@ QtObject {
         { id: "timer", title: "Timer", icon: "󰔛" },
         { id: "record", title: "Record", icon: "󰑋" },
         { id: "bar", title: "Bar", icon: "󱔓" },
-        { id: "qreeper", title: "Qreeper", icon: "󰆋" },
         { id: "new", title: "Uncatalogued", icon: "󰘥" },
         { id: "debug", title: "Debug", icon: "󰨰" },
         { id: "hidden", title: "Hidden", icon: "󰅩" }
@@ -54,7 +53,6 @@ QtObject {
             "qreep-polkit": "󰯄",
             "qreep-potato-fast": "󰉁",
             "qreep-power": "󰐥",
-            "qreep-qreeper": "󰆋",
             "qreep-record": "󰑋",
             "qreep-resume": "󰋚",
             "qreep-schedule": "󰃰",
@@ -144,17 +142,7 @@ QtObject {
         { key: "qreep-bar.setCollapsed", group: "bar", label: "Bar: collapsed", icon: "󰞕" },
         { key: "qreep-bar-pill.togglePill", group: "bar", label: "Show / hide a pill", icon: "󰔡", toggles: { stateFrom: "qreep-bar-pill.listPills", stateKey: "visible" } },
         { key: "qreep-bar-pill.togglePinned", group: "bar", label: "Pin / unpin a pill", icon: "󰤱", toggles: { stateFrom: "qreep-bar-pill.listPills", stateKey: "pinned" } },
-        { key: "qreep-vitals.toggleIndicator", group: "bar", label: "Vitals: show / hide an indicator", icon: "󰓅", toggles: { stateFrom: "qreep-vitals.listIndicators" } },
-
-        // Qreeper: asleep until a session starts
-        { key: "qreep-qreeper.start", group: "qreeper", label: "Start Qreeper session", icon: "󰐊" },
-        { key: "qreep-qreeper.stop", group: "qreeper", label: "Stop Qreeper session", icon: "󰓛" },
-        { key: "qreep-qreeper.toggleMinimap", group: "qreeper", label: "Minimap", icon: "󰍍" },
-        { key: "qreep-qreeper.toggleAtlas", group: "qreeper", label: "Atlas", icon: "󰨁" },
-        { key: "qreep-qreeper.recenter", group: "qreeper", label: "Recenter minimap", icon: "󰆤" },
-        { key: "qreep-qreeper.resetLayout", group: "qreeper", label: "Reset map layout", icon: "󰦛" },
-        { key: "qreep-qreeper.fontBigger", group: "qreeper", label: "Map text bigger", icon: "󰧴" },
-        { key: "qreep-qreeper.fontSmaller", group: "qreeper", label: "Map text smaller", icon: "󰧳" }
+        { key: "qreep-vitals.toggleIndicator", group: "bar", label: "Vitals: show / hide an indicator", icon: "󰓅", toggles: { stateFrom: "qreep-vitals.listIndicators" } }
     ]
 
     // Useful when poking at the shell, noise when launching things.
@@ -165,8 +153,7 @@ QtObject {
         "qreep-vitals.listIndicators", "qreep-vitals.state", "qreep-places.state", "qreep-doctor.state", "qreep-doctor.check", "qreep-doctor.later", "qreep-resume.state", "qreep-resume.greet", "qreep-resume.unlocked",
         "qreep-bar-attention.state",
         "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state", "qreep-record.state", "qreep-awake.state", "qreep-focus.state", "qreep-notification.dndState", "qreep-sound.state", "qreep-nightlight.state", "qreep-wayvibes.state",
-        "qreep-schedule.list", "qreep-schedule.state", "qreep-schedule.run", "qreep-schedule.allow",
-        "qreep-qreeper.state", "qreep-qreeper.fontScale", "qreep-qreeper.setFontScale", "qreep-qreeper.resetFontScale", "qreep-qreeper.rearrange"
+        "qreep-schedule.list", "qreep-schedule.state", "qreep-schedule.run", "qreep-schedule.allow"
     ]
 
     // "target.*" hides a whole target, "*.name" a function everywhere.
@@ -185,8 +172,7 @@ QtObject {
         "qreep-triage.update",
         "qreep-awake.start", "qreep-awake.stop", "qreep-notification.setDnd",
         "qreep-nightlight.toggle", "qreep-nightlight.warmer", "qreep-nightlight.cooler", "qreep-nightlight.orbitPresets",
-        "qreep-sound.setOutput", "qreep-sound.setInput", "qreep-sound.orbitOutputs", "qreep-sound.orbitInputs",
-        "qreep-qreeper.showMinimap", "qreep-qreeper.hideMinimap", "qreep-qreeper.showAtlas", "qreep-qreeper.hideAtlas"
+        "qreep-sound.setOutput", "qreep-sound.setInput", "qreep-sound.orbitOutputs", "qreep-sound.orbitInputs"
     ]
 
     readonly property var actionIndex: {

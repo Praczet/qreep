@@ -446,7 +446,7 @@ registers right now, not a copied list. `--pid` matters: the instance runs
 from `~/.config/quickshell/qreep`, and `--path` to the repo finds nothing.
 
 - `KipQreepCatalog.qml` curates the live list: a label, group (Surfaces,
-  System, Timer, Bar, Qreeper), icon, and known argument values per action.
+  System, Timer, Bar), icon, and known argument values per action.
   Script getters, hooks other programs call (`osd`, `bloom`, `calendar`,
   `monitor-profile`), `showMe`/`hideMe`/`refresh` duplicates, KIP itself and
   `fast-password copy` are hidden; `Ctrl+H` shows everything, dimmed. A

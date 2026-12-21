@@ -19,7 +19,6 @@ import "osd" as OsdModule
 import "places" as PlacesModule
 import "polkit" as PolkitModule
 import "prism" as PrismModule
-import "qreeper" as QreeperModule
 import "qyui" as QyuiModule
 import "record" as RecordModule
 import "resume" as ResumeModule
@@ -101,11 +100,6 @@ QtObject {
     readonly property QtObject prism: PrismModule.PrismTheme {
         qreep: rootModulesTheme.qreep
     }
-
-    readonly property QtObject qreeper: QreeperModule.QreeperTheme {
-        qreep: rootModulesTheme.qreep
-    }
-
 
     readonly property QtObject hablo: HabloModule.HabloTheme {
         qreep: rootModulesTheme.qreep

@@ -19,7 +19,6 @@ import "modules/osd" as OsdModule
 import "modules/places" as PlacesModule
 import "modules/questlog" as QuestLogModule
 import "modules/polkit" as PolkitModule
-import "modules/qreeper" as QreeperModule
 import "modules/qyui" as QyuiModule
 import "modules/record" as RecordModule
 import "modules/resume" as ResumeModule
@@ -103,12 +102,11 @@ ShellRoot {
             soundController: sound
             nightLightController: nightLight
             triageController: triage
-            qreeperController: qreeper
             aegisController: aegis
             displaysController: displays
             doctorController: doctor
             sensorsService: systemSensors
-            shellFullscreenSurfaceOpen: dashboard.open || expose.open || qreeper.atlasOpen || kip.open || orbit.open
+            shellFullscreenSurfaceOpen: dashboard.open || expose.open || kip.open || orbit.open
 
             onClosed: barLoader.active = false
 
@@ -131,12 +129,6 @@ ShellRoot {
         theme: qreepTheme
         bar: barLoader.item
         scheduleModule: schedule
-    }
-
-    QreeperModule.Qreeper {
-        id: qreeper
-
-        theme: qreepTheme
     }
 
     AegisModule.Aegis {
