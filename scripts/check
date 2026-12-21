@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Description: Check Qreep: QML syntax and imports, script syntax, unit tests, and the running shell.
+# Usage: scripts/check
+#
+# Read-only. It never starts a second Qreep: two of them would fight over
+# notifications and polkit, and run the scheduled tasks twice. "Does it load" is
+# answered by the shell that is already running, which reloads on every save.
+
+set -uo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." || exit 1
+
+# Not the qmllint on PATH: on Arch that one can be Qt 5, which exits 255 on
+# modern QML and says nothing.
+qt_bin=/usr/lib/qt6/bin
+work="$(mktemp -d)"
+trap 'rm -rf -- "${work}"' EXIT
+
+# Tracked and new files, minus the ones deleted but not committed yet.
+repo_files() {
+  git ls-files -z -co --exclude-standard -- "$@" | while IFS= read -r -d '' file; do
+    [[ -f "${file}" ]] && printf '%s\0' "${file}"
+  done
+}
+
+# Fails on syntax errors and on types that do not exist, such as a component
+# somebody deleted. The rest of qmllint's opinions are thousands of lines about
+# dynamic properties, so they stay out. It does not know Quickshell's own types.
+check_qml() {
+  local output
+  [[ -x "${qt_bin}/qmllint" ]] || { echo "${qt_bin}/qmllint is missing. Install qt6-declarative."; return 1; }
+  output="$(repo_files '*.qml' | xargs -0 -P4 -n20 "${qt_bin}/qmllint" 2>&1 \
+    | grep -E '^Error|\[(syntax[a-z.-]*|import)\]$' | grep -v 'Quickshell')"
+  [[ -z "${output}" ]] || { echo "${output}"; return 1; }
+}
+
+check_scripts() {
+  local file failed=0
+  while IFS= read -r -d '' file; do
+    case "$(head -n 1 -- "${file}" | tr -d '\0')" in
+      '#!'*python*) python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "${file}" || failed=1 ;;
+      '#!'*sh) bash -n "${file}" || failed=1 ;;
+    esac
+  done < <(repo_files scripts tools/jarvis tools/kip)
+  return "${failed}"
+}
+
+check_qml_tests() {
+  local file failed=0
+  for file in tests/tst_*.qml tools/kip/tst_*.qml; do
+    QT_QPA_PLATFORM=offscreen timeout 60 "${qt_bin}/qmltestrunner" -input "${file}" || failed=1
+  done
+  return "${failed}"
+}
+
+check_kip_cli() { python3 tools/kip/test_kip.py; }
+check_triagectl() { cargo test --quiet --offline --manifest-path tools/triagectl/Cargo.toml; }
+
+# The last reload must have worked, and every IPC target in the source must answer.
+check_running_shell() {
+  local last expected actual missing
+  if ! actual="$(quickshell -c qreep ipc show 2>&1)"; then
+    echo "Qreep is not running, so this was not checked. Start it: quickshell -c qreep -d"
+    return 2
+  fi
+  last="$(quickshell -c qreep log 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' \
+    | grep -E 'Configuration Loaded|Failed to load configuration' | tail -n 1)"
+  if [[ "${last}" == *Failed* ]]; then
+    echo "The last reload failed, so the old version is still running. Details: quickshell -c qreep log"
+    return 1
+  fi
+  expected="$(repo_files 'modules/*.qml' 'core/*.qml' | xargs -0 grep -hoP '^\s*target: "\K[a-z-]+(?=")' | sort -u)"
+  missing="$(comm -23 <(echo "${expected}") <(echo "${actual}" | sed -n 's/^target //p' | sort -u))"
+  [[ -z "${missing}" ]] || { printf 'No answer from IPC target: %s\n' ${missing}; return 1; }
+}
+
+checks=(qml scripts qml_tests kip_cli triagectl running_shell)
+declare -A pids
+for name in "${checks[@]}"; do
+  "check_${name}" >"${work}/${name}" 2>&1 &
+  pids[${name}]=$!
+done
+
+result=0
+for name in "${checks[@]}"; do
+  wait "${pids[${name}]}"
+  case $? in
+    0) printf 'ok       %s\n' "${name//_/ }" ;;
+    2) printf 'SKIPPED  %s\n' "${name//_/ }"; sed 's/^/         /' "${work}/${name}" ;;
+    *) printf 'FAILED   %s\n' "${name//_/ }"; sed 's/^/         /' "${work}/${name}"; result=1 ;;
+  esac
+done
+exit "${result}"
