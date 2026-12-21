@@ -34,7 +34,7 @@ The chips in the search bar do the same with the mouse.
 ## Bloom profile
 
 The chip left of the filter picks the Unclaimed Bloom **composition** the
-wallpaper is applied with (`desktop-graphite-tweak`, `desktop-graphite-blooming`,
+wallpaper is applied with (`desktop-graphite-tweak`, `desktop-nord-tweak-dark-blooming`,
 …). Only compositions are listed: they theme the whole desktop, GTK included;
 a plain profile like `daily-gtk` would plant one target and look broken.
 

@@ -85,9 +85,9 @@ scripts/qreep-recolor-icons
 To apply only this target by hand, for the profile in use:
 
 ```bash
-spore sow daily-graphite-blooming qreep-icons
-spore grow daily-graphite-blooming qreep-icons
-spore plant daily-graphite-blooming qreep-icons
+spore sow daily-nord-tweak-dark-blooming qreep-icons
+spore grow daily-nord-tweak-dark-blooming qreep-icons
+spore plant daily-nord-tweak-dark-blooming qreep-icons
 ```
 
 Why not add them to the `ADArt-Papirus-Unclaimed-Bloom` generator with
@@ -116,7 +116,7 @@ a theme falls below one, but `spore plant` may not show that output, so run
 
 | Profile | glyph/disc | ink/glyph | tile/disc |
 | --- | --- | --- | --- |
-| `daily-graphite-blooming` | 11.1 | 8.1 | 3.0 |
+| `daily-nord-tweak-dark-blooming` | 11.1 | 8.1 | 3.0 |
 | `daily-ash-dark-blooming` | 13.5 | 10.4 | 3.6 |
 | `daily` | 12.5 | 8.5 | 4.3 |
 | `daily-graphite-tweak` | 9.2 | 5.5 | 2.8 |
