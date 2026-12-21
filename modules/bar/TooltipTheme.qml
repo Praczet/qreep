@@ -29,4 +29,13 @@ QtObject {
     readonly property int showSettleDuration: 90
     readonly property int hideOutDuration: 80
     readonly property int hideInDuration: 120
+    // Longer lines wrap instead of running off the popup.
+    readonly property int maximumTextWidth: 460
+    readonly property int alertBarWidth: 3
+    readonly property int alertSpacing: 8
+    readonly property int alertTextGap: 9
+    readonly property real alertFileOpacity: 0.65
+    readonly property real dividerOpacity: 0.2
+    readonly property color alertWarningColor: qreep.warningColor
+    readonly property color alertErrorColor: qreep.error
 }
