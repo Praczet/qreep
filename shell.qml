@@ -186,6 +186,7 @@ ShellRoot {
 
     QuestLogModule.QuestLog {
         theme: qreepTheme
+        placesController: places
         placesService: places.service
     }
 

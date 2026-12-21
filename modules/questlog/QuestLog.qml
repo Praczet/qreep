@@ -10,6 +10,8 @@ Scope {
 
     required property QtObject theme
     required property QtObject placesService
+    property QtObject placesController: null
+    property bool journalOpen: false
     readonly property var projects: placesService.projects.filter(project => project.kind === "project")
     readonly property var openIds: Array.from({ length: previews.count }, (_, index) => previews.get(index).projectId)
     property string pickerScreen: ""
@@ -33,11 +35,13 @@ Scope {
                 rootQuestLog.pick();
         }
 
+        function journal(): void { rootQuestLog.journalOpen = !rootQuestLog.journalOpen; }
         function showMe(): void { rootQuestLog.pick(); }
         function showProject(id: string): string { return rootQuestLog.openProject(id); }
         function hideProject(id: string): void { rootQuestLog.closeProject(id); }
         function hideMe(): void {
             rootQuestLog.picking = false;
+            rootQuestLog.journalOpen = false;
             previews.clear();
         }
     }
@@ -58,6 +62,35 @@ Scope {
                     rootQuestLog.closeProject(id);
                 else
                     rootQuestLog.openProject(id);
+            }
+        }
+    }
+
+    onJournalOpenChanged: {
+        if (!journalOpen)
+            journalCloseTimer.restart();
+    }
+
+    Timer {
+        id: journalCloseTimer
+
+        interval: rootQuestLog.theme.modules.questlog.animationDuration + 40
+    }
+
+    LazyLoader {
+        active: (rootQuestLog.journalOpen || journalCloseTimer.running) && Quickshell.screens.length > 0
+
+        QuestLogJournal {
+            theme: rootQuestLog.theme
+            screen: rootQuestLog.screenFor(rootQuestLog.focusedScreen())
+            projects: rootQuestLog.projects
+            open: rootQuestLog.journalOpen
+
+            onCloseRequested: rootQuestLog.journalOpen = false
+            onProjectRequested: id => {
+                rootQuestLog.journalOpen = false;
+                if (rootQuestLog.placesController)
+                    rootQuestLog.placesController.showProject(id);
             }
         }
     }

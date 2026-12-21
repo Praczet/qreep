@@ -21,6 +21,7 @@ import "polkit" as PolkitModule
 import "prism" as PrismModule
 import "qyui" as QyuiModule
 import "record" as RecordModule
+import "questlog" as QuestLogModule
 import "resume" as ResumeModule
 import "screenshot" as ScreenshotModule
 import "sound" as SoundModule
@@ -118,6 +119,10 @@ QtObject {
     }
 
     readonly property QtObject doctor: DoctorModule.DoctorTheme {
+        qreep: rootModulesTheme.qreep
+    }
+
+    readonly property QtObject questlog: QuestLogModule.QuestLogTheme {
         qreep: rootModulesTheme.qreep
     }
 
