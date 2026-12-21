@@ -1,37 +1,34 @@
 # QuestLog
 
-Floating previews for the enabled projects in Places. Open the picker and click
-each project you want to show. Click it again or use the card's × to close it.
-Drag a card by its header. Qreep saves its monitor and coordinates per Places
-project ID and clamps the card to the available screen on reopening.
+`qreep-questlog`: the quest journal. Every Places project with an active quest, on one
+page, with as little text as it can get away with.
 
 ```bash
 quickshell -c qreep ipc call qreep-questlog toggle
-quickshell -c qreep ipc call qreep-questlog showProject eos
-quickshell -c qreep ipc call qreep-questlog hideProject eos
-quickshell -c qreep ipc call qreep-questlog hideMe
 ```
 
-`showProject` takes the ID from `~/.config/qreep/places.json`. `hideMe` closes
-the picker and all previews. For a Hyprland shortcut, bind an unused key to the
-`toggle` command.
+KIP has it as **Quest journal**. ←→ or Tab changes the project, ↑↓ or the wheel the
+quest, Enter or a click opens the project in Places, Esc closes.
 
-Use the header controls to switch between **Strip**, **Overview**, and
-**Details**. Strip is 94 px tall and shows progress and the current or next
-step. Overview shows the progress ring, a step summary, the quest note, and
-status counts. Details adds the next step and expandable quest and step lists.
-The translucent surfaces follow Qreep's active palette.
-When an active quest's current step becomes blocked, the card pulses briefly
-and keeps a warning visible. The v1 contract uses the same status for a human
-decision and an external prerequisite.
+* **On top:** quests that wait, active quests, and quests finished in the last 7 days.
+* **The big card:** one quest, its steps as a path, and the step you are at. Green is
+  done, the glowing dot is now, amber waits for someone.
+* **The small cards:** how many steps of all active quests are done.
 
-While a card is open it watches the supported QuestLog paths, in order:
-`docs/ai/QUESTLOG.json`, `questlog.json`, `QUESTLOG.json`. If all paths are
-missing it periodically retries discovery. A read or parse error keeps the last
-good snapshot visible with an error message. See the
-[QuestLog contract](../../docs/questlog.md).
+Waiting quests come first, then the ones updated last. A quest at 100% that is still
+listed was never closed in its QuestLog.
 
-The cards use the Wayland overlay layer and pass pointer input through outside
-their bounds. Other overlay surfaces share the same layer and their stacking
-order is compositor-managed. Only position settings are saved, in
-`~/.config/quickshell/qreep-questlog.ini`.
+## Files
+
+* `QuestLog.qml` - IPC and the loader.
+* `QuestLogJournal.qml` - the page. `QuestLogCard.qml` - a project.
+  `QuestLogTrail.qml` - the path.
+* `QuestLogNumbers.qml` - order, totals and the path's shape, tested by
+  `tests/tst_questlog_numbers.qml`.
+* `QuestLogSource.qml` - reads and checks one project's file, and watches it.
+* `QuestLogTheme.qml` - sizes and colours.
+
+The file is the first of `docs/ai/QUESTLOG.json`, `questlog.json` and `QUESTLOG.json`;
+the format is in [docs/questlog.md](../../docs/questlog.md). A file that does not parse is
+named at the bottom of the page. Files are read only while the journal is open, and
+never written.

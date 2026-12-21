@@ -193,6 +193,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/polkit/README.md` | `63f3bf5` | `2026-07-15` |
 | `modules/prism/README.md` | `fcd38ff` | `2026-10-19` |
 | `modules/qyui/README.md` | `52fcacb` | `2026-11-04` |
+| `modules/questlog/README.md` | `d1eb7fa` | `2026-12-21` |
 | `modules/resume/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/schedule/README.md` | `9f36a5f` | `2026-11-06` |
 | `modules/screenshot/README.md` | `865c8af` | `2026-10-23` |
