@@ -1,8 +1,13 @@
 # Dashboard Weather
 
-First dashboard weather block. It uses Open-Meteo through `curl`, because no API
-key is a fine feature when the alternative is inventing account management for a
-weather card.
+Dashboard weather block. It shows what the shared `core/WeatherService.qml`
+last heard from Open-Meteo and fetches nothing itself. Every card holds every
+block type, so when it did fetch, opening the dashboard asked Open-Meteo eleven
+times. It was very sure about the rain.
+
+Coordinates and time zone come from `weather.latitude`, `weather.longitude` and
+`weather.timezone` in `~/.config/qreep/settings.json` (default Luxembourg).
+`location` below is only the label on the card.
 
 Use it from `modules/dashboard/configs/main_dashboard.json`:
 
@@ -13,10 +18,6 @@ Use it from `modules/dashboard/configs/main_dashboard.json`:
   "config": {
     "apiEnabled": true,
     "location": "Luxembourg",
-    "latitude": 49.61,
-    "longitude": 6.13,
-    "timezone": "Europe/Luxembourg",
-    "refreshInterval": 1800000,
     "temperature": "37°C",
     "condition": "Overcast",
     "wind": "Wind 9 km/h",
