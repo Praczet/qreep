@@ -20,6 +20,7 @@ Qreep currently has:
 - a reusable `QreepModule` wrapper with hover, left/middle/right click, overlay, and shared-tooltip request support;
 - a launcher button in the left slot that delegates to `LauncherService`;
 - a Hyprland workspaces module in the left slot with active/occupied workspace state, click/scroll switching, and a clickable client popup;
+- attention dots on that module: amber when a terminal rings its bell on a workspace you are not looking at (Hyprland's `bell` event), red or amber from report files in `$XDG_RUNTIME_DIR/qreep/attention/` (contract and Vite plugin in `tools/attention/`);
 - a Borg status pill in the right bar slot: hover is a one-line summary, left click opens one panel (`BorgPanel.qml`) with borg-pulse's status card when idle, the progress from `~/.cache/qreep/borg/state.json` while a backup runs (it opens by itself then, without taking focus), and Check again / Back up now buttons; right click does nothing on purpose; IPC `qreep-borg` adds `togglePanel` and `backup`;
 - a Potato Fast pill first in the center slot, backed by `potato-fast --json`, with a real progress fill and IPC refresh/pulse through `qreep-potato-fast`;
 - a Timer pill in the center slot after Potato Fast, shown only while a timer exists, with a countdown pie, plain count-up time, left-click panel open, middle-click pause/resume, and right-click stop;

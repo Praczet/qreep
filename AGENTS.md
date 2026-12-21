@@ -150,7 +150,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `docs/archive/README.md` | `865c8af` | `2026-10-23` |
 | `docs/bar-ownership-map.md` | `7765957` | `2026-11-06` |
 | `docs/feature-design-notes.md` | `30f81dd` | `2026-12-21` |
-| `docs/module-map.md` | `30f81dd` | `2026-12-21` |
+| `docs/module-map.md` | `f34d446` | `2026-12-21` |
 | `modules/record/README.md` | `0a0d60d` | `2026-11-06` |
 | `modules/awake/README.md` | `7765957` | `2026-11-06` |
 | `modules/aegis/README.md` | `1a769ca` | `2026-07-08` |
@@ -170,7 +170,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/bar/features/vitals/README.md` | `96d2e15` | `2026-10-19` |
 | `modules/bar/features/volume/README.md` | `7765957` | `2026-11-06` |
 | `modules/bar/features/wayvibes/README.md` | `1b3c89f` | `2026-11-23` |
-| `modules/bar/features/workspaces/README.md` | `1a769ca` | `2026-07-08` |
+| `modules/bar/features/workspaces/README.md` | `f34d446` | `2026-12-21` |
 | `modules/bloom/README.md` | `865c8af` | `2026-10-23` |
 | `modules/clipboard/README.md` | `865c8af` | `2026-10-23` |
 | `modules/dashboard/README.md` | `16e4636` | `2026-12-16` |
@@ -196,6 +196,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/timer/README.md` | `0176cf4` | `2026-07-13` |
 | `modules/triage/README.md` | `30f81dd` | `2026-12-21` |
 | `modules/wallpaper/README.md` | `b5b9bda` | `2026-10-19` |
+| `tools/attention/README.md` | `f34d446` | `2026-12-21` |
 | `tools/jarvis/README.md` | `4481015` | `2026-10-15` |
 | `tools/kip/README.md` | `d9a9762` | `2026-11-02` |
 

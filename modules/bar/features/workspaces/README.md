@@ -16,6 +16,8 @@ previews can stay outside, where they belong for now.
 * `Workspaces.qml` - visible bar module.
 * `WorkspaceClients.qml` - clickable window list popup.
 * `WorkspaceService.qml` - Hyprland queries, workspace model, and dispatch.
+* `WorkspaceSignals.qml` - which workspace wants attention, and why. No Quickshell
+  imports, so `tests/tst_workspace_signals.qml` can test it.
 * `WorkspacesTheme.qml` - display options, spacing, opacity, and refresh timing.
 
 ## Where To Change Things
@@ -95,6 +97,28 @@ workspace as filled and the active special workspace with an accent border.
 Hovering a workspace uses the shared passive tooltip. Right-clicking a workspace
 opens a clickable window list popup. Each row shows an icon and window title;
 clicking focuses that client by address.
+
+## Attention Dots
+
+A workspace gets a dot when something on it wants you. Hovering says what.
+
+| Dot | Means | Goes away |
+| --- | --- | --- |
+| amber | a terminal rang its bell there | when you visit the workspace |
+| amber | a program reported a `warning` | when the program says so, or dies |
+| red | a program reported an `error` | when the program says so, or dies |
+
+Any terminal program can ring, which is handy after something slow:
+
+```bash
+npm run build; printf '\a'
+```
+
+Programs report by writing a JSON file, see
+[`tools/attention/README.md`](../../../../tools/attention/README.md). A bell on a
+workspace you are already looking at is ignored. You were there.
+
+The dots are not drawn while the bar is collapsed.
 
 ## Later
 
