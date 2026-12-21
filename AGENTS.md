@@ -225,6 +225,7 @@ modules/bar/features/
 ├── potatofast/
 ├── qreeper/
 ├── record/
+├── thememode/
 ├── timer/
 ├── tray/
 ├── upchecker/
