@@ -44,7 +44,7 @@ The bar directly creates these bar-level state objects:
 
 `shell.qml` passes the top-level timer, record, awake, notification and sound
 controllers/services into `Bar.qml`. The bar uses those public APIs for the
-timer, record, awake and dnd pills and the volume pill's right click; it does
+timer, record, awake, dnd and doctor pills and the volume pill's right click; it does
 not own their panels or state.
 
 ## Feature Services
@@ -147,7 +147,7 @@ then the state model starts wearing a false mustache.
 `BarPillStateService`:
 
 ```qml
-["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "upchecker", "monitorprofile", "nightlight", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
+["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "doctor", "upchecker", "monitorprofile", "nightlight", "borg", "potato-fast", "vitals", "battery", "network", "language", "volume", "qreeper", "tray"]
 ```
 
 Unknown pill IDs return an error. `listPills` returns the current state for all
