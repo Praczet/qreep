@@ -162,6 +162,8 @@ struct ExportResponse {
     path: String,
 }
 
+const OUTPUT_RETENTION_DAYS: u64 = 30;
+
 fn main() {
     if let Err(err) = run() {
         let _ = writeln!(
@@ -187,6 +189,7 @@ fn run() -> Result<()> {
 
     let conn = open_db()?;
     init_db(&conn)?;
+    forget_old_output(&conn, now_ts()?)?;
 
     match args.command.as_str() {
         "summary" => print_json(&summary(&conn)?)?,
@@ -338,6 +341,24 @@ fn init_db(conn: &Connection) -> Result<()> {
         ",
     )?;
     Ok(())
+}
+
+/// Raw stdout is nearly the whole database and is only useful while fresh. The
+/// event itself (what ran, when, how it ended) and all decisions stay forever.
+fn forget_old_output(conn: &Connection, now: u64) -> Result<usize> {
+    let cutoff = now.saturating_sub(OUTPUT_RETENTION_DAYS * 24 * 60 * 60);
+    let forgotten = conn.execute(
+        "UPDATE command_events SET stdout = NULL WHERE ts < ?1 AND stdout IS NOT NULL",
+        params![cutoff as i64],
+    )?;
+
+    if forgotten > 0 {
+        // Shrinks the file. If another triagectl holds the database, the freed
+        // pages are simply reused, so a failure here is not worth an error.
+        let _ = conn.execute_batch("VACUUM");
+    }
+
+    Ok(forgotten)
 }
 
 fn run_command(argv: &[&str]) -> CommandOutput {
@@ -670,6 +691,36 @@ mod tests {
             Some("2.1.1784360928+14d8a7a-1")
         );
         assert_eq!(item.new_version.as_deref(), Some("2.1.1784528234-1"));
+    }
+
+    #[test]
+    fn forgets_only_old_stdout() {
+        let conn = Connection::open_in_memory().expect("database");
+        init_db(&conn).expect("schema");
+        let now = 100 * 24 * 60 * 60;
+        for (id, age_days) in [("old", 31), ("fresh", 29)] {
+            conn.execute(
+                "INSERT INTO command_events
+                    (command_id, provider, argv_json, ts, ok, risk, trigger, stdout, stderr)
+                 VALUES (?1, 'test', '[]', ?2, 1, 'read', 'test', 'out', 'err')",
+                params![id, now - age_days * 24 * 60 * 60],
+            )
+            .expect("event");
+        }
+
+        assert_eq!(forget_old_output(&conn, now as u64).expect("first run"), 1);
+        assert_eq!(forget_old_output(&conn, now as u64).expect("second run"), 0);
+
+        let read = |id: &str| -> (Option<String>, Option<String>) {
+            conn.query_row(
+                "SELECT stdout, stderr FROM command_events WHERE command_id = ?1",
+                [id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("event is still there")
+        };
+        assert_eq!(read("old"), (None, Some("err".to_string())));
+        assert_eq!(read("fresh").0.as_deref(), Some("out"));
     }
 }
 
