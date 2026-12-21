@@ -396,6 +396,7 @@ PanelWindow {
         id: workspaceService
         log: qreepLog
         showEmptyWorkspaces: rootBar.theme.modules.bar.workspaces.showEmptyWorkspaces
+        showNamedWorkspaces: rootBar.theme.modules.bar.workspaces.showNamedWorkspaces
         showSpecialWorkspaces: rootBar.theme.modules.bar.workspaces.showSpecialWorkspaces
         normalWorkspaceStart: rootBar.theme.modules.bar.workspaces.normalWorkspaceStart
         normalWorkspaceEnd: rootBar.theme.modules.bar.workspaces.normalWorkspaceEnd

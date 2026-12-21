@@ -25,6 +25,7 @@ QtObject {
             icon: "󰕰",
             rows: [
                 { key: "bar.workspaces.showEmpty", target: workspaces, prop: "showEmptyWorkspaces", type: "bool", label: "Show empty workspaces", about: "Otherwise only the active workspace and ones with windows." },
+                { key: "bar.workspaces.showNamed", target: workspaces, prop: "showNamedWorkspaces", type: "bool", label: "Show named workspaces", about: "Such as vite or dev, after the numbers, when they are active or have windows." },
                 { key: "bar.workspaces.showSpecial", target: workspaces, prop: "showSpecialWorkspaces", type: "bool", label: "Show special workspaces", about: "When they are active or have windows." },
                 { key: "bar.workspaces.first", target: workspaces, prop: "normalWorkspaceStart", type: "int", minimum: 1, maximum: 99, label: "First workspace", about: "Start of the numbered range the pill shows." },
                 { key: "bar.workspaces.last", target: workspaces, prop: "normalWorkspaceEnd", type: "int", minimumFrom: "normalWorkspaceStart", maximum: 99, label: "Last workspace", about: "End of the numbered range. Never below the first." },

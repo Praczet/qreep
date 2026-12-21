@@ -7,6 +7,7 @@ QtObject {
 
     // Defaults; settings.json overrides them, usually through QyUI.
     readonly property bool showEmptyWorkspaces: qreep.config.bool("bar.workspaces.showEmpty", false)
+    readonly property bool showNamedWorkspaces: qreep.config.bool("bar.workspaces.showNamed", true)
     readonly property bool showSpecialWorkspaces: qreep.config.bool("bar.workspaces.showSpecial", true)
     readonly property string indicatorMode: qreep.config.choice("bar.workspaces.indicators", "apps", ["apps", "none"])
     readonly property int normalWorkspaceStart: qreep.config.int("bar.workspaces.first", 1, 1, 99)

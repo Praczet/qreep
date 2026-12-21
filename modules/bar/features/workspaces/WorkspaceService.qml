@@ -8,6 +8,7 @@ QtObject {
 
     property QtObject log
     property bool showEmptyWorkspaces: false
+    property bool showNamedWorkspaces: true
     property bool showSpecialWorkspaces: true
     property int normalWorkspaceStart: 1
     property int normalWorkspaceEnd: 10
@@ -142,6 +143,7 @@ QtObject {
     }
 
     onShowEmptyWorkspacesChanged: rebuildModel()
+    onShowNamedWorkspacesChanged: rebuildModel()
     onShowSpecialWorkspacesChanged: rebuildModel()
     onNormalWorkspaceStartChanged: rebuildModel()
     onNormalWorkspaceEndChanged: rebuildModel()
@@ -168,7 +170,8 @@ QtObject {
             return;
         }
 
-        focusWorkspace(String(workspace.name || workspace.id));
+        // Named workspaces have no id. "name:" keeps a name like "e+1" a name.
+        focusWorkspace(workspace.id > 0 ? String(workspace.id) : "name:" + workspace.name);
     }
 
     function focusWorkspace(workspaceName) {
@@ -376,24 +379,31 @@ QtObject {
         for (let index = 0; index < rawWorkspaces.length; index++) {
             const workspace = rawWorkspaces[index];
 
-            if (!workspace || !isSpecialWorkspace(workspace))
+            if (!workspace || !(isSpecialWorkspace(workspace) || isNamedWorkspace(workspace)))
                 continue;
 
             const item = workspaceItem(workspace, clientsByWorkspace[String(workspace.name)] || []);
 
-            if (showSpecialWorkspaces && (item.active || item.windowCount > 0))
+            const shown = item.isSpecial ? showSpecialWorkspaces : showNamedWorkspaces;
+
+            if (shown && (item.active || item.windowCount > 0))
                 result.push(item);
         }
 
         workspaceModel = result.sort((left, right) => {
-            if (left.isSpecial !== right.isSpecial)
-                return left.isSpecial ? 1 : -1;
+            // Numbers, then names, then special ones.
+            if (sortRank(left) !== sortRank(right))
+                return sortRank(left) - sortRank(right);
 
-            if (!left.isSpecial && left.id !== right.id)
+            if (sortRank(left) === 0)
                 return left.id - right.id;
 
             return left.displayName.localeCompare(right.displayName);
         });
+    }
+
+    function sortRank(item) {
+        return item.isSpecial ? 2 : item.isNamed ? 1 : 0;
     }
 
     function workspaceItem(workspace, clients) {
@@ -408,6 +418,7 @@ QtObject {
             name: name,
             displayName: displayName(workspace),
             isSpecial: isSpecial,
+            isNamed: isNamedWorkspace(workspace),
             active: active,
             specialActive: specialActive,
             empty: windowCount === 0,
@@ -440,11 +451,18 @@ QtObject {
     }
 
     function isActiveWorkspace(workspace) {
-        return String(workspace.name || "") === String(activeWorkspace.name || "") || Number(workspace.id || 0) === Number(activeWorkspace.id || 0);
+        const id = Number(workspace.id || 0);
+
+        // Named workspaces have no id, so two missing ids are not a match.
+        return String(workspace.name || "") === String(activeWorkspace.name || "") || id > 0 && id === Number(activeWorkspace.id || 0);
     }
 
     function isSpecialWorkspace(workspace) {
-        return Number(workspace.id || 0) < 0 || String(workspace.name || "").indexOf("special:") === 0;
+        return /^special(:|$)/.test(String(workspace.name || ""));
+    }
+
+    function isNamedWorkspace(workspace) {
+        return !isSpecialWorkspace(workspace) && !/^\d*$/.test(String(workspace.name || ""));
     }
 
     function specialWorkspaceName(name) {

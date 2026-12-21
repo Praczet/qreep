@@ -91,7 +91,7 @@ Rectangle {
                         text: workspaceItem.modelData.displayName
                         anchors.verticalCenter: parent.verticalCenter
                         color: workspaceItem.modelData.active ? rootWorkspaces.theme.modules.bar.moduleBackgroundColor : rootWorkspaces.theme.modules.bar.primaryTextColor
-                        font.pixelSize: workspaceItem.modelData.isSpecial ? rootWorkspaces.theme.modules.bar.workspaces.specialTextPixelSize : rootWorkspaces.theme.modules.bar.workspaces.numberTextPixelSize
+                        font.pixelSize: workspaceItem.modelData.isSpecial || workspaceItem.modelData.isNamed ? rootWorkspaces.theme.modules.bar.workspaces.specialTextPixelSize : rootWorkspaces.theme.modules.bar.workspaces.numberTextPixelSize
                         font.weight: workspaceItem.modelData.active ? Font.DemiBold : Font.Normal
                     }
 
