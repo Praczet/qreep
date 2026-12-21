@@ -15,6 +15,9 @@ QtObject {
     readonly property int notePixelSize: 11
     readonly property int noteFadeDuration: 2300
     readonly property int noteStaggerDuration: 260
+    // The bar redraws once per step. 15 steps a second look the same on an 11px
+    // note and cost a fraction of following the monitor's refresh rate.
+    readonly property int noteStepInterval: 66
     readonly property bool animatePlayingNotes: true
 
     readonly property int controlButtonSize: 34

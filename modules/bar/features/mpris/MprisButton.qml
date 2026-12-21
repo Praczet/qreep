@@ -74,9 +74,20 @@ Components.QreepModule {
     }
 
     overlay: Item {
+        id: noteLayer
+
+        property real elapsed: 0
+
         anchors.fill: parent
         clip: false
         visible: rootMprisButton.theme.modules.bar.mpris.animatePlayingNotes && rootMprisButton.service.isPlaying
+
+        Timer {
+            interval: rootMprisButton.theme.modules.bar.mpris.noteStepInterval
+            repeat: true
+            running: noteLayer.visible
+            onTriggered: noteLayer.elapsed += interval
+        }
 
         Repeater {
             model: 3
@@ -98,71 +109,23 @@ Components.QreepModule {
                     spinTo = spinFrom + (Math.random() > 0.5 ? 1 : -1) * (26 + Math.random() * 44);
                 }
 
-                x: rootMprisButton.noteStartX
-                y: rootMprisButton.noteStartY
+                // Each note rests for its stagger, then floats up and fades.
+                readonly property int restDuration: noteIndex * rootMprisButton.theme.modules.bar.mpris.noteStaggerDuration
+                readonly property int cycleDuration: restDuration + travelDuration
+                readonly property int cycle: Math.floor(noteLayer.elapsed / cycleDuration)
+                readonly property real travelled: Math.max(0, noteLayer.elapsed % cycleDuration - restDuration)
+                readonly property real progress: travelled / travelDuration
+                readonly property real eased: (1 - Math.cos(Math.PI * progress)) / 2
+
+                onCycleChanged: randomize()
+
+                x: rootMprisButton.noteStartX + drift * eased
+                y: rootMprisButton.noteStartY - (rootMprisButton.noteStartY + rootMprisButton.theme.modules.bar.mpris.notePixelSize) * (1 - Math.pow(1 - progress, 3))
                 text: noteIndex === 1 ? "♫" : "♪"
                 color: rootMprisButton.theme.modules.bar.primaryTextColor
-                opacity: 0
-                rotation: noteIndex * 18
+                opacity: peakOpacity * Math.min(1, travelled / 200) * (1 - progress)
+                rotation: spinFrom + (spinTo - spinFrom) * eased
                 font.pixelSize: rootMprisButton.theme.modules.bar.mpris.notePixelSize
-
-                SequentialAnimation on y {
-                    running: note.visible
-                    loops: Animation.Infinite
-                    PauseAnimation {
-                        duration: note.noteIndex * rootMprisButton.theme.modules.bar.mpris.noteStaggerDuration
-                    }
-                    ScriptAction {
-                        script: note.randomize()
-                    }
-                    NumberAnimation {
-                        from: rootMprisButton.noteStartY
-                        to: -rootMprisButton.theme.modules.bar.mpris.notePixelSize
-                        duration: note.travelDuration
-                        easing.type: Easing.OutCubic
-                    }
-                }
-
-                SequentialAnimation on opacity {
-                    running: note.visible
-                    loops: Animation.Infinite
-                    PauseAnimation {
-                        duration: note.noteIndex * rootMprisButton.theme.modules.bar.mpris.noteStaggerDuration
-                    }
-                    NumberAnimation {
-                        from: 0
-                        to: note.peakOpacity
-                        duration: 200
-                    }
-                    NumberAnimation {
-                        from: note.peakOpacity
-                        to: 0
-                        duration: note.travelDuration
-                    }
-                }
-
-                SequentialAnimation on x {
-                    running: note.visible
-                    loops: Animation.Infinite
-                    PauseAnimation {
-                        duration: note.noteIndex * rootMprisButton.theme.modules.bar.mpris.noteStaggerDuration
-                    }
-                    NumberAnimation {
-                        from: rootMprisButton.noteStartX
-                        to: rootMprisButton.noteStartX + note.drift
-                        duration: note.travelDuration
-                        easing.type: Easing.InOutSine
-                    }
-                }
-
-                RotationAnimation on rotation {
-                    running: note.visible
-                    loops: Animation.Infinite
-                    from: note.spinFrom
-                    to: note.spinTo
-                    duration: note.travelDuration
-                    easing.type: Easing.InOutSine
-                }
 
                 Component.onCompleted: randomize()
             }
