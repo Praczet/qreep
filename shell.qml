@@ -21,6 +21,7 @@ import "modules/polkit" as PolkitModule
 import "modules/qreeper" as QreeperModule
 import "modules/qyui" as QyuiModule
 import "modules/record" as RecordModule
+import "modules/resume" as ResumeModule
 import "modules/schedule" as ScheduleModule
 import "modules/screenshot" as ScreenshotModule
 import "modules/sound" as SoundModule
@@ -178,6 +179,12 @@ ShellRoot {
 
         theme: qreepTheme
         kipController: kip
+    }
+
+    // "Where was I?", on request or after a long break.
+    ResumeModule.Resume {
+        theme: qreepTheme
+        placesController: places
     }
 
     QuestLogModule.QuestLog {

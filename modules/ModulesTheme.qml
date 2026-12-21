@@ -21,6 +21,7 @@ import "prism" as PrismModule
 import "qreeper" as QreeperModule
 import "qyui" as QyuiModule
 import "record" as RecordModule
+import "resume" as ResumeModule
 import "screenshot" as ScreenshotModule
 import "sound" as SoundModule
 import "timer" as TimerModule
@@ -118,6 +119,10 @@ QtObject {
     }
 
     readonly property QtObject qyui: QyuiModule.QyuiTheme {
+        qreep: rootModulesTheme.qreep
+    }
+
+    readonly property QtObject resume: ResumeModule.ResumeTheme {
         qreep: rootModulesTheme.qreep
     }
 

@@ -53,6 +53,7 @@ check_qml_tests() {
 }
 
 check_kip_cli() { python3 tools/kip/test_kip.py; }
+check_resume() { python3 tools/resume/test_resume.py; }
 check_attention() { python3 tools/attention/test_attention.py; }
 check_triagectl() { cargo test --quiet --offline --manifest-path tools/triagectl/Cargo.toml; }
 
@@ -74,7 +75,7 @@ check_running_shell() {
   [[ -z "${missing}" ]] || { printf 'No answer from IPC target: %s\n' ${missing}; return 1; }
 }
 
-checks=(qml scripts qml_tests kip_cli attention triagectl running_shell)
+checks=(qml scripts qml_tests kip_cli attention resume triagectl running_shell)
 declare -A pids
 for name in "${checks[@]}"; do
   "check_${name}" >"${work}/${name}" 2>&1 &
