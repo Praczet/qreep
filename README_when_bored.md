@@ -292,6 +292,15 @@ The public theme object is `theme/QreepTheme.qml`. Colours come from
 `theme/colors/template.qml`. Do not hand-edit the generated file; the next
 wallpaper change will undo you without asking.
 
+The repo holds one committed palette so a fresh clone starts. On a machine where the
+theme rewrites it, keep it out of `git status` (once per clone):
+
+```bash
+git update-index --skip-worktree theme/colors/UnclaimedBloomColors.qml
+```
+
+Undo with `--no-skip-worktree`, for example when a pull complains about that file.
+
 Module theme files live with their owning module and are aggregated by
 `modules/ModulesTheme.qml`:
 
