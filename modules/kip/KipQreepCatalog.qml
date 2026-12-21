@@ -87,7 +87,7 @@ QtObject {
         { key: "qreep-aegis.toggle", group: "surfaces", label: "Aegis", icon: "󰞀" },
         { key: "qreep-aegis.setMode", group: "surfaces", label: "Aegis mode", icon: "󰞀", choices: ["minimal", "summary", "full"] },
         { key: "qreep-expose.toggle", group: "surfaces", label: "Expose", icon: "󰕰" },
-        { key: "qreep-questlog.journal", group: "surfaces", label: "Quest journal", icon: "󰓾" },
+        { key: "qreep-questlog.toggle", group: "surfaces", label: "Quest journal", icon: "󰓾" },
         { key: "qreep-doctor.showMe", group: "surfaces", label: "Doctor: what is wrong", icon: "󰓙" },
         { key: "qreep-resume.showMe", group: "surfaces", label: "Where was I?", icon: "󰋚" },
         { key: "qreep-places.toggle", group: "surfaces", label: "Places: projects", icon: "󰉋" },
