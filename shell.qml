@@ -177,6 +177,7 @@ ShellRoot {
 
         theme: qreepTheme
         kipController: kip
+        questLogController: questLog
     }
 
     // "Where was I?", on request or after a long break.

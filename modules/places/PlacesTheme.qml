@@ -29,15 +29,9 @@ QtObject {
     readonly property int listMinWidth: 340
     readonly property int sectionGap: 16
     readonly property int cardRadius: 12
-    readonly property int cardPadding: 14
-    readonly property int rowHeight: 64
-    // File / event / todo rows: text, icons at twice its size, room for both.
-    readonly property int fileRowTextPixelSize: metaPixelSize + 1
-    readonly property int fileRowIconPixelSize: 2 * fileRowTextPixelSize
-    readonly property int fileRowHeight: fileRowIconPixelSize + 8
+    readonly property int rowHeight: 48
     readonly property int rowRadius: 10
     readonly property int listIconSize: 30
-    readonly property int heroIconSize: 54
     readonly property int searchHeight: 44
     // Main action buttons: bigger than chips, they are what Enter runs.
     readonly property int actionHeight: 40
@@ -47,7 +41,30 @@ QtObject {
     readonly property int actionIconPixelSize: 17
     readonly property int footerHeight: 30
 
-    readonly property int titlePixelSize: 24
+    // The project page: few things, in sizes that can be told apart.
+    readonly property int pageGap: 26
+    readonly property int projectIconSize: 84
+    readonly property int projectPixelSize: 38
+    readonly property int numberPixelSize: 46
+    readonly property int questPixelSize: 20
+    readonly property int questWaveWidth: 230
+    readonly property int captionPixelSize: 15
+    readonly property int quietPixelSize: 13
+    readonly property int tabHeight: 34
+    readonly property int tabPixelSize: 16
+    readonly property int pageRowHeight: 32
+    readonly property int rowPixelSize: 15
+    readonly property int columnGap: 48
+    readonly property int recentProjects: 4
+    readonly property int recentWeeks: 13
+    readonly property int recentRowHeight: 46
+    readonly property int appIconSize: 56
+    readonly property int appTileWidth: 120
+    readonly property int yearHeight: 110
+    readonly property int yearMargin: 6
+    readonly property int riseDuration: 700
+    readonly property color keyCapColor: qreep.surfaceContainerHighest
+
     readonly property int sectionPixelSize: 12
     readonly property int bodyPixelSize: 13
     readonly property int metaPixelSize: 11
@@ -60,11 +77,9 @@ QtObject {
     readonly property int commitLimit: 20
     readonly property int docLimit: 30
     readonly property int minListRows: 6
-    readonly property int maxListRows: 18
-    // Year grid: 53 columns so the current partial week fits after 52 full ones.
+    readonly property int maxListRows: 20
+    // The current partial week after 52 full ones.
     readonly property int activityWeeks: 53
-    readonly property int activityCellGap: 3
-    readonly property int activityMaxCell: 16
     readonly property int languageLimit: 8
     readonly property int animationDuration: 180
     // Blur radius for the panel content under the chooser and the F1 sheet.
@@ -75,7 +90,6 @@ QtObject {
     readonly property real panelOpacity: 0.75
     readonly property color overlayColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, overlayOpacity)
     readonly property color panelColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, panelOpacity)
-    readonly property color cardColor: withAlpha(qreep.surfaceContainer, 0.6)
     readonly property color listColor: withAlpha(qreep.surfaceContainerLowest, 0.45)
     readonly property color searchColor: withAlpha(qreep.surfaceContainerHighest, 0.8)
     readonly property color borderColor: qreep.outline
@@ -91,7 +105,6 @@ QtObject {
     readonly property color successColor: qreep.successColor
     readonly property color warningColor: qreep.warningColor
     readonly property color errorColor: qreep.error
-    readonly property color trackColor: withAlpha(qreep.on_surface_variant, 0.35)
 
     function panelHeightFor(screenWidth, screenHeight) {
         return Math.min(screenHeight - screenMargin, Math.max(panelMinHeight, Math.round(screenHeight * panelHeightRatio)));
@@ -104,22 +117,6 @@ QtObject {
 
     function listWidthFor(panelWidth) {
         return Math.max(listMinWidth, Math.round(panelWidth * listWidthRatio));
-    }
-
-    // Quest/step status -> color. Unknown statuses fall back to secondary text.
-    function statusColor(status) {
-        switch (String(status || "")) {
-        case "done":
-            return successColor;
-        case "active":
-            return accentColor;
-        case "blocked":
-            return errorColor;
-        case "paused":
-            return warningColor;
-        default:
-            return secondaryTextColor;
-        }
     }
 
     function withAlpha(c, a) {

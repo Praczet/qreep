@@ -1,7 +1,6 @@
 import QtQuick
 
-// Main action button (editor, cockpit, folder, terminal, ...). Bigger than a
-// chip, with its shortcut in a small key cap: dimmed, but readable.
+// Main action button (editor, cockpit, folder, terminal, ...).
 Rectangle {
     id: rootPlacesActionButton
 
@@ -11,6 +10,8 @@ Rectangle {
     property string hint: ""
     property bool selected: false
     property string iconFontFamily: ""
+    // The shortcut floats over the corner, only when asked for.
+    property bool showHint: false
 
     signal clicked
 
@@ -48,29 +49,15 @@ Rectangle {
             font.pixelSize: rootPlacesActionButton.pt.actionPixelSize
             font.bold: rootPlacesActionButton.selected
         }
+    }
 
-        // Key cap: outlined, text at reduced opacity, so it reads as a hint.
-        Rectangle {
-            visible: rootPlacesActionButton.hint.length > 0
-            anchors.verticalCenter: parent.verticalCenter
-            width: hintText.implicitWidth + 12
-            height: hintText.implicitHeight + 4
-            radius: 5
-            color: rootPlacesActionButton.pt.withAlpha(rootPlacesActionButton.pt.primaryTextColor, 0.06)
-            border.width: 1
-            border.color: rootPlacesActionButton.pt.withAlpha(rootPlacesActionButton.pt.primaryTextColor, 0.22)
-
-            Text {
-                id: hintText
-
-                anchors.centerIn: parent
-                text: rootPlacesActionButton.hint
-                color: rootPlacesActionButton.pt.primaryTextColor
-                opacity: 0.68
-                font.family: rootPlacesActionButton.pt.monoFontFamily
-                font.pixelSize: rootPlacesActionButton.pt.metaPixelSize + 1
-            }
-        }
+    PlacesKeyCap {
+        anchors.horizontalCenter: parent.right
+        anchors.horizontalCenterOffset: -14
+        anchors.verticalCenter: parent.top
+        pt: rootPlacesActionButton.pt
+        text: rootPlacesActionButton.hint
+        shown: rootPlacesActionButton.showHint
     }
 
     MouseArea {

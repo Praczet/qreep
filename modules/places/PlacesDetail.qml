@@ -1,7 +1,7 @@
 import QtQuick
 
-// Right side: everything about the selected project. Sections only appear
-// when they have something to say (no git, no questlog, no README: no card).
+// Right side: the selected project (where it stands, what opens it, its files) or a
+// place's blocks. Owns the keyboard focus inside the page.
 Flickable {
     id: rootPlacesDetail
 
@@ -13,18 +13,26 @@ Flickable {
     readonly property var summary: service.selectedSummary
     readonly property var detail: service.detail
     readonly property var stats: project ? (service.languages[project.id] || null) : null
-    readonly property bool hasGit: summary !== null && summary.git
-    readonly property int halfWidth: (width - pt.sectionGap) / 2
-    // Rows per list: more when the pane is tall, never fewer than minListRows.
-    readonly property int listRows: Math.max(pt.minListRows, Math.min(pt.maxListRows, Math.floor(height / 80)))
+    readonly property QtObject numbers: PlacesNumbers {}
+    property QtObject questLogController: null
+    // Shortcuts show while their modifier is held.
+    property bool ctrlHeld: false
+    property bool altHeld: false
+    readonly property int halfWidth: (width - pt.columnGap) / 2
+    // As many rows as the page has room for below the tabs.
+    readonly property int listRows: Math.max(pt.minListRows, Math.min(pt.maxListRows, Math.floor((height - files.y - pt.tabHeight - 10 - (factsLine.visible ? factsLine.height + column.spacing : 0)) / pt.pageRowHeight)))
     // Editor first so a plain Enter still opens the editor.
     readonly property var actions: buildActions()
     property int actionIndex: 0
 
     readonly property bool isPlace: project !== null && project.kind === "place"
     // Blocks on screen: "hideWhenEmpty" ones step aside while they have
-    // nothing (usb with no drive). Alt numbers follow what is visible.
-    readonly property var blocks: project ? project.blocks.filter(block => !(block.hideWhenEmpty && service.blockItems(block).length === 0)) : []
+    // nothing (usb with no drive). Apps come first, as a row under the numbers.
+    // Alt numbers follow what is visible, in reading order.
+    readonly property var blocks: {
+        const shown = project ? project.blocks.filter(block => !(block.hideWhenEmpty && service.blockItems(block).length === 0)) : [];
+        return shown.filter(block => block.type === "apps").concat(shown.filter(block => block.type !== "apps"));
+    }
 
     // Masonry in segments: a "wide" block takes the full width and starts a
     // new segment; between wide ones, each block goes to the shorter of two
@@ -35,7 +43,7 @@ Flickable {
         let current = null;
 
         for (const block of blocks) {
-            if (block.wide) {
+            if (block.wide || block.type === "apps") {
                 current = null;
                 segments.push({
                     wide: block
@@ -67,13 +75,12 @@ Flickable {
 
     function estimateBlockHeight(block) {
         const items = service.blockItems(block);
-        const chrome = 60 + pt.sectionGap;
+        const chrome = 44 + pt.pageGap;
 
-        if (block.type === "apps")
-            return chrome + 90;
         if (block.type === "calendar")
-            return chrome + items.length * (pt.fileRowHeight + 2) + items.filter((item, index) => index === 0 || items[index - 1].day !== item.day).length * 20;
-        return chrome + Math.max(1, items.length) * (pt.fileRowHeight + 6) + (block.type === "folder" ? 24 : 0);
+            return chrome + items.length * pt.pageRowHeight + items.filter((item, index) => index === 0 || items[index - 1].day !== item.day).length * 26;
+        // A folder's contents stand in two columns.
+        return chrome + (block.type === "folder" ? Math.ceil(items.length / 2) + 1 : Math.max(1, items.length)) * pt.pageRowHeight;
     }
 
     // Something in a card was picked (click, or Enter while selected). item is
@@ -81,30 +88,61 @@ Flickable {
     // happens: Open with for files and folders, launch for apps.
     signal itemChosen(var item)
 
-    // Keyboard focus inside cards. A project has its four file cards first,
-    // then its blocks; a place has only blocks. Alt+N is the Nth card in this
+    // The one file list of a project page. The order is the Alt+N order.
+    readonly property var fileTabs: [
+        { id: "uncommitted", label: detail.changes.length > 0 ? "Changed " + detail.changes.length : "Changed" },
+        { id: "pinned", label: "Pinned" },
+        { id: "recent", label: "Recent" },
+        { id: "docs", label: "Docs" },
+        { id: "commits", label: "Commits" }
+    ]
+    property string fileTab: "recent"
+    // The chosen tab, or the first one that has something.
+    readonly property string shownTab: [fileTab, "recent", "uncommitted", "pinned", "docs", "commits"].find(tab => fileRows(tab).length > 0) ?? "recent"
+
+    // Keyboard focus inside cards. A project has its file tabs first, then its
+    // blocks; a place has only blocks. Alt+N is the Nth card in this
     // order; "" means the project list has the arrows.
-    readonly property var cardOrder: project ? (isPlace ? [] : ["uncommitted", "pinned", "recent", "docs"]).concat(blocks.map(block => block.id)) : []
+    readonly property var cardOrder: project ? (isPlace ? [] : fileTabs.map(tab => tab.id)).concat(blocks.map(block => block.id)) : []
     property string focusedCard: ""
     property int focusedIndex: 0
     readonly property var focusedItems: cardItems(focusedCard)
 
-    function fileItems(paths) {
-        return paths.map(path => ({
-                    kind: "file",
-                    path: path
-                }));
+    onFocusedCardChanged: {
+        if (fileTabs.some(tab => tab.id === focusedCard))
+            fileTab = focusedCard;
+    }
+
+    function focusCard(card) {
+        focusedCard = card;
+        focusedIndex = 0;
+    }
+
+    // Rows of a tab: { name, folder, note, tone, item }.
+    function fileRows(tab) {
+        const file = (path, note, tone) => Object.assign(numbers.splitPath(path), { note: note, tone: tone, item: { kind: "file", path: path } });
+
+        switch (tab) {
+        case "uncommitted":
+            // A rename reads "old -> new"; the new one is the file that exists.
+            return detail.changes.map(change => file(change.path.replace(/^.* -> /, ""), changeWord(change.status), changeColor(change.status)));
+        case "pinned":
+            return service.pinnedFiles().map(path => file(path, "", pt.primaryTextColor));
+        case "recent":
+            return detail.recent.map(entry => file(entry.path, service.ago(entry.time), pt.primaryTextColor));
+        case "docs":
+            return detail.docs.map(entry => file(entry.path, service.ago(entry.time), pt.primaryTextColor));
+        case "commits":
+            return detail.commits.map(commit => ({ name: commit.subject, folder: commit.hash, note: service.ago(commit.time), tone: pt.primaryTextColor, item: { kind: "commit", hash: commit.hash, text: commit.subject } }));
+        }
+        return [];
     }
 
     function cardItems(card) {
-        if (card === "uncommitted")
-            return fileItems(detail.changes.slice(0, listRows).map(change => change.path.replace(/^.* -> /, "")));
-        if (card === "pinned")
-            return fileItems(service.pinnedFiles());
-        if (card === "recent")
-            return fileItems(detail.recent.slice(0, listRows).map(file => file.path));
-        if (card === "docs")
-            return fileItems(detail.docs.slice(0, listRows).map(file => file.path));
+        if (card === "quest")
+            return top.activeQuest ? [{ kind: "quest", project: project.id, quest: top.activeQuest.id }] : [];
+        if (fileTabs.some(tab => tab.id === card))
+            return fileRows(card).slice(0, listRows).map(row => row.item);
 
         const block = blocks.find(candidate => candidate.id === card);
         return block ? service.blockItems(block) : [];
@@ -144,13 +182,14 @@ Flickable {
         }
     }
 
-    // Tab / Shift+Tab: one ring of stops, the action buttons first, then every
-    // file card that has files, then back to the first button.
+    // Tab / Shift+Tab: one ring of stops in page order: the quest, the action
+    // buttons, then every tab or card that has something. A page starts on its
+    // first button, so Shift+Tab is the quest.
     function cycleFocus(step) {
-        const stops = actions.map((action, index) => ({
+        const stops = (!isPlace && cardItems("quest").length > 0 ? [{ card: "quest", index: 0 }] : []).concat(actions.map((action, index) => ({
                     card: "",
                     index: index
-                })).concat(cardOrder.filter(card => cardItems(card).length > 0).map(card => ({
+                }))).concat(cardOrder.filter(card => cardItems(card).length > 0).map(card => ({
                         card: card,
                         index: 0
                     })));
@@ -158,7 +197,7 @@ Flickable {
         if (stops.length === 0)
             return;
 
-        const current = focusedCard.length > 0 ? stops.findIndex(stop => stop.card === focusedCard) : actionIndex;
+        const current = stops.findIndex(stop => stop.card === focusedCard && (stop.card.length > 0 || stop.index === actionIndex));
         const next = stops[(Math.max(0, current) + step + stops.length) % stops.length];
 
         focusedCard = next.card;
@@ -298,6 +337,7 @@ Flickable {
         contentY = 0;
         actionIndex = 0;
         focusedCard = "";
+        fileTab = "recent";
     }
 
     function runAction(action) {
@@ -399,94 +439,29 @@ Flickable {
         id: column
 
         width: rootPlacesDetail.width
-        spacing: rootPlacesDetail.pt.sectionGap
+        spacing: rootPlacesDetail.pt.pageGap
         visible: rootPlacesDetail.project !== null
 
-        // --- hero ----------------------------------------------------------
-        Item {
+        PlacesTop {
+            id: top
+
             width: parent.width
-            height: Math.max(heroIcon.height, heroText.implicitHeight)
-
-            PlacesIcon {
-                id: heroIcon
-
-                width: rootPlacesDetail.pt.heroIconSize
-                height: width
-                source: rootPlacesDetail.service.iconSource(rootPlacesDetail.project)
-                glyph: rootPlacesDetail.project ? rootPlacesDetail.project.icon : ""
-                tint: !rootPlacesDetail.project || rootPlacesDetail.project.tint !== false
-                name: rootPlacesDetail.project ? rootPlacesDetail.project.name : ""
-                color: rootPlacesDetail.pt.accentColor
-                fontFamily: rootPlacesDetail.theme.iconFontFamily
+            theme: rootPlacesDetail.theme
+            service: rootPlacesDetail.service
+            numbers: rootPlacesDetail.numbers
+            questLogController: rootPlacesDetail.questLogController
+            questSelected: rootPlacesDetail.focusedCard === "quest"
+            onQuestSelectedChanged: {
+                if (questSelected)
+                    rootPlacesDetail.contentY = 0;
             }
-
-            Column {
-                id: heroText
-
-                anchors {
-                    left: heroIcon.right
-                    leftMargin: 16
-                    right: parent.right
-                }
-                spacing: 4
-
-                Text {
-                    width: parent.width
-                    text: rootPlacesDetail.project ? rootPlacesDetail.project.name : ""
-                    color: rootPlacesDetail.pt.primaryTextColor
-                    font.pixelSize: rootPlacesDetail.pt.titlePixelSize
-                    font.bold: true
-                    elide: Text.ElideRight
-                }
-
-                Text {
-                    width: parent.width
-                    // Places: what is on the page right now. Projects: path and group.
-                    text: !rootPlacesDetail.project ? "" : rootPlacesDetail.isPlace ? rootPlacesDetail.service.placeSummary(rootPlacesDetail.project) : [rootPlacesDetail.project.displayPath, rootPlacesDetail.project.group].filter(part => part.length > 0).join("  ·  ")
-                    color: rootPlacesDetail.pt.secondaryTextColor
-                    font.family: rootPlacesDetail.pt.monoFontFamily
-                    font.pixelSize: rootPlacesDetail.pt.metaPixelSize
-                    elide: Text.ElideMiddle
-                }
-
-                Text {
-                    visible: text.length > 0
-                    width: parent.width
-                    topPadding: 4
-                    text: rootPlacesDetail.service.description()
-                    color: rootPlacesDetail.pt.primaryTextColor
-                    opacity: 0.86
-                    font.pixelSize: rootPlacesDetail.pt.bodyPixelSize
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 3
-                    elide: Text.ElideRight
-                }
-            }
-        }
-
-        // --- git line + actions ---------------------------------------------
-        Flow {
-            visible: !rootPlacesDetail.isPlace
-            width: parent.width
-            spacing: 8
-
-            Repeater {
-                model: rootPlacesDetail.gitChips()
-
-                PlacesChip {
-                    required property var modelData
-
-                    pt: rootPlacesDetail.pt
-                    text: modelData.text
-                    textColor: modelData.color || rootPlacesDetail.pt.primaryTextColor
-                    mono: true
-                }
-            }
+            onQuestChosen: rootPlacesDetail.itemChosen(rootPlacesDetail.cardItems("quest")[0])
         }
 
         // Action buttons. Tab / Shift+Tab move `actionIndex`, Enter runs it;
         // the panel owns the keys, this owns the list.
         Flow {
+            visible: rootPlacesDetail.actions.length > 0
             width: parent.width
             spacing: 10
 
@@ -501,6 +476,7 @@ Flickable {
                     icon: modelData.icon
                     label: modelData.label
                     hint: modelData.hint
+                    showHint: rootPlacesDetail.ctrlHeld
                     selected: rootPlacesDetail.focusedCard.length === 0 && index === rootPlacesDetail.actionIndex
                     iconFontFamily: rootPlacesDetail.theme.iconFontFamily
                     // Tab wrapping from the last file card lands here while the
@@ -514,219 +490,15 @@ Flickable {
             }
         }
 
-        // --- questlog ---------------------------------------------------------
-        PlacesQuests {
-            visible: rootPlacesDetail.service.questlog !== null || rootPlacesDetail.service.questlogError.length > 0
+        PlacesFiles {
+            id: files
+
+            visible: !rootPlacesDetail.isPlace
             width: parent.width
             pt: rootPlacesDetail.pt
-            service: rootPlacesDetail.service
-        }
-
-        // --- a year of commits ---------------------------------------------------
-        PlacesActivity {
-            visible: rootPlacesDetail.hasGit
-            width: parent.width
-            pt: rootPlacesDetail.pt
-            service: rootPlacesDetail.service
-            times: rootPlacesDetail.detail.activityTimes
-        }
-
-        // --- files: changes/recent/docs | pinned/commits ------------------------
-        Row {
-            width: parent.width
-            spacing: rootPlacesDetail.pt.sectionGap
-
-            Column {
-                width: rootPlacesDetail.halfWidth
-                spacing: rootPlacesDetail.pt.sectionGap
-
-                PlacesSection {
-                    visible: rootPlacesDetail.detail.changes.length > 0
-                    width: parent.width
-                    pt: rootPlacesDetail.pt
-                    title: "Uncommitted"
-                    shortcut: rootPlacesDetail.shortcutFor("uncommitted")
-                    focused: rootPlacesDetail.focusedCard === "uncommitted"
-                    subtitle: rootPlacesDetail.detail.changes.length + " file" + (rootPlacesDetail.detail.changes.length === 1 ? "" : "s")
-
-                    Repeater {
-                        model: rootPlacesDetail.detail.changes.slice(0, rootPlacesDetail.listRows)
-
-                        PlacesFileRow {
-                            required property var modelData
-                            required property int index
-
-                            pt: rootPlacesDetail.pt
-                            selected: rootPlacesDetail.isFileSelected("uncommitted", index)
-                            onSelectedChanged: {
-                                if (selected)
-                                    rootPlacesDetail.ensureVisible(this);
-                            }
-                            tag: modelData.status
-                            tagColor: rootPlacesDetail.changeColor(modelData.status)
-                            path: modelData.path
-                            onClicked: rootPlacesDetail.itemChosen({ kind: "file", path: modelData.path.replace(/^.* -> /, "") })
-                        }
-                    }
-                }
-
-                PlacesSection {
-                    visible: rootPlacesDetail.detail.recent.length > 0
-                    width: parent.width
-                    pt: rootPlacesDetail.pt
-                    title: "Recently touched"
-                    shortcut: rootPlacesDetail.shortcutFor("recent")
-                    focused: rootPlacesDetail.focusedCard === "recent"
-                    subtitle: "last " + rootPlacesDetail.pt.recentFileDays + " days"
-
-                    Repeater {
-                        model: rootPlacesDetail.detail.recent.slice(0, rootPlacesDetail.listRows)
-
-                        PlacesFileRow {
-                            required property var modelData
-                            required property int index
-
-                            pt: rootPlacesDetail.pt
-                            selected: rootPlacesDetail.isFileSelected("recent", index)
-                            onSelectedChanged: {
-                                if (selected)
-                                    rootPlacesDetail.ensureVisible(this);
-                            }
-                            tag: "•"
-                            tagColor: rootPlacesDetail.pt.accentColor
-                            path: modelData.path
-                            trailing: rootPlacesDetail.service.ago(modelData.time)
-                            onClicked: rootPlacesDetail.itemChosen({ kind: "file", path: modelData.path })
-                        }
-                    }
-                }
-
-                // docs/, two levels, newest first. Click opens in the editor.
-                PlacesSection {
-                    visible: rootPlacesDetail.detail.docs.length > 0
-                    width: parent.width
-                    pt: rootPlacesDetail.pt
-                    title: "Docs"
-                    shortcut: rootPlacesDetail.shortcutFor("docs")
-                    focused: rootPlacesDetail.focusedCard === "docs"
-                    subtitle: rootPlacesDetail.detail.docs.length + (rootPlacesDetail.detail.docs.length >= rootPlacesDetail.pt.docLimit ? "+" : "") + " in docs/"
-
-                    Repeater {
-                        model: rootPlacesDetail.detail.docs.slice(0, rootPlacesDetail.listRows)
-
-                        PlacesFileRow {
-                            required property var modelData
-                            required property int index
-
-                            pt: rootPlacesDetail.pt
-                            selected: rootPlacesDetail.isFileSelected("docs", index)
-                            onSelectedChanged: {
-                                if (selected)
-                                    rootPlacesDetail.ensureVisible(this);
-                            }
-                            tag: "󰈙"
-                            tagColor: rootPlacesDetail.pt.accentColor
-                            path: modelData.path.replace(/^docs\//, "")
-                            trailing: rootPlacesDetail.service.ago(modelData.time)
-                            onClicked: rootPlacesDetail.itemChosen({ kind: "file", path: modelData.path })
-                        }
-                    }
-                }
-            }
-
-            Column {
-                width: rootPlacesDetail.halfWidth
-                spacing: rootPlacesDetail.pt.sectionGap
-
-                PlacesSection {
-                    id: pinnedSection
-
-                    readonly property var files: rootPlacesDetail.detail ? rootPlacesDetail.service.pinnedFiles() : []
-
-                    visible: files.length > 0
-                    width: parent.width
-                    pt: rootPlacesDetail.pt
-                    title: "Pinned"
-                    shortcut: rootPlacesDetail.shortcutFor("pinned")
-                    focused: rootPlacesDetail.focusedCard === "pinned"
-
-                    Repeater {
-                        model: pinnedSection.files
-
-                        PlacesFileRow {
-                            required property var modelData
-                            required property int index
-
-                            pt: rootPlacesDetail.pt
-                            selected: rootPlacesDetail.isFileSelected("pinned", index)
-                            onSelectedChanged: {
-                                if (selected)
-                                    rootPlacesDetail.ensureVisible(this);
-                            }
-                            tag: "󰐃"
-                            tagColor: rootPlacesDetail.pt.accentColor
-                            path: modelData
-                            onClicked: rootPlacesDetail.itemChosen({ kind: "file", path: modelData })
-                        }
-                    }
-                }
-
-                PlacesSection {
-                    visible: rootPlacesDetail.detail.commits.length > 0
-                    width: parent.width
-                    pt: rootPlacesDetail.pt
-                    title: "Commits"
-                    subtitle: rootPlacesDetail.detail.commitCount > 0 ? rootPlacesDetail.service.formatCount(rootPlacesDetail.detail.commitCount) + " total" : ""
-
-                    Repeater {
-                        model: rootPlacesDetail.detail.commits.slice(0, rootPlacesDetail.listRows)
-
-                        Item {
-                            required property var modelData
-
-                            width: parent.width
-                            height: 22
-
-                            Text {
-                                id: hashText
-
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 62
-                                text: modelData.hash
-                                color: rootPlacesDetail.pt.accentColor
-                                font.family: rootPlacesDetail.pt.monoFontFamily
-                                font.pixelSize: rootPlacesDetail.pt.metaPixelSize
-                            }
-
-                            Text {
-                                anchors {
-                                    left: hashText.right
-                                    right: ageText.left
-                                    rightMargin: 8
-                                    verticalCenter: parent.verticalCenter
-                                }
-                                text: modelData.subject
-                                color: rootPlacesDetail.pt.primaryTextColor
-                                font.pixelSize: rootPlacesDetail.pt.metaPixelSize + 1
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                id: ageText
-
-                                anchors {
-                                    right: parent.right
-                                    verticalCenter: parent.verticalCenter
-                                }
-                                text: rootPlacesDetail.service.ago(modelData.time)
-                                color: rootPlacesDetail.pt.secondaryTextColor
-                                font.family: rootPlacesDetail.pt.monoFontFamily
-                                font.pixelSize: rootPlacesDetail.pt.metaPixelSize
-                            }
-                        }
-                    }
-                }
-            }
+            detailPane: rootPlacesDetail
+            showKeys: rootPlacesDetail.altHeld
+            onChosen: item => rootPlacesDetail.itemChosen(item)
         }
 
         // --- configured blocks: masonry segments, wide ones full width --------------
@@ -759,7 +531,7 @@ Flickable {
 
                     visible: !segment.modelData.wide
                     width: rootPlacesDetail.halfWidth
-                    spacing: rootPlacesDetail.pt.sectionGap
+                    spacing: rootPlacesDetail.pt.pageGap
 
                     Repeater {
                         model: segment.modelData.left || []
@@ -782,9 +554,9 @@ Flickable {
                     id: rightColumn
 
                     visible: !segment.modelData.wide
-                    x: rootPlacesDetail.halfWidth + rootPlacesDetail.pt.sectionGap
+                    x: rootPlacesDetail.halfWidth + rootPlacesDetail.pt.columnGap
                     width: rootPlacesDetail.halfWidth
-                    spacing: rootPlacesDetail.pt.sectionGap
+                    spacing: rootPlacesDetail.pt.pageGap
 
                     Repeater {
                         model: segment.modelData.right || []
@@ -805,15 +577,41 @@ Flickable {
             }
         }
 
-        // --- stats ------------------------------------------------------------
-        PlacesStats {
-            visible: !rootPlacesDetail.isPlace
+        Text {
+            id: factsLine
+
+            visible: !rootPlacesDetail.isPlace && text.length > 0
             width: parent.width
-            pt: rootPlacesDetail.pt
-            service: rootPlacesDetail.service
-            detail: rootPlacesDetail.detail
-            stats: rootPlacesDetail.stats
+            text: rootPlacesDetail.factsText()
+            color: rootPlacesDetail.pt.secondaryTextColor
+            opacity: 0.7
+            font.pixelSize: rootPlacesDetail.pt.quietPixelSize
+            elide: Text.ElideRight
         }
+    }
+
+    // The empty corner of a place's page: the projects you were in last. Beside the
+    // column, not in it, so the numbers keep their place.
+    PlacesRecent {
+        visible: rootPlacesDetail.isPlace && x > top.factsWidth + 24
+        x: rootPlacesDetail.halfWidth + rootPlacesDetail.pt.columnGap
+        width: rootPlacesDetail.halfWidth
+        theme: rootPlacesDetail.theme
+        service: rootPlacesDetail.service
+        numbers: rootPlacesDetail.numbers
+    }
+
+    // How big it is, in one line.
+    function factsText() {
+        const parts = [];
+
+        if (detail.fileCount > 0)
+            parts.push(service.formatCount(detail.fileCount) + " files");
+        if (stats && stats.total > 0)
+            parts.push(service.formatCount(stats.total) + " lines", "mostly " + stats.rows.slice(0, 2).map(row => row.n).join(" and "));
+        if (detail.commitCount > 0)
+            parts.push(service.formatCount(detail.commitCount) + " commits in all");
+        return parts.join("  ·  ");
     }
 
     function editorName() {
@@ -829,47 +627,13 @@ Flickable {
         return pt.warningColor;
     }
 
-    function gitChips() {
-        if (!summary)
-            return [];
-        if (summary.missing)
-            return [{
-                    text: "folder missing",
-                    color: pt.errorColor
-                }];
-        if (!summary.git)
-            return [{
-                    text: "not a git repo",
-                    color: pt.secondaryTextColor
-                }];
-
-        const chips = [{
-                text: "⎇ " + summary.branch,
-                color: pt.accentColor
-            }];
-
-        if (summary.ahead > 0)
-            chips.push({
-                text: "↑" + summary.ahead,
-                color: pt.warningColor
-            });
-        if (summary.behind > 0)
-            chips.push({
-                text: "↓" + summary.behind,
-                color: pt.warningColor
-            });
-        chips.push(summary.changed > 0 ? {
-            text: "● " + summary.changed + " changed",
-            color: pt.warningColor
-        } : {
-            text: "✓ clean",
-            color: pt.successColor
-        });
-        if (summary.lastCommitSubject)
-            chips.push({
-                text: service.ago(summary.lastCommitTime) + " ago · " + summary.lastCommitSubject,
-                color: pt.secondaryTextColor
-            });
-        return chips;
+    function changeWord(status) {
+        if (status.indexOf("D") >= 0)
+            return "deleted";
+        if (status.indexOf("R") >= 0)
+            return "renamed";
+        if (status.indexOf("U") >= 0)
+            return "conflict";
+        return status.indexOf("A") >= 0 || status === "??" ? "new" : "changed";
     }
 }

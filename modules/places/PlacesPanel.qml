@@ -13,6 +13,11 @@ FloatingWindow {
     required property QtObject service
     required property bool panelOpen
     property QtObject kipController: null
+    property QtObject questLogController: null
+    property bool ctrlHeld: false
+    property bool altHeld: false
+    // Ids of the projects where a quest waits for someone.
+    readonly property var waitingProjects: questLogController ? questLogController.numbers.cards(questLogController.logs).filter(card => card.waiting > 0).map(card => card.id) : []
 
     readonly property QtObject pt: theme.modules.places
     property bool presented: false
@@ -92,28 +97,11 @@ FloatingWindow {
     property int chooserIndex: 0
     readonly property bool chooserOpen: chooserFile.length > 0
 
-    // Tips: built-in plus places.json "tips": { "enabled", "items" }.
-    readonly property var tipsConfig: service.config && service.config.tips ? service.config.tips : ({})
-    readonly property var tips: tipsConfig.enabled === false ? [] : tipSource.builtIn.concat(Array.isArray(tipsConfig.items) ? tipsConfig.items.map(String) : [])
-    property int tipIndex: 0
-
-    PlacesTips {
-        id: tipSource
-    }
-
-    function nextTip() {
-        if (tips.length > 0)
-            tipIndex = (tipIndex + 1) % tips.length;
-    }
-
-    function randomTip() {
-        tipIndex = tips.length > 0 ? Math.floor(Math.random() * tips.length) : 0;
-    }
     readonly property var shortcuts: [
         { keys: "type", action: "Filter by name, id, group or path" },
         { keys: "↑ ↓  PgUp PgDn", action: "Move through projects" },
         { keys: "Enter", action: "Run the highlighted button (editor by default)" },
-        { keys: "Tab  Shift+Tab", action: "Buttons, then file cards, around again" },
+        { keys: "Tab  Shift+Tab", action: "Buttons, then the file tabs, around again; back once is the quest" },
         { keys: "Shift+Enter", action: "Cockpit (dev workspace)" },
         { keys: "Ctrl+E", action: "Open in the other editor" },
         { keys: "Ctrl+O", action: "File manager" },
@@ -122,11 +110,11 @@ FloatingWindow {
         { keys: "double click", action: "Open in the editor" },
         { keys: "click a file", action: "Open with: editor, Vivify, app, folder, terminal, copy path" },
         { keys: "1–9  ↑↓ Enter", action: "Pick in the Open with chooser" },
-        { keys: "Alt+1 … Alt+9", action: "Jump into a card (file cards, then blocks)" },
+        { keys: "Alt+1 … Alt+9", action: "Jump into a file tab, or a block" },
         { keys: "Ctrl+1 … Ctrl+0", action: "Select the 1st … 10th entry in the list" },
         { keys: "Ctrl+/", action: "Find anything on this page; ↑↓ next match" },
-        { keys: "in a card: ↑↓ ← →", action: "Move between files and cards" },
-        { keys: "in a card: Enter", action: "Open with … for that file" },
+        { keys: "in a list: ↑↓ ← →", action: "Move between files and tabs" },
+        { keys: "in a list: Enter", action: "Open with … for a file; show a commit" },
         { keys: "F1", action: "This sheet" },
         { keys: "Esc", action: "Close sheet, clear filter, close" }
     ]
@@ -148,7 +136,6 @@ FloatingWindow {
     onClosed: rootPlacesPanel.closeRequested()
 
     Component.onCompleted: {
-        randomTip();
         search.forceActiveFocus();
         if (panelOpen)
             enterTimer.restart();
@@ -156,8 +143,7 @@ FloatingWindow {
 
     onPanelOpenChanged: {
         if (panelOpen) {
-            randomTip();
-            search.forceActiveFocus();
+                search.forceActiveFocus();
             enterTimer.restart();
             return;
         }
@@ -292,7 +278,16 @@ FloatingWindow {
                         detail.focusedCard = "";
                         rootPlacesPanel.service.setQuery(text);
                     }
-                    Keys.onPressed: event => rootPlacesPanel.handleKey(event)
+                    Keys.onPressed: event => {
+                        rootPlacesPanel.holdModifier(event.key, true);
+                        rootPlacesPanel.handleKey(event);
+                    }
+                    Keys.onReleased: event => rootPlacesPanel.holdModifier(event.key, false)
+                    // The release goes to another window when this one loses the keyboard.
+                    onActiveFocusChanged: {
+                        rootPlacesPanel.ctrlHeld = false;
+                        rootPlacesPanel.altHeld = false;
+                    }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
@@ -340,7 +335,7 @@ FloatingWindow {
                         left: parent.left
                         right: parent.right
                         top: parent.top
-                        bottom: tipCard.visible ? tipCard.top : parent.bottom
+                        bottom: parent.bottom
                         margins: 8
                     }
                     clip: true
@@ -359,6 +354,8 @@ FloatingWindow {
                         theme: rootPlacesPanel.theme
                         service: rootPlacesPanel.service
                         project: modelData
+                        waiting: rootPlacesPanel.waitingProjects.indexOf(modelData.id) >= 0
+                        showKey: rootPlacesPanel.ctrlHeld
                         selected: index === rootPlacesPanel.service.selectedIndex
                         firstOfGroup: index === 0 || rootPlacesPanel.service.filtered[index - 1].group !== modelData.group
 
@@ -367,61 +364,6 @@ FloatingWindow {
                             search.forceActiveFocus();
                         }
                         onDoubleClicked: rootPlacesPanel.activate("editor")
-                    }
-                }
-
-                // Tip of the open, zsh style. Click for the next one.
-                Rectangle {
-                    id: tipCard
-
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        bottom: parent.bottom
-                        margins: 8
-                    }
-                    visible: rootPlacesPanel.tips.length > 0
-                    height: tipText.implicitHeight + 2 * rootPlacesPanel.pt.cardPadding - 4
-                    radius: rootPlacesPanel.pt.rowRadius
-                    color: tipMouse.containsMouse ? rootPlacesPanel.pt.hoveredRowColor : rootPlacesPanel.pt.cardColor
-                    border.width: 1
-                    border.color: rootPlacesPanel.pt.withAlpha(rootPlacesPanel.pt.borderColor, 0.6)
-
-                    Text {
-                        id: tipIcon
-
-                        x: rootPlacesPanel.pt.cardPadding - 2
-                        y: rootPlacesPanel.pt.cardPadding - 3
-                        text: "󰌵"
-                        color: rootPlacesPanel.pt.warningColor
-                        font.family: rootPlacesPanel.theme.iconFontFamily
-                        font.pixelSize: rootPlacesPanel.pt.bodyPixelSize + 2
-                    }
-
-                    Text {
-                        id: tipText
-
-                        anchors {
-                            left: tipIcon.right
-                            leftMargin: 10
-                            right: parent.right
-                            rightMargin: rootPlacesPanel.pt.cardPadding
-                        }
-                        y: rootPlacesPanel.pt.cardPadding - 2
-                        text: "**Tip** " + (rootPlacesPanel.tips[rootPlacesPanel.tipIndex] || "")
-                        textFormat: Text.MarkdownText
-                        color: rootPlacesPanel.pt.secondaryTextColor
-                        font.pixelSize: rootPlacesPanel.pt.metaPixelSize + 1
-                        wrapMode: Text.Wrap
-                    }
-
-                    MouseArea {
-                        id: tipMouse
-
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: rootPlacesPanel.nextTip()
                     }
                 }
 
@@ -451,6 +393,9 @@ FloatingWindow {
                 }
                 theme: rootPlacesPanel.theme
                 service: rootPlacesPanel.service
+                questLogController: rootPlacesPanel.questLogController
+                ctrlHeld: rootPlacesPanel.ctrlHeld
+                altHeld: rootPlacesPanel.altHeld
 
                 onItemChosen: item => rootPlacesPanel.activateItem(item)
             }
@@ -468,7 +413,7 @@ FloatingWindow {
                 }
                 height: rootPlacesPanel.pt.footerHeight
                 verticalAlignment: Text.AlignVCenter
-                text: "↑↓ move · ⇥ buttons · ↵ run · Alt+1–9 cards · ⇧↵ cockpit · ^E other editor · ^O folder · ^T terminal · ^R refresh · F1 shortcuts · Esc clear / close"
+                text: (detail.isPlace ? "↑↓ project  ·  Tab next list  ·  ↵ open" : "↑↓ project  ·  ↵ open  ·  Tab files  ·  Shift+Tab quest") + "  ·  hold Ctrl or Alt to see the shortcuts  ·  F1 all of them"
                 color: rootPlacesPanel.pt.secondaryTextColor
                 font.pixelSize: rootPlacesPanel.pt.metaPixelSize
                 elide: Text.ElideRight
@@ -752,6 +697,13 @@ FloatingWindow {
         }
     }
 
+    function holdModifier(key, held) {
+        if (key === Qt.Key_Control)
+            ctrlHeld = held;
+        else if (key === Qt.Key_Alt)
+            altHeld = held;
+    }
+
     function handleKey(event) {
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
         const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
@@ -936,6 +888,19 @@ FloatingWindow {
     function activateItem(item) {
         if (!item)
             return;
+
+        // The wave: the journal, at this quest.
+        if (item.kind === "quest") {
+            questLogController.show({ project: item.project, quest: item.quest });
+            closeRequested();
+            return;
+        }
+
+        if (item.kind === "commit") {
+            service.showCommit(service.selected, item.hash);
+            closeRequested();
+            return;
+        }
 
         // Calendar event: its page (Google has one), else nothing to open.
         if (item.kind === "event") {

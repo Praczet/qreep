@@ -12,6 +12,8 @@ Scope {
     // KIP controller: todos open through Kip.runAction (Logseq page naming,
     // cold-start handling) instead of a second copy of that logic.
     property QtObject kipController: null
+    // The quests on a project page, and the journal behind them.
+    property QtObject questLogController: null
     property bool open: false
     property var targetScreen: null
     readonly property bool panelLoaded: open || closeTimer.running
@@ -74,6 +76,7 @@ Scope {
             service: placesService
             panelOpen: rootPlaces.open
             kipController: rootPlaces.kipController
+            questLogController: rootPlaces.questLogController
 
             onCloseRequested: rootPlaces.hide()
             onOpenRequested: rootPlaces.show()

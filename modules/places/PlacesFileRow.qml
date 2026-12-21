@@ -1,60 +1,83 @@
 import QtQuick
 
-// A clickable file line: short tag (git status, age, ...) and the path.
-// Click (or Enter while `selected`) opens the "Open with" chooser.
+// A line in a place's list: an icon or a light, the name, and a word on the right.
+// `more` is the detail that only shows for the row you are on.
 Rectangle {
     id: rootPlacesFileRow
 
     required property QtObject pt
     property string tag: ""
-    property color tagColor: pt.secondaryTextColor
+    property color tagColor: pt.accentColor
+    // A light instead of the icon: on or off.
+    property bool light: false
+    property bool lit: false
+    property bool faded: false
     property string path: ""
     property color pathColor: pt.primaryTextColor
     property string trailing: ""
+    property string more: ""
     property bool selected: false
 
     signal clicked
 
     width: parent ? parent.width : 0
-    // Git status letters (M, ??) stay text-sized; glyph icons get the big size.
-    readonly property bool letterTag: /^[A-Z?!]{1,2}$/.test(tag)
-
-    height: pt.fileRowHeight
-    radius: 6
-    color: selected ? pt.selectedRowColor : (mouse.containsMouse ? pt.hoveredRowColor : "transparent")
-    border.width: selected ? 1 : 0
-    border.color: pt.selectedBorderColor
+    height: pt.pageRowHeight
+    radius: pt.rowRadius
+    color: selected ? pt.selectedRowColor : mouse.containsMouse ? pt.hoveredRowColor : "transparent"
 
     Text {
-        id: tagText
-
-        anchors {
-            left: parent.left
-            leftMargin: 6
-            verticalCenter: parent.verticalCenter
-        }
-        width: rootPlacesFileRow.pt.fileRowIconPixelSize + 4
+        visible: !rootPlacesFileRow.light
+        x: 10
+        width: 20
+        anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: Text.AlignHCenter
         text: rootPlacesFileRow.tag
         color: rootPlacesFileRow.tagColor
         font.family: rootPlacesFileRow.pt.monoFontFamily
-        font.pixelSize: rootPlacesFileRow.letterTag ? rootPlacesFileRow.pt.metaPixelSize : rootPlacesFileRow.pt.fileRowIconPixelSize
-        font.bold: rootPlacesFileRow.letterTag
+        font.pixelSize: 18
+    }
+
+    Rectangle {
+        visible: rootPlacesFileRow.light
+        x: 16
+        width: 9
+        height: 9
+        radius: 4.5
+        anchors.verticalCenter: parent.verticalCenter
+        color: rootPlacesFileRow.lit ? rootPlacesFileRow.pt.successColor : "transparent"
+        border.width: rootPlacesFileRow.lit ? 0 : 1.5
+        border.color: rootPlacesFileRow.pt.secondaryTextColor
+    }
+
+    Text {
+        id: name
+
+        x: 42
+        width: Math.min(implicitWidth, parent.width - x - (trailingText.implicitWidth > 0 ? trailingText.implicitWidth + 22 : 10))
+        anchors.verticalCenter: parent.verticalCenter
+        text: rootPlacesFileRow.path
+        textFormat: Text.PlainText
+        color: rootPlacesFileRow.pathColor
+        opacity: rootPlacesFileRow.faded ? 0.55 : 1
+        font.pixelSize: rootPlacesFileRow.pt.rowPixelSize
+        elide: Text.ElideRight
     }
 
     Text {
         anchors {
-            left: tagText.right
-            leftMargin: 6
+            left: name.right
+            leftMargin: 14
             right: trailingText.left
-            rightMargin: 8
-            verticalCenter: parent.verticalCenter
+            rightMargin: 12
+            baseline: name.baseline
         }
-        text: rootPlacesFileRow.path
-        color: rootPlacesFileRow.pathColor
-        font.family: rootPlacesFileRow.pt.monoFontFamily
-        font.pixelSize: rootPlacesFileRow.pt.fileRowTextPixelSize
-        elide: Text.ElideMiddle
+        visible: rootPlacesFileRow.selected || mouse.containsMouse
+        horizontalAlignment: Text.AlignRight
+        text: rootPlacesFileRow.more
+        textFormat: Text.PlainText
+        color: rootPlacesFileRow.pt.secondaryTextColor
+        font.pixelSize: rootPlacesFileRow.pt.quietPixelSize
+        elide: Text.ElideRight
     }
 
     Text {
@@ -62,13 +85,12 @@ Rectangle {
 
         anchors {
             right: parent.right
-            rightMargin: 6
-            verticalCenter: parent.verticalCenter
+            rightMargin: 10
+            baseline: name.baseline
         }
         text: rootPlacesFileRow.trailing
         color: rootPlacesFileRow.pt.secondaryTextColor
-        font.family: rootPlacesFileRow.pt.monoFontFamily
-        font.pixelSize: rootPlacesFileRow.pt.metaPixelSize
+        font.pixelSize: rootPlacesFileRow.pt.quietPixelSize
     }
 
     MouseArea {

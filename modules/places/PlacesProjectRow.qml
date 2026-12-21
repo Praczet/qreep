@@ -1,8 +1,7 @@
 import QtQuick
 
-// One project in the left list: icon, name, branch and age, a changed-files
-// dot, and a quest bar when the project keeps a questlog. Draws its own group
-// header when it is the first of its group.
+// One project in the left list: icon, name, and a dot when something in it waits
+// for you. Draws its own group header when it is the first of its group.
 Item {
     id: rootPlacesProjectRow
 
@@ -11,6 +10,8 @@ Item {
     required property var project
     required property bool selected
     required property bool firstOfGroup
+    property bool waiting: false
+    property bool showKey: false
 
     readonly property QtObject pt: theme.modules.places
     readonly property var summary: service.summaries[project.id] || null
@@ -72,114 +73,47 @@ Item {
             fontFamily: rootPlacesProjectRow.theme.iconFontFamily
         }
 
-        Column {
+        Text {
             anchors {
                 left: icon.right
-                leftMargin: 12
-                right: badges.left
+                leftMargin: 14
+                right: dot.left
                 rightMargin: 8
                 verticalCenter: parent.verticalCenter
             }
-            spacing: 3
-
-            Text {
-                width: parent.width
-                text: rootPlacesProjectRow.project.name
-                color: rootPlacesProjectRow.pt.primaryTextColor
-                font.pixelSize: rootPlacesProjectRow.pt.bodyPixelSize + 1
-                font.bold: rootPlacesProjectRow.selected
-                elide: Text.ElideRight
-            }
-
-            Text {
-                width: parent.width
-                text: rootPlacesProjectRow.metaText()
-                color: rootPlacesProjectRow.summary && rootPlacesProjectRow.summary.missing ? rootPlacesProjectRow.pt.errorColor : rootPlacesProjectRow.pt.secondaryTextColor
-                font.family: rootPlacesProjectRow.pt.monoFontFamily
-                font.pixelSize: rootPlacesProjectRow.pt.metaPixelSize
-                elide: Text.ElideRight
-            }
+            text: rootPlacesProjectRow.project.name
+            color: rootPlacesProjectRow.summary && rootPlacesProjectRow.summary.missing ? rootPlacesProjectRow.pt.errorColor : rootPlacesProjectRow.pt.primaryTextColor
+            font.pixelSize: rootPlacesProjectRow.pt.bodyPixelSize + 1
+            font.bold: rootPlacesProjectRow.selected
+            elide: Text.ElideRight
         }
 
-        Column {
-            id: badges
+        Rectangle {
+            id: dot
+
+            anchors {
+                right: parent.right
+                rightMargin: 16
+                verticalCenter: parent.verticalCenter
+            }
+            width: 8
+            height: 8
+            radius: 4
+            visible: rootPlacesProjectRow.waiting && !key.visible
+            color: rootPlacesProjectRow.pt.warningColor
+        }
+
+        PlacesKeyCap {
+            id: key
 
             anchors {
                 right: parent.right
                 rightMargin: 12
                 verticalCenter: parent.verticalCenter
             }
-            spacing: 5
-
-            // Every entry: its Ctrl+N, as a dimmed key cap.
-            Rectangle {
-                readonly property string key: rootPlacesProjectRow.service.entryKey(rootPlacesProjectRow.project.id)
-
-                anchors.right: parent.right
-                visible: key.length > 0
-                width: placeKey.implicitWidth + 12
-                height: placeKey.implicitHeight + 4
-                radius: 5
-                color: rootPlacesProjectRow.pt.withAlpha(rootPlacesProjectRow.pt.primaryTextColor, 0.06)
-                border.width: 1
-                border.color: rootPlacesProjectRow.pt.withAlpha(rootPlacesProjectRow.pt.primaryTextColor, 0.22)
-
-                Text {
-                    id: placeKey
-
-                    anchors.centerIn: parent
-                    text: parent.key
-                    color: rootPlacesProjectRow.pt.primaryTextColor
-                    opacity: 0.68
-                    font.family: rootPlacesProjectRow.pt.monoFontFamily
-                    font.pixelSize: rootPlacesProjectRow.pt.metaPixelSize
-                }
-            }
-
-            // Changed files: a dot and a count, warning-colored.
-            Row {
-                anchors.right: parent.right
-                spacing: 4
-                visible: rootPlacesProjectRow.summary !== null && rootPlacesProjectRow.summary.changed > 0
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 7
-                    height: 7
-                    radius: 4
-                    color: rootPlacesProjectRow.pt.warningColor
-                }
-
-                Text {
-                    text: rootPlacesProjectRow.summary ? rootPlacesProjectRow.summary.changed : ""
-                    color: rootPlacesProjectRow.pt.warningColor
-                    font.family: rootPlacesProjectRow.pt.monoFontFamily
-                    font.pixelSize: rootPlacesProjectRow.pt.metaPixelSize
-                }
-            }
-
-            // Quests: done share as a thin bar, red tick when steps are blocked.
-            Item {
-                anchors.right: parent.right
-                visible: rootPlacesProjectRow.summary !== null && rootPlacesProjectRow.summary.quests !== null
-                width: 46
-                height: 4
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 2
-                    color: rootPlacesProjectRow.pt.trackColor
-                }
-
-                Rectangle {
-                    readonly property var quests: rootPlacesProjectRow.summary && rootPlacesProjectRow.summary.quests
-
-                    width: quests && quests.total > 0 ? parent.width * quests.done / quests.total : 0
-                    height: parent.height
-                    radius: 2
-                    color: quests && quests.blockedSteps > 0 ? rootPlacesProjectRow.pt.errorColor : rootPlacesProjectRow.pt.successColor
-                }
-            }
+            pt: rootPlacesProjectRow.pt
+            text: rootPlacesProjectRow.service.entryKey(rootPlacesProjectRow.project.id)
+            shown: rootPlacesProjectRow.showKey
         }
 
         MouseArea {
@@ -191,24 +125,5 @@ Item {
             onClicked: rootPlacesProjectRow.clicked()
             onDoubleClicked: rootPlacesProjectRow.doubleClicked()
         }
-    }
-
-    function metaText() {
-        const summary = rootPlacesProjectRow.summary;
-        const project = rootPlacesProjectRow.project;
-
-        // Places: their folder (if any) and what is on the page.
-        if (project.kind === "place")
-            return (project.displayPath ? project.displayPath + " · " : "") + project.blocks.length + (project.blocks.length === 1 ? " block" : " blocks");
-
-        if (!summary)
-            return rootPlacesProjectRow.project.displayPath;
-        if (summary.missing)
-            return "missing: " + rootPlacesProjectRow.project.displayPath;
-        if (!summary.git)
-            return rootPlacesProjectRow.project.displayPath;
-
-        const age = service.ago(summary.lastCommitTime);
-        return "⎇ " + summary.branch + (age ? " · " + age + " ago" : "");
     }
 }

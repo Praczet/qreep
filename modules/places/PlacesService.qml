@@ -4,7 +4,7 @@ import Quickshell.Io
 
 // Places data: the project list from ~/.config/qreep/places.json, a cheap
 // summary per project (git + questlog counts) when the panel opens, and the
-// heavier details (commits, changes, recent files, stats, README, questlog)
+// heavier details (commits, changes, recent files, stats, README)
 // only for the selected project. Reads only; the only writes are the
 // programs it launches.
 Item {
@@ -31,8 +31,6 @@ Item {
     property string detailFor: ""
     property var detail: emptyDetail()
     property var languages: ({})
-    property var questlog: null
-    property string questlogError: ""
     // First paragraph of README.md, else of AGENTS.md. A config
     // `description` wins over both (see description()).
     property string readmeSummary: ""
@@ -40,7 +38,6 @@ Item {
     // Both read summaries[selected.id] directly, not selectedSummary: going
     // through the second binding briefly paired the new path with the old
     // project's summary and asked for files that do not exist.
-    readonly property string questlogPath: questlogPathFor(selected, summaries)
     readonly property string readmePath: readmePathFor(selected, summaries)
 
     FileView {
@@ -59,18 +56,6 @@ Item {
     }
 
     FileView {
-        id: questlogFile
-
-        path: rootPlacesService.questlogPath
-        preload: path.length > 0
-        watchChanges: true
-
-        onFileChanged: reload()
-        onLoaded: rootPlacesService.applyQuestlog(text())
-        onLoadFailed: rootPlacesService.questlog = null
-    }
-
-    FileView {
         id: readmeFile
 
         path: rootPlacesService.readmePath
@@ -80,11 +65,6 @@ Item {
         onFileChanged: reload()
         onLoaded: rootPlacesService.readmeSummary = rootPlacesService.firstParagraph(text())
         onLoadFailed: rootPlacesService.readmeSummary = ""
-    }
-
-    onQuestlogPathChanged: {
-        questlog = null;
-        questlogError = "";
     }
 
     onReadmePathChanged: readmeSummary = ""
@@ -1191,39 +1171,6 @@ Item {
         return true;
     }
 
-    // One line under a place's name: what is on the page right now.
-    function placeSummary(place) {
-        if (!place || place.kind !== "place")
-            return "";
-
-        const parts = [];
-
-        for (const block of place.blocks) {
-            const items = blockItems(block);
-
-            if (block.type === "calendar") {
-                const today = items.filter(item => item.day === "Today");
-                const next = items[0];
-
-                parts.push(today.length === 0 ? "nothing left today" : today.length + (today.length === 1 ? " event" : " events") + " left today");
-                if (next)
-                    parts.push("next: " + (next.day === "Today" ? "" : next.day + " ") + next.time + " " + next.title);
-            } else if (block.type === "todos") {
-                parts.push(items.length + (items.length === 1 ? " todo" : " todos"));
-            } else if (block.type === "smb") {
-                const mounted = items.filter(item => item.mounted);
-                parts.push(mounted.length > 0 ? mounted.map(item => item.label).join(", ") + " mounted" : items.length + (items.length === 1 ? " share, not mounted" : " shares, none mounted"));
-            } else if (block.type === "usb" && items.length > 0) {
-                parts.push(items.length + (items.length === 1 ? " USB drive" : " USB drives") + " plugged in");
-            } else if (block.type === "ssh") {
-                const up = items.filter(item => sshReachable[item.host] === "up").length;
-                parts.push(items.length + " SSH hosts" + (Object.keys(sshReachable).length > 0 ? ", " + up + " reachable" : ""));
-            }
-        }
-
-        return parts.join("  ·  ");
-    }
-
     function isEnabled(entry) {
         return entry.enabled !== false;
     }
@@ -1357,7 +1304,8 @@ Item {
             + "[ -d \"$p\" ] || { printf '@@MISSING\\n'; continue; }; "
             + "if git -C \"$p\" rev-parse --git-dir >/dev/null 2>&1; then "
             + "printf '@@GIT\\n'; git -C \"$p\" status --porcelain=v2 --branch 2>/dev/null; "
-            + "printf '@@LOG\\n'; git -C \"$p\" log -1 --format='%ct%x09%s' 2>/dev/null; fi; "
+            + "printf '@@LOG\\n'; git -C \"$p\" log -1 --format='%ct%x09%s' 2>/dev/null; "
+            + "printf '@@RECENT\\n'; git -C \"$p\" log --since='" + pt.recentWeeks + " weeks ago' --format=%ct 2>/dev/null; fi; "
             + "[ -f \"$p/README.md\" ] && printf '@@README\\n'; "
             + "[ -f \"$p/AGENTS.md\" ] && printf '@@AGENTS\\n'; "
             + "for f in docs/ai/QUESTLOG.json questlog.json QUESTLOG.json; do "
@@ -1390,8 +1338,6 @@ Item {
                     current.readme = true;
                 } else if (current && section === "AGENTS") {
                     current.agents = true;
-                } else if (current && section === "QL") {
-                    current.questlogFile = marker[2];
                 }
                 continue;
             }
@@ -1405,6 +1351,8 @@ Item {
                 const tab = line.indexOf("\t");
                 current.lastCommitTime = Number(line.slice(0, tab)) || 0;
                 current.lastCommitSubject = line.slice(tab + 1);
+            } else if (section === "RECENT") {
+                current.recentCommits.push(Number(line) || 0);
             } else if (section === "QL") {
                 try {
                     const quests = JSON.parse(line);
@@ -1431,6 +1379,7 @@ Item {
             summary.branch = line.slice(14);
         else if (line.indexOf("# branch.ab ") === 0) {
             const parts = line.slice(12).split(" ");
+            summary.tracked = true;
             summary.ahead = Math.abs(Number(parts[0]) || 0);
             summary.behind = Math.abs(Number(parts[1]) || 0);
         } else if (line[0] !== "#")
@@ -1442,14 +1391,17 @@ Item {
             missing: false,
             git: false,
             branch: "",
+            // false: no remote branch, so "0 to push" would be a lie.
+            tracked: false,
             ahead: 0,
             behind: 0,
             changed: 0,
             lastCommitTime: 0,
             lastCommitSubject: "",
+            // Times of the last pt.recentWeeks weeks of commits.
+            recentCommits: [],
             readme: false,
             agents: false,
-            questlogFile: "",
             quests: null
         };
     }
@@ -1599,31 +1551,7 @@ Item {
         return files;
     }
 
-    // --- questlog / README ------------------------------------------------
-
-    function applyQuestlog(text) {
-        try {
-            const parsed = JSON.parse(text);
-            const rank = {
-                active: 0,
-                paused: 1,
-                todo: 2,
-                done: 3
-            };
-            const quests = (Array.isArray(parsed.quests) ? parsed.quests : []).slice();
-
-            quests.sort((left, right) => (rank[left.status] ?? 2) - (rank[right.status] ?? 2) || String(right.updatedAt || "").localeCompare(String(left.updatedAt || "")));
-            questlog = {
-                updatedAt: parsed.updatedAt || "",
-                updatedBy: parsed.updatedBy || "",
-                quests: quests
-            };
-            questlogError = "";
-        } catch (error) {
-            questlog = null;
-            questlogError = "Questlog does not parse: " + error.message;
-        }
-    }
+    // --- README ------------------------------------------------
 
     // First real paragraph: skip headings, badges, HTML, tables and quotes.
     function firstParagraph(text) {
@@ -1699,6 +1627,11 @@ Item {
         run(theme.terminalCommand([], { cwd: project.path }), project.path);
     }
 
+    // Without the pager's quit-if-short: a small commit would flash by and be gone.
+    function showCommit(project, hash) {
+        run(theme.terminalCommand(["git", "-c", "core.pager=less -+F -R", "show", "--stat", "--patch", hash], { cwd: project.path }), project.path);
+    }
+
     function openCockpit(project) {
         if (!project)
             return;
@@ -1731,13 +1664,6 @@ Item {
 
     // --- helpers ----------------------------------------------------------
 
-    function questlogPathFor(project, all) {
-        const summary = project ? all[project.id] : null;
-        return summary && summary.questlogFile ? project.path + "/" + summary.questlogFile : "";
-    }
-
-    // README.md first, AGENTS.md when there is no README; none when the
-    // config already has a description.
     function readmePathFor(project, all) {
         const summary = project ? all[project.id] : null;
 
