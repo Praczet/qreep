@@ -181,7 +181,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/dashboard/features/weather/README.md` | `30f81dd` | `2026-12-21` |
 | `modules/dashboard/features/wotd/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/doctor/README.md` | `d81343d` | `2026-12-21` |
-| `modules/expose/README.md` | `30f81dd` | `2026-12-21` |
+| `modules/expose/README.md` | `a627541` | `2026-12-21` |
 | `modules/fastpassword/README.md` | `043af6f` | `2026-11-03` |
 | `modules/focus/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/kip/README.md` | `0c55a71` | `2026-12-21` |
@@ -677,7 +677,7 @@ Boundaries that hold in every session, whether or not you read the map:
 
 - **Privacy:** clipboard history, KeePass entries, window previews and birthday
   notes are sensitive. No new persistence, indexing, previews or logging without
-  Adam asking. Expose previews are deleted when it closes.
+  Adam asking. Expose previews are never written to disk.
 - **Triage** is read-only against the system: no `pacman -R`, `paru -R`, `sudo` or
   `pkexec`, and `plan-remove` decisions are not applied. QML never opens its
   database, only `triagectl` does. There is one update command path, in
