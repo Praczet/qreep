@@ -534,7 +534,9 @@ QtObject {
             appGroups: appGroups(clients),
             tooltipTitle: tooltipTitle(workspace, windowCount),
             attention: attention.level,
-            tooltipContent: attention.lines.concat(tooltipContent(workspace, clients, windowCount)).join("\n")
+            problem: attention.problem,
+            alerts: attention.alerts,
+            tooltipContent: tooltipContent(workspace, clients, windowCount)
         };
     }
 

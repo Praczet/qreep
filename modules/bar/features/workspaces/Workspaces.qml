@@ -12,7 +12,20 @@ Rectangle {
     readonly property bool hovered: workspaceHover.hovered
     readonly property bool expandedPill: !collapsedPill || hovered
 
-    signal tooltipShowRequested(Item anchorItem, string title, string content, string style)
+    // The item with a red dot, for someone who wants to walk over and wave at it.
+    // Not the active one: whoever is looking at it already knows.
+    function problemItem() {
+        for (let index = 0; index < workspaceRepeater.count; index++) {
+            const item = workspaceRepeater.itemAt(index);
+
+            if (item && item.modelData.attention === "error" && !item.modelData.active && !item.modelData.specialActive)
+                return item;
+        }
+
+        return null;
+    }
+
+    signal tooltipShowRequested(Item anchorItem, string title, string content, string style, var alerts)
     signal tooltipHideRequested
     signal workspaceTooltipShowRequested(Item anchorItem, var workspace)
 
@@ -40,19 +53,23 @@ Rectangle {
         }
 
         Repeater {
+            id: workspaceRepeater
+
             model: rootWorkspaces.service.workspaceModel
 
             delegate: Rectangle {
                 id: workspaceItem
 
                 required property var modelData
+                readonly property bool wantsAttention: modelData.attention.length > 0
+                readonly property color attentionColor: modelData.attention === "error" ? rootWorkspaces.theme.modules.bar.workspaces.attentionErrorColor : rootWorkspaces.theme.modules.bar.workspaces.attentionWarningColor
 
                 width: Math.max(rootWorkspaces.theme.modules.bar.workspaces.itemMinWidth, workspaceContent.implicitWidth + rootWorkspaces.theme.modules.bar.workspaces.itemHorizontalPadding)
                 height: rootWorkspaces.theme.modules.bar.workspaces.itemHeight
                 radius: rootWorkspaces.theme.modules.bar.workspaces.itemRadius
                 color: workspaceBackgroundColor()
-                border.width: modelData.specialActive ? rootWorkspaces.theme.modules.bar.workspaces.specialActiveBorderWidth : 0
-                border.color: specialActiveBorderColor()
+                border.width: wantsAttention ? rootWorkspaces.theme.modules.bar.workspaces.attentionBorderWidth : modelData.specialActive ? rootWorkspaces.theme.modules.bar.workspaces.specialActiveBorderWidth : 0
+                border.color: wantsAttention ? attentionColor : specialActiveBorderColor()
                 scale: itemHover.hovered ? rootWorkspaces.theme.modules.bar.workspaces.hoverScale : 1
                 transformOrigin: Item.Center
                 z: itemHover.hovered ? 1 : 0
@@ -60,6 +77,9 @@ Rectangle {
                 function workspaceBackgroundColor() {
                     if (modelData.active)
                         return rootWorkspaces.theme.modules.bar.primaryTextColor;
+
+                    if (wantsAttention && !itemHover.hovered)
+                        return Qt.rgba(attentionColor.r, attentionColor.g, attentionColor.b, rootWorkspaces.theme.modules.bar.workspaces.attentionBackgroundOpacity);
 
                     const sourceColor = modelData.specialActive ? rootWorkspaces.theme.modules.bar.accentColor : rootWorkspaces.theme.modules.bar.primaryTextColor;
                     const backgroundOpacity = itemHover.hovered ? rootWorkspaces.theme.modules.bar.workspaces.hoverBackgroundOpacity : modelData.specialActive ? rootWorkspaces.theme.modules.bar.workspaces.specialActiveBackgroundOpacity : modelData.empty ? rootWorkspaces.theme.modules.bar.workspaces.emptyBackgroundOpacity : rootWorkspaces.theme.modules.bar.workspaces.inactiveBackgroundOpacity;
@@ -184,7 +204,7 @@ Rectangle {
 
                 // Amber: a bell rang here. Red: something reported an error.
                 Rectangle {
-                    visible: workspaceItem.modelData.attention.length > 0
+                    visible: workspaceItem.wantsAttention
                     anchors {
                         top: parent.top
                         right: parent.right
@@ -193,9 +213,17 @@ Rectangle {
                     width: rootWorkspaces.theme.modules.bar.workspaces.attentionDotSize
                     height: width
                     radius: width / 2
-                    color: workspaceItem.modelData.attention === "error" ? rootWorkspaces.theme.modules.bar.workspaces.attentionErrorColor : rootWorkspaces.theme.modules.bar.workspaces.attentionWarningColor
+                    color: workspaceItem.attentionColor
                     border.width: rootWorkspaces.theme.modules.bar.workspaces.attentionDotBorderWidth
                     border.color: rootWorkspaces.theme.modules.bar.moduleBackgroundColor
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "!"
+                        color: rootWorkspaces.theme.modules.bar.moduleBackgroundColor
+                        font.pixelSize: rootWorkspaces.theme.modules.bar.workspaces.attentionDotTextPixelSize
+                        font.weight: Font.Black
+                    }
                 }
 
                 HoverHandler {
@@ -204,7 +232,7 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onHoveredChanged: {
                         if (hovered) {
-                            rootWorkspaces.tooltipShowRequested(workspaceItem, workspaceItem.modelData.tooltipTitle, workspaceItem.modelData.tooltipContent, workspaceItem.modelData.active ? "warning" : "normal");
+                            rootWorkspaces.tooltipShowRequested(workspaceItem, workspaceItem.modelData.tooltipTitle, workspaceItem.modelData.tooltipContent, workspaceItem.modelData.active ? "warning" : "normal", workspaceItem.modelData.alerts);
                         } else {
                             rootWorkspaces.tooltipHideRequested();
                         }

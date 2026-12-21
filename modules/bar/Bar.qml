@@ -92,8 +92,8 @@ PanelWindow {
     readonly property bool centerSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.center)
     readonly property bool rightSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.right)
 
-    // What the updates and backup icons show and where they sit, for anyone who wants
-    // to walk over to them. Values are what the bar already knows: nothing is checked here.
+    // What the updates and backup icons show, which workspace has a red dot, and where
+    // they sit, for anyone who wants to walk over to them. Values are what the bar already knows: nothing is checked here.
     readonly property IpcHandler attentionIpc: IpcHandler {
         target: "qreep-bar-attention"
 
@@ -128,11 +128,27 @@ PanelWindow {
             edge: rootBar.theme.modules.bar.position,
             updates: attentionIcon(upcheckerButton, "count", updatesKnown ? upchecker.service.updates.length : null),
             backup: attentionIcon(borg, "ageDays", age ? Number(age[1]) : null),
+            // { visible, x, width, since, title, message, file } or null.
+            problem: problemPosition(),
+            // [{ title, message, file }], also when you are on that workspace.
+            errors: workspaceService.signals.errors(),
             // Every pill, by id, so a visitor can walk to "nightlight" or any
             // other one wherever it sits today. Same shape as above, minus
             // the amount: { visible, x, width }.
             pills: pillPositions()
         });
+    }
+
+    function problemPosition() {
+        const item = workspaces.visible && workspaces.expandedPill ? workspaces.problemItem() : null;
+
+        if (!item)
+            return null;
+
+        const problem = item.modelData.problem;
+        const position = attentionIcon(item, "since", new Date(problem.since).toISOString());
+
+        return Object.assign(position, { title: problem.title, message: problem.message, file: problem.file });
     }
 
     function pillPositions() {
@@ -511,7 +527,7 @@ PanelWindow {
                 theme: rootBar.theme
                 service: workspaceService
 
-                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipShowRequested: (anchorItem, title, content, style, alerts) => sharedTooltip.showFor(anchorItem, title, content, style, alerts)
                 onTooltipHideRequested: sharedTooltip.hideLater()
                 onWorkspaceTooltipShowRequested: (anchorItem, workspace) => {
                     sharedTooltip.hideLater();
