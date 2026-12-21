@@ -1,7 +1,10 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 
+// The map of all workspaces. `zoom` runs the show: at 0 the hero workspace covers the
+// screen exactly like the real one does, at 1 it sits in its place between the others.
 PanelWindow {
     id: rootExposePanel
 
@@ -9,542 +12,336 @@ PanelWindow {
     required property QtObject service
     required property bool panelOpen
 
-    property bool presented: false
-    property bool entranceMotionActive: false
-    readonly property bool searchVisible: searchInput.activeFocus || service.searchQuery.length > 0
-    readonly property int overviewItemCount: service.currentClients.length + service.workspaceClusters.length
-    readonly property int maxColumnsByWidth: Math.max(1, Math.floor((width - theme.modules.expose.panelMargin * 2 + theme.modules.expose.cardGap) / (theme.modules.expose.currentCardWidth + theme.modules.expose.cardGap)))
-    readonly property int gridColumns: Math.max(1, Math.min(theme.modules.expose.gridMaxColumns, overviewItemCount, maxColumnsByWidth))
-    readonly property int gridRows: overviewItemCount > 0 ? Math.ceil(overviewItemCount / gridColumns) : 1
-    readonly property point gatherPoint: Qt.point(width / 2, height / 2)
+    readonly property QtObject et: theme.modules.expose
+    readonly property var workspaces: service.workspaces
+    readonly property var tiles: geometry.pack(workspaces.map(workspace => workspace.screen.width / workspace.screen.height), stage.width, stage.height, et.gap, et.labelHeight, height * et.maxTileHeight)
+    readonly property var selected: service.selectedClient()
+    // The workspace the zoom starts from or ends in.
+    property string heroName: service.currentWorkspaceName
+    property real zoom: 0
 
     signal closeRequested
-    signal activateRequested(var client)
+    // bring: fetch the window here instead of going there.
+    signal activateRequested(var client, bool bring)
+    signal workspaceRequested(var workspace)
 
-    implicitWidth: screen.width
-    implicitHeight: screen.height
-
-    color: theme.modules.expose.overlayColor
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+    color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    exclusiveZone: 0
 
     WlrLayershell.namespace: "qreep-expose"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    Component.onCompleted: {
-        background.forceActiveFocus();
-        if (panelOpen)
-            enterTimer.restart();
+    Behavior on zoom {
+        NumberAnimation {
+            duration: rootExposePanel.et.zoomDuration
+            easing.type: Easing.OutCubic
+        }
     }
+
+    Component.onCompleted: enterTimer.start()
 
     onPanelOpenChanged: {
-        if (panelOpen) {
-            background.forceActiveFocus();
-            entranceMotionActive = false;
-            enterTimer.restart();
-            return;
-        }
-
-        enterTimer.stop();
-        entranceDoneTimer.stop();
-        entranceMotionActive = false;
-        presented = false;
-        service.clearSearch();
+        if (panelOpen)
+            heroName = service.currentWorkspaceName;
+        else
+            heroName = service.leavingTo.length > 0 ? service.leavingTo : service.currentWorkspaceName;
+        zoom = panelOpen ? 1 : 0;
     }
 
-    Shortcut {
-        sequence: "Escape"
-        context: Qt.WindowShortcut
-        onActivated: rootExposePanel.handleEscape()
+    ExposeMap {
+        id: geometry
     }
 
-    Shortcut {
-        sequence: "Return"
-        context: Qt.WindowShortcut
-        onActivated: rootExposePanel.activateSelected()
-    }
-
-    Shortcut {
-        sequence: "Enter"
-        context: Qt.WindowShortcut
-        onActivated: rootExposePanel.activateSelected()
-    }
-
-    Shortcut {
-        sequence: "Left"
-        context: Qt.WindowShortcut
-        onActivated: rootExposePanel.selectSpatial("left")
-    }
-
-    Shortcut {
-        sequence: "Right"
-        context: Qt.WindowShortcut
-        onActivated: rootExposePanel.selectSpatial("right")
-    }
-
-    Shortcut {
-        sequence: "Up"
-        context: Qt.WindowShortcut
-        onActivated: rootExposePanel.selectSpatial("up")
-    }
-
-    Shortcut {
-        sequence: "Down"
-        context: Qt.WindowShortcut
-        onActivated: rootExposePanel.selectSpatial("down")
-    }
-
+    // One frame at zoom 0 first, or there is nothing to zoom from.
     Timer {
         id: enterTimer
 
         interval: 16
-        repeat: false
         onTriggered: {
-            rootExposePanel.presented = true;
-            rootExposePanel.entranceMotionActive = true;
-            entranceDoneTimer.restart();
+            searchInput.forceActiveFocus();
+            rootExposePanel.zoom = rootExposePanel.panelOpen ? 1 : 0;
         }
     }
 
-    Timer {
-        id: entranceDoneTimer
+    Image {
+        id: wallpaper
 
-        interval: rootExposePanel.theme.modules.expose.cardEntranceDuration + Math.max(0, rootExposePanel.service.currentClients.length - 1) * rootExposePanel.theme.modules.expose.cardEntranceStagger + 80
-        repeat: false
-        onTriggered: rootExposePanel.entranceMotionActive = false
+        anchors.fill: parent
+        source: rootExposePanel.service.wallpaperSource
+        // Tiny on purpose: it is about to be blurred.
+        sourceSize.width: 480
+        fillMode: Image.PreserveAspectCrop
+        visible: false
     }
 
-    Connections {
-        target: rootExposePanel.service
+    MultiEffect {
+        anchors.fill: parent
+        source: wallpaper
+        opacity: rootExposePanel.zoom
+        blurEnabled: true
+        blur: 1
+        blurMax: 48
+        autoPaddingEnabled: false
+    }
 
-        function onSearchQueryChanged() {
-            if (searchInput.text !== rootExposePanel.service.searchQuery)
-                searchInput.text = rootExposePanel.service.searchQuery;
+    Rectangle {
+        anchors.fill: parent
+        color: rootExposePanel.et.scrimColor
+        opacity: rootExposePanel.zoom
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        onClicked: rootExposePanel.closeRequested()
+    }
+
+    Item {
+        id: stage
+
+        anchors {
+            fill: parent
+            topMargin: rootExposePanel.et.topMargin
+            bottomMargin: rootExposePanel.et.bottomMargin
+            leftMargin: rootExposePanel.et.sideMargin
+            rightMargin: rootExposePanel.et.sideMargin
+        }
+
+        Repeater {
+            id: repeater
+
+            model: rootExposePanel.workspaces
+
+            ExposeWorkspace {
+                id: tile
+
+                required property var modelData
+                required property int index
+
+                readonly property var spot: rootExposePanel.tiles[index] || ({ x: 0, y: 0, width: 1, height: 1 })
+                readonly property bool hero: modelData.name === rootExposePanel.heroName
+                // Everything else steps back a little while the hero covers the screen.
+                readonly property real away: hero ? 0 : 1 - rootExposePanel.zoom
+
+                theme: rootExposePanel.theme
+                service: rootExposePanel.service
+                map: geometry
+                workspace: modelData
+                wallpaperSource: rootExposePanel.service.wallpaperSource
+                chrome: rootExposePanel.zoom
+                z: hero ? 1 : 0
+                x: hero ? mix(-stage.x, spot.x) : spot.x
+                y: hero ? mix(-stage.y, spot.y) : spot.y
+                width: hero ? mix(rootExposePanel.width, spot.width) : spot.width
+                height: hero ? mix(rootExposePanel.height, spot.height) : spot.height
+                opacity: 1 - away
+                scale: 1 - away * 0.12
+
+                onWindowHovered: client => rootExposePanel.service.selectAddress(client.address)
+                onWindowActivated: client => rootExposePanel.activateRequested(client, false)
+                onWorkspaceActivated: rootExposePanel.workspaceRequested(modelData)
+
+                function mix(from, to) {
+                    return from + (to - from) * rootExposePanel.zoom;
+                }
+            }
         }
     }
 
     Rectangle {
-        id: background
+        id: searchBox
 
-        anchors.fill: parent
-        color: "transparent"
-        focus: true
-        Keys.priority: Keys.BeforeItem
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 28 - (1 - rootExposePanel.zoom) * 60
+        width: rootExposePanel.et.searchWidth
+        height: rootExposePanel.et.searchHeight
+        radius: height / 2
+        color: rootExposePanel.et.glassColor
+        border.width: 1
+        border.color: searchInput.text.length > 0 ? rootExposePanel.et.accentColor : rootExposePanel.et.glassBorderColor
+        opacity: rootExposePanel.zoom
 
-        Keys.onPressed: event => {
-            rootExposePanel.handlePanelKey(event);
+        Text {
+            id: searchIcon
+
+            anchors {
+                left: parent.left
+                leftMargin: 20
+                verticalCenter: parent.verticalCenter
+            }
+            text: "󰍉"
+            color: rootExposePanel.et.dimTextColor
+            font.family: rootExposePanel.theme.iconFontFamily
+            font.pixelSize: rootExposePanel.et.searchPixelSize + 2
         }
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: rootExposePanel.closeRequested()
+        TextInput {
+            id: searchInput
+
+            anchors {
+                left: searchIcon.right
+                leftMargin: 12
+                right: found.left
+                rightMargin: 12
+                verticalCenter: parent.verticalCenter
+            }
+            clip: true
+            color: rootExposePanel.et.textColor
+            selectionColor: rootExposePanel.et.accentColor
+            selectedTextColor: rootExposePanel.et.onAccentColor
+            font.pixelSize: rootExposePanel.et.searchPixelSize
+            onTextChanged: rootExposePanel.service.setSearchQuery(text)
+            Keys.priority: Keys.BeforeItem
+            Keys.onPressed: event => rootExposePanel.handleKey(event)
+
+            Text {
+                visible: searchInput.text.length === 0
+                text: "Type to find a window"
+                color: rootExposePanel.et.dimTextColor
+                font: searchInput.font
+            }
+        }
+
+        Text {
+            id: found
+
+            anchors {
+                right: parent.right
+                rightMargin: 20
+                verticalCenter: parent.verticalCenter
+            }
+            text: searchInput.text.length === 0 ? "" : rootExposePanel.service.matchCount === 0 ? "nothing found" : rootExposePanel.service.matchCount + " found"
+            color: rootExposePanel.et.dimTextColor
+            font.pixelSize: rootExposePanel.et.captionPixelSize
         }
     }
 
-    Item {
-        id: overview
-
+    Rectangle {
         anchors {
-            fill: parent
-            margins: rootExposePanel.theme.modules.expose.panelMargin
+            horizontalCenter: parent.horizontalCenter
+            bottom: parent.bottom
+            bottomMargin: 26 - (1 - rootExposePanel.zoom) * 80
         }
-        opacity: rootExposePanel.presented ? 1 : 0
+        visible: rootExposePanel.selected !== null
+        width: Math.min(caption.implicitWidth + 44, rootExposePanel.width - rootExposePanel.et.sideMargin * 2)
+        height: caption.implicitHeight + 24
+        radius: height / 2
+        color: rootExposePanel.et.glassColor
+        border.width: 1
+        border.color: rootExposePanel.et.glassBorderColor
+        opacity: rootExposePanel.zoom
 
-        Behavior on opacity {
-            NumberAnimation {
-                duration: rootExposePanel.theme.modules.expose.animationDuration
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        Item {
-            id: overviewLayout
+        Row {
+            id: caption
 
             anchors.centerIn: parent
-            width: rootExposePanel.overviewLayoutWidth()
-            height: rootExposePanel.overviewLayoutHeight()
+            spacing: 16
 
-            Repeater {
-                id: currentRepeater
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                width: rootExposePanel.et.captionIconSize
+                height: width
+                sourceSize: Qt.size(96, 96)
+                source: rootExposePanel.selected ? rootExposePanel.service.iconSource(rootExposePanel.selected) : ""
+            }
 
-                model: rootExposePanel.service.currentClients
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
 
-                ExposeClientCard {
-                    required property var modelData
-                    required property int index
-
-                    theme: rootExposePanel.theme
-                    client: modelData
-                    selected: modelData.address === rootExposePanel.service.selectedAddress
-                    x: rootExposePanel.tileX(index)
-                    y: rootExposePanel.tileY(index)
-                    entrancePresented: rootExposePanel.presented
-                    entranceMotionActive: rootExposePanel.entranceMotionActive
-                    exposeVisible: rootExposePanel.panelOpen && rootExposePanel.presented
-                    entranceIndex: index
-                    entranceGatherPoint: rootExposePanel.gatherPoint
-
-                    onSelectedRequested: card => rootExposePanel.service.selectAddress(card.client.address)
-                    onActivated: client => rootExposePanel.activateRequested(client)
+                Text {
+                    width: Math.min(implicitWidth, 900)
+                    text: rootExposePanel.selected ? rootExposePanel.selected.title || rootExposePanel.selected.appLabel : ""
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: rootExposePanel.et.textColor
+                    font.pixelSize: rootExposePanel.et.captionTitlePixelSize
+                    font.weight: Font.DemiBold
                 }
-            }
 
-            Repeater {
-                id: clusterRepeater
-
-                model: rootExposePanel.service.workspaceClusters
-
-                ExposeWorkspaceCluster {
-                    required property var modelData
-                    required property int index
-
-                    theme: rootExposePanel.theme
-                    cluster: modelData
-                    selectedAddress: rootExposePanel.service.selectedAddress
-                    gridTile: true
-                    x: rootExposePanel.tileX(rootExposePanel.service.currentClients.length + index)
-                    y: rootExposePanel.tileY(rootExposePanel.service.currentClients.length + index)
-                    entrancePresented: rootExposePanel.presented
-                    entranceIndex: rootExposePanel.service.currentClients.length + index
-                    entranceGatherPoint: rootExposePanel.gatherPoint
-
-                    onSelectedRequested: card => rootExposePanel.service.selectAddress(card.client.address)
-                    onActivated: client => rootExposePanel.activateRequested(client)
-                }
-            }
-        }
-
-        Rectangle {
-            id: searchBox
-
-            anchors {
-                top: parent.top
-                horizontalCenter: parent.horizontalCenter
-            }
-            width: Math.min(parent.width, rootExposePanel.theme.modules.expose.searchWidth)
-            height: rootExposePanel.theme.modules.expose.searchHeight
-            radius: rootExposePanel.theme.modules.expose.cardRadius
-            color: rootExposePanel.theme.modules.expose.searchColor
-            border.width: rootExposePanel.theme.modules.expose.borderWidth
-            border.color: searchInput.activeFocus ? rootExposePanel.theme.modules.expose.selectedBorderColor : rootExposePanel.theme.modules.expose.borderColor
-            opacity: rootExposePanel.searchVisible ? 1 : 0
-            y: rootExposePanel.searchVisible ? 0 : -10
-            visible: rootExposePanel.searchVisible || opacity > 0
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: rootExposePanel.theme.modules.expose.animationDuration
-                    easing.type: Easing.OutCubic
-                }
-            }
-
-            Behavior on y {
-                NumberAnimation {
-                    duration: rootExposePanel.theme.modules.expose.animationDuration
-                    easing.type: Easing.OutCubic
+                Text {
+                    text: rootExposePanel.describe(rootExposePanel.selected)
+                    textFormat: Text.PlainText
+                    color: rootExposePanel.et.dimTextColor
+                    font.pixelSize: rootExposePanel.et.captionPixelSize
                 }
             }
 
             Text {
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    verticalCenter: parent.verticalCenter
-                    margins: 14
-                }
-                visible: searchInput.text.length === 0
-                text: "Search windows"
-                color: rootExposePanel.theme.modules.expose.secondaryTextColor
-                font.pixelSize: rootExposePanel.theme.modules.expose.subtitlePixelSize
-                elide: Text.ElideRight
-            }
-
-            TextInput {
-                id: searchInput
-
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    verticalCenter: parent.verticalCenter
-                    margins: 14
-                }
-                text: rootExposePanel.service.searchQuery
-                color: rootExposePanel.theme.modules.expose.primaryTextColor
-                selectedTextColor: rootExposePanel.theme.modules.expose.badgeTextColor
-                selectionColor: rootExposePanel.theme.modules.expose.accentColor
-                font.pixelSize: rootExposePanel.theme.modules.expose.titlePixelSize
-                clip: true
-                Keys.priority: Keys.BeforeItem
-
-                onTextChanged: {
-                    if (rootExposePanel.service.searchQuery !== text)
-                        rootExposePanel.service.setSearchQuery(text);
-                }
-
-                Keys.onPressed: event => rootExposePanel.handlePanelKey(event)
+                anchors.verticalCenter: parent.verticalCenter
+                leftPadding: 20
+                text: "Enter  go there\nShift+Enter  bring it here"
+                color: rootExposePanel.et.dimTextColor
+                font.pixelSize: rootExposePanel.et.captionPixelSize
+                lineHeight: 1.2
             }
         }
-
-        Text {
-            visible: rootExposePanel.service.searchQuery.length > 0 && rootExposePanel.overviewItemCount === 0
-            anchors.centerIn: parent
-            text: "No matching windows"
-            color: rootExposePanel.theme.modules.expose.secondaryTextColor
-            font.pixelSize: rootExposePanel.theme.modules.expose.titlePixelSize
-        }
     }
 
-    Rectangle {
-        visible: rootExposePanel.service.error.length > 0
-        anchors {
-            left: parent.left
-            bottom: parent.bottom
-            margins: rootExposePanel.theme.modules.expose.panelMargin
-        }
-        width: Math.min(720, parent.width - rootExposePanel.theme.modules.expose.panelMargin * 2)
-        height: errorText.implicitHeight + 24
-        radius: rootExposePanel.theme.modules.expose.cardRadius
-        color: Qt.rgba(rootExposePanel.theme.error.r, rootExposePanel.theme.error.g, rootExposePanel.theme.error.b, 0.16)
-        border.width: 1
-        border.color: rootExposePanel.theme.error
+    function describe(client) {
+        if (!client)
+            return "";
 
-        Text {
-            id: errorText
+        const workspace = workspaces.find(item => item.name === client.workspaceName);
+        const parts = [client.appLabel, workspace && workspace.id <= 0 ? workspace.title : "workspace " + client.workspaceName];
 
-            anchors {
-                left: parent.left
-                right: parent.right
-                verticalCenter: parent.verticalCenter
-                margins: 12
-            }
-            text: rootExposePanel.service.error
-            color: rootExposePanel.theme.modules.expose.primaryTextColor
-            font.pixelSize: rootExposePanel.theme.modules.expose.subtitlePixelSize
-            wrapMode: Text.Wrap
-        }
+        if (client.tabs > 1)
+            parts.push("tab " + (client.tab + 1) + " of " + client.tabs);
+        if (workspace && geometry.place(client, workspace.screen, 1).outside)
+            parts.push("outside the screen: Shift+Enter brings it back");
+        return parts.join("  ·  ");
     }
 
-    function selectSpatial(direction) {
-        const entries = navigationEntries();
+    function move(direction) {
+        const items = [];
 
-        if (entries.length === 0)
-            return;
+        for (let index = 0; index < repeater.count; index++) {
+            const tile = repeater.itemAt(index);
 
-        let currentIndex = -1;
-
-        for (let index = 0; index < entries.length; index++) {
-            if (entryContainsAddress(entries[index], service.selectedAddress)) {
-                currentIndex = index;
-                break;
-            }
+            if (tile)
+                items.push(...tile.windowItems().filter(item => item.matched));
         }
 
-        if (currentIndex < 0) {
-            service.selectAddress(entries[0].address);
-            return;
-        }
+        const rects = items.map(item => {
+            const corner = item.mapToItem(stage, 0, 0);
 
-        if (entries[currentIndex].cluster && entries[currentIndex].item) {
-            const innerAddress = entries[currentIndex].item.navigateWithin(direction);
+            return { x: corner.x, y: corner.y, width: item.width, height: item.height };
+        });
+        const next = geometry.nearest(rects, items.findIndex(item => item.client.address === service.selectedAddress), direction);
 
-            if (innerAddress.length > 0) {
-                service.selectAddress(innerAddress);
-                return;
-            }
-        }
-
-        const column = currentIndex % gridColumns;
-        let nextIndex = currentIndex;
-
-        switch (direction) {
-        case "left":
-            if (column > 0)
-                nextIndex = currentIndex - 1;
-            break;
-        case "right":
-            if (column < gridColumns - 1 && currentIndex + 1 < entries.length)
-                nextIndex = currentIndex + 1;
-            break;
-        case "up":
-            if (currentIndex - gridColumns >= 0)
-                nextIndex = currentIndex - gridColumns;
-            break;
-        case "down":
-            if (currentIndex + gridColumns < entries.length)
-                nextIndex = currentIndex + gridColumns;
-            break;
-        }
-
-        if (nextIndex !== currentIndex)
-            service.selectAddress(entries[nextIndex].address);
+        if (next >= 0)
+            service.selectAddress(items[next].client.address);
     }
 
-    function navigationEntries() {
-        const entries = [];
+    function handleKey(event) {
+        const directions = {
+            [Qt.Key_Left]: "left",
+            [Qt.Key_Right]: "right",
+            [Qt.Key_Up]: "up",
+            [Qt.Key_Down]: "down"
+        };
 
-        for (let index = 0; index < currentRepeater.count; index++) {
-            const item = currentRepeater.itemAt(index);
-
-            if (item)
-                entries.push({ item: item, address: String(item.client.address || ""), cluster: false });
-        }
-
-        for (let index = 0; index < clusterRepeater.count; index++) {
-            const cluster = clusterRepeater.itemAt(index);
-
-            if (cluster) {
-                const address = cluster.primaryAddress();
-
-                if (address.length > 0)
-                    entries.push({ item: cluster, address: address, cluster: true });
-            }
-        }
-
-        return entries;
-    }
-
-    function entryContainsAddress(entry, address) {
-        const value = String(address || "");
-
-        if (entry.address === value)
-            return true;
-
-        return entry.cluster && entry.item && entry.item.containsAddress(value);
-    }
-
-    function activateSelected() {
-        const entries = navigationEntries();
-
-        if (entries.length === 0)
-            return;
-
-        for (let index = 0; index < entries.length; index++) {
-            const entry = entries[index];
-
-            if (entryContainsAddress(entry, service.selectedAddress)) {
-                activateEntry(entry);
-                return;
-            }
-        }
-
-        activateEntry(entries[0]);
-    }
-
-    function activateEntry(entry) {
-        if (!entry || !entry.item)
-            return;
-
-        if (entry.cluster) {
-            const clusterClient = entry.item.selectedClient();
-
-            if (clusterClient) {
-                activateRequested(clusterClient);
-                return;
-            }
-        }
-
-        if (entry.item.client)
-            activateRequested(entry.item.client);
-    }
-
-    function overviewLayoutWidth() {
-        const gap = theme.modules.expose.cardGap;
-        const cardWidth = theme.modules.expose.currentCardWidth;
-
-        return Math.min(overview.width, gridColumns * cardWidth + Math.max(0, gridColumns - 1) * gap);
-    }
-
-    function overviewLayoutHeight() {
-        const gap = theme.modules.expose.cardGap;
-        const cardHeight = theme.modules.expose.currentCardHeight;
-
-        return Math.min(overview.height, gridRows * cardHeight + Math.max(0, gridRows - 1) * gap);
-    }
-
-    function tileX(index) {
-        const column = index % gridColumns;
-
-        return column * (theme.modules.expose.currentCardWidth + theme.modules.expose.cardGap);
-    }
-
-    function tileY(index) {
-        const row = Math.floor(index / gridColumns);
-
-        return row * (theme.modules.expose.currentCardHeight + theme.modules.expose.cardGap);
-    }
-
-    function showSearch(initialText) {
-        searchInput.forceActiveFocus();
-
-        if (initialText && initialText.length > 0)
-            searchInput.insert(searchInput.cursorPosition, initialText);
-
-        searchInput.cursorPosition = searchInput.text.length;
-    }
-
-    function hideSearch() {
-        background.forceActiveFocus();
-    }
-
-    function handleEscape() {
-        if (searchInput.activeFocus) {
-            hideSearch();
+        if (directions[event.key]) {
+            move(directions[event.key]);
+        } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+            service.selectNext(event.key === Qt.Key_Tab ? 1 : -1);
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (selected)
+                activateRequested(selected, (event.modifiers & Qt.ShiftModifier) !== 0);
+        } else if (event.key === Qt.Key_Escape) {
+            if (searchInput.text.length > 0)
+                searchInput.clear();
+            else
+                closeRequested();
+        } else {
             return;
         }
-
-        if (service.searchQuery.length > 0) {
-            service.clearSearch();
-            background.forceActiveFocus();
-            return;
-        }
-
-        closeRequested();
-    }
-
-    function handlePanelKey(event) {
-        if (event.key === Qt.Key_Escape) {
-            handleEscape();
-            event.accepted = true;
-            return;
-        }
-
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            activateSelected();
-            event.accepted = true;
-            return;
-        }
-
-        if (event.key === Qt.Key_Left) {
-            selectSpatial("left");
-            event.accepted = true;
-            return;
-        }
-
-        if (event.key === Qt.Key_Right) {
-            selectSpatial("right");
-            event.accepted = true;
-            return;
-        }
-
-        if (event.key === Qt.Key_Up) {
-            selectSpatial("up");
-            event.accepted = true;
-            return;
-        }
-
-        if (event.key === Qt.Key_Down) {
-            selectSpatial("down");
-            event.accepted = true;
-            return;
-        }
-
-        if ((event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0)
-            return;
-
-        if (event.text.length === 1 && event.text.charCodeAt(0) >= 32) {
-            showSearch(event.text);
-            event.accepted = true;
-        }
+        event.accepted = true;
     }
 }

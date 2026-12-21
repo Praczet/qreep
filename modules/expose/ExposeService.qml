@@ -2,240 +2,326 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import Quickshell.Wayland
 import "../../core" as Core
 
+// Hyprland's windows by workspace, which one is chosen, and going there. KIP's /win uses
+// the icons, previews and focusClientObject too.
 QtObject {
     id: rootExposeService
 
     property QtObject theme
     property QtObject log
-    property var clients: []
-    property var activeWorkspace: ({ id: 0, name: "" })
-    property var currentClients: []
-    property var workspaceClusters: []
-    property var thumbnailByKey: ({})
-    property var captureQueue: []
-    property var captureCurrent: null
-    property var focusDispatchQueue: []
+    // [{ id, name, title, hint, current, screen: { x, y, width, height }, clients }]
+    property var workspaces: []
+    property string currentWorkspaceName: ""
+    // The workspace the map is zooming into on its way out. Empty: back where you were.
+    property string leavingTo: ""
     property string selectedAddress: ""
     property string searchQuery: ""
-    property string error: ""
+    property string wallpaperSource: ""
     property bool waitingForOpen: false
-    property bool clientsLoaded: false
-    property bool activeLoaded: false
-    readonly property string thumbnailDir: Quickshell.env("HOME") + "/.cache/qreep/expose"
+    property var clientsAnswer: null
+    property var monitorsAnswer: null
+    property var dispatchQueue: []
+    readonly property int matchCount: allClients().filter(client => matches(client, searchQuery)).length
 
-    signal focusCompleted
     signal openReady
 
     readonly property Core.Log fallbackLog: Core.Log {}
 
     readonly property Process clientsRunner: Process {
-        id: clientsRunner
-
+        command: ["hyprctl", "clients", "-j"]
         stdout: StdioCollector {
-            id: clientsStdout
-
             waitForEnd: true
+            onStreamFinished: {
+                rootExposeService.clientsAnswer = rootExposeService.parse(text);
+                rootExposeService.rebuild();
+            }
         }
-
-        stderr: StdioCollector {
-            id: clientsStderr
-
-            waitForEnd: true
-        }
-
-        onExited: (exitCode, exitStatus) => rootExposeService.applyClientsOutput(clientsStdout.text, clientsStderr.text, exitCode)
     }
 
-    readonly property Process activeRunner: Process {
-        id: activeRunner
-
+    readonly property Process monitorsRunner: Process {
+        command: ["hyprctl", "monitors", "-j"]
         stdout: StdioCollector {
-            id: activeStdout
-
             waitForEnd: true
+            onStreamFinished: {
+                rootExposeService.monitorsAnswer = rootExposeService.parse(text);
+                rootExposeService.rebuild();
+            }
         }
-
-        stderr: StdioCollector {
-            id: activeStderr
-
-            waitForEnd: true
-        }
-
-        onExited: (exitCode, exitStatus) => rootExposeService.applyActiveOutput(activeStdout.text, activeStderr.text, exitCode)
     }
 
-    readonly property Process focusRunner: Process {
-        onExited: (exitCode, exitStatus) => {
+    readonly property Process dispatchRunner: Process {
+        onExited: exitCode => {
             if (exitCode !== 0)
-                warn("Expose focus dispatch failed");
-
-            rootExposeService.runNextFocusDispatch();
+                (rootExposeService.log || rootExposeService.fallbackLog).warn("Expose: Hyprland refused", command.join(" "));
+            rootExposeService.runNextDispatch();
         }
     }
 
-    readonly property Process captureRunner: Process {
-        onExited: (exitCode, exitStatus) => rootExposeService.applyCaptureBatchOutput(exitCode)
-    }
-
-    readonly property Process cleanupRunner: Process {}
-
-    // Fallback previews are screenshots of real windows, so they live only while
-    // Expose is open. Skipped while the next open is already on its way.
-    function clearThumbnails() {
-        if (waitingForOpen)
-            return;
-
-        thumbnailByKey = ({});
-        cleanupRunner.command = ["find", thumbnailDir, "-maxdepth", "1", "-type", "f", "-name", "*.png", "-delete"];
-        cleanupRunner.running = true;
+    readonly property FileView wallpaperFile: FileView {
+        path: rootExposeService.theme ? rootExposeService.theme.modules.wallpaper.currentWallpaperFile : ""
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
     }
 
     function refresh() {
-        error = "";
-        clientsLoaded = false;
-        activeLoaded = false;
-        runJsonCommand(activeRunner, ["hyprctl", "activeworkspace", "-j"]);
-        runJsonCommand(clientsRunner, ["hyprctl", "clients", "-j"]);
+        clientsAnswer = null;
+        monitorsAnswer = null;
+        clientsRunner.running = true;
+        monitorsRunner.running = true;
     }
 
     function refreshForOpen() {
+        const wallpaper = wallpaperFile.text().trim();
+
+        // wildpaper repaints the same file all day. The fragment makes it a new picture.
+        wallpaperSource = wallpaper.length > 0 ? "file://" + wallpaper + "#" + Date.now() : "";
+        searchQuery = "";
+        leavingTo = "";
         waitingForOpen = true;
         refresh();
     }
 
-    function focusSelected() {
-        const client = selectedClient();
+    function parse(text) {
+        try {
+            const value = JSON.parse(text);
 
-        if (client) {
-            focusClientObject(client);
+            return Array.isArray(value) ? value : [];
+        } catch (error) {
+            (log || fallbackLog).warn("Expose: hyprctl did not answer with JSON:", error);
+            return [];
+        }
+    }
+
+    function rebuild() {
+        if (clientsAnswer === null || monitorsAnswer === null)
+            return;
+
+        const focused = monitorsAnswer.find(monitor => monitor.focused) || monitorsAnswer[0];
+        const byName = {};
+
+        if (!focused) {
+            waitingForOpen = false;
             return;
         }
 
-        focusClientByAddress(selectedAddress);
-    }
+        currentWorkspaceName = focused.specialWorkspace && focused.specialWorkspace.name || focused.activeWorkspace.name;
+        // The workspaces you look at are on the map even when they are empty.
+        for (const monitor of monitorsAnswer)
+            workspaceFor(byName, monitor.activeWorkspace, monitor);
+        for (const client of clientsAnswer) {
+            // Tabs behind the front one count as hidden, and are exactly what gets lost.
+            if (!client.address || client.mapped === false || (client.hidden && (client.grouped || []).length < 2))
+                continue;
 
-    function focusClient(client) {
-        if (!client)
-            return;
+            const monitor = monitorsAnswer.find(item => item.id === client.monitor) || focused;
 
-        focusClientObject(client);
-    }
-
-    function focusClientByAddress(address) {
-        const value = String(address || "");
-
-        if (value.length === 0)
-            return;
-
-        const client = clientByAddress(value);
-
-        if (client) {
-            focusClientObject(client);
-            return;
+            workspaceFor(byName, client.workspace, monitor).clients.push(normalizeClient(client));
         }
 
-        queueFocusDispatches([dispatchRequest("focuswindow", "address:" + value)]);
-    }
+        workspaces = Object.values(byName).sort((left, right) => rank(left) - rank(right) || left.name.localeCompare(right.name));
+        if (waitingForOpen) {
+            const recent = allClients().sort((left, right) => left.recency - right.recency);
+            const current = recent.length > 1 ? recent[1] : recent[0];
 
-    function focusClientObject(client) {
-        const address = String(client.address || "");
-
-        if (address.length === 0)
-            return;
-
-        const requests = [];
-        const workspaceRequest = workspaceDispatchRequest(client);
-
-        if (workspaceRequest.length > 0)
-            requests.push(workspaceRequest);
-
-        requests.push(dispatchRequest("focuswindow", "address:" + address));
-        queueFocusDispatches(requests);
-    }
-
-    function workspaceDispatchRequest(client) {
-        const workspaceName = String(client.workspaceName || "");
-        const workspaceId = Number(client.workspaceId || 0);
-
-        if (workspaceName.indexOf("special:") === 0) {
-            const specialName = workspaceName.slice("special:".length);
-
-            return specialName.length > 0 ? dispatchRequest("togglespecialworkspace", specialName) : [];
+            // The window before this one, so SUPER+Tab, Enter goes back and forth.
+            selectedAddress = current ? current.address : "";
+            waitingForOpen = false;
+            openReady();
+        } else if (!selectedClient()) {
+            selectBestMatch();
         }
-
-        if (workspaceId > 0)
-            return dispatchRequest("workspace", String(workspaceId));
-
-        if (workspaceName.length > 0)
-            return dispatchRequest("workspace", workspaceName);
-
-        return [];
     }
 
-    function dispatchRequest(dispatcher, argument) {
-        return Hyprland.usingLua ? ["hyprctl", "dispatch", luaDispatch(dispatcher, argument)] : ["hyprctl", "dispatch", dispatcher, argument];
+    // Numbers first, then names, then the drawers.
+    function rank(workspace) {
+        return workspace.name.startsWith("special:") ? 100000 : workspace.id > 0 ? workspace.id : 50000;
     }
 
-    function queueFocusDispatches(requests) {
-        focusDispatchQueue = requests.filter(request => request && request.length > 0);
-        runNextFocusDispatch();
-    }
+    function workspaceFor(byName, workspace, monitor) {
+        const name = String(workspace.name);
 
-    function runNextFocusDispatch() {
-        if (focusRunner.running)
-            return;
+        if (!byName[name]) {
+            const turned = monitor.transform % 2 === 1;
 
-        if (focusDispatchQueue.length === 0) {
-            focusCompleted();
-            return;
+            byName[name] = {
+                id: Number(workspace.id || 0),
+                name: name,
+                title: workspaceTitle(name),
+                hint: name === "special:magic" ? "SUPER+S opens it" : name === "special:mini" ? "SUPER+M opens it" : "",
+                current: name === currentWorkspaceName,
+                screen: {
+                    x: monitor.x,
+                    y: monitor.y,
+                    width: (turned ? monitor.height : monitor.width) / monitor.scale,
+                    height: (turned ? monitor.width : monitor.height) / monitor.scale
+                },
+                clients: []
+            };
         }
-
-        const nextQueue = focusDispatchQueue.slice();
-        const command = nextQueue.shift();
-
-        focusDispatchQueue = nextQueue;
-        focusRunner.command = command;
-        focusRunner.running = true;
+        return byName[name];
     }
 
-    function luaDispatch(dispatcher, argument) {
-        const escapedArgument = luaString(argument);
-
-        if (dispatcher === "workspace")
-            return "hl.dsp.focus({ workspace = " + escapedArgument + " })";
-
-        if (dispatcher === "togglespecialworkspace")
-            return argument ? "hl.dsp.workspace.toggle_special(" + escapedArgument + ")" : "hl.dsp.workspace.toggle_special()";
-
-        if (dispatcher === "focuswindow")
-            return "hl.dsp.focus({ window = " + escapedArgument + " })";
-
-        return "hl.dsp." + dispatcher + "(" + escapedArgument + ")";
+    function workspaceTitle(name) {
+        if (name === "special:magic")
+            return "Scratchpad";
+        if (name === "special:mini")
+            return "Minimized";
+        return name.replace(/^special:/, "");
     }
 
-    function luaString(value) {
-        return "\"" + String(value || "").replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"";
+    function normalizeClient(client) {
+        const group = client.grouped || [];
+
+        return {
+            address: client.address,
+            title: String(client.title || "").trim(),
+            className: String(client.class || client.initialClass || ""),
+            appLabel: appLabel(client),
+            workspaceId: Number(client.workspace.id || 0),
+            workspaceName: String(client.workspace.name),
+            at: client.at,
+            size: client.size,
+            floating: client.floating === true,
+            tabs: group.length,
+            tab: Math.max(0, group.indexOf(client.address)),
+            recency: client.focusHistoryID,
+            previewSource: previewSourceForClient(client)
+        };
+    }
+
+    // Hyprland tells Quickshell the address of each window, so this never guesses.
+    function previewSourceForClient(client) {
+        const address = String(client.address || "").replace(/^0x/, "");
+        const toplevel = Hyprland.toplevels.values.find(item => item.address === address);
+
+        return toplevel ? toplevel.wayland : null;
+    }
+
+    function allClients() {
+        return workspaces.reduce((all, workspace) => all.concat(workspace.clients), []);
+    }
+
+    function clientByAddress(address) {
+        return allClients().find(client => client.address === address) || null;
+    }
+
+    function selectedClient() {
+        return clientByAddress(selectedAddress);
     }
 
     function selectAddress(address) {
         selectedAddress = String(address || "");
     }
 
-    function setSearchQuery(value) {
-        const nextQuery = String(value || "");
+    function selectNext(step) {
+        const found = allClients().filter(client => matches(client, searchQuery));
 
-        if (searchQuery === nextQuery)
-            return;
-
-        searchQuery = nextQuery;
-        rebuildModel();
+        if (found.length > 0)
+            selectAddress(found[(found.findIndex(client => client.address === selectedAddress) + step + found.length) % found.length].address);
     }
 
-    function clearSearch() {
-        setSearchQuery("");
+    // query is an argument so bindings notice it change.
+    function matches(client, query) {
+        const text = [client.title, client.className, client.appLabel, workspaceTitle(client.workspaceName)].join(" ").toLowerCase();
+
+        return query.toLowerCase().split(/\s+/).every(word => text.includes(word));
+    }
+
+    function setSearchQuery(value) {
+        if (searchQuery === value)
+            return;
+
+        searchQuery = value;
+        selectBestMatch();
+    }
+
+    // Stay if the chosen one still fits; otherwise the one you used last.
+    function selectBestMatch() {
+        const selected = selectedClient();
+
+        if (selected && matches(selected, searchQuery))
+            return;
+
+        const found = allClients().filter(client => matches(client, searchQuery)).sort((left, right) => left.recency - right.recency);
+
+        selectedAddress = found.length > 0 ? found[0].address : "";
+    }
+
+    // Workspace switch and focus in one go, for KIP.
+    function focusClientObject(client) {
+        if (client && client.address)
+            dispatch([workspaceRequest(client), focusRequest(client)]);
+    }
+
+    function switchWorkspace(client) {
+        if (client.workspaceName !== currentWorkspaceName)
+            dispatch([workspaceRequest(client)]);
+    }
+
+    function focusWindow(client) {
+        dispatch([focusRequest(client)]);
+    }
+
+    // Also the way back for a window that sits outside the screen.
+    function bringClient(client) {
+        const window = "address:" + client.address;
+        const requests = [];
+
+        if (client.workspaceName !== currentWorkspaceName) {
+            const target = /^\d+$|^special:/.test(currentWorkspaceName) ? currentWorkspaceName : "name:" + currentWorkspaceName;
+
+            requests.push(Hyprland.usingLua ? "hl.dsp.window.move({ workspace = " + quote(target) + ", window = " + quote(window) + " })" : ["movetoworkspacesilent", target + "," + window]);
+        }
+        requests.push(focusRequest(client));
+        if (client.floating)
+            requests.push(Hyprland.usingLua ? "hl.dsp.window.center({ window = " + quote(window) + " })" : ["centerwindow"]);
+        dispatch(requests);
+    }
+
+    function workspaceRequest(client) {
+        const name = String(client.workspaceName || "");
+
+        if (name.startsWith("special:"))
+            return Hyprland.usingLua ? "hl.dsp.workspace.toggle_special(" + quote(name.slice(8)) + ")" : ["togglespecialworkspace", name.slice(8)];
+
+        const target = client.workspaceId > 0 ? String(client.workspaceId) : "name:" + name;
+
+        return Hyprland.usingLua ? "hl.dsp.focus({ workspace = " + quote(target) + " })" : ["workspace", target];
+    }
+
+    function focusRequest(client) {
+        const window = "address:" + client.address;
+
+        return Hyprland.usingLua ? "hl.dsp.focus({ window = " + quote(window) + " })" : ["focuswindow", window];
+    }
+
+    function quote(value) {
+        return "\"" + String(value).replace(/\\/g, "\\\\").replace(/"/g, "\\\"") + "\"";
+    }
+
+    function dispatch(requests) {
+        dispatchQueue = dispatchQueue.concat(requests);
+        if (!dispatchRunner.running)
+            runNextDispatch();
+    }
+
+    function runNextDispatch() {
+        if (dispatchQueue.length === 0)
+            return;
+
+        dispatchRunner.command = ["hyprctl", "dispatch"].concat(dispatchQueue[0]);
+        dispatchQueue = dispatchQueue.slice(1);
+        dispatchRunner.running = true;
+    }
+
+    function iconSource(client) {
+        const entry = DesktopEntries.heuristicLookup(client.className);
+        const icon = entry && entry.icon ? String(entry.icon) : appIconName(client);
+
+        return icon.startsWith("/") ? "file://" + icon : Quickshell.iconPath(icon, "application-x-executable");
     }
 
     function appIconName(client) {
@@ -243,436 +329,24 @@ QtObject {
 
         if (label === "ghostty")
             return "com.mitchellh.ghostty";
-
         if (label === "whatsapp web")
             return "whatsapp-symbolic";
-
         if (label === "zen" || label === "zen browser")
             return "app.zen_browser.zen";
-
+        // The dev servers' own kitty windows.
+        if (label === "vites")
+            return "kitty";
         return label;
     }
 
     function appLabel(client) {
         const title = String(client && client.title || "").trim();
-        const text = String(client && (client.class || client.initialClass) || "Unknown").trim();
-        const chromeMatch = text.match(/^chrome-[^-]+-(.+)$/);
+        const text = String(client && (client.class || client.className || client.initialClass) || "Unknown").trim();
 
-        if (title.length > 0 && chromeMatch)
+        if (title.length > 0 && /^chrome-[^-]+-(.+)$/.test(text))
             return title;
-
         if (text === "com.mitchellh.ghostty")
             return "ghostty";
-
         return text.length > 0 ? text : "Unknown";
-    }
-
-    function workspaceTitle(workspaceId, workspaceName) {
-        const name = String(workspaceName || workspaceId || "");
-
-        if (name.indexOf("special:") === 0)
-            return "Magic Workspace";
-
-        return "Workspace: " + name;
-    }
-
-    function runJsonCommand(runner, command) {
-        if (runner.running)
-            return;
-
-        runner.command = command;
-        runner.running = true;
-    }
-
-    function applyClientsOutput(stdoutText, stderrText, exitCode) {
-        clientsLoaded = true;
-
-        if (exitCode !== 0) {
-            applyFailure("Could not read Hyprland clients: " + String(stderrText || "").trim());
-            maybePrepareOpen();
-            return;
-        }
-
-        clients = parseJsonArray(stdoutText, []).filter(client => client && client.address && client.mapped !== false && client.hidden !== true);
-        rebuildModel();
-        maybePrepareOpen();
-    }
-
-    function applyActiveOutput(stdoutText, stderrText, exitCode) {
-        activeLoaded = true;
-
-        if (exitCode !== 0) {
-            applyFailure("Could not read active Hyprland workspace: " + String(stderrText || "").trim());
-            maybePrepareOpen();
-            return;
-        }
-
-        activeWorkspace = parseJsonObject(stdoutText, ({ id: 0, name: "" }));
-        rebuildModel();
-        maybePrepareOpen();
-    }
-
-    function maybePrepareOpen() {
-        if (!waitingForOpen || !clientsLoaded || !activeLoaded)
-            return;
-
-        startThumbnailCapture();
-    }
-
-    function startThumbnailCapture() {
-        if (captureRunner.running)
-            captureRunner.running = false;
-
-        captureQueue = currentClients.filter(client => {
-            return (!useScreencopyPreviews() || !client.previewSource) && String(client.stableId || "").length > 0;
-        });
-
-        runCaptureBatch();
-    }
-
-    function runCaptureBatch() {
-        if (captureQueue.length === 0) {
-            captureCurrent = null;
-            waitingForOpen = false;
-            openReady();
-            return;
-        }
-
-        const commands = [
-            "mkdir -p " + shellQuote(thumbnailDir),
-            "rc=0",
-            "pids=()"
-        ];
-
-        for (let index = 0; index < captureQueue.length; index++) {
-            const client = captureQueue[index];
-            const path = thumbnailPath(client);
-
-            commands.push("grim -T " + shellQuote(client.stableId) + " -t png -l 0 " + shellQuote(path) + " & pids+=(\"$!\")");
-        }
-
-        commands.push("for pid in \"${pids[@]}\"; do wait \"$pid\" || rc=1; done");
-        commands.push("exit \"$rc\"");
-
-        captureRunner.command = ["bash", "-lc", commands.join("\n")];
-        captureRunner.running = true;
-    }
-
-    function applyCaptureBatchOutput(exitCode) {
-        if (exitCode === 0) {
-            const nextThumbnails = Object.assign({}, thumbnailByKey);
-
-            for (let index = 0; index < captureQueue.length; index++) {
-                const client = captureQueue[index];
-                nextThumbnails[thumbnailKey(client)] = thumbnailPath(client);
-            }
-
-            thumbnailByKey = nextThumbnails;
-            rebuildModel();
-        } else {
-            warn("Expose thumbnail batch failed");
-        }
-
-        captureQueue = [];
-        captureCurrent = null;
-        waitingForOpen = false;
-        openReady();
-    }
-
-    function thumbnailKey(client) {
-        const stableId = String(client && client.stableId || "");
-
-        return stableId.length > 0 ? stableId : String(client && client.address || "");
-    }
-
-    function thumbnailPath(client) {
-        return thumbnailDir + "/" + thumbnailKey(client).replace(/[^A-Za-z0-9_.-]/g, "_") + ".png";
-    }
-
-    function shellQuote(value) {
-        return "'" + String(value || "").replace(/'/g, "'\\''") + "'";
-    }
-
-    function previewSourceForClient(client, usedToplevels) {
-        if (!useScreencopyPreviews())
-            return null;
-
-        const toplevels = toplevelValues();
-
-        return bestToplevelMatch(client, toplevels, usedToplevels);
-    }
-
-    function toplevelValues() {
-        if (!ToplevelManager.toplevels)
-            return [];
-
-        if (ToplevelManager.toplevels.values)
-            return ToplevelManager.toplevels.values;
-
-        const result = [];
-        const count = Number(ToplevelManager.toplevels.count || 0);
-
-        for (let index = 0; index < count; index++) {
-            const item = ToplevelManager.toplevels.get(index);
-
-            if (item)
-                result.push(item);
-        }
-
-        return result;
-    }
-
-    function bestToplevelMatch(client, toplevels, usedToplevels) {
-        const title = String(client && client.title || "").trim();
-        const className = String(client && (client.class || client.initialClass) || "").trim();
-        const appLabelText = appLabel(client);
-        const candidates = [];
-
-        for (let index = 0; index < toplevels.length; index++) {
-            const toplevel = toplevels[index];
-
-            if (!toplevel || usedToplevels.indexOf(toplevel) >= 0)
-                continue;
-
-            candidates.push({
-                toplevel: toplevel,
-                score: toplevelMatchScore(toplevel, title, className, appLabelText)
-            });
-        }
-
-        candidates.sort((left, right) => right.score - left.score);
-
-        if (candidates.length === 0 || candidates[0].score <= 0)
-            return null;
-
-        if (candidates.length > 1 && candidates[0].score === candidates[1].score)
-            return null;
-
-        usedToplevels.push(candidates[0].toplevel);
-        return candidates[0].toplevel;
-    }
-
-    function toplevelMatchScore(toplevel, title, className, appLabelText) {
-        const toplevelTitle = String(toplevel.title || "").trim();
-        const appId = String(toplevel.appId || "").trim();
-        const lowerTitle = title.toLowerCase();
-        const lowerClass = className.toLowerCase();
-        const lowerAppLabel = appLabelText.toLowerCase();
-        const lowerToplevelTitle = toplevelTitle.toLowerCase();
-        const lowerAppId = appId.toLowerCase();
-        let score = 0;
-
-        if (title.length > 0 && toplevelTitle === title)
-            score += 100;
-        else if (lowerTitle.length > 0 && lowerToplevelTitle.length > 0 && (lowerTitle.indexOf(lowerToplevelTitle) >= 0 || lowerToplevelTitle.indexOf(lowerTitle) >= 0))
-            score += 55;
-
-        if (className.length > 0 && appId === className)
-            score += 80;
-        else if (lowerClass.length > 0 && lowerAppId.length > 0 && (lowerClass.indexOf(lowerAppId) >= 0 || lowerAppId.indexOf(lowerClass) >= 0))
-            score += 36;
-
-        if (lowerAppLabel.length > 0 && lowerAppId.length > 0 && (lowerAppLabel.indexOf(lowerAppId) >= 0 || lowerAppId.indexOf(lowerAppLabel) >= 0))
-            score += 22;
-
-        return score;
-    }
-
-    function useScreencopyPreviews() {
-        return Boolean(theme && theme.modules && theme.modules.expose && theme.modules.expose.useScreencopy);
-    }
-
-    function rebuildModel() {
-        const activeId = Number(activeWorkspace.id || 0);
-        const activeName = String(activeWorkspace.name || activeId);
-        const active = [];
-        const grouped = {};
-        const usedToplevels = [];
-
-        for (let index = 0; index < clients.length; index++) {
-            const client = clients[index];
-            const workspace = client.workspace || {};
-            const workspaceId = Number(workspace.id || -9999);
-            const workspaceName = String(workspace.name || workspaceId);
-            const item = normalizeClient(client, usedToplevels);
-
-            if (!matchesSearch(item))
-                continue;
-
-            if (workspaceId === activeId || workspaceName === activeName) {
-                active.push(item);
-                continue;
-            }
-
-            const key = workspaceName;
-
-            if (!grouped[key]) {
-                grouped[key] = {
-                    workspaceId: workspaceId,
-                    workspaceName: workspaceName,
-                    title: workspaceTitle(workspaceId, workspaceName),
-                    clients: []
-                };
-            }
-
-            grouped[key].clients.push(item);
-        }
-
-        active.sort(compareClients);
-
-        const clusters = Object.keys(grouped).map(key => {
-            const cluster = grouped[key];
-            cluster.clients.sort(compareClients);
-            return cluster;
-        });
-
-        clusters.sort((left, right) => {
-            if (left.workspaceId !== right.workspaceId)
-                return left.workspaceId - right.workspaceId;
-
-            return left.workspaceName.localeCompare(right.workspaceName);
-        });
-
-        currentClients = active;
-        workspaceClusters = clusters;
-
-        if (!selectedAddressValid())
-            selectedAddress = firstSelectableAddress();
-    }
-
-    function matchesSearch(client) {
-        const needle = searchQuery.trim().toLowerCase();
-
-        if (needle.length === 0)
-            return true;
-
-        const haystack = [
-            client.title,
-            client.className,
-            client.appLabel,
-            client.workspaceName,
-            workspaceTitle(client.workspaceId, client.workspaceName)
-        ].join(" ").toLowerCase();
-
-        return haystack.indexOf(needle) >= 0;
-    }
-
-    function normalizeClient(client, usedToplevels) {
-        const normalized = {
-            address: String(client.address || ""),
-            stableId: String(client.stableId || ""),
-            title: String(client.title || "").trim(),
-            className: String(client.class || client.initialClass || "").trim(),
-            appLabel: appLabel(client),
-            iconName: appIconName(client),
-            workspaceId: Number(client.workspace && client.workspace.id || 0),
-            workspaceName: String(client.workspace && client.workspace.name || ""),
-            at: client.at || [0, 0],
-            size: client.size || [0, 0],
-            floating: Boolean(client.floating),
-            urgent: Boolean(client.urgent)
-        };
-        const previewSource = previewSourceForClient(client, usedToplevels || []);
-
-        return {
-            address: normalized.address,
-            stableId: normalized.stableId,
-            title: normalized.title,
-            className: normalized.className,
-            appLabel: normalized.appLabel,
-            iconName: normalized.iconName,
-            workspaceId: normalized.workspaceId,
-            workspaceName: normalized.workspaceName,
-            at: normalized.at,
-            size: normalized.size,
-            previewSource: previewSource,
-            thumbPath: thumbnailByKey[thumbnailKey(normalized)] || "",
-            floating: normalized.floating,
-            urgent: normalized.urgent
-        };
-    }
-
-    function selectedAddressValid() {
-        if (selectedAddress.length === 0)
-            return false;
-
-        return allSelectableClients().some(client => client.address === selectedAddress);
-    }
-
-    function firstSelectableAddress() {
-        const all = allSelectableClients();
-
-        return all.length > 0 ? all[0].address : "";
-    }
-
-    function allSelectableClients() {
-        let result = currentClients.slice();
-
-        for (let index = 0; index < workspaceClusters.length; index++)
-            result = result.concat(workspaceClusters[index].clients || []);
-
-        return result;
-    }
-
-    function selectedClient() {
-        return clientByAddress(selectedAddress);
-    }
-
-    function clientByAddress(address) {
-        const value = String(address || "");
-
-        if (value.length === 0)
-            return null;
-
-        const all = allSelectableClients();
-
-        for (let index = 0; index < all.length; index++) {
-            if (String(all[index].address || "") === value)
-                return all[index];
-        }
-
-        return null;
-    }
-
-    function compareClients(left, right) {
-        const leftAt = left.at || [0, 0];
-        const rightAt = right.at || [0, 0];
-
-        if (leftAt[1] !== rightAt[1])
-            return leftAt[1] - rightAt[1];
-
-        if (leftAt[0] !== rightAt[0])
-            return leftAt[0] - rightAt[0];
-
-        return String(left.title || left.appLabel).localeCompare(String(right.title || right.appLabel));
-    }
-
-    function parseJsonArray(text, fallback) {
-        try {
-            const value = JSON.parse(String(text || "[]"));
-            return Array.isArray(value) ? value : fallback;
-        } catch (error) {
-            applyFailure("Expose clients JSON parse error: " + error);
-            return fallback;
-        }
-    }
-
-    function parseJsonObject(text, fallback) {
-        try {
-            const value = JSON.parse(String(text || "{}"));
-            return value && typeof value === "object" && !Array.isArray(value) ? value : fallback;
-        } catch (error) {
-            applyFailure("Expose active workspace JSON parse error: " + error);
-            return fallback;
-        }
-    }
-
-    function applyFailure(message) {
-        error = message;
-        warn(message);
-    }
-
-    function warn() {
-        (log || fallbackLog).warn.apply(log || fallbackLog, arguments);
     }
 }

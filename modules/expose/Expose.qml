@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 
 Scope {
@@ -7,7 +8,9 @@ Scope {
 
     required property QtObject theme
     property bool open: false
-    property var pendingActivationClient: null
+    // What happens once the zoom is over: { client, bring }.
+    property var pending: null
+    property var targetScreen: null
     readonly property bool panelLoaded: open || closeTimer.running
     readonly property alias service: exposeService
 
@@ -16,17 +19,8 @@ Scope {
 
         theme: rootExpose.theme
 
-        onFocusCompleted: rootExpose.hide()
         onOpenReady: rootExpose.open = true
     }
-
-    onPanelLoadedChanged: {
-        if (!panelLoaded)
-            exposeService.clearThumbnails();
-    }
-
-    // Whatever a crash or an older Qreep left behind.
-    Component.onCompleted: exposeService.clearThumbnails()
 
     readonly property IpcHandler ipc: IpcHandler {
         target: "qreep-expose"
@@ -44,7 +38,7 @@ Scope {
         }
 
         function refresh() {
-            rootExpose.refresh();
+            exposeService.refresh();
         }
     }
 
@@ -55,34 +49,45 @@ Scope {
             theme: rootExpose.theme
             service: exposeService
             panelOpen: rootExpose.open
+            screen: rootExpose.targetScreen
 
             onCloseRequested: rootExpose.hide()
-            onActivateRequested: client => rootExpose.activateClient(client)
+            onActivateRequested: (client, bring) => rootExpose.activate(client, bring)
+            onWorkspaceRequested: workspace => rootExpose.goTo(workspace)
         }
     }
 
     Timer {
         id: closeTimer
 
-        interval: rootExpose.theme.modules.expose.animationDuration + 40
-        repeat: false
+        interval: rootExpose.theme.modules.expose.zoomDuration + 20
+        onTriggered: {
+            // The panel must be gone first: it holds the keyboard until then.
+            if (rootExpose.pending)
+                focusTimer.start();
+        }
     }
 
     Timer {
-        id: activationTimer
+        id: focusTimer
 
-        interval: 40
-        repeat: false
+        interval: 30
         onTriggered: {
-            const client = rootExpose.pendingActivationClient;
+            const pending = rootExpose.pending;
 
-            rootExpose.pendingActivationClient = null;
-            exposeService.focusClient(client);
+            rootExpose.pending = null;
+            if (pending.bring)
+                exposeService.bringClient(pending.client);
+            else
+                exposeService.focusWindow(pending.client);
         }
     }
 
     function show() {
         closeTimer.stop();
+        focusTimer.stop();
+        pending = null;
+        targetScreen = Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) || Quickshell.screens[0] || null;
         exposeService.refreshForOpen();
     }
 
@@ -90,22 +95,34 @@ Scope {
         if (!open)
             return;
 
+        exposeService.leavingTo = "";
+        close();
+    }
+
+    function close() {
         closeTimer.restart();
         open = false;
     }
 
-    function hideImmediate() {
-        closeTimer.stop();
-        open = false;
-    }
-
-    function activateClient(client) {
-        if (!client)
+    // The workspace switches under the map while the map zooms into it, so the two meet.
+    function activate(client, bring) {
+        if (!open || !client)
             return;
 
-        pendingActivationClient = client;
-        hideImmediate();
-        activationTimer.restart();
+        pending = { client: client, bring: bring };
+        exposeService.leavingTo = bring ? "" : client.workspaceName;
+        if (!bring)
+            exposeService.switchWorkspace(client);
+        close();
+    }
+
+    function goTo(workspace) {
+        if (!open)
+            return;
+
+        exposeService.leavingTo = workspace.name;
+        exposeService.switchWorkspace({ workspaceId: workspace.id, workspaceName: workspace.name });
+        close();
     }
 
     function toggle() {
@@ -113,9 +130,5 @@ Scope {
             hide();
         else
             show();
-    }
-
-    function refresh() {
-        exposeService.refresh();
     }
 }
