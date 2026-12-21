@@ -1,9 +1,12 @@
 # Places
 
-The project cockpit. Pick a project and see where it stands before you jump
-in: git state, what changed, what the agents are doing in its questlog,
-pinned docs, a few numbers. Then open it in your editor, launch the
-dev-workspace cockpit, or drop into superfile or a terminal.
+The project cockpit. Pick a project and see where you were: what waits to be
+pushed, what the quest is waiting for, how the year went, and the files you
+touched last. Then open it in your editor, launch the dev-workspace cockpit, or
+drop into superfile or a terminal.
+
+It used to show everything it knew. Now it shows what you came for, and the
+rest is one key away.
 
 It replaces `~/.local/bin/places-rofi` for projects. Rofi can only show a
 list of strings; this one can show a list of strings *and* their problems.
@@ -52,15 +55,11 @@ next look without restarting Qreep. Minimum per project: a name and a path.
 | `tint` | `false` shows the `iconName` icon in its own colours. Default `true`: tinted like the text. |
 | `icon` | Nerd-font glyph when there is no icon file. Otherwise the first letter. |
 | `editor` | Per-project editor key from `editors`; else `defaultEditor`. |
-| `description` | One line for the header. Without it: first paragraph of `README.md`, else of `AGENTS.md`, else nothing. |
+| `description` | One line under a place's name, or under a project without git. Without it a project uses the first paragraph of `README.md`, else of `AGENTS.md`, else nothing. |
 | `pinned` | Extra files, relative to the project. |
 | `links` | Related folders, opened in the file manager. |
 | `cockpit` | Command for Shift+Enter, run in the project folder. |
 | `enabled` | `false` hides the project (or a whole group) without deleting it. Missing means on. |
-
-Top-level `"tips": { "enabled": true, "items": ["..."] }` adds your own tips
-to the built-in ones (`PlacesTips.qml`), or turns the tip card off with
-`"enabled": false`. Tips are Markdown (`**bold**`, `` `code` ``).
 
 `{path}` is the file or folder being opened. Commands with `"terminal": true`
 run in Qreep's terminal (`QreepTheme.terminal`, kitty) in the project folder.
@@ -70,7 +69,7 @@ run in Qreep's terminal (`QreepTheme.terminal`, kitty) in the project folder.
 A group can hold `"places"` next to (or instead of) `"projects"`. A place is a
 page made of blocks and needs no folder; give it a `path` and it also gets
 Folder / Terminal buttons. Projects take `"blocks"` too: they show up after
-the file cards. Every block takes `"enabled": false` and an optional `"title"`.
+the file list. Every block takes `"enabled": false` and an optional `"title"`.
 
 ```json
 { "name": "Places", "places": [ {
@@ -112,17 +111,22 @@ Paths are absolute, `~/…`, or relative to the entry's own `path`. Blocks fill
 two columns masonry-style: each goes to the shorter column (heights estimated
 from contents), in config order. `"wide": true` gives a block the full width
 and starts a fresh pair of columns below it. `"hideWhenEmpty": true` hides a
-live block while it has nothing to show; `usb` does that by default.
+live block while it has nothing to show; `usb` does that by default. `apps`
+blocks always come first, as a row of icons under the numbers.
 
-A place's header line summarises the page: events left today and the next
-one, todo count, mounted shares, plugged-in drives, reachable SSH hosts.
-SSH hosts get a green icon when their ssh port answers (one TCP connect per
-host when Places opens, address and port from `ssh -G`, no login), dim when
-not. A folder listing longer than its `limit` ends in "+ N more", which opens
-the folder. Cards are numbered in reading
-order for `Alt+1`…`Alt+9` (a project's four file cards first, then its
-blocks), and Tab walks them after the buttons. In an apps card ←→ move
-along the row and ↑↓ change card. `smb` mounts through GVFS (`gio mount`). The password lives only in GNOME
+Under a place's name are its numbers: shares mounted, servers up, events left
+today and the next one with a time, open todos, drives plugged in. The top
+right corner holds the four projects with the newest commits, each with its last
+13 weeks as a wave. They share one scale, so the widest wave is where the work
+went; click one to go there. A window too narrow for both keeps the numbers.
+
+Servers and shares have a light: green is up or mounted, a ring is not. For a
+server that is one TCP connect to its ssh port when Places opens (address and
+port from `ssh -G`, no login). Addresses show for the row you are on. A folder
+listing stands in two columns; one longer than its `limit` ends in "and N more",
+which opens the folder. Blocks are numbered in reading order for `Alt+1`…`Alt+9`
+(a project's five file tabs first), and Tab walks them after the buttons. In an
+apps row ←→ move along it and ↑↓ change block. `smb` mounts through GVFS (`gio mount`). The password lives only in GNOME
 Keyring, under `service=qreep-places-smb url=smb://host/share/`
 (`secret-tool lookup service qreep-places-smb url …` shows it, `Forget
 password` deletes it). With no saved password, gio gets no input, so a login
@@ -130,32 +134,31 @@ GVFS saved itself still works; if the server asks anyway, Places shows a
 password dialog. The password reaches `sh` and `secret-tool` on stdin, never
 on a command line, and never touches places.json or a log.
 
-Nothing else is planned right now; an unknown type shows a card saying so.
+Nothing else is planned right now; an unknown type says so on the page.
 
-## What it finds on its own
+## A project's page
 
-* **git**: branch, ahead/behind, changed count, last commit (all projects, on open).
-* **Description**: the first real paragraph of `README.md` (or `AGENTS.md`
-  when there is no README), headings, badges and HTML skipped. A config
-  `description` wins.
-* **Questlog**: `docs/ai/QUESTLOG.json`, `questlog.json` or `QUESTLOG.json`.
-  Open quests first, step dots (filled = done/active/blocked, hollow = todo),
-  blocked steps spelled out with who they wait on. Watched, so an agent's
-  update shows up live.
-* **Pinned**: `README.md`, `AGENTS.md`, `CLAUDE.md`, `docs/ai/CURRENT.md` when present.
-* **Recently touched**: `fd --changed-within 14d`, which honours `.gitignore`.
-* **Docs**: `docs/`, two levels deep (`.md`, `.txt`, `.pdf`, `.html`), newest first.
-* **Activity**: a year of commits as a GitHub-style grid, one column per
-  week, one row per weekday, darker = busier day.
-* **Stats**: file count (`fd`), lines of code and top languages (`tokei`),
-  total commits, doc count.
+* **Name, branch, clean or not.**
+* **Numbers**: commits to push, commits to pull (only when there are any), quests
+  waiting for someone, time since the last commit. A number that does not apply
+  is left out: no remote branch, no "0 to push".
+* **The year**: every week is one swing of the wave, busy weeks swing wider. Point
+  at a week for its date and count. The height follows the square root of the count,
+  so one mad week does not flatten the rest.
+* **The quest**: the one updated last, with the same wave as the bar. It comes from the
+  QuestLog module; click or `Enter` opens the journal there.
+* **One file list** with tabs: Changed, Pinned (`README.md`, `AGENTS.md`, `CLAUDE.md`,
+  `docs/ai/CURRENT.md` when present, plus your `pinned`), Recent (`fd
+  --changed-within 14d`, which honours `.gitignore`), Docs (`docs/`, two levels
+  deep, `.md`, `.txt`, `.pdf`, `.html`, newest first) and Commits. It has as many
+  rows as fit, between `minListRows` and `maxListRows` in `PlacesTheme.qml`.
+* **One line of facts**: files, lines and main languages (`tokei`), commits.
 
-Lists (uncommitted, recent, docs, commits) show as many rows as the pane has
-room for: between `minListRows` and `maxListRows` in `PlacesTheme.qml`.
+In the list on the left, an amber dot means a quest there waits for someone.
 
 ## Cost
 
-Opening runs one short `sh` with a couple of `git` calls per project. The
+Opening runs one short `sh` with a few `git` calls per project. The
 detail read (git log, status, `fd`, `tokei`) runs only for the selected
 project, after the selection has settled for 120 ms, so arrowing through
 the list does not fork a small army. `tokei` results are cached per project
@@ -167,7 +170,8 @@ until Qreep reloads.
 | --- | --- |
 | type | filter by name, id, group, path |
 | `↑` `↓` `PgUp` `PgDn` | move |
-| `Tab` / `Shift+Tab` | move through the buttons, then the file cards that have files, then around again |
+| `Tab` / `Shift+Tab` | move through the buttons, then the file tabs or blocks that have something, then around again; from the first button, `Shift+Tab` is the quest |
+| hold `Ctrl` or `Alt` | show the shortcuts that use it |
 | `Enter` | run the highlighted button (the editor, unless you tabbed) |
 | double click | open in the project's editor |
 | `Shift+Enter` | cockpit (falls back to the editor) |
@@ -175,16 +179,16 @@ until Qreep reloads.
 | `Ctrl+O` | file manager |
 | `Ctrl+T` | terminal in the project folder |
 | `Ctrl+R` | re-read everything |
-| `Ctrl+/` | find anything clickable on this page (fuzzy); the card you were in ranks first; `↑↓` next match, `Enter` open, `Esc` back |
-| `Ctrl+1` … `Ctrl+9`, `Ctrl+0` | select the 1st … 10th entry in the list, places and projects alike; each row shows its key |
-| `Alt+1` … `Alt+9` | jump into a card: a project's Uncommitted, Pinned, Recently touched, Docs, then blocks; a place's blocks |
-| in a card: `↑` `↓` / `←` `→` | move between files / to the next card |
-| in a card: `Enter` | "Open with" chooser for that file |
-| in a card: `Esc` | back to the project list (typing does that too) |
+| `Ctrl+/` | find anything clickable on this page (fuzzy); the list you were in ranks first; `↑↓` next match, `Enter` open, `Esc` back |
+| `Ctrl+1` … `Ctrl+9`, `Ctrl+0` | select the 1st … 10th entry in the list, places and projects alike |
+| `Alt+1` … `Alt+9` | a project's Changed, Pinned, Recent, Docs, Commits, then its blocks; a place's blocks |
+| in a list: `↑` `↓` / `←` `→` | move between files / to the next tab or block |
+| in a list: `Enter` | "Open with" chooser for a file; `git show` in a terminal for a commit |
+| in a list: `Esc` | back to the project list (typing does that too) |
 | `F1` | shortcuts sheet |
 | `Esc` | close the sheet, clear the filter, then close |
 
-Clicking a file row (uncommitted, recent, docs, pinned) opens KIP's "Open
+Clicking a file opens KIP's "Open
 with" chooser with KIP's file actions (`KipTheme.fileActions`): nvim first,
 Vivify for markdown, then the default app, its folder in superfile, a terminal in
 its folder, and copy path. The panel behind the chooser is blurred.
@@ -217,29 +221,30 @@ quickshell -c qreep ipc call qreep-places showProject acme   # open with that pr
 quickshell -c qreep ipc call qreep-places state
 ```
 
-## Tips and KIP
+## KIP
 
-A tip card sits under the project list: a random tip each time Places opens,
-click it for the next. KIP's `/p acme` lists the same projects (same service)
+KIP's `/p acme` lists the same projects (same service)
 and opens Places on one; Shift+Enter there goes straight to the cockpit.
 `/ssh` lists the hosts of the ssh blocks (`sshHosts` on the service) and
-connects with `kitten ssh`, like Enter on an ssh card. Hosts that
+connects with `kitten ssh`, like Enter on an ssh row. Hosts that
 `~/.config/kitty/ssh.conf` paints with a scheme named `*Prod*` (a `hostname`
 block, matched like kitty does) show a red name and `prod` in both.
 
 ## Files
 
 * `Places.qml` - controller: IPC, open state, service, lazy panel on the focused monitor.
-* `PlacesService.qml` - config, summaries, details, questlog/README watching, launching.
+* `PlacesService.qml` - config, summaries, details, README watching, launching.
 * `PlacesPanel.qml` - the window (a normal Hyprland floating window, title `Qreep Places`), search, list, keys.
 * `PlacesProjectRow.qml` - one list row with its group header.
-* `PlacesDetail.qml` - the right pane.
-* `PlacesQuests.qml`, `PlacesStats.qml` - questlog and stats cards.
-* `PlacesSection.qml`, `PlacesChip.qml`, `PlacesFileRow.qml`, `PlacesIcon.qml` - small parts.
+* `PlacesDetail.qml` - the right pane: layout, keyboard focus, find on page.
+* `PlacesTop.qml` - name, numbers, the year and the quest.
+* `PlacesYear.qml`, `PlacesRecent.qml`, `PlacesWave.qml` - the year, the latest projects, and the line both draw.
+* `PlacesFiles.qml` - the file list with its tabs.
+* `PlacesBlock.qml`, `PlacesSection.qml`, `PlacesFileRow.qml` - a block, its heading, its rows.
+* `PlacesActionButton.qml`, `PlacesKeyCap.qml`, `PlacesIcon.qml` - small parts.
+* `PlacesNumbers.qml` - the arithmetic, tested in `tests/tst_places_numbers.qml`.
 * `PlacesTheme.qml` - sizes, limits, colors, config path.
 
 ## Not yet
 
-* Non-project places (Home, Notes, Admin), USB and Borg from `places-rofi`.
-* A KIP `/p` command on the same service.
 * Questlog as a dashboard block.

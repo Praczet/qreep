@@ -152,7 +152,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `docs/archive/README.md` | `865c8af` | `2026-10-23` |
 | `docs/bar-ownership-map.md` | `7765957` | `2026-11-06` |
 | `docs/feature-design-notes.md` | `30f81dd` | `2026-12-21` |
-| `docs/module-map.md` | `d81343d` | `2026-12-21` |
+| `docs/module-map.md` | `406556a` | `2026-12-21` |
 | `modules/record/README.md` | `0a0d60d` | `2026-11-06` |
 | `modules/awake/README.md` | `7765957` | `2026-11-06` |
 | `modules/aegis/README.md` | `1a769ca` | `2026-07-08` |
@@ -189,7 +189,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/notification/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/orbit/README.md` | `7765957` | `2026-11-06` |
 | `modules/osd/README.md` | `30f81dd` | `2026-12-21` |
-| `modules/places/README.md` | `865c8af` | `2026-10-23` |
+| `modules/places/README.md` | `406556a` | `2026-12-21` |
 | `modules/polkit/README.md` | `63f3bf5` | `2026-07-15` |
 | `modules/prism/README.md` | `fcd38ff` | `2026-10-19` |
 | `modules/qyui/README.md` | `52fcacb` | `2026-11-04` |
