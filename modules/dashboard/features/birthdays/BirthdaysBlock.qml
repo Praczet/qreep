@@ -2,9 +2,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Upcoming birthdays from a Markdown file of `## Name `YYYY-MM-DD`` headings
-// (year 0000 or xxxx = unknown). It reads only those heading lines; the notes under
-// each person are never parsed or shown. Only birthdays within `days` appear,
+// Upcoming birthdays from a Markdown file, read like next-birthday.nvim does:
+// `## Name `YYYY-MM-DD`` is a person, a dated list item or deeper heading below
+// belongs to that person and shows as `Name ~Person`. Placeholder years (xxxx, 0000,
+// 1000, 1900) turn "something". Undated notes are never shown. Only birthdays within `days` appear,
 // so a shared screen shows a short list, not the whole address book.
 Item {
     id: rootBirthdaysBlock
@@ -31,11 +32,14 @@ Item {
             if (next < today)
                 next = birthdayIn(person, today.getFullYear() + 1);
 
+            const age = next.getFullYear() - person.year;
+
             return {
-                name: person.name,
+                name: person.name + (person.parent ? " ~" + person.parent : ""),
                 date: next,
                 inDays: Math.round((next - today) / 86400000),
-                age: person.year > 0 ? next.getFullYear() - person.year : 0
+                // Older than anyone alive means the year is a placeholder.
+                age: age <= 120 ? age : 0
             };
         }).filter(entry => entry.inDays <= days).sort((left, right) => left.inDays - right.inDays).slice(0, limit);
     }
@@ -66,20 +70,27 @@ Item {
 
     function load(text) {
         const result = [];
+        let parentName = "";
 
         String(text || "").split("\n").forEach(line => {
-            const match = line.match(/^##\s+(.+?)\s+`(\d{4}|[xX]{4})-(\d{2})-(\d{2})`\s*$/);
+            const heading = line.match(/^##\s+([^`]+)/);
+            const match = line.match(/^\s*(?:#{2,}|[-*])\s+([^`]+?)\s*`(\d{4}|[xX]{4})-(\d{2})-(\d{2})`/);
+
+            // An undated person still owns the entries below.
+            if (heading)
+                parentName = heading[1].trim();
 
             if (match)
                 result.push({
                     name: match[1],
+                    parent: heading ? "" : parentName,
                     year: Number(match[2]) || 0,
                     month: Number(match[3]),
                     day: Number(match[4])
                 });
         });
         people = result;
-        error = result.length === 0 ? "No `## Name `YYYY-MM-DD`` headings in " + path : "";
+        error = result.length === 0 ? "No `## Name `YYYY-MM-DD`` entries in " + path : "";
     }
 
     // 29 February falls on 1 March in other years; Date rolls it over by itself.
@@ -98,7 +109,7 @@ Item {
     }
 
     function detailText(entry) {
-        return rootBirthdaysBlock.whenText(entry) + (showAge && entry.age > 0 ? " · turns " + entry.age : "");
+        return rootBirthdaysBlock.whenText(entry) + (showAge ? " · turns " + (entry.age > 0 ? entry.age : "something") : "");
     }
 
     readonly property var first: upcoming.length > 0 ? upcoming[0] : null
