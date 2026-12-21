@@ -43,6 +43,7 @@ QtObject {
 
         // Talk
         { key: "fovian.saySomething", group: "talk", label: "Say something", icon: "󰍩", choices: ["7000"], suggest: true, closes: true },
+        { key: "fovian.whatsup", group: "talk", label: "What's up?", icon: "󰋗", closes: true },
         { key: "fovian.sayWordOfDay", group: "talk", label: "Word of the day", icon: "󰗊", closes: true },
         { key: "fovian.offerTip", group: "talk", label: "Offer a tip", icon: "󰌵", closes: true },
         { key: "fovian.showHablo", group: "talk", label: "Show Hablo words", icon: "󰗊", choices: ["random", "wrong", "new", "stale"], closes: true },
