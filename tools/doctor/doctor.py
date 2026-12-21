@@ -43,9 +43,10 @@ def run(*command):
     try:
         done = subprocess.run(command, capture_output=True, text=True, timeout=5, env={**os.environ, "LC_ALL": "C.UTF-8"})
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise Skipped(f"{command[0]} did not answer") from error
+        raise Skipped(f"not checked, {command[0]} did not answer") from error
     if done.returncode != 0:
-        raise Skipped((done.stderr or done.stdout).strip().split("\n")[-1] or f"{command[0]} failed")
+        reason = (done.stderr or done.stdout).strip().split("\n")[-1] or "failed without a reason"
+        raise Skipped(f"not checked, {command[0]} says: {reason}")
     return done.stdout
 
 
@@ -53,7 +54,7 @@ def read_json(path):
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
-        raise Skipped(f"cannot read {path}") from error
+        raise Skipped(f"not checked, cannot read {path}") from error
 
 
 def days(seconds):
@@ -95,15 +96,18 @@ def check_borg(now, known):
         # Borg writes local time without a zone.
         age = now - datetime.fromisoformat(final["archive"]["end"]).timestamp()
     except (KeyError, TypeError, ValueError) as error:
-        raise Skipped("no finished backup on record") from error
+        raise Skipped("not checked, no finished backup on record") from error
     if age > 3 * DAY:
         yield problem("borg:old", "urgent" if age > 7 * DAY else "warning", f"No backup for {days(age)}", "Everything since then exists only on this laptop. It needs the home NAS or the work share within reach.", "borg-backup", settle=HOUR)
     if state.get("state") == "error":
         yield problem("borg:failed", "warning", "The last backup failed", str(state.get("message") or "Borg gave no reason."), "journalctl --user -u borg-backup -n 50")
     elif state.get("state") == "success" and state.get("rc") == 1:
-        warnings = read_json(BORG / "warnings.json")
+        try:
+            warnings = read_json(BORG / "warnings.json")
+        except Skipped:
+            warnings = {}
         if warnings.get("archive") != state.get("archive"):
-            raise Skipped("the last backup had warnings, but its log is gone")
+            raise Skipped("the last backup had warnings, but they weren't saved. The next backup will save them.")
         # Files in use change under Borg every day. That one is weather, not trouble.
         messages = [text for text in warnings.get("messages", []) if "file changed while we backed it up" not in text]
         if messages:
@@ -146,7 +150,7 @@ def examine(state, now, checks=CHECKS):
             # Could not look. Whatever was wrong before is not known to be fixed.
             kept.add(name)
         except Exception as error:  # one broken check must not silence the others
-            skipped.append({"check": name, "reason": f"{type(error).__name__}: {error}"})
+            skipped.append({"check": name, "reason": f"not checked, {type(error).__name__}: {error}"})
             kept.add(name)
     ids = {item["id"] for item in found}
     found += [note["item"] for id, note in known.items() if id not in ids and note["item"]["check"] in kept]

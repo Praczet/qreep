@@ -88,7 +88,10 @@ class ChecksTest(unittest.TestCase):
         self.assertEqual(self.borg(4), [("borg:old", "warning")])
         self.assertEqual(self.borg(8), [("borg:old", "urgent")])
         self.assertEqual(self.borg(1, "error"), [("borg:failed", "warning")])
-        with self.assertRaises(doctor.Skipped):
+        with self.assertRaisesRegex(doctor.Skipped, "weren't saved"):
+            self.borg(1, rc=1)
+        with self.assertRaisesRegex(doctor.Skipped, "weren't saved"):
+            (doctor.BORG / "warnings.json").write_text('{"archive": "older", "messages": []}')
             self.borg(1, rc=1)
         self.assertEqual(self.borg(1, rc=1, messages=["/a: file changed while we backed it up"]), [])
         self.assertEqual(self.borg(1, rc=1, messages=["/a: Permission denied"]), [("borg:warnings", "warning")])

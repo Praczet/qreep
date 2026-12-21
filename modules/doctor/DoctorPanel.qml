@@ -138,7 +138,7 @@ PanelWindow {
                     Text {
                         id: title
 
-                        text: rootDoctorPanel.controller.problems.length === 0 ? "Nothing is wrong" : "What is wrong"
+                        text: rootDoctorPanel.heading()
                         color: rootDoctorPanel.dt.textColor
                         font.pixelSize: rootDoctorPanel.dt.titlePixelSize
                         font.weight: Font.DemiBold
@@ -284,6 +284,14 @@ PanelWindow {
         }
     }
 
+    function heading() {
+        if (controller.problems.length > 0)
+            return "What is wrong";
+        if (controller.skipped.length > 0 || controller.failure.length > 0)
+            return "Nothing found, but not everything could be checked";
+        return "Nothing is wrong";
+    }
+
     function footer() {
         const lines = [];
 
@@ -292,7 +300,7 @@ PanelWindow {
         if (controller.putOff > 0)
             lines.push(controller.putOff + (controller.putOff === 1 ? " problem" : " problems") + " put off until later.");
         for (const skip of controller.skipped)
-            lines.push("Not checked: " + skip.check + " (" + skip.reason + ")");
+            lines.push(skip.check.charAt(0).toUpperCase() + skip.check.slice(1) + ": " + skip.reason);
         return lines.join("\n");
     }
 

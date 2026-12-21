@@ -38,7 +38,7 @@ Every 5 minutes, and when the card opens:
 Old backups and dumps must stay old for an hour before you hear of it. After a weekend
 the laptop deserves the chance to catch up first.
 
-"Not checked" at the bottom of the card means a check could not look, which is not the
+A line at the bottom of the card names what a check could not look at, which is not the
 same as fine. Snapshots need permission once per snapper config; `ALLOW_USERS` also lets
 your user create and delete snapshots without sudo:
 
