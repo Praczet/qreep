@@ -9,6 +9,7 @@ import "modules/dashboard" as DashboardModule
 import "modules/displays" as DisplaysModule
 import "modules/expose" as ExposeModule
 import "modules/fastpassword" as FastPasswordModule
+import "modules/focus" as FocusModule
 import "modules/hablo" as HabloModule
 import "modules/kip" as KipModule
 import "modules/nightlight" as NightLightModule
@@ -60,6 +61,7 @@ ShellRoot {
 
         theme: qreepTheme
         recording: record.service.recording
+        focus: focus.active
         osd: osd
     }
 
@@ -68,6 +70,13 @@ ShellRoot {
 
         theme: qreepTheme
         osd: osd
+    }
+
+    FocusModule.Focus {
+        id: focus
+
+        timerService: timer.service
+        notificationService: notification.service
     }
 
     // Not lazy: always active, so the bar still starts with the shell. The loader

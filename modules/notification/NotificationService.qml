@@ -25,16 +25,20 @@ Scope {
     // screencast does not show the world your chat. Not saved across restarts.
     property bool dndManual: false
     property bool dndRecording: false
-    readonly property bool doNotDisturb: dndManual || dndRecording
-    readonly property var dndHolders: (dndManual ? ["you"] : []).concat(dndRecording ? ["record"] : [])
+    property bool dndFocus: false
+    readonly property bool doNotDisturb: dndManual || dndRecording || dndFocus
+    readonly property var dndHolders: (dndManual ? ["you"] : []).concat(dndRecording ? ["record"] : []).concat(dndFocus ? ["focus"] : [])
     // Popups held back since quiet started; reset when it ends.
     property int dndHeldCount: 0
+    // App name -> how many. Names only, and only until the quiet ends.
+    property var dndHeldApps: ({})
 
     property string pendingWindowClass: ""
     property var focusDispatchQueue: []
 
     signal notificationReceived(var notification)
     signal dndAcknowledged
+    signal quietEnded(int count, string apps)
 
     Process {
         id: clientsRunner
@@ -52,8 +56,15 @@ Scope {
     }
 
     onDoNotDisturbChanged: {
-        if (!doNotDisturb)
-            dndHeldCount = 0;
+        if (doNotDisturb)
+            return;
+
+        const count = dndHeldCount;
+        const apps = heldAppsText();
+
+        dndHeldCount = 0;
+        dndHeldApps = {};
+        quietEnded(count, apps);
     }
 
     NotificationServer {
@@ -72,7 +83,10 @@ Scope {
             notification.tracked = true;
 
             if (rootNotificationService.doNotDisturb && rootNotificationService.urgencyValue(notification) !== "2") {
+                const app = String(notification.appName || "").trim() || "Unknown app";
+
                 rootNotificationService.dndHeldCount += 1;
+                rootNotificationService.dndHeldApps[app] = (rootNotificationService.dndHeldApps[app] || 0) + 1;
                 return;
             }
 
@@ -94,6 +108,14 @@ Scope {
         freshPopupClearTimer.restart();
     }
 
+    // "Slack 3, Element 1 and 2 more apps", busiest first.
+    function heldAppsText() {
+        const names = Object.keys(dndHeldApps).sort((a, b) => dndHeldApps[b] - dndHeldApps[a]);
+        const more = names.length - 3;
+
+        return names.slice(0, 3).map(name => name + " " + dndHeldApps[name]).join(", ") + (more > 0 ? " and " + more + (more === 1 ? " more app" : " more apps") : "");
+    }
+
     function setDnd(value): string {
         const text = String(value || "").trim().toLowerCase();
 
@@ -104,7 +126,7 @@ Scope {
         dndAcknowledged();
         if (dndManual)
             return "do not disturb: on";
-        return dndRecording ? "do not disturb: released; the recording still holds it" : "do not disturb: off";
+        return doNotDisturb ? "do not disturb: released; still held by " + dndHolders.join(" and ") : "do not disturb: off";
     }
 
     function toggleDnd(): string {

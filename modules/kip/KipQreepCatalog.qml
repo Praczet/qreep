@@ -41,6 +41,7 @@ QtObject {
             "qreep-dashboard": "󰕮",
             "qreep-expose": "󰕰",
             "qreep-fast-password": "󰌋",
+            "qreep-focus": "󰂛",
             "qreep-kip": "󰚩",
             "qreep-language": "󰗊",
             "qreep-monitor-profile": "󰍹",
@@ -123,6 +124,7 @@ QtObject {
         { key: "qreep-timer.toggle", group: "timer", label: "Timer panel", icon: "󰔛" },
         { key: "qreep-timer.toggleRunning", group: "timer", label: "Pause / resume timer", icon: "󱫞" },
         { key: "qreep-timer.stop", group: "timer", label: "Stop timer", icon: "󱫪" },
+        { key: "qreep-focus.stop", group: "timer", label: "End focus", icon: "󰂚" },
         { key: "qreep-timer.setNotificationMode", group: "timer", label: "Timer alert style", icon: "󱨩", choices: ["osd", "notify"] },
 
         // Record
@@ -158,7 +160,7 @@ QtObject {
         "qreep-bar.getMode", "qreep-bar-pill.listPills", "qreep-bar-pill.state",
         "qreep-vitals.listIndicators", "qreep-vitals.state", "qreep-places.state",
         "qreep-bar-attention.state",
-        "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state", "qreep-record.state", "qreep-awake.state", "qreep-notification.dndState", "qreep-sound.state", "qreep-nightlight.state", "qreep-wayvibes.state",
+        "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state", "qreep-record.state", "qreep-awake.state", "qreep-focus.state", "qreep-notification.dndState", "qreep-sound.state", "qreep-nightlight.state", "qreep-wayvibes.state",
         "qreep-schedule.list", "qreep-schedule.state", "qreep-schedule.run", "qreep-schedule.allow",
         "qreep-qreeper.state", "qreep-qreeper.fontScale", "qreep-qreeper.setFontScale", "qreep-qreeper.resetFontScale", "qreep-qreeper.rearrange"
     ]
@@ -171,7 +173,7 @@ QtObject {
         "*.showMe", "*.hideMe", "*.refresh",
         "qreep-notification.toggle", "qreep-notification.showCenter", "qreep-notification.hideCenter",
         "qreep-notification.togglePopup", "qreep-notification.showPopup", "qreep-notification.hidePopup",
-        "qreep-timer.pause", "qreep-timer.resume", "qreep-timer.startTimer", "qreep-timer.startCountdown", "qreep-timer.startCountdownUntil",
+        "qreep-focus.start", "qreep-timer.pause", "qreep-timer.resume", "qreep-timer.startTimer", "qreep-timer.startCountdown", "qreep-timer.startCountdownUntil",
         "qreep-bar.toggleOverlay", "qreep-bar.toggleCollapsed", "qreep-bar.setMode",
         "qreep-bar-pill.enablePill", "qreep-bar-pill.disablePill", "qreep-bar-pill.expandPill", "qreep-bar-pill.collapsePill",
         "qreep-vitals.enableIndicator", "qreep-vitals.disableIndicator", "qreep-vitals.setIndicators",

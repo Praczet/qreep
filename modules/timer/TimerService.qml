@@ -15,6 +15,8 @@ QtObject {
     property string notificationMode: "notify"
     property bool running: false
     property bool notified: false
+    // A focus countdown: modules/focus keeps popups quiet while it runs.
+    property bool focus: false
     property real startedAt: 0
     property real targetAt: 0
     property real elapsedBeforePause: 0
@@ -86,6 +88,7 @@ QtObject {
         const now = Date.now();
 
         mode = "timer";
+        focus = false;
         label = cleanLabel(nextLabel, "Timer");
         running = true;
         notified = false;
@@ -100,7 +103,14 @@ QtObject {
         return "started timer";
     }
 
-    function startCountdown(durationText, nextLabel): string {
+    // Replaces a running timer, as every start does.
+    function startFocus(durationText, nextLabel): string {
+        const about = String(nextLabel || "").trim();
+
+        return startCountdown(durationText, about.length > 0 ? "Focus · " + about : "Focus", true);
+    }
+
+    function startCountdown(durationText, nextLabel, forFocus): string {
         const seconds = parseDuration(durationText);
 
         if (seconds <= 0) {
@@ -115,6 +125,7 @@ QtObject {
         running = true;
         notified = false;
         startedAt = now;
+        focus = forFocus === true;
         targetAt = now + seconds * 1000;
         elapsedBeforePause = 0;
         durationSeconds = seconds;
@@ -122,7 +133,7 @@ QtObject {
         currentTime = new Date();
         persistState();
         started();
-        return "started countdown";
+        return focus ? "focus for " + formatSeconds(seconds) : "started countdown";
     }
 
     function startCountdownUntil(finishText, nextLabel): string {
@@ -141,6 +152,7 @@ QtObject {
         running = true;
         notified = false;
         startedAt = now;
+        focus = false;
         targetAt = finishAt;
         elapsedBeforePause = 0;
         durationSeconds = seconds;
@@ -188,6 +200,7 @@ QtObject {
 
     function stop(): string {
         mode = "idle";
+        focus = false;
         label = "";
         running = false;
         notified = false;
@@ -309,6 +322,7 @@ QtObject {
         mode = nextMode;
         label = String(payload.label || "");
         notificationMode = normalizeNotificationMode(payload.notificationMode || "notify");
+        focus = !!payload.focus;
         running = !!payload.running;
         notified = !!payload.notified;
         startedAt = numberValue(payload.startedAt, 0);
@@ -325,6 +339,7 @@ QtObject {
             label: label,
             notificationMode: notificationMode,
             running: running,
+            focus: focus,
             notified: notified,
             startedAt: startedAt,
             targetAt: targetAt,

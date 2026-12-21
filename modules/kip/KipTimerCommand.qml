@@ -8,6 +8,7 @@ import QtQuick
 //   /timer 25m Tea         countdown (25, 25m, 1h30m, 45s)
 //   /timer 15:03 Tea       countdown until a clock time
 //   /timer up Focus        count-up timer
+//   /timer focus 50m EOS   countdown that keeps popups quiet
 //   /timer pause | resume | stop
 QtObject {
     id: rootKipTimerCommand
@@ -15,7 +16,7 @@ QtObject {
     property QtObject timerService: null
 
     // Returns { action, valid, label, seconds, finishAt, preview, error }.
-    // action: status | countdown | until | up | pause | resume | stop
+    // action: status | focus | countdown | until | up | pause | resume | stop
     function plan(argument) {
         const text = String(argument || "").trim();
         const words = text.length > 0 ? text.split(/\s+/) : [];
@@ -37,6 +38,17 @@ QtObject {
         if (first === "up")
             return result("up", true, label(rest, "Timer"), 0, 0, "## Count up · " + label(rest, "Timer") + "\n\nStarts at 00:00 when you press Enter." + replaces(), "");
 
+        if (first === "focus") {
+            const length = timerService.parseDuration(words[1] || "");
+
+            if (length <= 0)
+                return result("focus", false, "", 0, 0, statusMarkdown(), "Say for how long: /timer focus 50m EOS.");
+
+            const about = words.slice(2).join(" ");
+
+            return result("focus", true, about, length, 0, "## Focus " + timerService.formatSeconds(length) + (about.length > 0 ? " · " + about : "") + "\n\nPopups wait until " + clock(Date.now() + length * 1000) + ". Critical ones still show." + replaces(), "");
+        }
+
         const finishAt = timerService.parseFinishAt(words[0]);
 
         if (finishAt > 0) {
@@ -53,7 +65,7 @@ QtObject {
             return result("countdown", true, label(rest, "Countdown"), seconds, ends, "## " + timerService.formatSeconds(seconds) + " · " + label(rest, "Countdown") + "\n\nEnds at " + clock(ends) + "." + replaces(), "");
         }
 
-        return result("status", false, "", 0, 0, statusMarkdown(), "Use 25m, 1h30m, 45s, 15:03, up, pause, resume or stop.");
+        return result("status", false, "", 0, 0, statusMarkdown(), "Use 25m, 1h30m, 45s, 15:03, up, focus, pause, resume or stop.");
     }
 
     // Runs a valid plan. Returns a short line for the notice.
@@ -62,6 +74,9 @@ QtObject {
             return "";
 
         switch (planned.action) {
+        case "focus":
+            timerService.startFocus(String(planned.seconds) + "s", planned.label);
+            return "Focus started. Popups wait until it ends.";
         case "countdown":
             timerService.startCountdown(String(planned.seconds) + "s", planned.label);
             return "Countdown started: " + planned.label + ".";

@@ -2,7 +2,7 @@ import QtQuick
 import "../../../../components" as Components
 
 // A muted bell while do-not-disturb is on, with how many popups it has held
-// back. Left click turns your own quiet off; a recording's quiet ends with it.
+// back. Left click turns your own quiet off; a recording's or focus's quiet ends with it.
 Components.QreepModule {
     id: rootDndButton
 
@@ -41,9 +41,11 @@ Components.QreepModule {
             lines.push("You turned it on");
         if (service.dndRecording)
             lines.push("A recording, until it stops");
+        if (service.dndFocus)
+            lines.push("Focus, until its countdown ends or pauses");
         lines.push(service.dndHeldCount === 1 ? "1 popup held back" : service.dndHeldCount + " popups held back");
         lines.push("They are in the notification center. Critical ones still pop.");
-        lines.push(service.dndManual ? "Left click: turn it off" : "Ends with the recording");
+        lines.push(service.dndManual ? "Left click: turn yours off" : "Ends by itself");
         return lines.join("\n");
     }
 

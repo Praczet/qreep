@@ -9,6 +9,8 @@ Scope {
     required property QtObject theme
     // Shell passes this in so a recording keeps popups quiet while it runs.
     property bool recording: false
+    // And this one while a focus countdown runs.
+    property bool focus: false
     property var osd: null
     property bool centerOpen: false
     readonly property bool popupOpen: notificationService.popupNotifications.length > 0
@@ -22,6 +24,7 @@ Scope {
         id: notificationService
         theme: rootNotification.theme
         dndRecording: rootNotification.recording
+        dndFocus: rootNotification.focus
         osd: rootNotification.osd
 
         onNotificationReceived: notification => {

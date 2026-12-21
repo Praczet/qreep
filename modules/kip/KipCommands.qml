@@ -404,8 +404,8 @@ QtObject {
             kind: "timer",
             takesArgument: true,
             argumentOptional: true,
-            syntax: "/timer [25m|1h30m|15:03|up|pause|resume|stop] [label]",
-            examples: ["/timer", "/timer 25m Tea", "/timer 15:03 Standup", "/timer up Focus", "/timer stop"],
+            syntax: "/timer [25m|1h30m|15:03|up|focus 50m|pause|resume|stop] [label]",
+            examples: ["/timer", "/timer 25m Tea", "/timer 15:03 Standup", "/timer focus 50m EOS", "/timer stop"],
             actions: "Shows what will happen, including which running timer it replaces. Enter does it and closes KIP. Bare /timer shows the current timer."
         },
         {
