@@ -7,6 +7,7 @@ import "modules/notification" as NotificationModule
 import "modules/clipboard" as ClipboardModule
 import "modules/dashboard" as DashboardModule
 import "modules/displays" as DisplaysModule
+import "modules/doctor" as DoctorModule
 import "modules/expose" as ExposeModule
 import "modules/fastpassword" as FastPasswordModule
 import "modules/focus" as FocusModule
@@ -45,8 +46,11 @@ ShellRoot {
         id: systemSensors
     }
 
-    Core.DiskWatch {
-        sensors: systemSensors
+    // Checks the machine now and then, and shows up in the bar only when something is wrong.
+    DoctorModule.Doctor {
+        id: doctor
+
+        theme: qreepTheme
     }
 
     // Feeds the dashboard weather block, and leaves ~/.cache/qreep/weather/current.json
@@ -102,6 +106,7 @@ ShellRoot {
             qreeperController: qreeper
             aegisController: aegis
             displaysController: displays
+            doctorController: doctor
             sensorsService: systemSensors
             shellFullscreenSurfaceOpen: dashboard.open || expose.open || qreeper.atlasOpen || kip.open || orbit.open
 

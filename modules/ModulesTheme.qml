@@ -7,6 +7,7 @@ import "clipboard" as ClipboardModule
 import "dashboard" as DashboardModule
 import "dashboard/features/aegis" as AegisFeature
 import "displays" as DisplaysModule
+import "doctor" as DoctorModule
 import "expose" as ExposeModule
 import "fastpassword" as FastPasswordModule
 import "hablo" as HabloModule
@@ -119,6 +120,10 @@ QtObject {
     }
 
     readonly property QtObject qyui: QyuiModule.QyuiTheme {
+        qreep: rootModulesTheme.qreep
+    }
+
+    readonly property QtObject doctor: DoctorModule.DoctorTheme {
         qreep: rootModulesTheme.qreep
     }
 
