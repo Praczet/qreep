@@ -150,5 +150,7 @@ Generated thumbnails live under:
 ~/.cache/qreep/expose/
 ```
 
+They are deleted when Expose closes, and leftovers when Qreep starts.
+
 No durable preview store. Window thumbnails do not need to become a family
 photo archive.
