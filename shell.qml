@@ -43,6 +43,10 @@ ShellRoot {
         id: systemSensors
     }
 
+    Core.DiskWatch {
+        sensors: systemSensors
+    }
+
     // Feeds the dashboard weather block, and leaves ~/.cache/qreep/weather/current.json
     // for Mox (Fovia's qreep-weather target).
     Core.WeatherService {
