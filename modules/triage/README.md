@@ -190,7 +190,8 @@ JSON stdout, because QML does not need a side hustle as a database client.
 Initial tables:
 
 - `command_events`: append-only command history with command id, provider, argv,
-  timestamp, success state, exit code, risk, trigger, stdout, and stderr.
+  timestamp, success state, exit code, risk, trigger, stdout, and stderr. Stdout
+  is cleared after 30 days; the event itself stays.
 - `review_items`: one row per queued package, keyed by package name.
 - `decisions`: append-only package decisions with kind and optional note.
 
