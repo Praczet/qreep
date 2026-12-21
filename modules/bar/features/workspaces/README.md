@@ -3,8 +3,8 @@
 ## What It Does
 
 Shows Hyprland workspaces in the left bar slot. It starts with the basics:
-active and occupied workspaces, optional empty workspaces, named special
-workspaces, click-to-switch, scroll-to-step, and hover tooltips with window
+active and occupied workspaces, optional empty workspaces, named workspaces
+(`vite`, `dev`) after the numbers, special workspaces, click-to-switch, scroll-to-step, and hover tooltips with window
 lists. Each visible workspace also shows grouped application icons in the pill;
 multiple clients from the same app get one icon with a small count badge.
 
@@ -20,7 +20,7 @@ previews can stay outside, where they belong for now.
 
 ## Where To Change Things
 
-Show empty/special workspaces, the numbered range, window indicators and the
+Show empty/named/special workspaces, the numbered range, window indicators and the
 summary length are in QyUI's Workspaces page, saved under `bar.workspaces` in
 `settings.json`. The rest of the display policy is in `WorkspacesTheme.qml`:
 
@@ -83,6 +83,10 @@ hyprctl activeworkspace -j
 hyprctl clients -j
 hyprctl monitors -j
 ```
+
+Named workspaces have no `id` in Hyprland's JSON, so they are matched by name and
+switched to with `name:<name>`. Like special ones, they are listed only while
+active or holding windows.
 
 Special workspaces are tracked separately from normal active workspaces. Hyprland
 keeps the normal workspace active underneath, so Qreep shows the normal active
