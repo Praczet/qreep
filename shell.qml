@@ -105,6 +105,7 @@ ShellRoot {
             aegisController: aegis
             displaysController: displays
             doctorController: doctor
+            questLogController: questLog
             sensorsService: systemSensors
             shellFullscreenSurfaceOpen: dashboard.open || expose.open || kip.open || orbit.open
 
@@ -185,6 +186,8 @@ ShellRoot {
     }
 
     QuestLogModule.QuestLog {
+        id: questLog
+
         theme: qreepTheme
         placesController: places
         placesService: places.service

@@ -1,6 +1,6 @@
 import QtQuick
 
-// The journal. The floating cards still use the global colours directly.
+// The journal, and the wave in the bar.
 QtObject {
     id: rootQuestLogTheme
 
@@ -22,6 +22,19 @@ QtObject {
     readonly property int questPixelSize: 36
     readonly property int stepPixelSize: 23
     readonly property int bodyPixelSize: 16
+
+    readonly property int waveWidth: 116
+    readonly property int waveHeight: 36
+    readonly property int waveSpacing: 22
+    readonly property int waveMargin: 7
+    readonly property int waveDuration: 700
+    readonly property int pillPixelSize: 14
+    readonly property int tooltipPixelSize: 12
+    readonly property int tooltipNameWidth: 84
+    readonly property int tooltipTextWidth: 330
+    readonly property int newsWidth: 360
+    readonly property int newsDuration: 6000
+    readonly property color waveHollowColor: qreep.surface
 
     readonly property color scrimColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, 0.62)
     readonly property color cardColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.62)

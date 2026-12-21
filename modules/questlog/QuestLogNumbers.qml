@@ -57,6 +57,75 @@ QtObject {
         return result;
     }
 
+    // The quest updated last, in any project: { key, project, name, quest } or null.
+    function latest(projects) {
+        const found = [];
+
+        for (const project of projects)
+            for (const quest of project.snapshot ? project.snapshot.groups.active.slice(0, 1) : [])
+                found.push({ key: project.id + "/" + quest.id, project: project.id, name: project.name, quest: quest });
+        return found.sort((left, right) => right.quest.updatedAt.localeCompare(left.quest.updatedAt))[0] ?? null;
+    }
+
+    // The card's quest that was updated last. The first one may only be waiting the longest.
+    function newest(card) {
+        return card.quests.reduce((best, quest) => quest.updatedAt > best.updatedAt ? quest : best);
+    }
+
+    // How far every quest is, to compare with later.
+    function progress(projects) {
+        const result = {};
+
+        for (const project of projects) {
+            for (const quest of project.snapshot ? project.snapshot.groups.active.concat(project.snapshot.groups.paused, project.snapshot.groups.done) : [])
+                result[project.id + "/" + quest.id] = {
+                    project: project.id,
+                    name: project.name,
+                    title: quest.title,
+                    updatedAt: quest.updatedAt,
+                    completed: quest.completed,
+                    done: quest.status === "done",
+                    next: quest.steps[currentStep(quest)]?.title ?? ""
+                };
+        }
+        return result;
+    }
+
+    // What to say about it, or "". New quests are no news: nothing in them got finished.
+    // The project is left out when it is the one the pill already names.
+    function news(before, after, shownProject) {
+        const moved = Object.keys(after).filter(key => before[key] && !before[key].done && (after[key].done || after[key].completed > before[key].completed)).map(key => after[key]).sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))[0];
+
+        if (!moved)
+            return "";
+
+        const where = moved.project === shownProject ? "" : moved.name + "  ·  ";
+
+        if (moved.done)
+            return where + "Quest done: " + moved.title;
+        return where + (moved.next.length > 0 ? "Next: " + moved.next : "All steps done: " + moved.title);
+    }
+
+    // The wave in the bar. `at` is the step in the middle; between two steps while it moves.
+    function wavePoint(index, at, spacing, width, height, margin) {
+        return {
+            x: width / 2 + (index - at) * spacing,
+            y: height / 2 - Math.sin(index * 1.35) * (height / 2 - margin)
+        };
+    }
+
+    // The part of it from one step to another that fits.
+    function wave(from, to, at, spacing, width, height, margin) {
+        const reach = (width / 2 - margin) / spacing;
+        const start = Math.max(from, at - reach);
+        const end = Math.min(to, at + reach);
+        const pieces = 40;
+
+        if (end - start < 0.01)
+            return [];
+        return Array.from({ length: pieces + 1 }, (_, index) => wavePoint(start + (end - start) * index / pieces, at, spacing, width, height, margin));
+    }
+
     // Where step `index` of `count` sits on the trail: a gentle path, not a ruler.
     function trailPoint(index, count, width, height, margin) {
         const along = count > 1 ? index / (count - 1) : 0.5;

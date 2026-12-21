@@ -45,7 +45,7 @@ QtObject {
 
     // A missing path may have no watchable parent yet.
     property Timer retry: Timer {
-        interval: 5000
+        interval: 5 * 60 * 1000
         repeat: true
         running: rootQuestLogSource.missing
         onTriggered: rootQuestLogSource.refresh()

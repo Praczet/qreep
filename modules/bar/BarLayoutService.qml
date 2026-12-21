@@ -14,7 +14,7 @@ QtObject {
     readonly property var defaultSlots: ({
             left: ["launcher", "workspaces"],
             center: ["potato-fast", "timer", "record", "awake", "dnd", "doctor", "clock", "mpris"],
-            right: ["upchecker", "monitorprofile", "nightlight", "thememode", "borg", "vitals", "battery", "network", "language", "wayvibes", "volume", "tray", "power"]
+            right: ["questlog", "upchecker", "monitorprofile", "nightlight", "thememode", "borg", "vitals", "battery", "network", "language", "wayvibes", "volume", "tray", "power"]
         })
     readonly property var slots: resolveSlots(config.get("bar.slots", null))
     // A string, so it only signals when the layout really changed, not on every settings write.

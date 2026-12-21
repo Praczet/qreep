@@ -37,6 +37,7 @@ Item {
             "awake": { label: "Stay awake", icon: "󰅶", about: "Shows while idle is held off, by you or a recording. Click lets it sleep.", waiting: "nothing is holding the screen awake" },
             "dnd": { label: "Do not disturb", icon: "󰂛", about: "Shows while popups are quiet, with how many were held back. Click turns it off.", waiting: "do not disturb is off" },
             "doctor": { label: "Doctor", icon: "󰓙", about: "Shows only while something is wrong with the machine. Click says what, and what to do.", waiting: "nothing is wrong" },
+            "questlog": { label: "Quests", icon: "󰓾", about: "The quest updated last as a wave, and how many wait. Opens up when a step is finished. Click opens the journal.", waiting: "no active quest" },
             "clock": { label: "Clock", icon: "󰥔", about: "Time, event dots, calendar popup." },
             "mpris": { label: "Media", icon: "󰎆", about: "Current playback, with a player popup." },
             "upchecker": { label: "Updates", icon: "󰏕", about: "Pending updates. Its panel stays on the right wherever this sits." },

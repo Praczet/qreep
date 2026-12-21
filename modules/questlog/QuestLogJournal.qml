@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Effects
-import QtQml.Models
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -11,21 +10,14 @@ PanelWindow {
     id: rootQuestLogJournal
 
     required property QtObject theme
-    required property var projects
-    required property bool open
+    required property QtObject controller
 
     readonly property QtObject qt: theme.modules.questlog
-    property int revision: 0
-    readonly property var sources: {
-        revision;
-        return Array.from({ length: files.count }, (_, index) => files.objectAt(index)).filter(source => source !== null);
-    }
-    // Wait for all of them, or the cards arrive one by one and shove each other around.
-    readonly property bool ready: sources.length === projects.length && sources.every(source => source.snapshot !== null || source.missing || !source.problem.startsWith("Looking"))
-    readonly property var logs: ready ? sources.map(source => ({ id: source.project.id, name: source.project.name, snapshot: source.snapshot })) : []
-    readonly property var cards: counting.cards(logs)
-    readonly property var totals: counting.totals(logs, Date.now())
-    readonly property var broken: ready ? sources.filter(source => source.problem.length > 0 && !source.missing) : []
+    readonly property QtObject counting: controller.numbers
+    readonly property bool open: controller.open
+    readonly property bool ready: controller.ready
+    readonly property var cards: counting.cards(controller.logs)
+    readonly property var totals: controller.totals
     property string selectedId: ""
     readonly property int selectedIndex: Math.max(0, cards.findIndex(card => card.id === selectedId))
     // Which quest each project shows.
@@ -50,6 +42,11 @@ PanelWindow {
 
     onOpenChanged: presence = open && ready ? 1 : 0
     onReadyChanged: presence = open && ready ? 1 : 0
+    // The first frame is empty on purpose, or there is nothing to fade from.
+    Component.onCompleted: Qt.callLater(() => {
+        goToWanted();
+        presence = open && ready ? 1 : 0;
+    })
 
     Behavior on presence {
         NumberAnimation {
@@ -58,27 +55,8 @@ PanelWindow {
         }
     }
 
-    QuestLogNumbers {
-        id: counting
-    }
-
     ResumeModule.ResumeText {
         id: phrases
-    }
-
-    Instantiator {
-        id: files
-
-        model: rootQuestLogJournal.projects
-        onObjectAdded: rootQuestLogJournal.revision++
-        onObjectRemoved: rootQuestLogJournal.revision++
-
-        delegate: QuestLogSource {
-            required property var modelData
-            readonly property var project: modelData
-
-            projectPath: modelData.path
-        }
     }
 
     FileView {
@@ -171,7 +149,7 @@ PanelWindow {
                     required property int index
 
                     qt: rootQuestLogJournal.qt
-                    numbers: counting
+                    numbers: rootQuestLogJournal.counting
                     wording: phrases
                     card: modelData
                     height: rootQuestLogJournal.qt.cardHeight
@@ -187,9 +165,9 @@ PanelWindow {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: rootQuestLogJournal.broken.length > 0 ? rootQuestLogJournal.broken.map(source => source.project.name + ": " + source.problem).join("\n") : rootQuestLogJournal.cards.length === 0 ? "No active quests in the projects from Places." : "←→ project   ↑↓ quest   Enter open in Places   Esc"
+            text: rootQuestLogJournal.controller.problems.length > 0 ? rootQuestLogJournal.controller.problems.join("\n") : rootQuestLogJournal.cards.length === 0 ? "No active quests in the projects from Places." : "←→ project   ↑↓ quest   Enter open in Places   Esc"
             textFormat: Text.PlainText
-            color: rootQuestLogJournal.broken.length > 0 ? rootQuestLogJournal.qt.waitingColor : rootQuestLogJournal.qt.dimColor
+            color: rootQuestLogJournal.controller.problems.length > 0 ? rootQuestLogJournal.qt.waitingColor : rootQuestLogJournal.qt.dimColor
             font.pixelSize: rootQuestLogJournal.qt.captionPixelSize
         }
     }
@@ -225,6 +203,16 @@ PanelWindow {
             if (rootQuestLogJournal.cards.length > 0)
                 rootQuestLogJournal.projectRequested(rootQuestLogJournal.cards[rootQuestLogJournal.selectedIndex].id);
         }
+    }
+
+    function goToWanted() {
+        const wanted = controller.wanted;
+        const card = wanted ? cards.find(item => item.id === wanted.project) : null;
+
+        if (!card)
+            return;
+        selectedId = card.id;
+        questIndexes = { [card.id]: Math.max(0, card.quests.findIndex(quest => quest.id === wanted.quest)) };
     }
 
     function move(step) {

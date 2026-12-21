@@ -51,6 +51,42 @@ TestCase {
         compare(at([]), -1);
     }
 
+    function test_latest_and_news() {
+        const first = quest("Old", "2026-12-01T00:00:00Z", 1, 3, "active");
+        const second = quest("New", "2026-12-02T00:00:00Z", 1, 3, "active");
+
+        first.id = "old";
+        second.id = "new";
+        first.steps = [{ title: "a", status: "done" }, { title: "b", status: "active" }];
+        const logs = [project("p", [first]), project("q", [second])];
+        const before = numbers.progress(logs);
+
+        compare(numbers.latest(logs).key, "q/new");
+        compare(numbers.latest([]), null);
+        compare(numbers.news(before, before, "q"), "");
+        compare(numbers.news({}, before, "q"), "");
+        compare(numbers.news(before, Object.assign({}, before, { "p/old": Object.assign({}, before["p/old"], { completed: 2, next: "c" }) }), "q"), "p  ·  Next: c");
+        compare(numbers.news(before, Object.assign({}, before, { "p/old": Object.assign({}, before["p/old"], { done: true }) }), "p"), "Quest done: Old");
+    }
+
+    function test_newest_is_not_the_waiting_one() {
+        const waiting = quest("waits", "2026-12-01T00:00:00Z", 0, 1, "blocked");
+        const card = numbers.cards([project("p", [quest("new", "2026-12-02T00:00:00Z", 0, 1, "active"), waiting])])[0];
+
+        compare([card.quests[0].title, numbers.newest(card).title], ["waits", "new"]);
+    }
+
+    function test_wave() {
+        const wave = numbers.wave(0, 10, 4, 22, 116, 30, 7);
+
+        verify(wave[0].x >= 6.9 && wave[wave.length - 1].x <= 109.1);
+        verify(wave.every(point => point.y >= 6.9 && point.y <= 23.1));
+        compare(numbers.wavePoint(4, 4, 22, 116, 30, 7).x, 58);
+        compare(numbers.wave(3, 3, 3, 22, 116, 30, 7).length, 0);
+        // Before the first step there is no path.
+        compare(numbers.wave(0, 10, 0, 22, 116, 30, 7)[0].x, 58);
+    }
+
     function test_trail_stays_inside() {
         for (const count of [1, 2, 3, 24, 74]) {
             for (let index = 0; index < count; index++) {
