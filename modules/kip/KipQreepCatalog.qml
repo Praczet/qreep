@@ -160,7 +160,7 @@ QtObject {
         "qreep-polkit.showLog", "qreep-polkit.demo", "qreep-polkit.registrationState", "qreep-polkit.logPath", "qreep-polkit.toggle",
         "qreep-aegis.copyText", "qreep-aegis.copyJson",
         "qreep-bar.getMode", "qreep-bar-pill.listPills", "qreep-bar-pill.state",
-        "qreep-vitals.listIndicators", "qreep-vitals.state", "qreep-places.state", "qreep-resume.state", "qreep-resume.greet",
+        "qreep-vitals.listIndicators", "qreep-vitals.state", "qreep-places.state", "qreep-resume.state", "qreep-resume.greet", "qreep-resume.unlocked",
         "qreep-bar-attention.state",
         "qreep-mpris.state", "qreep-language.state", "qreep-screenshot.state", "qreep-record.state", "qreep-awake.state", "qreep-focus.state", "qreep-notification.dndState", "qreep-sound.state", "qreep-nightlight.state", "qreep-wayvibes.state",
         "qreep-schedule.list", "qreep-schedule.state", "qreep-schedule.run", "qreep-schedule.allow",

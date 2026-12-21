@@ -34,6 +34,8 @@ QtObject {
     // Away this long, by the clock, and the card greets you.
     readonly property int awayMinutes: 45
     readonly property int idleSeconds: 120
+    // The same after unlocking, when the screen was locked this long. 0 means every time.
+    readonly property int lockedMinutes: 5
     // It leaves by itself when nobody asked for it.
     readonly property int greetingDuration: 90000
 }

@@ -48,6 +48,21 @@ Scope {
             rootResume.show(true);
         }
 
+        // The lock script (Adam's hypr/scripts/lock.sh) calls this after every unlock.
+        function unlocked(seconds: int): string {
+            if (seconds < rootResume.rt.lockedMinutes * 60)
+                return "too short";
+            if (rootResume.open && !rootResume.greeting)
+                return "already open";
+
+            // The first key press may have greeted you behind the lock already. Start over,
+            // so the card is fresh and stays its full time.
+            greetingTimer.stop();
+            rootResume.show(true);
+            greetingTimer.start();
+            return "greeting";
+        }
+
         function state(): string {
             return "open=" + rootResume.open + " greeting=" + rootResume.greeting + " projects=" + rootResume.projects.map(project => project.id).join(",") + (rootResume.problem.length > 0 ? " problem=" + rootResume.problem : "");
         }
@@ -102,6 +117,8 @@ Scope {
     }
 
     Timer {
+        id: greetingTimer
+
         running: rootResume.open && rootResume.greeting
         interval: rootResume.rt.greetingDuration
         onTriggered: rootResume.hide()
