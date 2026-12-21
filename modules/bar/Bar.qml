@@ -22,6 +22,7 @@ import "./features/network" as NetworkFeature
 import "./features/workspaces" as WorkspacesFeature
 import "./features/launcher" as LauncherFeature
 import "./features/language" as LanguageFeature
+import "./features/thememode" as ThemeModeFeature
 import "./features/wayvibes" as WayvibesFeature
 import "./features/battery" as BatteryFeature
 import "./features/volume" as VolumeFeature
@@ -61,6 +62,7 @@ PanelWindow {
             "upchecker": upcheckerButton,
             "monitorprofile": monitorProfileButton,
             "nightlight": nightLightButton,
+            "thememode": themeModeButton,
             "borg": borg,
             "vitals": vitalsButton,
             "battery": battery,
@@ -84,7 +86,7 @@ PanelWindow {
     readonly property int activeBarHeight: rootBar.theme.modules.bar.height
     readonly property int activeTopPadding: collapsed ? 0 : rootBar.theme.modules.bar.topPadding
     readonly property int visibleFootprintHeight: collapsed ? rootBar.theme.modules.bar.collapsedHeight : rootBar.activeTopPadding + rootBar.activeBarHeight
-    readonly property var runtimePillIds: ["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "upchecker", "monitorprofile", "nightlight", "borg", "potato-fast", "vitals", "battery", "network", "language", "wayvibes", "volume", "qreeper", "tray"]
+    readonly property var runtimePillIds: ["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "upchecker", "monitorprofile", "nightlight", "thememode", "borg", "potato-fast", "vitals", "battery", "network", "language", "wayvibes", "volume", "qreeper", "tray"]
     // Launcher and power are not runtime pills, so they never keep a collapsed slot open.
     readonly property bool leftSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.left)
     readonly property bool centerSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.center)
@@ -234,6 +236,14 @@ PanelWindow {
         log: qreepLog
     }
 
+    ThemeModeFeature.ThemeModeService {
+        id: themeModeService
+        log: qreepLog
+        command: rootBar.theme.modules.bar.thememode.command
+
+        onPopupToggleRequested: themeModePopup.visible = !themeModePopup.visible
+    }
+
     WayvibesFeature.WayvibesService {
         id: wayvibesService
         log: qreepLog
@@ -337,6 +347,11 @@ PanelWindow {
 
         if (id === "nightlight") {
             nightLightPopup.visible = false;
+            return;
+        }
+
+        if (id === "thememode") {
+            themeModePopup.visible = false;
             return;
         }
 
@@ -732,6 +747,26 @@ PanelWindow {
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
 
+            ThemeModeFeature.ThemeModeButton {
+                id: themeModeButton
+
+                visible: rootBar.pillEnabled("thememode")
+                collapsedPill: rootBar.pillCollapsed("thememode")
+                theme: rootBar.theme
+                service: themeModeService
+
+                onClicked: {
+                    sharedTooltip.hideLater();
+                    themeModeService.toggle();
+                }
+                onRightClicked: {
+                    sharedTooltip.hideLater();
+                    themeModePopup.visible = !themeModePopup.visible;
+                }
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipHideRequested: sharedTooltip.hideLater()
+            }
+
             BorgFeature.Borg {
                 id: borg
 
@@ -1032,6 +1067,14 @@ PanelWindow {
             theme: rootBar.theme
             controller: rootBar.nightLightController
             anchorItem: nightLightButton
+        }
+
+        ThemeModeFeature.ThemeModePopup {
+            id: themeModePopup
+
+            theme: rootBar.theme
+            service: themeModeService
+            anchorItem: themeModeButton
         }
 
         WayvibesFeature.WayvibesPopup {

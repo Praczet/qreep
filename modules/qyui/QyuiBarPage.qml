@@ -41,6 +41,7 @@ Item {
             "upchecker": { label: "Updates", icon: "󰏕", about: "Pending updates. Its panel stays on the right wherever this sits." },
             "monitorprofile": { label: "Monitor profile", icon: "󰍹", about: "The monitor layout Hyprland reports." },
             "nightlight": { label: "Night light", icon: "󰖔", about: "hyprsunset temperature. Click opens on/off and presets, scroll warms or cools.", waiting: "hyprsunset is not answering" },
+            "thememode": { label: "Theme", icon: "󰽥", about: "Dark or light desktop (spore mode). Click switches, right click picks the light/dark pair. Each switch replants for about a minute." },
             "borg": { label: "Borg", icon: "󰀼", about: "Backup status. Keeps checking while hidden." },
             "vitals": { label: "Vitals", icon: "󰓅", about: "System gauges. Stops polling while hidden.", waiting: "no indicators on" },
             "battery": { label: "Battery", icon: "󰁹", about: "Battery state from UPower." },
