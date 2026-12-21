@@ -1,6 +1,8 @@
 # QuestLog bar pill design
 
-Status: design only, written 2026-11-23. Nothing described here is built yet.
+Status: written 2026-11-23, and not built this way. The pill that exists is a wave, not
+text, has no settings of its own, and lives with the journal: see
+`modules/questlog/README.md`. Kept for the reasoning.
 
 ## Purpose
 
