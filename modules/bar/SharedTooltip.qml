@@ -17,6 +17,9 @@ PopupWindow {
     // What wants attention, above the ordinary content: [{ level, title, message, file }].
     property var alerts: []
     property var pendingAlerts: []
+    // A pill with more to show than text passes a Component. It replaces title and content.
+    property Component body: null
+    property Component pendingBody: null
     readonly property bool hasError: alerts.some(alert => alert.level === "error")
     // The body pops past its size for a moment. Without room for that, its edges get cut.
     readonly property real popRoom: Math.max(1, rootSharedTooltip.theme.modules.bar.tooltip.popScale)
@@ -42,7 +45,7 @@ PopupWindow {
         item: tooltipBody
     }
 
-    function showFor(anchorItem, title, content, style, alerts) {
+    function showFor(anchorItem, title, content, style, alerts, body) {
         hideTimer.stop()
         hideAnimation.stop()
 
@@ -51,6 +54,7 @@ PopupWindow {
         pendingContent = content
         pendingStyle = style || "normal"
         pendingAlerts = alerts || []
+        pendingBody = body || null
 
         if (visible) {
             applyPendingRequest(false)
@@ -74,6 +78,7 @@ PopupWindow {
         content = pendingContent
         style = pendingStyle
         alerts = pendingAlerts
+        body = pendingBody
         visible = true
 
         if (animate)
@@ -105,7 +110,7 @@ PopupWindow {
             Text {
                 id: tooltipTitle
 
-                visible: text.length > 0
+                visible: text.length > 0 && !rootSharedTooltip.body
                 text: rootSharedTooltip.title
                 color: rootSharedTooltip.theme.modules.bar.tooltip.titleTextColor
                 font.pixelSize: rootSharedTooltip.theme.modules.bar.tooltip.titlePixelSize
@@ -195,10 +200,17 @@ PopupWindow {
             Text {
                 id: tooltipText
 
+                visible: !rootSharedTooltip.body
                 text: rootSharedTooltip.content
                 color: rootSharedTooltip.theme.modules.bar.tooltip.contentTextColor
                 font.pixelSize: rootSharedTooltip.theme.modules.bar.tooltip.contentPixelSize
                 lineHeight: rootSharedTooltip.theme.modules.bar.tooltip.contentLineHeight
+            }
+
+            Loader {
+                active: rootSharedTooltip.visible
+                visible: item !== null
+                sourceComponent: rootSharedTooltip.body
             }
         }
     }
