@@ -1,0 +1,47 @@
+# Resume
+
+`qreep-resume`: "Where was I?". One card with the three projects you touched last,
+newest first, and what each one waits for: a Claude session, the current quest,
+uncommitted files, unpushed commits, your last commit. Errors that Qreep has a
+report for stand on top.
+
+## Use
+
+**Where was I?** in KIP's Qreep list, or:
+
+```bash
+quickshell -c qreep ipc call qreep-resume toggle
+quickshell -c qreep ipc call qreep-resume greet
+```
+
+↑↓ or Tab choose, Enter or a click opens the project in Places, Esc closes.
+
+After 45 minutes away (`ResumeTheme.awayMinutes`) it greets you by itself; `greet`
+shows that version without the wait. It takes no keyboard focus, blocks no clicks
+beside the card, and leaves after 90 seconds. The break is measured by the clock,
+because the laptop suspends halfway through it.
+
+## Where the answer comes from
+
+`tools/resume/resume.py`, run each time the card opens. It reads and never writes:
+
+| What | From |
+| --- | --- |
+| which projects | `~/.config/qreep/places.json`. Not in there, not on the card. |
+| last touched | your newest commit, or the newest file with uncommitted changes |
+| quest | the project's QuestLog: the active quest updated last, and its current step |
+| Claude | `sessions/*.json` in `~/.claude` and `~/.claude-private`: name and state, not the conversation |
+| errors | `$XDG_RUNTIME_DIR/qreep/attention/` |
+
+Nothing records what you do, so there is nothing to leak or clean up. The price:
+reading code without changing it leaves no trace, and the card will not know.
+
+Files the theme rewrites (`UnclaimedBloom*`, `matugen.*`) do not count, or every new
+wallpaper would look like work on Qreep.
+
+## Files
+
+* `Resume.qml` - IPC, the break, running the helper.
+* `ResumePanel.qml` - the card.
+* `ResumeText.qml` - the wording, tested in `tests/tst_resume_text.qml`.
+* `ResumeTheme.qml` - sizes, colours, times.

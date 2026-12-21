@@ -87,8 +87,9 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-notific
 ```
 
 While it is on, popups stay quiet. Every notification still lands in the
-center, and critical ones still pop. Two holders: you (`setDnd`, `toggleDnd`)
-and a running recording, so a screencast does not show the world your chat.
+center, and critical ones still pop. Three holders: you (`setDnd`, `toggleDnd`),
+a running recording, so a screencast does not show the world your chat, and
+[Focus](../focus/README.md), which says afterwards what waited.
 `setDnd off` drops only your hold. Nothing is saved across restarts.
 
 The bar pill `dnd` (`modules/bar/features/dnd/DndButton.qml`, center slot)

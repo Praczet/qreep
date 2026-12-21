@@ -61,7 +61,8 @@ indicators need (`cpu`, `sensors`, `disk`), and only while the pill is visible.
 
 * `/proc/stat` - `FileView.reload()` every `cpuInterval` (2 s). No process spawn.
 * hwmon - one `grep -H .` over the resolved files every `sensorInterval` (3 s).
-* disk - `df` every `diskInterval` (60 s).
+* disk - `df` every `diskInterval` (60 s). `core/DiskWatch.qml` always asks for this one,
+  to warn you even when this pill is hidden.
 
 hwmon devices are discovered once, by their `name` file. `hwmonN` indexes move
 between boots and are not to be trusted.

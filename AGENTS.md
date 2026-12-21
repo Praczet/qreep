@@ -23,6 +23,7 @@ qreep/
 │   ├── displays/
 │   ├── expose/
 │   ├── fastpassword/
+│   ├── focus/
 │   ├── hablo/
 │   ├── kip/
 │   ├── nightlight/
@@ -36,6 +37,7 @@ qreep/
 │   ├── questlog/
 │   ├── qyui/
 │   ├── record/
+│   ├── resume/
 │   ├── schedule/
 │   ├── screenshot/
 │   ├── sound/
@@ -144,13 +146,13 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 
 | File | Synced against | Sync date |
 | --- | --- | --- |
-| `AGENTS.md` | `30f81dd` | `2026-12-21` |
+| `AGENTS.md` | `0c55a71` | `2026-12-21` |
 | `README.md` | `01efa6a` | `2026-11-03` |
 | `README_when_bored.md` | `01efa6a` | `2026-11-03` |
 | `docs/archive/README.md` | `865c8af` | `2026-10-23` |
 | `docs/bar-ownership-map.md` | `7765957` | `2026-11-06` |
 | `docs/feature-design-notes.md` | `30f81dd` | `2026-12-21` |
-| `docs/module-map.md` | `f34d446` | `2026-12-21` |
+| `docs/module-map.md` | `0c55a71` | `2026-12-21` |
 | `modules/record/README.md` | `0a0d60d` | `2026-11-06` |
 | `modules/awake/README.md` | `7765957` | `2026-11-06` |
 | `modules/aegis/README.md` | `1a769ca` | `2026-07-08` |
@@ -167,7 +169,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/bar/features/timer/README.md` | `0176cf4` | `2026-07-13` |
 | `modules/bar/features/tray/README.md` | `865c8af` | `2026-10-23` |
 | `modules/bar/features/upchecker/README.md` | `9438e75` | `2026-07-20` |
-| `modules/bar/features/vitals/README.md` | `96d2e15` | `2026-10-19` |
+| `modules/bar/features/vitals/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/bar/features/volume/README.md` | `7765957` | `2026-11-06` |
 | `modules/bar/features/wayvibes/README.md` | `1b3c89f` | `2026-11-23` |
 | `modules/bar/features/workspaces/README.md` | `f34d446` | `2026-12-21` |
@@ -180,9 +182,10 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/dashboard/features/wotd/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/expose/README.md` | `30f81dd` | `2026-12-21` |
 | `modules/fastpassword/README.md` | `043af6f` | `2026-11-03` |
-| `modules/kip/README.md` | `b5b9bda` | `2026-10-19` |
+| `modules/focus/README.md` | `0c55a71` | `2026-12-21` |
+| `modules/kip/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/nightlight/README.md` | `7a3d9b3` | `2026-11-06` |
-| `modules/notification/README.md` | `7765957` | `2026-11-06` |
+| `modules/notification/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/orbit/README.md` | `7765957` | `2026-11-06` |
 | `modules/osd/README.md` | `30f81dd` | `2026-12-21` |
 | `modules/places/README.md` | `865c8af` | `2026-10-23` |
@@ -190,13 +193,14 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/prism/README.md` | `fcd38ff` | `2026-10-19` |
 | `modules/qreeper/README.md` | `292493f` | `2026-10-12` |
 | `modules/qyui/README.md` | `52fcacb` | `2026-11-04` |
+| `modules/resume/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/schedule/README.md` | `9f36a5f` | `2026-11-06` |
 | `modules/screenshot/README.md` | `865c8af` | `2026-10-23` |
 | `modules/sound/README.md` | `7765957` | `2026-11-06` |
 | `modules/timer/README.md` | `0176cf4` | `2026-07-13` |
 | `modules/triage/README.md` | `30f81dd` | `2026-12-21` |
 | `modules/wallpaper/README.md` | `b5b9bda` | `2026-10-19` |
-| `tools/attention/README.md` | `f34d446` | `2026-12-21` |
+| `tools/attention/README.md` | `0c55a71` | `2026-12-21` |
 | `tools/jarvis/README.md` | `4481015` | `2026-10-15` |
 | `tools/kip/README.md` | `d9a9762` | `2026-11-02` |
 
