@@ -62,6 +62,7 @@ install_rust_helper() {
   printf 'installed %s\n' "${bin_dir}/${target_name}"
 }
 
+install_script "scripts/qreep-attention_v0.0.1" "qreep-attention"
 install_script "scripts/qreep-bloom-notify" "qreep-bloom-notify"
 install_script "scripts/qreep-calendar-sync_v0.0.1" "qreep-calendar-sync"
 install_script "scripts/qreep-calendar-google-sync_v0.0.1" "qreep-calendar-google-sync"

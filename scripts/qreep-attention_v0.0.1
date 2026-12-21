@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Mark a Hyprland workspace in Qreep's bar while something on it is broken.
+
+Description: Puts a red dot on this terminal's workspace when a command fails.
+Usage:
+  qreep-attention run [--name N] [--title T] [--workspace W] -- npm test
+  qreep-attention set [--name N] [--title T] [--workspace W] [--file F] [--warning] MESSAGE
+  qreep-attention clear NAME
+  qreep-attention list
+
+`run` runs the command as usual and exits with its exit code. A failure leaves a
+report; the same command passing in the same folder takes it away. So does
+`clear`, or logging out. Ctrl+C is not a failure and changes nothing.
+
+The report holds the program and its first plain words, never the options: those
+sometimes carry a password. Contract: tools/attention/README.md.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+
+DIR = Path(os.environ.get("XDG_RUNTIME_DIR", "/nonexistent")) / "qreep/attention"
+
+
+def say(text):
+    print(f"qreep-attention: {text}", file=sys.stderr)
+
+
+def hyprctl(what):
+    try:
+        done = subprocess.run(["hyprctl", what, "-j"], capture_output=True, text=True, timeout=3)
+        return json.loads(done.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
+def ancestors():
+    pid, found = os.getpid(), []
+    while pid > 1:
+        found.append(pid)
+        try:
+            # The name sits in brackets and may hold spaces, so read after the last one.
+            pid = int(Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[1])
+        except (OSError, ValueError, IndexError):
+            break
+    return found
+
+
+def own_workspace(clients, active, pids):
+    """The workspace of the terminal this runs in. One kitty may own several windows:
+    then it is the focused one, because somebody just pressed Enter there."""
+    for pid in pids:
+        windows = [client for client in clients or [] if client.get("pid") == pid]
+        if windows:
+            focused = [client for client in windows if client.get("address") == (active or {}).get("address")]
+            return (focused or windows)[0]["workspace"]["name"]
+    return ""
+
+
+def plain_words(command):
+    words = [os.path.basename(command[0])]
+    for word in command[1:3]:
+        if word.startswith("-") or not re.fullmatch(r"[\w./:-]{1,40}", word):
+            break
+        words.append(word)
+    return " ".join(words)
+
+
+def safe_name(text):
+    return re.sub(r"[^a-z0-9-]+", "-", text.lower()).strip("-")[:60] or "report"
+
+
+def write_report(name, report):
+    if not DIR.is_dir():
+        say("Qreep is not running, so there is no bar to mark.")
+        return False
+    if not report["workspace"]:
+        say("Could not tell which workspace this terminal is on. Pass --workspace NAME.")
+        return False
+    handle, temporary = tempfile.mkstemp(dir=DIR, prefix=".", suffix=".tmp")
+    with os.fdopen(handle, "w", encoding="utf-8") as file:
+        json.dump({"schemaVersion": 1, **report}, file)
+    os.replace(temporary, DIR / f"{name}.json")
+    return True
+
+
+def run_command(command):
+    """Exit code as a shell would report it, and whether somebody stopped it on purpose."""
+    try:
+        child = subprocess.Popen(command)
+    except OSError as error:
+        say(f"cannot start {command[0]}: {error.strerror}")
+        return (127 if isinstance(error, FileNotFoundError) else 126), False
+    # The terminal sends Ctrl+C to both; wait for the command to finish its goodbye.
+    signal.signal(signal.SIGINT, lambda *_: None)
+    signal.signal(signal.SIGTERM, lambda *_: child.terminate())
+    code = child.wait()
+    code = 128 - code if code < 0 else code
+    return code, code in (130, 143)
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="qreep-attention", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    actions = parser.add_subparsers(dest="action", required=True)
+    for action in ("run", "set"):
+        sub = actions.add_parser(action)
+        sub.add_argument("--name", help="report name; the same name replaces the report")
+        sub.add_argument("--title", help="default: the current folder's name")
+        sub.add_argument("--workspace", help="default: the one this terminal is on")
+        if action == "run":
+            sub.add_argument("command", nargs=argparse.REMAINDER)
+        else:
+            sub.add_argument("--file", default="")
+            sub.add_argument("--warning", action="store_true", help="amber instead of red")
+            sub.add_argument("message")
+    actions.add_parser("clear").add_argument("name")
+    actions.add_parser("list")
+    args = parser.parse_args()
+
+    if args.action == "list":
+        for path in sorted(DIR.glob("*.json")):
+            try:
+                report = json.loads(path.read_text(encoding="utf-8"))
+                print(f"{path.stem}\t{report['level']}\t{report['workspace']}\t{report.get('title', '')}: {report.get('message', '')}")
+            except (OSError, ValueError, KeyError):
+                print(f"{path.stem}\tunreadable")
+        return 0
+    if args.action == "clear":
+        path = DIR / f"{safe_name(args.name)}.json"
+        if not path.exists():
+            say(f"no report named {args.name}. `qreep-attention list` shows what there is.")
+            return 1
+        path.unlink()
+        return 0
+
+    folder = Path.cwd()
+    # Asked now, not after the run: by then you may be looking at something else.
+    workspace = args.workspace or own_workspace(hyprctl("clients"), hyprctl("activewindow"), ancestors())
+    title = args.title or folder.name
+
+    if args.action == "set":
+        report = {"workspace": workspace, "level": "warning" if args.warning else "error", "title": title, "message": args.message, "file": args.file}
+        return 0 if write_report(safe_name(args.name or folder.name), report) else 1
+
+    command = args.command[1:] if args.command[:1] == ["--"] else args.command
+    if not command:
+        parser.error("run needs a command: qreep-attention run -- npm test")
+    digest = hashlib.sha256("\0".join([str(folder), *command]).encode()).hexdigest()[:8]
+    name = safe_name(args.name) if args.name else safe_name(f"run-{folder.name}"[:50]) + "-" + digest
+    code, stopped = run_command(command)
+    if code == 0:
+        (DIR / f"{name}.json").unlink(missing_ok=True)
+    elif not stopped:
+        write_report(name, {"workspace": workspace, "level": "error", "title": title, "message": f"{plain_words(command)} failed (exit {code})"})
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
