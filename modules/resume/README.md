@@ -16,10 +16,15 @@ quickshell -c qreep ipc call qreep-resume greet
 
 ↑↓ or Tab choose, Enter or a click opens the project in Places, Esc closes.
 
-After 45 minutes away (`ResumeTheme.awayMinutes`) it greets you by itself; `greet`
-shows that version without the wait. It takes no keyboard focus, blocks no clicks
+It greets you by itself when you unlock a screen that was locked for 5 minutes or
+more (`ResumeTheme.lockedMinutes`, 0 for every time), and after 45 minutes away without
+a lock (`awayMinutes`). `greet` shows that version without the wait. It takes no keyboard focus, blocks no clicks
 beside the card, and leaves after 90 seconds. The break is measured by the clock,
 because the laptop suspends halfway through it.
+
+Qreep does not watch the lock itself. Adam's `~/.config/hypr/scripts/lock.sh` runs
+`hyprlock` and then calls `qreep-resume unlocked <seconds>`; hypridle's `lock_cmd` and
+`SUPER+L` both use that script. A `hyprlock` started any other way greets nobody.
 
 ## Where the answer comes from
 
