@@ -7,7 +7,7 @@ QtObject {
 
     required property QtObject theme
 
-    signal messageRequested(var message, var durationMs, var position, var title, var icon, var iconSize, var progress)
+    signal messageRequested(var message, var durationMs, var position, var title, var icon, var iconSize, var progress, var delta, var size, var maxWidth)
     signal hideRequested()
 
     property string pendingAudioKind
@@ -93,8 +93,8 @@ QtObject {
         onTriggered: rootOsdService.queryPlayer()
     }
 
-    function showMessage(message, durationMs, position, title, icon, iconSize, progress) {
-        rootOsdService.messageRequested(message, durationMs, position, title, icon, iconSize, progress);
+    function showMessage(message, durationMs, position, title, icon, iconSize, progress, delta, size, maxWidth) {
+        rootOsdService.messageRequested(message, durationMs, position, title, icon, iconSize, progress, delta, size, maxWidth);
     }
 
     function showJSON(payload) {
@@ -105,7 +105,7 @@ QtObject {
                 throw new Error("Missing required fields");
             }
 
-            showMessage(request.message, request.durationMs || theme.modules.osd.defaultDuration, request.position || theme.modules.osd.defaultPosition, request.title || "", request.icon || "", request.iconSize || theme.modules.osd.iconSize, request.progress);
+            showMessage(request.message, request.durationMs || theme.modules.osd.defaultDuration, request.position || theme.modules.osd.defaultPosition, request.title || "", request.icon || "", request.iconSize, request.progress, request.delta, request.size, request.maxWidth);
         } catch (e) {
             showMessage("Invalid JSON payload", theme.modules.osd.defaultDuration);
         }

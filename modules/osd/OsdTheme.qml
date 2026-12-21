@@ -32,6 +32,14 @@ QtObject {
     readonly property int progressMessageTextPixelSize: 18
     readonly property int progressHeight: 8
     readonly property int progressSpacing: 18
+    // Message sizes: multiplies text, icon, padding and the default widths.
+    readonly property var sizeScales: ({
+            "small": 0.8,
+            "normal": 1,
+            "large": 2
+        })
+    readonly property string defaultSize: "normal"
+    readonly property int maxWidth: 600
     readonly property int playerQueryDelay: 120
     readonly property int defaultDuration: 1600
     readonly property string defaultPosition: "bottom"
