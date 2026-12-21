@@ -80,6 +80,19 @@ QtObject {
         onExited: (exitCode, exitStatus) => rootExposeService.applyCaptureBatchOutput(exitCode)
     }
 
+    readonly property Process cleanupRunner: Process {}
+
+    // Fallback previews are screenshots of real windows, so they live only while
+    // Expose is open. Skipped while the next open is already on its way.
+    function clearThumbnails() {
+        if (waitingForOpen)
+            return;
+
+        thumbnailByKey = ({});
+        cleanupRunner.command = ["find", thumbnailDir, "-maxdepth", "1", "-type", "f", "-name", "*.png", "-delete"];
+        cleanupRunner.running = true;
+    }
+
     function refresh() {
         error = "";
         clientsLoaded = false;

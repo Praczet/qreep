@@ -20,6 +20,14 @@ Scope {
         onOpenReady: rootExpose.open = true
     }
 
+    onPanelLoadedChanged: {
+        if (!panelLoaded)
+            exposeService.clearThumbnails();
+    }
+
+    // Whatever a crash or an older Qreep left behind.
+    Component.onCompleted: exposeService.clearThumbnails()
+
     readonly property IpcHandler ipc: IpcHandler {
         target: "qreep-expose"
 
