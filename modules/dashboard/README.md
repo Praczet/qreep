@@ -60,7 +60,7 @@ Life blocks (main dashboard only):
 | `today` | the bar clock's calendar files, through its own `EventStore` with `ipcEnabled: false`; `~/.config/qreep/schedule.json` and `~/.cache/qreep/schedule/*.json` | `personalLimit` (2), `tomorrowLimit` (3), `showSchedule` (true), `indent` (14), `showWeek` (true), `weekDots` (4) |
 | `potato-fast` | `potato-fast --json` through the bar's `PotatoFastService` (`ipcEnabled: false`); dates and `fastHours` from `~/.cache/potato/health.json` | `history` (14 fasts) |
 | `books` | Logseq pages with `type:: book`, properties only, through `grep` | `pagesDir` (`~/Notes/Logseq/pages`), `nextLimit` (3), `finishedLimit` (3), `years` (3), `showStats` (true) |
-| `birthdays` | the ``## Name `YYYY-MM-DD` `` headings of a Markdown file; year `0000` or `xxxx` means unknown | `path` (`~/Notes/docs/me-social.md`), `days` (30), `limit` (6), `showAge` (true) |
+| `birthdays` | the ``## Name `YYYY-MM-DD` `` headings of a Markdown file, plus dated list items and deeper headings below them (shown as `Name ~Person`), same as `next-birthday.nvim`; year `xxxx`, or one that makes the person older than 120, means unknown and shows as `turns something` | `path` (`~/Notes/docs/me-social.md`), `days` (30), `limit` (6), `showAge` (true) |
 | `commits` | `git log --branches --author=<that repo's user.name>` in every repo under `roots`, once per opening (about 0.7 s for ~3000 commits) | `roots` (`["~/Development"]`), `weeks` (26), `workPaths` (`["work/"]`), `topLimit` (3) |
 
 Notes that save a trip into the QML:
@@ -81,8 +81,8 @@ Notes that save a trip into the QML:
   such as superfile do not drown your work. A repo path under a `workPaths`
   prefix counts as work. The streak ends today, or yesterday if today has no
   commit yet. `Android/Sdk` and `node_modules` are skipped.
-- `birthdays` reads only the heading lines; the notes about each person stay
-  unread and off screen. Rows that do not fit above the timeline are left
+- `birthdays` shows only dated entries; other notes about each person stay
+  off screen. Rows that do not fit above the timeline are left
   out; their dots stay on the line. Keep `days` short if the dashboard ever meets a screen
   share.
 
