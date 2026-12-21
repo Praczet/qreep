@@ -1,4 +1,7 @@
 import QtQuick
+import QtQml.Models
+import Qt.labs.folderlistmodel
+import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import "../../../../core" as Core
@@ -32,6 +35,72 @@ QtObject {
     property var dispatchQueue: []
 
     readonly property Core.Log fallbackLog: Core.Log {}
+
+    // Programs leave <name>.json here to mark a workspace; see README.md. It is the
+    // runtime directory, so nothing outlives the login session.
+    readonly property string reportDir: Quickshell.env("XDG_RUNTIME_DIR") + "/qreep/attention"
+
+    readonly property WorkspaceSignals signals: WorkspaceSignals {}
+
+    readonly property Process reportDirRunner: Process {
+        command: ["mkdir", "-p", rootWorkspaceService.reportDir]
+        running: true
+        onExited: exitCode => {
+            if (exitCode === 0)
+                reportFolder.folder = "file://" + rootWorkspaceService.reportDir;
+            else
+                rootWorkspaceService.warn("Could not create", rootWorkspaceService.reportDir);
+        }
+    }
+
+    readonly property FolderListModel reportFolder: FolderListModel {
+        id: reportFolder
+
+        nameFilters: ["*.json"]
+        showDirs: false
+    }
+
+    readonly property Instantiator reportFiles: Instantiator {
+        // Without a folder the model lists the current directory.
+        active: String(reportFolder.folder).endsWith("/qreep/attention")
+        model: reportFolder
+
+        delegate: FileView {
+            required property string filePath
+
+            path: filePath
+            watchChanges: true
+            printErrors: false
+
+            onFileChanged: reload()
+            onLoaded: {
+                if (!rootWorkspaceService.signals.setReport(filePath, text()))
+                    rootWorkspaceService.warn("Ignored a workspace report that is not valid:", filePath);
+                rootWorkspaceService.rebuildModel();
+            }
+        }
+
+        onObjectRemoved: (index, file) => {
+            rootWorkspaceService.signals.dropReport(file.filePath);
+            rootWorkspaceService.rebuildModel();
+        }
+    }
+
+    // A killed program cannot take its report back, so ask whether it still runs.
+    readonly property Process deadPidRunner: Process {
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                const dead = text.split("\n").filter(line => line.length > 0).map(Number);
+
+                if (dead.length === 0)
+                    return;
+
+                rootWorkspaceService.signals.dropReportsOf(dead);
+                rootWorkspaceService.rebuildModel();
+            }
+        }
+    }
 
     readonly property Process workspacesRunner: Process {
         id: workspacesRunner
@@ -113,7 +182,10 @@ QtObject {
         interval: rootWorkspaceService.refreshInterval
         repeat: true
         running: true
-        onTriggered: rootWorkspaceService.refresh()
+        onTriggered: {
+            rootWorkspaceService.refresh();
+            rootWorkspaceService.checkReportPids();
+        }
     }
 
     readonly property Timer refreshAfterDispatchTimer: Timer {
@@ -154,6 +226,16 @@ QtObject {
         runJsonCommand(activeRunner, ["hyprctl", "activeworkspace", "-j"]);
         runJsonCommand(clientsRunner, ["hyprctl", "clients", "-j"]);
         runJsonCommand(monitorsRunner, ["hyprctl", "monitors", "-j"]);
+    }
+
+    function checkReportPids() {
+        const pids = signals.reportPids();
+
+        if (pids.length === 0 || deadPidRunner.running)
+            return;
+
+        deadPidRunner.command = ["sh", "-c", "for p; do [ -d \"/proc/$p\" ] || echo \"$p\"; done", "sh"].concat(pids.map(String));
+        deadPidRunner.running = true;
     }
 
     function refreshClients() {
@@ -251,6 +333,15 @@ QtObject {
 
         if (eventName === "activespecial")
             applyActiveSpecialEvent(event.data);
+
+        if (eventName === "bell") {
+            signals.ring(event.data);
+            eventRefreshTimer.restart();
+            return;
+        }
+
+        if (eventName === "closewindow")
+            signals.forgetWindow(event.data);
 
         if (isWindowTitleEvent(eventName)) {
             titleRefreshTimer.restart();
@@ -353,7 +444,22 @@ QtObject {
         rebuildModel();
     }
 
+    function visibleWorkspaceNames() {
+        const names = [];
+
+        for (const monitor of rawMonitors) {
+            for (const workspace of [monitor && monitor.activeWorkspace, monitor && monitor.specialWorkspace]) {
+                if (workspace && String(workspace.name || "").length > 0)
+                    names.push(String(workspace.name));
+            }
+        }
+
+        return names;
+    }
+
     function rebuildModel() {
+        signals.clearSeen(rawClients, visibleWorkspaceNames());
+
         const clientsByWorkspace = clientsByWorkspaceName();
         const workspaceByName = {};
         const result = [];
@@ -412,6 +518,7 @@ QtObject {
         const active = isActiveWorkspace(workspace);
         const specialActive = isSpecial && specialWorkspaceName(name) === activeSpecialWorkspaceName;
         const windowCount = clients.length > 0 ? clients.length : Number(workspace.windows || 0);
+        const attention = signals.forWorkspace(name, clients);
 
         return {
             id: Number(workspace.id || 0),
@@ -426,7 +533,8 @@ QtObject {
             clients: clients,
             appGroups: appGroups(clients),
             tooltipTitle: tooltipTitle(workspace, windowCount),
-            tooltipContent: tooltipContent(workspace, clients, windowCount)
+            attention: attention.level,
+            tooltipContent: attention.lines.concat(tooltipContent(workspace, clients, windowCount)).join("\n")
         };
     }
 

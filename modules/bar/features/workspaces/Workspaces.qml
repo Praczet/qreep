@@ -182,6 +182,22 @@ Rectangle {
                     }
                 }
 
+                // Amber: a bell rang here. Red: something reported an error.
+                Rectangle {
+                    visible: workspaceItem.modelData.attention.length > 0
+                    anchors {
+                        top: parent.top
+                        right: parent.right
+                        margins: -rootWorkspaces.theme.modules.bar.workspaces.attentionDotOffset
+                    }
+                    width: rootWorkspaces.theme.modules.bar.workspaces.attentionDotSize
+                    height: width
+                    radius: width / 2
+                    color: workspaceItem.modelData.attention === "error" ? rootWorkspaces.theme.modules.bar.workspaces.attentionErrorColor : rootWorkspaces.theme.modules.bar.workspaces.attentionWarningColor
+                    border.width: rootWorkspaces.theme.modules.bar.workspaces.attentionDotBorderWidth
+                    border.color: rootWorkspaces.theme.modules.bar.moduleBackgroundColor
+                }
+
                 HoverHandler {
                     id: itemHover
 

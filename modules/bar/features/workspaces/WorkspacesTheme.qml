@@ -58,6 +58,11 @@ QtObject {
     readonly property int appBadgeHorizontalPadding: 4
     readonly property int appBadgeTextPixelSize: 8
     readonly property int appBadgeBorderWidth: 1
+    readonly property int attentionDotSize: 10
+    readonly property int attentionDotBorderWidth: 2
+    readonly property int attentionDotOffset: 2
+    readonly property color attentionWarningColor: qreep.warningColor
+    readonly property color attentionErrorColor: qreep.error
     readonly property int tooltipWidth: 360
     readonly property int tooltipRowHeight: 34
     readonly property int tooltipIconSize: 20
