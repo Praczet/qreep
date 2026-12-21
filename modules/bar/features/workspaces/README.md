@@ -100,7 +100,8 @@ clicking focuses that client by address.
 
 ## Attention Dots
 
-A workspace gets a dot when something on it wants you. Hovering says what.
+A workspace gets a dot with a "!", an outline and a tint when something on it wants
+you. Hovering says what.
 
 | Dot | Means | Goes away |
 | --- | --- | --- |
@@ -119,6 +120,10 @@ Programs report by writing a JSON file, see
 workspace you are already looking at is ignored. You were there.
 
 The dots are not drawn while the bar is collapsed.
+
+`qreep-bar-attention state` reports the red item as `problem`: where it is, since
+when, and what broke; `null` when you are on that workspace. Mox reads that, and
+comes over to wave and say it out loud. `errors` lists all of them, wherever you are.
 
 ## Later
 
