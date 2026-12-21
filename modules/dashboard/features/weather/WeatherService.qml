@@ -1,8 +1,12 @@
 import QtQuick
-import Quickshell.Io
 
+// Turns the shared core/WeatherService.qml answer into what the card shows. It
+// fetches nothing: every dashboard card holds every block type, so a fetch here
+// would run once per card.
 QtObject {
     id: rootWeatherService
+
+    property QtObject source: null
 
     property var config: ({})
     property string location: stringValue(config.location, "Luxembourg")
@@ -12,83 +16,24 @@ QtObject {
     property string wind: stringValue(config.wind, "")
     property string icon: stringValue(config.icon, "weather-overcast-symbolic")
     property var forecast: Array.isArray(config.forecast) ? config.forecast : []
-    property string error: ""
-    property bool loading: false
-    property bool pendingRefresh: false
+    property string parseError: ""
+    readonly property string error: parseError.length > 0 ? parseError : apiEnabled && source ? source.lastError : ""
+    readonly property bool loading: apiEnabled && source ? source.loading : false
 
-    readonly property real latitude: numberValue(config.latitude, 49.61)
-    readonly property real longitude: numberValue(config.longitude, 6.13)
-    readonly property string timezone: stringValue(config.timezone, "Europe/Luxembourg")
-    readonly property int refreshInterval: Math.max(300000, numberValue(config.refreshInterval, 1800000))
     readonly property bool apiEnabled: config.apiEnabled !== false
-    readonly property string requestUrl: "https://api.open-meteo.com/v1/forecast"
-        + "?latitude=" + encodeURIComponent(latitude)
-        + "&longitude=" + encodeURIComponent(longitude)
-        + "&current=temperature_2m,weather_code,wind_speed_10m,is_day"
-        + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
-        + "&timezone=" + encodeURIComponent(timezone)
-        + "&forecast_days=7"
-        + "&wind_speed_unit=kmh"
+    readonly property var payload: apiEnabled && source ? source.payload : null
 
-    readonly property Process fetchRunner: Process {
-        id: fetchRunner
+    onPayloadChanged: applySource()
 
-        stdout: StdioCollector {
-            id: weatherStdout
-
-            waitForEnd: true
-        }
-
-        stderr: StdioCollector {
-            id: weatherStderr
-
-            waitForEnd: true
-        }
-
-        onExited: (exitCode, exitStatus) => {
-            rootWeatherService.applyOutput(weatherStdout.text, weatherStderr.text, exitCode);
-
-            if (rootWeatherService.pendingRefresh) {
-                rootWeatherService.pendingRefresh = false;
-                rootWeatherService.refresh();
-            }
-        }
-    }
-
-    readonly property Timer refreshTimer: Timer {
-        interval: rootWeatherService.refreshInterval
-        repeat: true
-        running: rootWeatherService.apiEnabled
-        onTriggered: rootWeatherService.refresh()
-    }
-
-    function refresh() {
-        if (!apiEnabled)
+    function applySource() {
+        if (!payload)
             return;
-
-        if (fetchRunner.running) {
-            pendingRefresh = true;
-            return;
-        }
-
-        loading = true;
-        fetchRunner.running = false;
-        fetchRunner.command = ["curl", "-fsS", "--max-time", "10", requestUrl];
-        fetchRunner.running = true;
-    }
-
-    function applyOutput(stdoutText, stderrText, exitCode) {
-        loading = false;
-
-        if (exitCode !== 0) {
-            error = String(stderrText || "curl exited with code " + exitCode).trim();
-            return;
-        }
 
         try {
-            applyPayload(JSON.parse(String(stdoutText || "{}")));
-        } catch (parseError) {
-            error = "Weather JSON parse error: " + parseError;
+            applyPayload(payload);
+            parseError = "";
+        } catch (failure) {
+            parseError = "Weather data error: " + failure;
         }
     }
 
@@ -103,7 +48,6 @@ QtObject {
         wind = "Wind " + Math.round(numberValue(current.wind_speed_10m, 0)) + " km/h";
         icon = iconName(code, numberValue(current.is_day, 1) === 1);
         forecast = dailyForecast(daily);
-        error = "";
     }
 
     function dailyForecast(daily) {
@@ -224,9 +168,6 @@ QtObject {
         temperature = stringValue(config.temperature, temperature);
         currentTemperature = parseTemperature(config.temperature, currentTemperature);
 
-        if (apiEnabled)
-            refresh();
+        applySource();
     }
-
-    Component.onCompleted: refresh()
 }

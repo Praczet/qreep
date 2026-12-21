@@ -43,8 +43,8 @@ ShellRoot {
         id: systemSensors
     }
 
-    // Leaves ~/.cache/qreep/weather/current.json for Mox (Fovia's qreep-weather
-    // target). The dashboard block still fetches its own forecast.
+    // Feeds the dashboard weather block, and leaves ~/.cache/qreep/weather/current.json
+    // for Mox (Fovia's qreep-weather target).
     Core.WeatherService {
         id: weather
 
@@ -130,6 +130,7 @@ ShellRoot {
         id: dashboard
 
         theme: qreepTheme
+        weatherSource: weather
     }
 
     ClipboardModule.Clipboard {

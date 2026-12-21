@@ -2,16 +2,17 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Current weather for whoever outside Qreep wants it (Mox, for now). The
-// dashboard block still fetches its own forecast while it is open; this one is
-// always alive, asks Open-Meteo every 30 minutes, and leaves a small snapshot at
+// The one place that asks for weather. The dashboard block reads `payload` (the
+// whole answer, seven-day forecast included); whoever lives outside Qreep (Mox,
+// for now) reads a file. It asks Open-Meteo every 30 minutes and leaves a small
+// snapshot at
 // ~/.cache/qreep/weather/current.json. The file holds a coarse condition, the
 // temperature, wind speed and the direction it comes from, and day/night. No
 // location, on purpose. (The wind direction is for plants' wallpaper, so hair
 // blows the right way. Yes, really.)
 //
 // Location comes from settings.json (weather.latitude, weather.longitude,
-// weather.timezone) and defaults to the dashboard's Luxembourg.
+// weather.timezone) and defaults to Luxembourg.
 QtObject {
     id: rootWeatherService
 
@@ -31,11 +32,15 @@ QtObject {
         + "?latitude=" + encodeURIComponent(latitude)
         + "&longitude=" + encodeURIComponent(longitude)
         + "&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day"
+        + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+        + "&forecast_days=7"
         + "&timezone=" + encodeURIComponent(timezone)
         + "&wind_speed_unit=kmh"
 
     property var snapshot: null
+    property var payload: null
     property string lastError: ""
+    readonly property bool loading: fetchRunner.running
 
     function numberSetting(key, fallback, minimum, maximum) {
         const value = config ? Number(config.get(key, fallback)) : fallback;
@@ -72,14 +77,21 @@ QtObject {
         fetchRunner.running = true;
     }
 
+    // For readers that just appeared: the timer sleeps when the laptop does.
+    function refreshIfStale() {
+        const fetchedAt = snapshot ? Date.parse(snapshot.fetchedAt) : 0;
+        if (Date.now() - fetchedAt >= refreshMs)
+            refresh();
+    }
+
     function applyOutput(stdoutText, stderrText, exitCode) {
         if (exitCode !== 0) {
             lastError = String(stderrText || "curl exited with code " + exitCode).trim();
             return;
         }
         try {
-            const payload = JSON.parse(String(stdoutText || "{}"));
-            const current = payload && payload.current ? payload.current : null;
+            const answer = JSON.parse(String(stdoutText || "{}"));
+            const current = answer && answer.current ? answer.current : null;
             const code = current ? Number(current.weather_code) : NaN;
             const temperature = current ? Number(current.temperature_2m) : NaN;
             if (!Number.isFinite(code) || !Number.isFinite(temperature))
@@ -96,6 +108,7 @@ QtObject {
                 windDirectionDeg: Number.isFinite(windFrom) ? Math.round(windFrom) % 360 : null,
                 isDay: Number(current.is_day) === 1
             };
+            payload = answer;
             lastError = "";
             writeSnapshot();
         } catch (error) {

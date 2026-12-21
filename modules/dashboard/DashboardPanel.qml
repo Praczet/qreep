@@ -9,6 +9,7 @@ PanelWindow {
     required property QtObject service
     property QtObject aegisService
     required property bool panelOpen
+    property QtObject weatherSource: null
     property string layerNamespace: "qreep-dashboard"
     property bool closeOnBackgroundClick: true
 
@@ -85,6 +86,7 @@ PanelWindow {
 
             theme: rootDashboardPanel.theme
             aegisService: rootDashboardPanel.aegisService
+            weatherSource: rootDashboardPanel.weatherSource
             block: modelData
             entered: rootDashboardPanel.presented
         }

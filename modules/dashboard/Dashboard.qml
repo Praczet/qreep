@@ -6,6 +6,7 @@ Scope {
     id: rootDashboard
 
     required property QtObject theme
+    property QtObject weatherSource: null
     property bool open: false
     readonly property bool panelLoaded: open || closeTimer.running
     readonly property alias service: dashboardService
@@ -45,6 +46,7 @@ Scope {
             theme: rootDashboard.theme
             service: dashboardService
             panelOpen: rootDashboard.open
+            weatherSource: rootDashboard.weatherSource
 
             onCloseRequested: rootDashboard.hide()
         }

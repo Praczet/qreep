@@ -7,6 +7,7 @@ Item {
 
     required property QtObject theme
     property var config: ({})
+    property QtObject source: null
 
     implicitHeight: weatherLayout.implicitHeight
 
@@ -14,6 +15,12 @@ Item {
         id: weatherService
 
         config: rootWeatherBlock.config
+        source: rootWeatherBlock.source
+    }
+
+    Component.onCompleted: {
+        if (visible && source && weatherService.apiEnabled)
+            source.refreshIfStale();
     }
 
     function numberValue(value, fallback) {

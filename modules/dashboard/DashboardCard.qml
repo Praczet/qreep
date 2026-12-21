@@ -19,6 +19,7 @@ Rectangle {
     required property QtObject theme
     required property var block
     property QtObject aegisService
+    property QtObject weatherSource: null
 
     property bool entered: false
     readonly property real cardWidth: Number(block.width || theme.modules.dashboard.defaultCardWidth)
@@ -160,6 +161,7 @@ Rectangle {
             visible: rootDashboardCard.block.type === "weather"
             width: parent.width
             theme: rootDashboardCard.theme
+            source: rootDashboardCard.weatherSource
             config: rootDashboardCard.block.config || ({})
         }
 
