@@ -920,7 +920,7 @@ PanelWindow {
                     sharedTooltip.hideLater();
                     wayvibesPopup.visible = !wayvibesPopup.visible;
                 }
-                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style, [], wayvibesButton.tooltipBody)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
 

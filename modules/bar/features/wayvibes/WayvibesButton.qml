@@ -15,6 +15,12 @@ Components.QreepModule {
     tooltipContent: tooltipHtml()
     tooltipStyle: failed ? "warning" : "normal"
 
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: WayvibesTooltip {
+        wt: rootWayvibesButton.tokens
+        service: rootWayvibesButton.service
+    }
+
     // The shared tooltip copies its text on hover. Clicking changes the state
     // under the pointer, so hand it the new text instead of a stale "on".
     onTooltipTitleChanged: refreshTooltip()

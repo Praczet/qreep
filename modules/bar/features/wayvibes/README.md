@@ -6,7 +6,7 @@ files); the pill only asks it and tells it start or stop.
 
 | Gesture | What happens |
 | --- | --- |
-| Hover | Profile, keyboard and mouse state with pids, the keyboard device |
+| Hover | a card (`WayvibesTooltip.qml`): Clicking or Silent, the profile, then keyboard (with its device) and mouse, each on or off with its volume as a bar; it updates in place when a click changes the state |
 | Left click | `wayvibes-manager stop` if anything plays, `start` otherwise |
 | Right click | Popup: on/off switch and a volume slider each for keyboard and mouse |
 
