@@ -2,213 +2,170 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
+import "../../../../components" as Components
 
+// The updates, as a card hanging from the bar: how many wait, the biggest changes
+// first, and the chosen one opened up in place (what it is, who needs it, what triage
+// said). One Update button at the bottom, with what it will ask of you afterwards.
+// Keys: ↑↓ choose, typing filters (~ hides matches), Esc clears the filter, then closes.
 PanelWindow {
     id: rootUpcheckerPanel
 
     required property QtObject theme
     required property QtObject service
     property var triageController: null
-    property bool panelOpen: false
+    property bool open: false
+
+    signal closeRequested
+
+    readonly property QtObject ut: theme.modules.bar.upchecker
+    readonly property QtObject bar: theme.modules.bar
     property string filterText: ""
     property bool filterVisible: false
+    property real presence: 0
     readonly property string normalizedFilterText: filterText.trim()
     readonly property bool excludeFilter: normalizedFilterText.charAt(0) === "~"
     readonly property string filterNeedle: excludeFilter ? normalizedFilterText.slice(1).trim().toLowerCase() : normalizedFilterText.toLowerCase()
     readonly property bool filterActive: filterNeedle.length > 0
-    readonly property var filteredUpdates: filteredUpdateList()
-    readonly property int panelWidth: Math.max(1, Math.min(theme.modules.bar.upchecker.windowWidth, width - theme.modules.bar.upchecker.screenMargin * 2))
-    readonly property int panelHeight: Math.max(1, height - theme.modules.bar.upchecker.topMargin - theme.modules.bar.upchecker.bottomMargin)
+    // "big", "new" or "rebuild" after a click on the summary; "" shows every size.
+    property string sizeFilter: ""
+    readonly property var filteredUpdates: versions.sorted(service.updates, service.restartRebootPackages, service.restartSessionPackages).filter(update => matchesFilter(update))
+    readonly property var sizeCounts: versions.sizeCounts(service.updates)
+    readonly property int count: service.updates.length
 
-    signal closeRequested
+    readonly property UpcheckerVersions versions: UpcheckerVersions {}
 
-    function listPreview(values) {
-        if (!Array.isArray(values) || values.length === 0)
-            return "--";
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
 
-        const limit = rootUpcheckerPanel.theme.modules.bar.upchecker.dependencyPreviewLimit;
-        const shown = values.slice(0, limit).join(", ");
-        return values.length > limit ? shown + " +" + (values.length - limit) + " more" : shown;
+    // The card is opaque enough for the shared blur rule; the rest of the layer is clear.
+    WlrLayershell.namespace: "qreep-blurred-upchecker"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: open ? null : passThrough
+
+    // While it leaves, clicks and the keyboard go to whatever is underneath.
+    Region {
+        id: passThrough
     }
 
-    function filteredUpdateList() {
-        const rows = [];
+    // The first frame is empty on purpose, or there is nothing to fade from.
+    Component.onCompleted: {
+        keys.forceActiveFocus();
+        Qt.callLater(() => presence = open ? 1 : 0);
+    }
+    onOpenChanged: presence = open ? 1 : 0
+    onFilteredUpdatesChanged: updatesList.currentIndex = currentFilteredIndex()
 
-        for (let index = 0; index < service.updates.length; index++) {
-            const update = service.updates[index];
-
-            if (matchesFilter(update))
-                rows.push({
-                    sourceIndex: index,
-                    name: update.name,
-                    oldVer: update.oldVer,
-                    newVer: update.newVer,
-                    decisionKind: triageDecisionKind(update.name)
-                });
+    Behavior on presence {
+        NumberAnimation {
+            duration: rootUpcheckerPanel.open ? rootUpcheckerPanel.ut.enterDuration : rootUpcheckerPanel.ut.exitDuration
         }
-
-        return rows;
     }
 
+    // Slots: the count, the restart note, up to seven rows, the bottom.
+    readonly property Components.QreepEntrance entrance: Components.QreepEntrance {
+        presence: rootUpcheckerPanel.presence
+        leaving: !rootUpcheckerPanel.open
+        slots: 10
+    }
+
+    // --- filter and selection -------------------------------------------------------------
     function matchesFilter(update) {
+        if (sizeFilter.length > 0 && update.size !== sizeFilter)
+            return false;
         if (!filterActive)
             return true;
-
-        const haystack = [update.name, update.oldVer, update.newVer].join(" ").toLowerCase();
-        const containsNeedle = haystack.indexOf(filterNeedle) >= 0;
+        const containsNeedle = [update.name, update.oldVer, update.newVer].join(" ").toLowerCase().indexOf(filterNeedle) >= 0;
 
         return excludeFilter ? !containsNeedle : containsNeedle;
     }
 
     function currentFilteredIndex() {
-        for (let index = 0; index < filteredUpdates.length; index++) {
-            if (filteredUpdates[index].sourceIndex === service.selectedIndex)
-                return index;
-        }
-
-        return -1;
+        return filteredUpdates.findIndex(update => update.sourceIndex === service.selectedIndex);
     }
 
     function selectFilteredIndex(index) {
         if (filteredUpdates.length === 0)
             return;
+        const bounded = Math.max(0, Math.min(index, filteredUpdates.length - 1));
 
-        const boundedIndex = Math.max(0, Math.min(index, filteredUpdates.length - 1));
-        service.selectIndex(filteredUpdates[boundedIndex].sourceIndex);
-        updatesList.currentIndex = boundedIndex;
-        updatesList.positionViewAtIndex(boundedIndex, ListView.Contain);
+        service.selectIndex(filteredUpdates[bounded].sourceIndex);
+        updatesList.currentIndex = bounded;
+        updatesList.positionViewAtIndex(bounded, ListView.Contain);
     }
 
     function selectFilteredOffset(offset) {
-        const currentIndex = currentFilteredIndex();
+        const current = currentFilteredIndex();
 
-        if (currentIndex < 0) {
-            selectFilteredIndex(offset > 0 ? 0 : filteredUpdates.length - 1);
-            return;
-        }
-
-        selectFilteredIndex(currentIndex + offset);
+        selectFilteredIndex(current < 0 ? (offset > 0 ? 0 : filteredUpdates.length - 1) : current + offset);
     }
 
     function showFilter(initialText) {
         filterVisible = true;
         filterInput.forceActiveFocus();
-
         if (initialText !== undefined && initialText.length > 0)
             filterText += initialText;
-
         filterInput.cursorPosition = filterInput.text.length;
     }
 
     function hideFilter() {
         filterVisible = false;
-        background.forceActiveFocus();
+        keys.forceActiveFocus();
     }
 
     function handleEscape() {
         if (filterVisible) {
             hideFilter();
-            return;
-        }
-
-        if (filterText.length > 0) {
+        } else if (filterText.length > 0) {
             filterText = "";
-            background.forceActiveFocus();
-            return;
+            keys.forceActiveFocus();
+        } else if (sizeFilter.length > 0) {
+            sizeFilter = "";
+        } else {
+            closeRequested();
         }
-
-        closeRequested();
     }
 
     function handlePanelKey(event) {
-        if (event.key === Qt.Key_Down) {
-            selectFilteredOffset(1);
+        if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+            selectFilteredOffset(event.key === Qt.Key_Down ? 1 : -1);
             event.accepted = true;
             return;
         }
-
-        if (event.key === Qt.Key_Up) {
-            selectFilteredOffset(-1);
-            event.accepted = true;
-            return;
-        }
-
         if (event.modifiers !== Qt.NoModifier && event.modifiers !== Qt.ShiftModifier)
             return;
-
         if (event.text.length === 1 && event.text.charCodeAt(0) >= 32) {
             showFilter(event.text);
             event.accepted = true;
-            return;
         }
     }
 
-    function triageDecisionKind(packageName) {
-        const decision = triageDecision(packageName);
-        return decision ? String(decision.kind || "none") : "none";
-    }
-
+    // --- triage ---------------------------------------------------------------------------
     function triageDecision(packageName) {
         if (!triageController || !triageController.service || !triageController.service.decisionByPackage)
             return null;
-
         const item = triageController.service.decisionByPackage[String(packageName || "")];
-        if (!item || !item.latestDecision)
-            return null;
 
-        return item.latestDecision;
+        return item && item.latestDecision ? item.latestDecision : null;
     }
 
-    function selectedTriageDecision() {
-        const item = service.selectedItem;
-        return item ? triageDecision(item.name) : null;
+    function triageLabel(kind) {
+        return ({
+                "keep": "keep",
+                "investigate": "investigate",
+                "plan-remove": "plan remove",
+                "skip": "skip"
+            })[kind] || "";
     }
 
-    function selectedTriageDecisionKind() {
-        const decision = selectedTriageDecision();
-        return decision ? String(decision.kind || "none") : "none";
-    }
-
-    function selectedTriageDecisionNote() {
-        const decision = selectedTriageDecision();
-        return decision && decision.note ? String(decision.note) : "";
-    }
-
-    function selectedTriageDecisionMeta() {
-        const decision = selectedTriageDecision();
-        if (!decision)
-            return "No triage decision yet.";
-
-        return triageDecisionTime(decision);
-    }
-
-    function selectedTriageDecisionBadgeWidth() {
-        return triageDecisionLabel(selectedTriageDecisionKind()).length > 0 ? 96 : 0;
-    }
-
-    function triageDecisionTime(decision) {
-        if (!decision || !decision.ts)
-            return "";
-
-        return Qt.formatDateTime(new Date(Number(decision.ts) * 1000), "MM-dd HH:mm");
-    }
-
-    function triageDecisionLabel(kind) {
-        switch (kind) {
-        case "keep":
-            return "keep";
-        case "investigate":
-            return "investigate";
-        case "plan-remove":
-            return "plan remove";
-        case "skip":
-            return "skip";
-        default:
-            return "";
-        }
-    }
-
-    function triageDecisionColor(kind) {
+    function triageColor(kind) {
         switch (kind) {
         case "keep":
             return theme.modules.triage.successColor;
@@ -217,14 +174,21 @@ PanelWindow {
         case "plan-remove":
             return theme.modules.triage.errorColor;
         default:
-            return theme.modules.bar.secondaryTextColor;
+            return ut.dimColor;
         }
+    }
+
+    function triageText(decision) {
+        if (!decision)
+            return "No triage decision yet.";
+        const when = decision.ts ? Qt.formatDateTime(new Date(Number(decision.ts) * 1000), "d MMM HH:mm") : "";
+
+        return ["Triage said " + triageLabel(String(decision.kind || "")), when, decision.note ? String(decision.note) : ""].filter(part => part.length > 0).join("  ·  ");
     }
 
     function openTriageUpdates() {
         if (!triageController || !triageController.showUpdates)
             return;
-
         closeRequested();
         triageController.showUpdates();
     }
@@ -232,804 +196,700 @@ PanelWindow {
     function openTriagePackage(packageName) {
         if (!triageController || !triageController.showPackage)
             return;
-
         closeRequested();
         triageController.showPackage(packageName);
     }
 
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
+    function listPreview(values) {
+        if (!Array.isArray(values) || values.length === 0)
+            return "";
+        const limit = ut.dependencyPreviewLimit;
+
+        return values.slice(0, limit).join(", ") + (values.length > limit ? " and " + (values.length - limit) + " more" : "");
     }
 
-    visible: rootUpcheckerPanel.panelOpen
-    color: "transparent"
+    function sizeColor(size) {
+        return size === "big" ? ut.warningColor : size === "new" ? ut.accentColor : ut.faintColor;
+    }
 
-    WlrLayershell.namespace: "qreep-popup-upchecker"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    WlrLayershell.exclusiveZone: 0
+    // --- keys -----------------------------------------------------------------------------
+    Item {
+        id: keys
 
-    onVisibleChanged: {
-        if (visible) {
-            background.forceActiveFocus();
-        } else {
-            filterVisible = false;
-            filterText = "";
-        }
+        focus: true
+        Keys.onPressed: event => rootUpcheckerPanel.handlePanelKey(event)
     }
 
     Shortcut {
         sequence: "Escape"
         context: Qt.WindowShortcut
-        enabled: rootUpcheckerPanel.visible
+        enabled: rootUpcheckerPanel.open
         onActivated: rootUpcheckerPanel.handleEscape()
     }
 
-    // Root background
-    Rectangle {
-        id: background
-
+    // A click beside the card closes it.
+    MouseArea {
         anchors.fill: parent
-        color: "transparent"
-        focus: true
+        onClicked: rootUpcheckerPanel.closeRequested()
+    }
 
-        Keys.onPressed: event => rootUpcheckerPanel.handlePanelKey(event)
+    // --- the card ---------------------------------------------------------------------------
+    Rectangle {
+        id: card
 
-        TapHandler {
-            onTapped: eventPoint => {
-                const clickX = eventPoint.position.x;
-                const clickY = eventPoint.position.y;
-                const insidePanel = clickX >= panel.x && clickX <= panel.x + panel.width && clickY >= panel.y && clickY <= panel.y + panel.height;
+        readonly property real fromBar: rootUpcheckerPanel.bar.height + rootUpcheckerPanel.bar.topPadding + rootUpcheckerPanel.ut.panelMargin
 
-                if (!insidePanel)
-                    rootUpcheckerPanel.closeRequested();
+        anchors.right: parent.right
+        anchors.rightMargin: rootUpcheckerPanel.ut.panelMargin
+        anchors.top: rootUpcheckerPanel.bar.atBottom ? undefined : parent.top
+        anchors.topMargin: fromBar
+        anchors.bottom: rootUpcheckerPanel.bar.atBottom ? parent.bottom : undefined
+        anchors.bottomMargin: fromBar
+        width: rootUpcheckerPanel.ut.panelWidth
+        height: body.implicitHeight + rootUpcheckerPanel.ut.panelPadding * 2
+        radius: rootUpcheckerPanel.ut.panelRadius
+        color: rootUpcheckerPanel.ut.panelColor
+        border.width: 1
+        border.color: rootUpcheckerPanel.ut.borderColor
+        opacity: rootUpcheckerPanel.entrance.backdrop()
+        // Drops out of the bar, and goes back into it.
+        transform: Translate {
+            y: (1 - rootUpcheckerPanel.entrance.backdrop()) * rootUpcheckerPanel.ut.panelTravel * (rootUpcheckerPanel.bar.atBottom ? 1 : -1)
+        }
+
+        Behavior on height {
+            NumberAnimation {
+                duration: 240
+                easing.type: Easing.OutCubic
             }
         }
 
-        // Main panel
-        Rectangle {
-            id: panel
+        MouseArea {
+            anchors.fill: parent
+            onClicked: mouse => mouse.accepted = true
+        }
 
-            x: (parent.width - width) / 2
-            anchors {
-                top: parent.top
-                bottom: parent.bottom
-                topMargin: rootUpcheckerPanel.theme.modules.bar.upchecker.topMargin
-                bottomMargin: rootUpcheckerPanel.theme.modules.bar.upchecker.topMargin
-            }
+        Column {
+            id: body
 
-            width: rootUpcheckerPanel.panelWidth
-            height: rootUpcheckerPanel.panelHeight
-            radius: rootUpcheckerPanel.theme.modules.bar.upchecker.radius
-            color: rootUpcheckerPanel.theme.modules.bar.upchecker.backgroundColor
-            border.color: rootUpcheckerPanel.theme.modules.bar.upchecker.borderColor
-            border.width: rootUpcheckerPanel.theme.modules.bar.upchecker.borderWidth
+            anchors.fill: parent
+            anchors.margins: rootUpcheckerPanel.ut.panelPadding
+            spacing: 14
 
-            Text {
-                id: title
-
-                text: rootUpcheckerPanel.filterActive ? "Updates Available: " + rootUpcheckerPanel.filteredUpdates.length + " / " + rootUpcheckerPanel.service.updates.length : "Updates Available: " + rootUpcheckerPanel.service.updates.length
-                color: theme.modules.bar.primaryTextColor
-                font.pixelSize: theme.modules.bar.upchecker.titlePixelSize
-                font.weight: Font.DemiBold
-
-                anchors {
-                    top: parent.top
-                    horizontalCenter: parent.horizontalCenter
-                    topMargin: theme.modules.bar.upchecker.contentPadding
-                }
-            }
-
-            // Restart banner
-            Rectangle {
-                id: restartBanner
-
-                visible: rootUpcheckerPanel.service.restartNeeded
-                anchors {
-                    top: title.bottom
-                    left: parent.left
-                    right: parent.right
-                    margins: theme.modules.bar.upchecker.contentPadding
-                    topMargin: theme.modules.bar.upchecker.titleBottomMargin
-                }
-                height: theme.modules.bar.upchecker.restartBannerHeight
-                radius: theme.modules.bar.upchecker.restartBannerRadius
-                color: Qt.rgba(theme.modules.bar.borg.warningColor.r, theme.modules.bar.borg.warningColor.g, theme.modules.bar.borg.warningColor.b, 0.16)
-                border.color: theme.modules.bar.borg.warningColor
-                border.width: theme.modules.bar.upchecker.borderWidth
+            // The count, and two quiet buttons.
+            Item {
+                width: parent.width
+                height: countColumn.implicitHeight
+                opacity: rootUpcheckerPanel.entrance.shown(0)
 
                 Column {
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        verticalCenter: parent.verticalCenter
-                        leftMargin: theme.modules.bar.upchecker.restartBannerPadding
-                        rightMargin: theme.modules.bar.upchecker.restartBannerPadding
+                    id: countColumn
+
+                    spacing: 2
+
+                    Row {
+                        spacing: 12
+
+                        Text {
+                            id: countText
+
+                            text: rootUpcheckerPanel.service.loadingUpdates && rootUpcheckerPanel.count === 0 ? "…" : String(rootUpcheckerPanel.filterActive || rootUpcheckerPanel.sizeFilter.length > 0 ? rootUpcheckerPanel.filteredUpdates.length : rootUpcheckerPanel.entrance.count(rootUpcheckerPanel.count, 0))
+                            color: rootUpcheckerPanel.service.error.length > 0 ? rootUpcheckerPanel.ut.errorColor : rootUpcheckerPanel.count > 0 ? rootUpcheckerPanel.ut.accentColor : rootUpcheckerPanel.ut.goodColor
+                            font.pixelSize: rootUpcheckerPanel.ut.numberPixelSize
+                            font.weight: Font.Light
+                        }
+
+                        Text {
+                            anchors.baseline: countText.baseline
+                            text: rootUpcheckerPanel.headline()
+                            color: rootUpcheckerPanel.ut.dimColor
+                            font.pixelSize: rootUpcheckerPanel.ut.bodyPixelSize + 1
+                        }
                     }
-                    spacing: 4
+
+                    Text {
+                        visible: text.length > 0
+                        width: rootUpcheckerPanel.ut.panelWidth - rootUpcheckerPanel.ut.panelPadding * 2 - 170
+                        elide: Text.ElideRight
+                        text: rootUpcheckerPanel.versions.afterwards(rootUpcheckerPanel.service.updates, rootUpcheckerPanel.service.restartRebootPackages, rootUpcheckerPanel.service.restartSessionPackages)
+                        color: rootUpcheckerPanel.ut.dimColor
+                        font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
+                    }
+                }
+
+                Row {
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.topMargin: 6
+                    spacing: 6
+
+                    UpcheckerQuietButton {
+                        ut: rootUpcheckerPanel.ut
+                        label: rootUpcheckerPanel.service.loadingUpdates ? "checking…" : "Refresh"
+                        enabled: !rootUpcheckerPanel.service.loadingUpdates
+                        onClicked: rootUpcheckerPanel.service.refreshWithPulse()
+                    }
+
+                    UpcheckerQuietButton {
+                        ut: rootUpcheckerPanel.ut
+                        label: "Triage"
+                        enabled: rootUpcheckerPanel.triageController !== null
+                        onClicked: rootUpcheckerPanel.openTriageUpdates()
+                    }
+                }
+            }
+
+            // What the updates are made of. A click shows only that size; again shows all.
+            Row {
+                visible: rootUpcheckerPanel.count > 0
+                spacing: 6
+                opacity: rootUpcheckerPanel.entrance.shown(0)
+
+                Repeater {
+                    model: [
+                        { "size": "big", "label": "big" },
+                        { "size": "new", "label": "new" },
+                        { "size": "rebuild", "label": "rebuilds" }
+                    ].filter(part => rootUpcheckerPanel.sizeCounts[part.size] > 0)
+
+                    Rectangle {
+                        id: chip
+
+                        required property var modelData
+
+                        readonly property bool on: rootUpcheckerPanel.sizeFilter === modelData.size
+                        readonly property color tone: rootUpcheckerPanel.sizeColor(modelData.size)
+
+                        width: chipRow.implicitWidth + 24
+                        height: 28
+                        radius: 14
+                        color: on ? Qt.alpha(tone, 0.2) : chipMouse.containsMouse ? rootUpcheckerPanel.ut.fieldColor : "transparent"
+                        border.width: 1
+                        border.color: on ? tone : rootUpcheckerPanel.ut.borderColor
+
+                        Row {
+                            id: chipRow
+
+                            anchors.centerIn: parent
+                            spacing: 7
+
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 8
+                                height: 8
+                                radius: 4
+                                color: chip.modelData.size === "rebuild" ? "transparent" : chip.tone
+                                border.width: 1.5
+                                border.color: chip.modelData.size === "rebuild" ? rootUpcheckerPanel.ut.dimColor : chip.tone
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: rootUpcheckerPanel.sizeCounts[chip.modelData.size] + " " + chip.modelData.label
+                                color: chip.on ? rootUpcheckerPanel.ut.textColor : rootUpcheckerPanel.ut.dimColor
+                                font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
+                            }
+                        }
+
+                        MouseArea {
+                            id: chipMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: rootUpcheckerPanel.sizeFilter = chip.on ? "" : chip.modelData.size
+                        }
+                    }
+                }
+            }
+
+            // A restart owed by updates already installed.
+            Rectangle {
+                visible: rootUpcheckerPanel.service.restartNeeded
+                width: parent.width
+                height: restartColumn.implicitHeight + 22
+                radius: rootUpcheckerPanel.ut.rowRadius
+                color: Qt.alpha(rootUpcheckerPanel.ut.warningColor, 0.12)
+                border.width: 1
+                border.color: Qt.alpha(rootUpcheckerPanel.ut.warningColor, 0.5)
+                opacity: rootUpcheckerPanel.entrance.shown(1)
+
+                Column {
+                    id: restartColumn
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: 16
+                    width: parent.width - 32
+                    spacing: 3
 
                     Text {
                         text: rootUpcheckerPanel.service.restartSummary
-                        color: theme.modules.bar.borg.warningColor
-                        font.pixelSize: theme.modules.bar.upchecker.restartTitlePixelSize
+                        color: rootUpcheckerPanel.ut.warningColor
+                        font.pixelSize: rootUpcheckerPanel.ut.namePixelSize
                         font.weight: Font.DemiBold
                     }
 
                     Text {
                         width: parent.width
                         text: rootUpcheckerPanel.service.restartDetails
-                        color: theme.modules.bar.upchecker.rowTextColor
-                        font.pixelSize: theme.modules.bar.upchecker.restartDetailPixelSize
+                        color: rootUpcheckerPanel.ut.textColor
+                        font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
                         elide: Text.ElideRight
                     }
                 }
             }
 
-            // Content area
-            Row {
-                id: content
+            // Nothing to list: say why.
+            Text {
+                visible: text.length > 0
+                width: parent.width
+                topPadding: 10
+                bottomPadding: 10
+                horizontalAlignment: Text.AlignHCenter
+                text: rootUpcheckerPanel.emptyText()
+                color: rootUpcheckerPanel.service.error.length > 0 ? rootUpcheckerPanel.ut.errorColor : rootUpcheckerPanel.ut.dimColor
+                font.pixelSize: rootUpcheckerPanel.ut.bodyPixelSize
+                wrapMode: Text.Wrap
+            }
 
-                spacing: theme.modules.bar.upchecker.paneSpacing
+            ListView {
+                id: updatesList
 
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    top: rootUpcheckerPanel.service.restartNeeded ? restartBanner.bottom : title.bottom
-                    bottom: actions.top
-                    margins: theme.modules.bar.upchecker.contentPadding
-                    topMargin: theme.modules.bar.upchecker.titleBottomMargin
-                    bottomMargin: theme.modules.bar.upchecker.contentPadding
+                visible: rootUpcheckerPanel.filteredUpdates.length > 0
+                width: parent.width
+                height: Math.min(contentHeight, rootUpcheckerPanel.ut.maxListHeight, rootUpcheckerPanel.height - card.fromBar * 2 - 220)
+                clip: true
+                spacing: 2
+                model: rootUpcheckerPanel.filteredUpdates
+                currentIndex: -1
+                highlightFollowsCurrentItem: false
+                boundsBehavior: Flickable.StopAtBounds
+
+                // One shape that glides to the chosen row and grows with it.
+                highlight: Rectangle {
+                    width: updatesList.width
+                    y: updatesList.currentItem ? updatesList.currentItem.y : 0
+                    height: updatesList.currentItem ? updatesList.currentItem.height : 0
+                    radius: rootUpcheckerPanel.ut.rowRadius
+                    color: rootUpcheckerPanel.ut.glideColor
+                    // ListView puts its current row back to 0 whenever the list changes;
+                    // only a row that is really chosen gets the highlight.
+                    visible: updatesList.currentItem !== null && updatesList.currentItem.chosen === true
+
+                    Behavior on y {
+                        SpringAnimation {
+                            spring: rootUpcheckerPanel.ut.glideSpring
+                            damping: rootUpcheckerPanel.ut.glideDamping
+                        }
+                    }
                 }
 
-                Rectangle {
-                    width: (content.width - content.spacing) / 2
-                    height: content.height
-                    color: "transparent"
+                ScrollBar.vertical: ScrollBar {
+                    policy: ScrollBar.AsNeeded
+                }
+
+                delegate: Item {
+                    id: row
+
+                    required property var modelData
+                    required property int index
+
+                    readonly property bool chosen: modelData.sourceIndex === rootUpcheckerPanel.service.selectedIndex
+                    readonly property var decision: rootUpcheckerPanel.triageDecision(modelData.name)
+                    readonly property string decisionKind: decision ? String(decision.kind || "") : ""
+                    readonly property int same: rootUpcheckerPanel.versions.commonPrefix(modelData.oldVer, modelData.newVer)
+                    readonly property color tone: rootUpcheckerPanel.sizeColor(modelData.size)
+
+                    width: updatesList.width
+                    height: rootUpcheckerPanel.ut.rowHeight + (chosen ? details.implicitHeight + 10 : 0)
                     clip: true
-
-                    Text {
-                        visible: rootUpcheckerPanel.service.loadingUpdates
-                        anchors.centerIn: parent
-                        text: "Checking for updates..."
-                        color: theme.modules.bar.secondaryTextColor
-                        font.pixelSize: theme.modules.bar.upchecker.emptyTextPixelSize
+                    opacity: rootUpcheckerPanel.entrance.shown(2 + Math.min(index, 6))
+                    transform: Translate {
+                        y: rootUpcheckerPanel.entrance.rise(2 + Math.min(row.index, 6)) / 3
                     }
 
-                    Text {
-                        visible: !rootUpcheckerPanel.service.loadingUpdates && rootUpcheckerPanel.service.updates.length === 0
-                        anchors.centerIn: parent
-                        text: rootUpcheckerPanel.service.error.length > 0 ? "Could not load updates." : "No updates available."
-                        color: rootUpcheckerPanel.service.error.length > 0 ? theme.modules.bar.borg.errorColor : theme.modules.bar.secondaryTextColor
-                        font.pixelSize: theme.modules.bar.upchecker.emptyTextPixelSize
+                    Behavior on height {
+                        NumberAnimation {
+                            duration: 260
+                            easing.type: Easing.OutCubic
+                        }
                     }
 
-                    Text {
-                        visible: !rootUpcheckerPanel.service.loadingUpdates && rootUpcheckerPanel.service.updates.length > 0 && rootUpcheckerPanel.filteredUpdates.length === 0
-                        anchors.centerIn: parent
-                        text: "No updates match the filter."
-                        color: theme.modules.bar.secondaryTextColor
-                        font.pixelSize: theme.modules.bar.upchecker.emptyTextPixelSize
-                    }
-
-                    ListView {
-                        id: updatesList
-
+                    MouseArea {
                         anchors.fill: parent
-                        visible: !rootUpcheckerPanel.service.loadingUpdates && rootUpcheckerPanel.filteredUpdates.length > 0
-                        clip: true
-                        spacing: theme.modules.bar.upchecker.rowSpacing
-                        model: rootUpcheckerPanel.filteredUpdates
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: rootUpcheckerPanel.selectFilteredIndex(row.index)
+                    }
 
-                        delegate: Rectangle {
-                            id: updateRow
+                    // The line itself.
+                    Item {
+                        width: parent.width
+                        height: rootUpcheckerPanel.ut.rowHeight
 
-                            required property var modelData
-                            required property int index
-                            readonly property bool selected: modelData.sourceIndex === rootUpcheckerPanel.service.selectedIndex
+                        Rectangle {
+                            id: dot
 
-                            width: ListView.view.width - theme.modules.bar.upchecker.scrollbarReserve
-                            height: theme.modules.bar.upchecker.rowHeight
-                            radius: theme.modules.bar.upchecker.rowRadius
-                            color: selected ? theme.modules.bar.upchecker.selectedBackgroundColor : theme.modules.bar.moduleBackgroundColor
-                            border.width: selected ? theme.modules.bar.upchecker.selectedBorderWidth : 0
-                            border.color: theme.modules.bar.accentColor
-
-                            Row {
-                                spacing: theme.modules.bar.upchecker.versionSpacing
-                                height: parent.height
-
-                                anchors {
-                                    left: parent.left
-                                    right: parent.right
-                                    verticalCenter: parent.verticalCenter
-                                    leftMargin: theme.modules.bar.upchecker.rowHorizontalPadding
-                                    rightMargin: theme.modules.bar.upchecker.rowHorizontalPadding
-                                }
-
-                                Text {
-                                    width: parent.width - decisionBadge.width - oldVersion.width - newVersion.width - parent.spacing * (decisionBadge.width > 0 ? 3 : 2)
-                                    height: parent.height
-                                    text: updateRow.modelData.name
-                                    color: theme.modules.bar.upchecker.rowTextColor
-                                    font.pixelSize: theme.modules.bar.upchecker.rowTextPixelSize
-                                    elide: Text.ElideRight
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-
-                                Item {
-                                    id: decisionBadge
-
-                                    width: triageDecisionLabel(updateRow.modelData.decisionKind).length > 0 ? 88 : 0
-                                    height: parent.height
-                                    visible: width > 0
-
-                                    Rectangle {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width
-                                        height: 22
-                                        radius: 5
-                                        color: Qt.rgba(triageDecisionColor(updateRow.modelData.decisionKind).r, triageDecisionColor(updateRow.modelData.decisionKind).g, triageDecisionColor(updateRow.modelData.decisionKind).b, 0.16)
-                                        border.width: 1
-                                        border.color: triageDecisionColor(updateRow.modelData.decisionKind)
-
-                                        Text {
-                                            anchors {
-                                                fill: parent
-                                                leftMargin: 6
-                                                rightMargin: 6
-                                            }
-                                            text: triageDecisionLabel(updateRow.modelData.decisionKind)
-                                            color: triageDecisionColor(updateRow.modelData.decisionKind)
-                                            font.pixelSize: theme.modules.bar.upchecker.metaTextPixelSize
-                                            horizontalAlignment: Text.AlignHCenter
-                                            verticalAlignment: Text.AlignVCenter
-                                            elide: Text.ElideRight
-                                        }
-                                    }
-                                }
-
-                                Text {
-                                    id: oldVersion
-
-                                    width: theme.modules.bar.upchecker.versionWidth
-                                    height: parent.height
-                                    text: updateRow.modelData.oldVer
-                                    color: theme.modules.bar.secondaryTextColor
-                                    font.pixelSize: theme.modules.bar.upchecker.rowTextPixelSize
-                                    horizontalAlignment: Text.AlignRight
-                                    verticalAlignment: Text.AlignVCenter
-                                    elide: Text.ElideRight
-                                }
-
-                                Text {
-                                    id: newVersion
-
-                                    width: theme.modules.bar.upchecker.versionWidth
-                                    height: parent.height
-                                    text: updateRow.modelData.newVer
-                                    color: theme.modules.bar.upchecker.titleTextColor
-                                    font.pixelSize: theme.modules.bar.upchecker.rowTextPixelSize
-                                    horizontalAlignment: Text.AlignRight
-                                    verticalAlignment: Text.AlignVCenter
-                                    elide: Text.ElideRight
-                                }
-                            }
-
-                            HoverHandler {
-                                cursorShape: Qt.PointingHandCursor
-                            }
-
-                            TapHandler {
-                                onTapped: rootUpcheckerPanel.selectFilteredIndex(updateRow.index)
-                            }
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: rootUpcheckerPanel.ut.rowPadding
+                            width: 9
+                            height: 9
+                            radius: 4.5
+                            color: row.modelData.size === "rebuild" ? "transparent" : row.tone
+                            border.width: 1.5
+                            border.color: row.tone
                         }
 
-                        ScrollBar.vertical: ScrollBar {
-                            policy: ScrollBar.AsNeeded
+                        Text {
+                            id: nameText
+
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: dot.right
+                            anchors.leftMargin: 12
+                            width: Math.min(implicitWidth, parent.width - versionRow.width - 190)
+                            text: row.modelData.name
+                            textFormat: Text.PlainText
+                            color: rootUpcheckerPanel.ut.textColor
+                            font.pixelSize: rootUpcheckerPanel.ut.namePixelSize
+                            font.weight: row.chosen ? Font.DemiBold : Font.Normal
+                            elide: Text.ElideRight
                         }
-                    }
-                }
 
-                Item {
-                    width: (content.width - content.spacing) / 2
-                    height: content.height
+                        // Installing this one asks for a reboot or a new session.
+                        Rectangle {
+                            id: restartBadge
 
-                    Text {
-                        visible: rootUpcheckerPanel.service.detailsView === "empty"
-                        anchors.centerIn: parent
-                        text: "Select a package to see details."
-                        color: theme.modules.bar.secondaryTextColor
-                        font.pixelSize: theme.modules.bar.upchecker.emptyTextPixelSize
-                    }
+                            visible: row.modelData.restart.length > 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: nameText.right
+                            anchors.leftMargin: 10
+                            width: visible ? restartText.implicitWidth + 16 : 0
+                            height: 20
+                            radius: 10
+                            color: Qt.alpha(rootUpcheckerPanel.ut.warningColor, 0.14)
 
-                    Text {
-                        visible: rootUpcheckerPanel.service.detailsView === "nodata"
-                        anchors.centerIn: parent
-                        text: "No details yet."
-                        color: theme.modules.bar.secondaryTextColor
-                        font.pixelSize: theme.modules.bar.upchecker.emptyTextPixelSize
-                    }
+                            Text {
+                                id: restartText
 
-                    Text {
-                        visible: rootUpcheckerPanel.service.detailsView === "loading"
-                        anchors.centerIn: parent
-                        text: rootUpcheckerPanel.service.loadingUpdates ? "Checking for updates..." : "Loading package information..."
-                        color: theme.modules.bar.secondaryTextColor
-                        font.pixelSize: theme.modules.bar.upchecker.emptyTextPixelSize
-                    }
-
-                    Text {
-                        visible: rootUpcheckerPanel.service.detailsView === "error"
-                        anchors.centerIn: parent
-                        width: parent.width - theme.modules.bar.upchecker.detailPadding * 2
-                        text: rootUpcheckerPanel.service.error
-                        color: theme.modules.bar.borg.errorColor
-                        font.pixelSize: theme.modules.bar.upchecker.emptyTextPixelSize
-                        wrapMode: Text.Wrap
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    Column {
-                        visible: rootUpcheckerPanel.service.detailsView === "details"
-                        spacing: theme.modules.bar.upchecker.detailSpacing
-
-                        anchors {
-                            top: parent.top
-                            left: parent.left
-                            right: parent.right
-                            margins: theme.modules.bar.upchecker.detailPadding
+                                anchors.centerIn: parent
+                                text: row.modelData.restart === "reboot" ? "↻ reboot" : "↻ log out"
+                                color: rootUpcheckerPanel.ut.warningColor
+                                font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize - 1
+                            }
                         }
 
                         Rectangle {
-                            width: parent.width
-                            height: theme.modules.bar.upchecker.detailHeaderHeight
-                            radius: theme.modules.bar.upchecker.rowRadius
-                            color: theme.modules.bar.upchecker.detailHeaderBackgroundColor
-                            border.width: theme.modules.bar.upchecker.borderWidth
-                            border.color: theme.modules.bar.upchecker.borderColor
+                            visible: row.decisionKind.length > 0 && rootUpcheckerPanel.triageLabel(row.decisionKind).length > 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: restartBadge.visible ? restartBadge.right : nameText.right
+                            anchors.leftMargin: restartBadge.visible ? 6 : 10
+                            width: badgeText.implicitWidth + 16
+                            height: 20
+                            radius: 10
+                            color: Qt.alpha(rootUpcheckerPanel.triageColor(row.decisionKind), 0.14)
 
-                            Rectangle {
-                                anchors {
-                                    left: parent.left
-                                    top: parent.top
-                                    bottom: parent.bottom
-                                }
-                                width: 4
-                                radius: parent.radius
-                                color: theme.modules.bar.accentColor
+                            Text {
+                                id: badgeText
+
+                                anchors.centerIn: parent
+                                text: rootUpcheckerPanel.triageLabel(row.decisionKind)
+                                color: rootUpcheckerPanel.triageColor(row.decisionKind)
+                                font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize - 1
+                            }
+                        }
+
+                        // old → new, with the part that moved in the change's colour.
+                        Row {
+                            id: versionRow
+
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.right: parent.right
+                            anchors.rightMargin: rootUpcheckerPanel.ut.rowPadding
+
+                            Text {
+                                text: row.modelData.oldVer + "  →  "
+                                textFormat: Text.PlainText
+                                color: rootUpcheckerPanel.ut.faintColor
+                                font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
+                                font.family: "monospace"
                             }
 
+                            Text {
+                                text: row.modelData.newVer.slice(0, row.same)
+                                textFormat: Text.PlainText
+                                color: rootUpcheckerPanel.ut.dimColor
+                                font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
+                                font.family: "monospace"
+                            }
+
+                            Text {
+                                text: row.modelData.newVer.slice(row.same)
+                                textFormat: Text.PlainText
+                                color: row.modelData.size === "rebuild" ? rootUpcheckerPanel.ut.dimColor : row.tone
+                                font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
+                                font.family: "monospace"
+                                font.weight: Font.DemiBold
+                            }
+                        }
+                    }
+
+                    // The chosen one, opened up.
+                    Column {
+                        id: details
+
+                        visible: row.chosen
+                        x: rootUpcheckerPanel.ut.rowPadding + 21
+                        y: rootUpcheckerPanel.ut.rowHeight - 4
+                        width: parent.width - x - rootUpcheckerPanel.ut.rowPadding
+                        spacing: 6
+
+                        readonly property var info: rootUpcheckerPanel.service.details
+
+                        Text {
+                            visible: rootUpcheckerPanel.service.detailsView !== "details"
+                            width: parent.width
+                            text: rootUpcheckerPanel.service.detailsView === "error" ? rootUpcheckerPanel.service.error : "Reading the package…"
+                            color: rootUpcheckerPanel.service.detailsView === "error" ? rootUpcheckerPanel.ut.errorColor : rootUpcheckerPanel.ut.dimColor
+                            font.pixelSize: rootUpcheckerPanel.ut.bodyPixelSize
+                            wrapMode: Text.Wrap
+                        }
+
+                        Text {
+                            visible: rootUpcheckerPanel.service.detailsView === "details" && text.length > 0
+                            width: parent.width
+                            text: details.info.desc || ""
+                            textFormat: Text.PlainText
+                            color: rootUpcheckerPanel.ut.textColor
+                            font.pixelSize: rootUpcheckerPanel.ut.bodyPixelSize
+                            wrapMode: Text.Wrap
+                        }
+
+                        Repeater {
+                            model: rootUpcheckerPanel.service.detailsView === "details" ? [
+                                {
+                                    "label": "needed by",
+                                    "value": rootUpcheckerPanel.listPreview(details.info.requiredby)
+                                },
+                                {
+                                    "label": "depends on",
+                                    "value": rootUpcheckerPanel.listPreview(details.info.depends)
+                                },
+                                {
+                                    "label": "from",
+                                    "value": [details.info.repo, details.info.arch].filter(part => part).join(", ")
+                                }
+                            ].filter(fact => fact.value.length > 0) : []
+
                             Row {
-                                spacing: theme.modules.bar.upchecker.versionSpacing
-                                height: parent.height
+                                required property var modelData
 
-                                anchors {
-                                    left: parent.left
-                                    right: parent.right
-                                    verticalCenter: parent.verticalCenter
-                                    leftMargin: theme.modules.bar.upchecker.detailHeaderPadding + 10
-                                    rightMargin: theme.modules.bar.upchecker.detailHeaderPadding
+                                width: details.width
+                                spacing: 10
+
+                                Text {
+                                    width: 74
+                                    text: parent.modelData.label
+                                    color: rootUpcheckerPanel.ut.dimColor
+                                    font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
                                 }
 
                                 Text {
-                                    width: parent.width - detailOldVersion.width - detailArrow.width - detailNewVersion.width - parent.spacing * 3
-                                    height: parent.height
-                                    text: rootUpcheckerPanel.service.details.name || "---"
-                                    color: theme.modules.bar.primaryTextColor
-                                    font.pixelSize: theme.modules.bar.upchecker.detailTitlePixelSize
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-
-                                Text {
-                                    id: detailOldVersion
-
-                                    width: theme.modules.bar.upchecker.detailVersionWidth
-                                    height: parent.height
-                                    text: rootUpcheckerPanel.service.selectedItem ? rootUpcheckerPanel.service.selectedItem.oldVer : ""
-                                    color: theme.modules.bar.secondaryTextColor
-                                    opacity: theme.modules.bar.upchecker.dimOpacity
-                                    font.pixelSize: theme.modules.bar.upchecker.detailVersionPixelSize
-                                    horizontalAlignment: Text.AlignRight
-                                    verticalAlignment: Text.AlignVCenter
-                                    elide: Text.ElideRight
-                                }
-
-                                Text {
-                                    id: detailArrow
-
-                                    text: "->"
-                                    color: theme.modules.bar.secondaryTextColor
-                                    opacity: theme.modules.bar.upchecker.dimOpacity
-                                    font.pixelSize: theme.modules.bar.upchecker.detailVersionPixelSize
-                                    height: parent.height
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-
-                                Text {
-                                    id: detailNewVersion
-
-                                    width: theme.modules.bar.upchecker.detailVersionWidth
-                                    height: parent.height
-                                    text: rootUpcheckerPanel.service.selectedItem ? rootUpcheckerPanel.service.selectedItem.newVer : ""
-                                    color: theme.modules.bar.primaryTextColor
-                                    font.pixelSize: theme.modules.bar.upchecker.detailVersionPixelSize
-                                    horizontalAlignment: Text.AlignRight
-                                    verticalAlignment: Text.AlignVCenter
-                                    elide: Text.ElideRight
+                                    width: parent.width - 84
+                                    text: parent.modelData.value
+                                    textFormat: Text.PlainText
+                                    color: rootUpcheckerPanel.ut.textColor
+                                    font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
+                                    wrapMode: Text.Wrap
                                 }
                             }
                         }
 
                         Text {
-                            width: parent.width - theme.modules.bar.upchecker.descriptionHorizontalInset * 2
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: rootUpcheckerPanel.service.details.desc || ""
-                            color: theme.modules.bar.upchecker.mutedTextColor
-                            font.pixelSize: theme.modules.bar.upchecker.descriptionPixelSize
-                            wrapMode: Text.Wrap
-                            horizontalAlignment: Text.AlignHCenter
-                        }
+                            visible: rootUpcheckerPanel.service.detailsView === "details" && String(details.info.url || "").length > 0
+                            text: String(details.info.url || "")
+                            textFormat: Text.PlainText
+                            color: rootUpcheckerPanel.ut.accentColor
+                            font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
+                            font.underline: urlMouse.containsMouse
 
-                        Repeater {
-                            model: [
-                                {
-                                    "label": "Repo",
-                                    "value": rootUpcheckerPanel.service.details.repo || "--",
-                                    "accent": false
-                                },
-                                {
-                                    "label": "Arch",
-                                    "value": rootUpcheckerPanel.service.details.arch || "--",
-                                    "accent": false
-                                },
-                                {
-                                    "label": "URL",
-                                    "value": rootUpcheckerPanel.service.details.url || "--",
-                                    "accent": true
-                                },
-                                {
-                                    "label": "Depends",
-                                    "value": rootUpcheckerPanel.listPreview(rootUpcheckerPanel.service.details.depends),
-                                    "accent": false
-                                },
-                                {
-                                    "label": "Optional",
-                                    "value": rootUpcheckerPanel.listPreview(rootUpcheckerPanel.service.details.optdepends),
-                                    "accent": false
-                                },
-                                {
-                                    "label": "Required",
-                                    "value": rootUpcheckerPanel.listPreview(rootUpcheckerPanel.service.details.requiredby),
-                                    "accent": false
-                                }
-                            ]
+                            MouseArea {
+                                id: urlMouse
 
-                            delegate: Row {
-                                required property var modelData
-
-                                width: parent.width
-                                spacing: theme.modules.bar.upchecker.versionSpacing
-
-                                Text {
-                                    width: theme.modules.bar.upchecker.metaLabelWidth
-                                    text: modelData.label
-                                    color: theme.modules.bar.secondaryTextColor
-                                    font.pixelSize: theme.modules.bar.upchecker.metaTextPixelSize
-                                    horizontalAlignment: Text.AlignRight
-                                }
-
-                                Text {
-                                    width: parent.width - theme.modules.bar.upchecker.metaLabelWidth - parent.spacing
-                                    text: modelData.value
-                                    color: modelData.accent ? theme.modules.bar.accentColor : theme.modules.bar.upchecker.rowTextColor
-                                    font.pixelSize: theme.modules.bar.upchecker.metaTextPixelSize
-                                    wrapMode: modelData.accent ? Text.WrapAnywhere : Text.Wrap
-                                }
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Qt.openUrlExternally(details.info.url)
                             }
                         }
 
-                        Rectangle {
+                        Item {
                             width: parent.width
-                            height: selectedTriageDecisionNote().length > 0 ? 86 : 58
-                            radius: theme.modules.bar.upchecker.rowRadius
-                            color: theme.modules.bar.moduleBackgroundColor
-                            border.width: theme.modules.bar.upchecker.borderWidth
-                            border.color: theme.modules.bar.upchecker.borderColor
-
-                            Row {
-                                id: triageDecisionRow
-
-                                anchors {
-                                    left: parent.left
-                                    right: parent.right
-                                    top: parent.top
-                                    leftMargin: theme.modules.bar.upchecker.detailHeaderPadding
-                                    rightMargin: theme.modules.bar.upchecker.detailHeaderPadding
-                                    topMargin: 10
-                                }
-                                height: theme.modules.bar.upchecker.actionButtonHeight
-                                spacing: theme.modules.bar.upchecker.versionSpacing
-
-                                Text {
-                                    width: theme.modules.bar.upchecker.metaLabelWidth
-                                    height: parent.height
-                                    text: "Triage"
-                                    color: theme.modules.bar.secondaryTextColor
-                                    font.pixelSize: theme.modules.bar.upchecker.metaTextPixelSize
-                                    horizontalAlignment: Text.AlignRight
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-
-                                Rectangle {
-                                    width: selectedTriageDecisionBadgeWidth()
-                                    height: 22
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    radius: 5
-                                    color: Qt.rgba(triageDecisionColor(selectedTriageDecisionKind()).r, triageDecisionColor(selectedTriageDecisionKind()).g, triageDecisionColor(selectedTriageDecisionKind()).b, 0.16)
-                                    border.width: width > 0 ? 1 : 0
-                                    border.color: triageDecisionColor(selectedTriageDecisionKind())
-                                    visible: width > 0
-
-                                    Text {
-                                        anchors {
-                                            fill: parent
-                                            leftMargin: 6
-                                            rightMargin: 6
-                                        }
-                                        text: triageDecisionLabel(selectedTriageDecisionKind())
-                                        color: triageDecisionColor(selectedTriageDecisionKind())
-                                        font.pixelSize: theme.modules.bar.upchecker.metaTextPixelSize
-                                        horizontalAlignment: Text.AlignHCenter
-                                        verticalAlignment: Text.AlignVCenter
-                                        elide: Text.ElideRight
-                                    }
-                                }
-
-                                Text {
-                                    width: Math.max(0, parent.width - theme.modules.bar.upchecker.metaLabelWidth - showInTriageDetailsButton.width - parent.spacing * 3 - selectedTriageDecisionBadgeWidth())
-                                    height: parent.height
-                                    text: selectedTriageDecisionMeta()
-                                    color: theme.modules.bar.upchecker.mutedTextColor
-                                    font.pixelSize: theme.modules.bar.upchecker.metaTextPixelSize
-                                    elide: Text.ElideRight
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-
-                                PanelActionButton {
-                                    id: showInTriageDetailsButton
-
-                                    width: 124
-                                    label: "Show in Triage"
-                                    enabled: rootUpcheckerPanel.triageController !== null && rootUpcheckerPanel.service.selectedItem !== null
-                                    onClicked: rootUpcheckerPanel.openTriagePackage(rootUpcheckerPanel.service.selectedItem.name)
-                                }
-                            }
+                            height: 30
 
                             Text {
-                                anchors {
-                                    left: parent.left
-                                    right: parent.right
-                                    top: triageDecisionRow.bottom
-                                    leftMargin: theme.modules.bar.upchecker.detailHeaderPadding + theme.modules.bar.upchecker.metaLabelWidth + theme.modules.bar.upchecker.versionSpacing
-                                    rightMargin: theme.modules.bar.upchecker.detailHeaderPadding
-                                    topMargin: 2
-                                }
-                                height: 18
-                                visible: selectedTriageDecisionNote().length > 0
-                                text: selectedTriageDecisionNote()
-                                color: theme.modules.bar.upchecker.rowTextColor
-                                font.pixelSize: theme.modules.bar.upchecker.metaTextPixelSize
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - triageButton.width - 12
+                                text: rootUpcheckerPanel.triageText(row.decision)
+                                textFormat: Text.PlainText
+                                color: row.decision ? rootUpcheckerPanel.triageColor(row.decisionKind) : rootUpcheckerPanel.ut.dimColor
+                                font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
                                 elide: Text.ElideRight
-                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            UpcheckerQuietButton {
+                        ut: rootUpcheckerPanel.ut
+                                id: triageButton
+
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                label: "Show in Triage"
+                                enabled: rootUpcheckerPanel.triageController !== null
+                                onClicked: rootUpcheckerPanel.openTriagePackage(row.modelData.name)
                             }
                         }
                     }
                 }
             }
 
-            // Action buttons
-            Row {
-                id: actions
+            // The filter: opens when you type.
+            Rectangle {
+                width: parent.width
+                height: rootUpcheckerPanel.filterVisible || rootUpcheckerPanel.filterActive ? 40 : 0
+                visible: height > 1
+                radius: 20
+                color: rootUpcheckerPanel.ut.fieldColor
+                border.width: 1
+                border.color: rootUpcheckerPanel.filterActive ? Qt.alpha(rootUpcheckerPanel.ut.accentColor, 0.6) : rootUpcheckerPanel.ut.borderColor
+                clip: true
 
-                height: theme.modules.bar.upchecker.actionButtonHeight
-
-                anchors {
-                    left: parent.left
-                    right: parent.right
-                    bottom: parent.bottom
-                    margins: theme.modules.bar.upchecker.contentPadding
-                }
-                spacing: 8
-
-                PanelActionButton {
-                    id: triageButton
-
-                    label: "Triage"
-                    enabled: rootUpcheckerPanel.triageController !== null
-                    onClicked: rootUpcheckerPanel.openTriageUpdates()
-                }
-
-                Rectangle {
-                    id: refreshButton
-
-                    width: theme.modules.bar.upchecker.actionButtonWidth
-                    height: parent.height
-                    radius: theme.modules.bar.upchecker.actionButtonRadius
-                    color: refreshHover.hovered ? theme.modules.bar.power.actionHoverBackgroundColor : theme.modules.bar.power.actionBackgroundColor
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: rootUpcheckerPanel.service.loadingUpdates ? "..." : "Refresh"
-                        color: theme.modules.bar.power.actionTextColor
-                        font.pixelSize: theme.modules.bar.upchecker.emptyTextPixelSize
-                    }
-
-                    HoverHandler {
-                        id: refreshHover
-
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    TapHandler {
-                        enabled: !rootUpcheckerPanel.service.loadingUpdates
-                        onTapped: rootUpcheckerPanel.service.refreshWithPulse()
+                Behavior on height {
+                    NumberAnimation {
+                        duration: 200
+                        easing.type: Easing.OutCubic
                     }
                 }
 
-                Item {
-                    width: Math.max(0, parent.width - triageButton.width - refreshButton.width - updateButton.width - parent.spacing * 2)
-                    height: parent.height
+                Text {
+                    id: filterMode
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: 16
+                    text: rootUpcheckerPanel.excludeFilter ? "hide" : "show"
+                    color: rootUpcheckerPanel.excludeFilter ? rootUpcheckerPanel.ut.warningColor : rootUpcheckerPanel.ut.accentColor
+                    font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
+                    font.weight: Font.DemiBold
+                }
+
+                Text {
+                    visible: filterInput.text.length === 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: filterMode.right
+                    anchors.leftMargin: 10
+                    text: "type to filter; start with ~ to hide what matches"
+                    color: rootUpcheckerPanel.ut.faintColor
+                    font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
+                }
+
+                TextInput {
+                    id: filterInput
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: filterMode.right
+                    anchors.leftMargin: 10
+                    anchors.right: parent.right
+                    anchors.rightMargin: 16
+                    text: rootUpcheckerPanel.filterText
+                    color: rootUpcheckerPanel.ut.textColor
+                    selectionColor: Qt.alpha(rootUpcheckerPanel.ut.accentColor, 0.4)
+                    font.pixelSize: rootUpcheckerPanel.ut.bodyPixelSize + 1
+                    clip: true
+
+                    onTextChanged: {
+                        if (rootUpcheckerPanel.filterText !== text)
+                            rootUpcheckerPanel.filterText = text;
+                    }
+
+                    Keys.onReturnPressed: rootUpcheckerPanel.hideFilter()
+                    Keys.onEnterPressed: rootUpcheckerPanel.hideFilter()
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_Down || event.key === Qt.Key_Up)
+                            rootUpcheckerPanel.handlePanelKey(event);
+                    }
+                }
+            }
+
+            // The bottom: the keys, and the one button that matters.
+            Item {
+                width: parent.width
+                height: 42
+                opacity: rootUpcheckerPanel.entrance.shown(9)
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "↑↓ choose   type to filter   Esc close"
+                    color: rootUpcheckerPanel.ut.faintColor
+                    font.pixelSize: rootUpcheckerPanel.ut.smallPixelSize
                 }
 
                 Rectangle {
                     id: updateButton
 
-                    width: theme.modules.bar.upchecker.actionButtonWidth
-                    height: parent.height
-                    radius: theme.modules.bar.upchecker.actionButtonRadius
-                    color: updateHover.hovered ? theme.modules.bar.power.actionHoverBackgroundColor : theme.modules.bar.power.actionBackgroundColor
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: updateLabel.implicitWidth + 44
+                    height: 40
+                    radius: 20
+                    color: updateMouse.containsMouse ? Qt.lighter(rootUpcheckerPanel.ut.accentColor, 1.1) : rootUpcheckerPanel.ut.accentColor
+                    opacity: rootUpcheckerPanel.count > 0 ? 1 : 0.45
+                    scale: updateMouse.pressed ? 0.96 : 1
+
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: 120
+                        }
+                    }
 
                     Text {
+                        id: updateLabel
+
                         anchors.centerIn: parent
-                        text: "Update"
-                        color: theme.modules.bar.power.actionTextColor
-                        font.pixelSize: theme.modules.bar.upchecker.emptyTextPixelSize
-                    }
-
-                    HoverHandler {
-                        id: updateHover
-
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    TapHandler {
-                        onTapped: rootUpcheckerPanel.service.update()
-                    }
-                }
-            }
-
-            // Filter bar
-            Rectangle {
-                id: filterBar
-
-                x: (parent.width - width) / 2
-                y: rootUpcheckerPanel.filterVisible ? parent.height - theme.modules.bar.upchecker.filterBottomOffset - height : parent.height - theme.modules.bar.upchecker.filterHiddenBottomInset - height
-                width: Math.min(theme.modules.bar.upchecker.filterWidth, parent.width - theme.modules.bar.upchecker.contentPadding * 2)
-                height: theme.modules.bar.upchecker.filterHeight
-                radius: theme.modules.bar.upchecker.filterRadius
-                color: theme.modules.bar.moduleBackgroundColor
-                border.color: rootUpcheckerPanel.filterActive ? theme.modules.bar.accentColor : theme.modules.bar.moduleHoverBackgroundColor
-                border.width: theme.modules.bar.upchecker.borderWidth
-                opacity: rootUpcheckerPanel.filterVisible ? 1 : 0
-                z: 20
-
-                Behavior on y {
-                    NumberAnimation {
-                        duration: theme.modules.bar.upchecker.filterAnimationDuration
-                        easing.type: Easing.OutCubic
-                    }
-                }
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: theme.modules.bar.upchecker.filterAnimationDuration
-                        easing.type: Easing.OutCubic
-                    }
-                }
-
-                Row {
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        verticalCenter: parent.verticalCenter
-                        leftMargin: theme.modules.bar.upchecker.filterHorizontalPadding
-                        rightMargin: theme.modules.bar.upchecker.filterHorizontalPadding
-                    }
-                    spacing: theme.modules.bar.upchecker.versionSpacing
-
-                    Text {
-                        id: filterModeLabel
-
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: rootUpcheckerPanel.excludeFilter ? "hide" : "show"
-                        color: rootUpcheckerPanel.excludeFilter ? theme.modules.bar.borg.warningColor : theme.modules.bar.accentColor
-                        font.pixelSize: theme.modules.bar.upchecker.filterHintPixelSize
+                        text: rootUpcheckerPanel.count > 0 ? "Update " + (rootUpcheckerPanel.count === 1 ? "it" : "all " + rootUpcheckerPanel.count) : "Update"
+                        color: rootUpcheckerPanel.ut.onAccentColor
+                        font.pixelSize: rootUpcheckerPanel.ut.namePixelSize - 1
                         font.weight: Font.DemiBold
                     }
 
-                    Item {
-                        width: parent.width - filterModeLabel.width - parent.spacing
-                        height: filterInput.implicitHeight
-                        anchors.verticalCenter: parent.verticalCenter
+                    MouseArea {
+                        id: updateMouse
 
-                        Text {
-                            visible: filterInput.text.length === 0
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "type to filter, prefix ~ to hide matches"
-                            color: theme.modules.bar.secondaryTextColor
-                            font.pixelSize: theme.modules.bar.upchecker.filterHintPixelSize
-                        }
-
-                        TextInput {
-                            id: filterInput
-
-                            anchors.fill: parent
-                            text: rootUpcheckerPanel.filterText
-                            color: theme.modules.bar.upchecker.rowTextColor
-                            selectionColor: theme.modules.bar.upchecker.selectedBackgroundColor
-                            selectedTextColor: theme.modules.bar.upchecker.selectedTextColor
-                            font.pixelSize: theme.modules.bar.upchecker.filterTextPixelSize
-                            clip: true
-
-                            onTextChanged: {
-                                if (rootUpcheckerPanel.filterText !== text)
-                                    rootUpcheckerPanel.filterText = text;
-                            }
-
-                            Keys.onReturnPressed: rootUpcheckerPanel.hideFilter()
-                            Keys.onEnterPressed: rootUpcheckerPanel.hideFilter()
-                            Keys.onPressed: event => {
-                                if (event.key === Qt.Key_Down || event.key === Qt.Key_Up)
-                                    rootUpcheckerPanel.handlePanelKey(event);
-                            }
-                        }
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: rootUpcheckerPanel.service.update()
                     }
                 }
             }
         }
     }
 
-    component PanelActionButton: Rectangle {
-        property string label: ""
-        signal clicked
+    function headline() {
+        if (service.loadingUpdates)
+            return "checking…";
+        if (service.error.length > 0)
+            return "could not check";
+        if (filterActive || sizeFilter.length > 0)
+            return "of " + count + " shown";
+        return count === 1 ? "update waiting" : count > 0 ? "updates waiting" : "all up to date";
+    }
 
-        width: theme.modules.bar.upchecker.actionButtonWidth
-        height: theme.modules.bar.upchecker.actionButtonHeight
-        radius: theme.modules.bar.upchecker.actionButtonRadius
-        color: enabled && actionHover.hovered ? theme.modules.bar.power.actionHoverBackgroundColor : theme.modules.bar.power.actionBackgroundColor
-        opacity: enabled ? 1 : 0.45
-
-        Text {
-            anchors.centerIn: parent
-            text: label
-            color: theme.modules.bar.power.actionTextColor
-            font.pixelSize: theme.modules.bar.upchecker.emptyTextPixelSize
-        }
-
-        HoverHandler {
-            id: actionHover
-
-            cursorShape: parent.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-        }
-
-        TapHandler {
-            enabled: parent.enabled
-            onTapped: parent.clicked()
-        }
+    function emptyText() {
+        if (filteredUpdates.length > 0)
+            return "";
+        if (service.loadingUpdates)
+            return "Asking checkupdates…";
+        if (service.error.length > 0)
+            return service.error;
+        if (count > 0)
+            return "Nothing matches. Esc clears the filter.";
+        return "Nothing to install. The pill pulses when that changes.";
     }
 }

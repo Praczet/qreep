@@ -8,6 +8,8 @@ Scope {
     required property QtObject log
     property var triageController: null
     property bool open: false
+    // Stays true while the panel plays its way out, so it is not destroyed mid-motion.
+    property bool loaded: false
     readonly property alias service: upcheckerService
 
     UpcheckerService {
@@ -25,15 +27,25 @@ Scope {
     LazyLoader {
         id: panelLoader
 
-        active: rootUpchecker.open
+        active: rootUpchecker.loaded
 
         UpcheckerPanel {
             theme: rootUpchecker.theme
             service: upcheckerService
             triageController: rootUpchecker.triageController
-            panelOpen: rootUpchecker.open
+            open: rootUpchecker.open
 
             onCloseRequested: rootUpchecker.hide()
+        }
+    }
+
+    Timer {
+        id: closeTimer
+
+        interval: rootUpchecker.theme.modules.bar.upchecker.exitDuration + 40
+        onTriggered: {
+            if (!rootUpchecker.open)
+                rootUpchecker.loaded = false;
         }
     }
 
@@ -55,10 +67,17 @@ Scope {
 
         upcheckerService.refresh();
         refreshTriageDecisions();
+        closeTimer.stop();
+        loaded = true;
         open = true;
     }
 
+    // The timer first: with `open` cleared before it, the loader could drop the panel
+    // before its exit has played.
     function hide() {
+        if (!open)
+            return;
+        closeTimer.restart();
         open = false;
     }
 

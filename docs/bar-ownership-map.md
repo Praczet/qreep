@@ -179,7 +179,7 @@ The bar routes to these standalone layer panels:
 | Surface | Namespace | Current shape |
 | --- | --- | --- |
 | `PowerPanel` | `qreep-blurred-power` / `qreep-power` | Sidebar card or full-screen page, owned by `Power.qml` behind a `LazyLoader` that outlives the exit. |
-| `UpcheckerPanel` | `qreep-popup-upchecker` | Standalone update panel owned by `Upchecker.qml` behind a `LazyLoader`. |
+| `UpcheckerPanel` | `qreep-blurred-upchecker` | Card hanging from the bar, owned by `Upchecker.qml` behind a `LazyLoader` that outlives the exit. |
 
 These are the main reason this document exists. `Bar.qml` should route to these
 features, not personally hold the furniture. Upchecker and Power have started

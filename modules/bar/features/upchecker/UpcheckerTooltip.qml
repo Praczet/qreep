@@ -8,9 +8,11 @@ Column {
     required property QtObject ut
     required property QtObject service
 
-    readonly property var sorted: service.updates.map(update => Object.assign({ size: changeSize(update.oldVer, update.newVer) }, update)).sort((left, right) => rank(right.size) - rank(left.size) || left.name.localeCompare(right.name))
+    readonly property var sorted: versions.sorted(service.updates, service.restartRebootPackages, service.restartSessionPackages)
     readonly property var shown: sorted.slice(0, ut.tooltipMaxRows)
-    readonly property string afterwards: afterText()
+    readonly property string afterwards: versions.afterwards(service.updates, service.restartRebootPackages, service.restartSessionPackages)
+
+    readonly property UpcheckerVersions versions: UpcheckerVersions {}
 
     spacing: 10
     topPadding: 2
@@ -58,7 +60,7 @@ Column {
 
                 required property var modelData
 
-                readonly property int same: rootUpcheckerTooltip.commonPrefix(modelData.oldVer, modelData.newVer)
+                readonly property int same: rootUpcheckerTooltip.versions.commonPrefix(modelData.oldVer, modelData.newVer)
                 readonly property color tone: modelData.size === "big" ? rootUpcheckerTooltip.ut.warningColor : modelData.size === "new" ? rootUpcheckerTooltip.ut.accentColor : rootUpcheckerTooltip.ut.dimColor
 
                 spacing: 10
@@ -116,52 +118,9 @@ Column {
     Text {
         visible: text.length > 0
         text: rootUpcheckerTooltip.afterwards
+        width: Math.min(implicitWidth, rootUpcheckerTooltip.ut.tooltipWidth)
+        elide: Text.ElideRight
         color: rootUpcheckerTooltip.ut.dimColor
         font.pixelSize: rootUpcheckerTooltip.ut.tooltipSmallPixelSize
-    }
-
-    // "big": the first number moved (2.x -> 3.x). "new": a new release.
-    // "rebuild": only the package release after the dash changed; same program.
-    function changeSize(oldVer, newVer) {
-        const strip = version => String(version || "").replace(/^\d+:/, "");
-        const [oldUp] = strip(oldVer).split("-");
-        const [newUp] = strip(newVer).split("-");
-
-        if (oldUp === newUp)
-            return "rebuild";
-        const oldMajor = oldUp.split(/[.+_]/)[0];
-        const newMajor = newUp.split(/[.+_]/)[0];
-
-        return oldMajor !== newMajor ? "big" : "new";
-    }
-
-    function rank(size) {
-        return size === "big" ? 2 : size === "new" ? 1 : 0;
-    }
-
-    // Where the versions part, backed up to the start of that number.
-    function commonPrefix(oldVer, newVer) {
-        const a = String(oldVer || "");
-        const b = String(newVer || "");
-        let index = 0;
-
-        while (index < a.length && index < b.length && a[index] === b[index])
-            index++;
-        while (index > 0 && /[0-9a-z]/i.test(b[index - 1]))
-            index--;
-        return index;
-    }
-
-    // What the update will want afterwards, from the same package lists restart-check uses.
-    function afterText() {
-        const names = service.updates.map(update => update.name);
-        const reboot = String(service.restartRebootPackages).split(",");
-        const session = String(service.restartSessionPackages).split(",");
-
-        if (names.some(name => /^linux(-lts|-zen|-hardened)?$/.test(name) || reboot.includes(name)))
-            return "Afterwards: a reboot (" + names.filter(name => /^linux/.test(name) || reboot.includes(name)).join(", ") + ").";
-        if (names.some(name => session.includes(name)))
-            return "Afterwards: log out and back in (" + names.filter(name => session.includes(name)).join(", ") + ").";
-        return names.length > 0 ? "Nothing to restart afterwards." : "";
     }
 }

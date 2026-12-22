@@ -2,15 +2,28 @@
 
 ## What It Does
 
-Shows update status in the right bar slot and opens a standalone update panel.
-The panel lists packages, shows details, supports filtering, and can launch the
-configured update command.
+Shows update status in the right bar slot. Clicking opens a card hanging from
+the bar (it drops out of it, on whichever edge the bar sits): how many updates
+wait, what the update will ask of you afterwards, a summary by size
+(`● 99 big · ● 101 new · ○ 101 rebuilds`; click one to show only that size, again
+to show all), and the packages. Those that need a reboot or a new session come
+first, marked `↻ reboot` / `↻ log out`; then the biggest changes; then by name,
+counting the way a person does (2 before 11). Each row shows `old → new` with the part that moved lit
+up, coloured by size: amber when the first number moved, the accent for a new
+release, a hollow dot for a rebuild of the same version.
 
-When Qreep Triage is connected, update rows show the latest triage decision for
-that package. The footer has a `Triage` button that opens Triage on the Updates
-category, and the package detail view has a `Triage` button that opens Triage
-focused to that selected package. The detail view also shows the selected
-package's latest triage decision, timestamp, and note when one exists.
+The chosen row opens up in place: description, what needs it, what it depends
+on, where it comes from, its link, and the latest triage decision. A soft
+highlight glides between rows. `↑↓` chooses; typing opens the filter (`~` at the
+start hides what matches); `Esc` closes the filter, then clears it, then the
+size choice, then the card. One button at the bottom runs the configured update command.
+
+When Qreep Triage is connected, rows carry the latest triage decision as a small
+badge, `Triage` at the top opens Triage on the Updates category, and `Show in
+Triage` in an opened row opens it on that package.
+
+The card arrives and leaves through `components/QreepEntrance.qml`; the
+controller keeps it loaded for `exitDuration` after closing so the exit plays.
 
 ## Files
 
@@ -20,10 +33,15 @@ package's latest triage decision, timestamp, and note when one exists.
   same version), the part of the version that moved lit up, and whether the update
   will want a reboot or a new session afterwards (same package lists as
   `restart-check`).
-* `Upchecker.qml` - feature controller, service owner, and lazy panel host.
-* `UpcheckerPanel.qml` - standalone layer panel.
+* `Upchecker.qml` - feature controller, service owner, and lazy panel host. Keeps
+  the panel alive while it leaves.
+* `UpcheckerPanel.qml` - the card, layer namespace `qreep-blurred-upchecker`.
+* `UpcheckerQuietButton.qml` - the small outlined buttons (Refresh, Triage).
+* `UpcheckerVersions.qml` - how big a change is, the sort, the lit-up part, and
+  the "afterwards" line. Shared by the tooltip and the panel; tested in
+  `tests/tst_upchecker_versions.qml`.
 * `UpcheckerService.qml` - update/restart checks, package details, commands.
-* `UpcheckerTheme.qml` - panel layout, command names, and visual tokens.
+* `UpcheckerTheme.qml` - command names, tooltip and card sizes, colours, the pulse.
 
 ## Where To Change Things
 
