@@ -1,7 +1,14 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "../../components" as Components
+import "ClipboardDeck.js" as Deck
 
+// The clipboard as a hand of cards along the bottom of the screen: the selected one
+// big and lifted, older ones smaller and overlapping as they go back in time, a thread
+// under them marking now, today, yesterday. Typing searches (the letters show large
+// above the deck); there is no search box to aim at. Whatever is behind stays in view,
+// because that is where the paste goes.
 PanelWindow {
     id: rootClipboardPanel
 
@@ -9,21 +16,58 @@ PanelWindow {
     required property QtObject service
     required property bool panelOpen
 
-    property bool presented: false
-    // F1 sheet. Esc closes it before it closes the panel.
+    readonly property QtObject ct: theme.modules.clipboard
+    readonly property var entries: service.filteredEntries
+    readonly property int selected: service.selectedIndex
+    readonly property var places: Deck.layout(entries.length, selected, {
+            width: width,
+            cardWidth: ct.cardWidth,
+            margin: ct.deckMargin,
+            focus: ct.deckFocus,
+            shrink: ct.deckShrink,
+            minScale: ct.deckMinScale,
+            overlap: ct.deckOverlap,
+            gap: ct.deckGap,
+            sink: ct.deckSink,
+            maxSink: ct.deckMaxSink,
+            tilt: ct.deckTilt,
+            maxTilt: ct.deckMaxTilt,
+            fadeFrom: ct.deckFadeFrom,
+            fadeTo: ct.deckFadeTo
+        })
+    // The selected card's top, for what floats above the deck.
+    readonly property real deckTop: height - ct.deckBottom - ct.cardHeight * ct.selectedScale
+    property real presence: 0
+    // False until the first layout, so the cards do not slide in from the corner.
+    property bool settled: false
+    property real now: Date.now()
+    // F1 sheet. Esc closes it before anything else.
     property bool shortcutsOpen: false
-    // Ctrl+1 … Ctrl+5, in the order of the header buttons.
+    // Ctrl+Shift+D: the "forget everything?" dialog, and whether pins go too.
+    property bool clearAsking: false
+    property bool clearPins: false
+    readonly property int pinCount: service.entries.filter(entry => entry.pinHash).length
+    // Ctrl+1 … Ctrl+5.
     readonly property var filterKeys: ["pins", "image", "text", "code", "color"]
+    readonly property var filterNames: ({
+            pins: "pins",
+            image: "images",
+            text: "text",
+            code: "code",
+            color: "colours"
+        })
     readonly property var shortcuts: [
         { keys: "type", action: "Search" },
-        { keys: "↑ ↓ ← →", action: "Move (↑ from the top row: search)" },
-        { keys: "Enter", action: "Copy it back to the clipboard" },
+        { keys: "← →  Tab  wheel", action: "Move along the deck" },
+        { keys: "Home  End", action: "Newest, oldest" },
+        { keys: "Enter  click", action: "Copy it back to the clipboard" },
         { keys: "Ctrl+S  Alt+S", action: "Pin / unpin" },
         { keys: "Shift+Delete", action: "Delete (a pin: unpin)" },
+        { keys: "Ctrl+Shift+D", action: "Forget the whole history (asks first)" },
         { keys: "Ctrl+1", action: "Pins only" },
-        { keys: "Ctrl+2 … Ctrl+5", action: "Images, text, code, colors" },
-        { keys: "F1", action: "This sheet" },
-        { keys: "Esc", action: "Close sheet, close" }
+        { keys: "Ctrl+2 … Ctrl+5", action: "Images, text, code, colours" },
+        { keys: "Backspace", action: "Take back a letter" },
+        { keys: "Esc", action: "Close this sheet, clear the search, close" }
     ]
 
     signal closeRequested
@@ -31,395 +75,482 @@ PanelWindow {
 
     implicitWidth: screen.width
     implicitHeight: screen.height
-
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
+    // While it leaves, clicks go through.
+    mask: panelOpen ? null : passThrough
 
-    WlrLayershell.namespace: "qreep-clipboard"
+    WlrLayershell.namespace: "qreep-blurred-clipboard"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    Region {
+        id: passThrough
+    }
+
+    // Slots: what floats above the deck, then the cards by their distance from the
+    // selected one, so the deck opens out from the middle.
+    readonly property Components.QreepEntrance entrance: Components.QreepEntrance {
+        presence: rootClipboardPanel.presence
+        leaving: !rootClipboardPanel.panelOpen
+        slots: 10
+    }
+
+    Behavior on presence {
+        NumberAnimation {
+            duration: rootClipboardPanel.panelOpen ? rootClipboardPanel.ct.enterDuration : rootClipboardPanel.ct.exitDuration
+        }
+    }
 
     Component.onCompleted: {
-        searchInput.forceActiveFocus();
-        if (panelOpen)
-            enterTimer.restart();
+        keys.forceActiveFocus();
+        Qt.callLater(() => {
+            presence = panelOpen ? 1 : 0;
+            settled = true;
+        });
     }
 
     onPanelOpenChanged: {
+        presence = panelOpen ? 1 : 0;
         if (panelOpen) {
-            searchInput.forceActiveFocus();
-            enterTimer.restart();
-            return;
-        }
-
-        enterTimer.stop();
-        presented = false;
-        shortcutsOpen = false;
-    }
-
-    function toggleFilter(key) {
-        if (key === "pins")
-            service.starredOnly = !service.starredOnly;
-        else
-            service.toggleTypeFilter(key);
-    }
-
-    Shortcut {
-        sequence: "Escape"
-        context: Qt.WindowShortcut
-        onActivated: {
-            if (rootClipboardPanel.shortcutsOpen)
-                rootClipboardPanel.shortcutsOpen = false;
-            else
-                rootClipboardPanel.closeRequested();
+            now = Date.now();
+            keys.forceActiveFocus();
+        } else {
+            shortcutsOpen = false;
+            clearAsking = false;
         }
     }
 
-    Shortcut {
-        sequence: "F1"
-        context: Qt.WindowShortcut
-        onActivated: rootClipboardPanel.shortcutsOpen = !rootClipboardPanel.shortcutsOpen
-    }
+    // --- the floor the deck stands in: a shadow rising from the bottom edge ---
+    Rectangle {
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+        }
+        height: rootClipboardPanel.height - rootClipboardPanel.deckTop + 200
+        opacity: rootClipboardPanel.entrance.backdrop()
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: "transparent"
+            }
 
-    Repeater {
-        model: rootClipboardPanel.filterKeys
-
-        Item {
-            required property string modelData
-            required property int index
-
-            Shortcut {
-                sequence: "Ctrl+" + (index + 1)
-                context: Qt.WindowShortcut
-                onActivated: rootClipboardPanel.toggleFilter(modelData)
+            GradientStop {
+                position: 1
+                color: rootClipboardPanel.ct.floorColor
             }
         }
-    }
-
-    Shortcut {
-        sequence: "Ctrl+S"
-        context: Qt.WindowShortcut
-        onActivated: rootClipboardPanel.service.toggleStar(rootClipboardPanel.service.selectedIndex)
-    }
-
-    Shortcut {
-        sequence: "Alt+S"
-        context: Qt.WindowShortcut
-        onActivated: rootClipboardPanel.service.toggleStar(rootClipboardPanel.service.selectedIndex)
-    }
-
-    Shortcut {
-        sequence: "Shift+Delete"
-        context: Qt.WindowShortcut
-        onActivated: rootClipboardPanel.service.deleteEntry(rootClipboardPanel.service.selectedIndex)
-    }
-
-    Timer {
-        id: enterTimer
-
-        interval: 16
-        repeat: false
-        onTriggered: presented = true
     }
 
     MouseArea {
         anchors.fill: parent
         onClicked: rootClipboardPanel.closeRequested()
+        onWheel: wheel => {
+            const step = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.angleDelta.x;
+
+            if (step !== 0)
+                rootClipboardPanel.service.moveSelection(step < 0 ? 1 : -1);
+        }
     }
 
+    // --- what you typed, large, above the deck, on a blurred pill ---
     Rectangle {
-        id: panel
-
-        anchors {
-            left: parent.left
-            right: parent.right
-            bottom: parent.bottom
-            margins: rootClipboardPanel.theme.modules.clipboard.panelMargin
-        }
-        height: rootClipboardPanel.theme.modules.clipboard.panelHeight
-        radius: rootClipboardPanel.theme.modules.clipboard.cardRadius
-        color: rootClipboardPanel.theme.modules.clipboard.panelColor
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: rootClipboardPanel.deckTop - height - 40
+        width: queryColumn.implicitWidth + rootClipboardPanel.ct.pillPadding * 2 + 12
+        height: queryColumn.implicitHeight + rootClipboardPanel.ct.pillPadding * 2
+        radius: Math.min(height / 2, rootClipboardPanel.ct.cardRadius + 8)
+        color: rootClipboardPanel.ct.pillColor
         border.width: 1
-        border.color: rootClipboardPanel.theme.modules.clipboard.borderColor
-        opacity: rootClipboardPanel.presented ? 1 : 0
-        y: rootClipboardPanel.presented ? 0 : 26
-        clip: true
+        border.color: rootClipboardPanel.ct.borderColor
+        opacity: rootClipboardPanel.entrance.shown(0)
+        transform: Translate {
+            y: -rootClipboardPanel.entrance.rise(0) / 2
+        }
 
-        Behavior on opacity {
+        Behavior on width {
             NumberAnimation {
-                duration: rootClipboardPanel.theme.modules.clipboard.animationDuration
+                duration: rootClipboardPanel.ct.selectDuration
                 easing.type: Easing.OutCubic
             }
         }
 
-        Behavior on y {
+        Behavior on height {
             NumberAnimation {
-                duration: rootClipboardPanel.theme.modules.clipboard.animationDuration
+                duration: rootClipboardPanel.ct.selectDuration
                 easing.type: Easing.OutCubic
+            }
+        }
+
+        Column {
+            id: queryColumn
+
+            anchors.centerIn: parent
+            spacing: 6
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: rootClipboardPanel.service.searchText.length > 0
+                text: rootClipboardPanel.service.searchText
+                textFormat: Text.PlainText
+                color: rootClipboardPanel.ct.primaryTextColor
+                font.pixelSize: rootClipboardPanel.ct.queryPixelSize
+                font.weight: Font.Light
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: rootClipboardPanel.statusText()
+                textFormat: Text.PlainText
+                color: rootClipboardPanel.service.error.length > 0 ? rootClipboardPanel.ct.errorColor : rootClipboardPanel.ct.secondaryTextColor
+                font.pixelSize: rootClipboardPanel.ct.bodyPixelSize
+            }
+        }
+    }
+
+    // --- the thread under the cards, with the stretches of time marked on it ---
+    Canvas {
+        id: thread
+
+        anchors.fill: parent
+        opacity: rootClipboardPanel.entrance.shown(1)
+
+        FrameAnimation {
+            running: rootClipboardPanel.panelOpen && rootClipboardPanel.visible
+            onTriggered: thread.requestPaint()
+        }
+
+        onPaint: {
+            const ctx = getContext("2d");
+            const panel = rootClipboardPanel;
+            const ct = panel.ct;
+            const points = [];
+            const thread = ct.threadColor;
+
+            ctx.reset();
+            for (let index = 0; index < panel.entries.length; index++) {
+                const card = cards.itemAt(index);
+                const place = panel.places[index];
+
+                if (!card || !place || place.opacity <= 0)
+                    continue;
+                points.push({
+                    x: card.x + card.width / 2,
+                    y: card.y + card.height + 16 + place.distance * 0.6,
+                    index: index,
+                    fade: place.opacity
+                });
+            }
+            if (points.length === 0)
+                return;
+
+            const first = points[0];
+            const last = points[points.length - 1];
+            const line = ctx.createLinearGradient(first.x - 80, 0, last.x + 80, 0);
+
+            line.addColorStop(0, Qt.rgba(thread.r, thread.g, thread.b, 0));
+            line.addColorStop(0.06, thread);
+            line.addColorStop(0.94, thread);
+            line.addColorStop(1, Qt.rgba(thread.r, thread.g, thread.b, 0));
+            ctx.strokeStyle = line;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(first.x - 80, first.y);
+            ctx.lineTo(first.x, first.y);
+            for (let i = 1; i < points.length; i++) {
+                const a = points[i - 1];
+                const b = points[i];
+                const mx = (a.x + b.x) / 2;
+
+                ctx.bezierCurveTo(mx, a.y, mx, b.y, b.x, b.y);
+            }
+            ctx.lineTo(last.x + 80, last.y);
+            ctx.stroke();
+
+            // A dot and a word where a new stretch of time begins.
+            ctx.font = ct.metaPixelSize + "px sans-serif";
+            ctx.textAlign = "center";
+            for (const point of points) {
+                const stretch = Deck.stretch(panel.entries[point.index], panel.now);
+                const before = point.index > 0 ? Deck.stretch(panel.entries[point.index - 1], panel.now) : "";
+
+                if (stretch.length === 0 || stretch === before)
+                    continue;
+                ctx.globalAlpha = point.fade;
+                ctx.fillStyle = stretch === "pinned" ? ct.pinColor : ct.accentColor;
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = ct.secondaryTextColor;
+                ctx.fillText(stretch, point.x, point.y + 18);
+            }
+            ctx.globalAlpha = 1;
+        }
+    }
+
+    // --- the deck ---
+    Repeater {
+        id: cards
+
+        model: rootClipboardPanel.entries
+
+        Item {
+            id: slot
+
+            required property var modelData
+            required property int index
+
+            readonly property var place: rootClipboardPanel.places[index] || ({ x: 0, y: 0, scale: 1, rotation: 0, opacity: 0, z: 0, distance: 99 })
+            readonly property bool chosen: index === rootClipboardPanel.selected
+            readonly property int entranceSlot: 1 + Math.min(8, place.distance)
+            readonly property int previewRevision: rootClipboardPanel.service.imagePreviewRevision
+
+            width: rootClipboardPanel.ct.cardWidth
+            height: rootClipboardPanel.ct.cardHeight
+            x: place.x - width / 2
+            y: rootClipboardPanel.height - rootClipboardPanel.ct.deckBottom - height + place.y
+            z: place.z
+            transformOrigin: Item.Bottom
+            scale: place.scale * (chosen ? rootClipboardPanel.ct.selectedScale : 1) * rootClipboardPanel.entrance.scale(entranceSlot)
+            rotation: place.rotation
+            opacity: place.opacity * rootClipboardPanel.entrance.shown(entranceSlot)
+            visible: opacity > 0.01
+            transform: Translate {
+                y: rootClipboardPanel.entrance.rise(slot.entranceSlot) * 3
+            }
+
+            Behavior on x {
+                enabled: rootClipboardPanel.settled
+
+                SpringAnimation {
+                    spring: rootClipboardPanel.ct.slideSpring
+                    damping: rootClipboardPanel.ct.slideDamping
+                    epsilon: 0.5
+                }
+            }
+
+            Behavior on y {
+                enabled: rootClipboardPanel.settled
+
+                NumberAnimation {
+                    duration: rootClipboardPanel.ct.selectDuration * 2
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            Behavior on rotation {
+                enabled: rootClipboardPanel.settled
+
+                NumberAnimation {
+                    duration: rootClipboardPanel.ct.selectDuration * 2
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            Behavior on scale {
+                enabled: rootClipboardPanel.settled && rootClipboardPanel.presence === 1
+
+                NumberAnimation {
+                    duration: rootClipboardPanel.ct.selectDuration
+                    easing.type: Easing.OutBack
+                    easing.overshoot: 1.6
+                }
+            }
+
+            ClipboardCard {
+                anchors.fill: parent
+                theme: rootClipboardPanel.theme
+                entry: slot.modelData
+                imageSource: rootClipboardPanel.service.imagePreviewSource(slot.modelData.id, slot.previewRevision)
+                selected: slot.chosen
+                age: Deck.age(slot.modelData.copiedAt, rootClipboardPanel.now)
+
+                onClicked: {
+                    rootClipboardPanel.service.setSelection(slot.index);
+                    rootClipboardPanel.restoreRequested(slot.index);
+                }
+                onStarRequested: {
+                    rootClipboardPanel.service.setSelection(slot.index);
+                    rootClipboardPanel.service.toggleStar(slot.index);
+                }
+                onDeleteRequested: {
+                    rootClipboardPanel.service.setSelection(slot.index);
+                    rootClipboardPanel.service.deleteEntry(slot.index);
+                }
+            }
+        }
+    }
+
+    // --- Ctrl+Shift+D: forget the history? ---
+    Rectangle {
+        id: clearDialog
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: rootClipboardPanel.deckTop - height - 40
+        z: 3000
+        width: 460
+        height: clearColumn.implicitHeight + 48
+        visible: opacity > 0.01
+        opacity: rootClipboardPanel.clearAsking ? 1 : 0
+        scale: rootClipboardPanel.clearAsking ? 1 : 0.94
+        radius: rootClipboardPanel.ct.cardRadius
+        color: rootClipboardPanel.ct.sheetColor
+        border.width: 1
+        border.color: rootClipboardPanel.ct.dangerColor
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 140
+            }
+        }
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: 180
+                easing.type: Easing.OutBack
             }
         }
 
         MouseArea {
             anchors.fill: parent
-            onClicked: mouse => mouse.accepted = true
         }
 
-        Item {
-            id: header
+        Column {
+            id: clearColumn
 
             anchors {
                 left: parent.left
                 right: parent.right
                 top: parent.top
-                margins: rootClipboardPanel.theme.modules.clipboard.panelPadding
+                margins: 24
             }
-            height: rootClipboardPanel.theme.modules.clipboard.headerHeight
+            spacing: 14
 
-            property int pinButtonWidth: 72
-            property int typeButtonCount: 4
-            property int typeGroupWidth: typeButtonCount * rootClipboardPanel.theme.modules.clipboard.typeFilterWidth + (typeButtonCount - 1) * typeFilters.spacing
-
-            Row {
-                id: headerControls
-
-                anchors.centerIn: parent
-                height: parent.height
-                spacing: 8
-
-                Rectangle {
-                    width: rootClipboardPanel.theme.modules.clipboard.searchWidth
-                    height: parent.height
-                    radius: 6
-                    color: rootClipboardPanel.theme.modules.clipboard.searchColor
-                    border.width: 1
-                    border.color: searchInput.activeFocus ? rootClipboardPanel.theme.modules.clipboard.selectedBorderColor : rootClipboardPanel.theme.modules.clipboard.borderColor
-
-                    TextInput {
-                        id: searchInput
-
-                        anchors {
-                            fill: parent
-                            leftMargin: 9
-                            rightMargin: 9
-                        }
-                        text: rootClipboardPanel.service.searchText
-                        color: rootClipboardPanel.theme.modules.clipboard.primaryTextColor
-                        selectionColor: rootClipboardPanel.theme.modules.clipboard.accentColor
-                        selectedTextColor: rootClipboardPanel.theme.modules.clipboard.panelColor
-                        font.pixelSize: rootClipboardPanel.theme.modules.clipboard.bodyPixelSize
-                        verticalAlignment: TextInput.AlignVCenter
-                        clip: true
-
-                        onTextEdited: rootClipboardPanel.service.searchText = text
-
-                        Keys.onPressed: event => {
-                            if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab) {
-                                grid.forceActiveFocus();
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                rootClipboardPanel.restoreRequested(rootClipboardPanel.service.selectedIndex);
-                                event.accepted = true;
-                            }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    width: header.pinButtonWidth
-                    height: parent.height
-                    radius: 6
-                    color: rootClipboardPanel.service.starredOnly ? rootClipboardPanel.theme.modules.clipboard.selectedCardColor : rootClipboardPanel.theme.modules.clipboard.searchColor
-                    border.width: 1
-                    border.color: rootClipboardPanel.service.starredOnly ? rootClipboardPanel.theme.modules.clipboard.selectedBorderColor : rootClipboardPanel.theme.modules.clipboard.borderColor
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰐃 pins"
-                        color: rootClipboardPanel.theme.modules.clipboard.primaryTextColor
-                        font.pixelSize: rootClipboardPanel.theme.modules.clipboard.bodyPixelSize
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: rootClipboardPanel.service.starredOnly = !rootClipboardPanel.service.starredOnly
-                    }
-                }
-
-                Row {
-                    id: typeFilters
-
-                    width: header.typeGroupWidth
-                    height: parent.height
-                    spacing: 6
-
-                    Repeater {
-                        model: [
-                            {
-                                "key": "image",
-                                "label": "image"
-                            },
-                            {
-                                "key": "text",
-                                "label": "text"
-                            },
-                            {
-                                "key": "code",
-                                "label": "code"
-                            },
-                            {
-                                "key": "color",
-                                "label": "color"
-                            }
-                        ]
-
-                        Rectangle {
-                            required property var modelData
-
-                            width: rootClipboardPanel.theme.modules.clipboard.typeFilterWidth
-                            height: typeFilters.height
-                            radius: 6
-                            color: rootClipboardPanel.service.typeFilterActive(modelData.key) ? rootClipboardPanel.theme.modules.clipboard.selectedCardColor : rootClipboardPanel.theme.modules.clipboard.searchColor
-                            border.width: 1
-                            border.color: rootClipboardPanel.service.typeFilterActive(modelData.key) ? rootClipboardPanel.theme.modules.clipboard.selectedBorderColor : rootClipboardPanel.theme.modules.clipboard.borderColor
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: modelData.label
-                                color: rootClipboardPanel.theme.modules.clipboard.primaryTextColor
-                                font.pixelSize: rootClipboardPanel.theme.modules.clipboard.bodyPixelSize
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: rootClipboardPanel.service.toggleTypeFilter(modelData.key)
-                            }
-                        }
-                    }
-                }
+            Text {
+                text: "Forget the clipboard history?"
+                color: rootClipboardPanel.ct.primaryTextColor
+                font.pixelSize: 22
+                font.weight: Font.Light
             }
 
             Text {
-                anchors {
-                    right: parent.right
-                    verticalCenter: parent.verticalCenter
+                width: parent.width
+                text: "Everything clipvault keeps goes, not only the cards you see here. There is no undo."
+                wrapMode: Text.Wrap
+                color: rootClipboardPanel.ct.secondaryTextColor
+                font.pixelSize: rootClipboardPanel.ct.bodyPixelSize
+                lineHeight: 1.15
+            }
+
+            // The pins stay unless you tick this.
+            Row {
+                visible: rootClipboardPanel.pinCount > 0
+                spacing: 10
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 20
+                    height: 20
+                    radius: 6
+                    color: rootClipboardPanel.clearPins ? rootClipboardPanel.ct.dangerColor : "transparent"
+                    border.width: 1.5
+                    border.color: rootClipboardPanel.clearPins ? rootClipboardPanel.ct.dangerColor : rootClipboardPanel.ct.secondaryTextColor
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: rootClipboardPanel.clearPins
+                        text: "✓"
+                        color: rootClipboardPanel.ct.sheetColor
+                        font.pixelSize: 14
+                        font.bold: true
+                    }
                 }
-                width: 96
-                height: parent.height
-                text: statusText()
-                color: rootClipboardPanel.theme.modules.clipboard.secondaryTextColor
-                font.pixelSize: rootClipboardPanel.theme.modules.clipboard.metaPixelSize
-                verticalAlignment: Text.AlignVCenter
-                horizontalAlignment: Text.AlignRight
-                elide: Text.ElideLeft
-            }
-        }
 
-        GridView {
-            id: grid
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Unpin the " + rootClipboardPanel.pinCount + (rootClipboardPanel.pinCount === 1 ? " pinned entry" : " pinned entries") + " too"
+                    color: rootClipboardPanel.ct.primaryTextColor
+                    font.pixelSize: rootClipboardPanel.ct.bodyPixelSize + 1
+                }
 
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: header.bottom
-                bottom: parent.bottom
-                leftMargin: rootClipboardPanel.theme.modules.clipboard.panelPadding
-                rightMargin: rootClipboardPanel.theme.modules.clipboard.panelPadding
-                topMargin: rootClipboardPanel.theme.modules.clipboard.cardGap
-                bottomMargin: rootClipboardPanel.theme.modules.clipboard.panelPadding
-            }
-            model: rootClipboardPanel.service.filteredEntries
-            // Extra room for selected-card scale and shadow.
-            cellWidth: rootClipboardPanel.theme.modules.clipboard.cardWidth + rootClipboardPanel.theme.modules.clipboard.cardGap + 24
-            cellHeight: rootClipboardPanel.theme.modules.clipboard.cardHeight + rootClipboardPanel.theme.modules.clipboard.cardGap + 24
-            currentIndex: rootClipboardPanel.service.selectedIndex
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Space"
+                    color: rootClipboardPanel.ct.secondaryTextColor
+                    font.pixelSize: rootClipboardPanel.ct.metaPixelSize
+                }
 
-            onCurrentIndexChanged: rootClipboardPanel.service.setSelection(currentIndex)
-
-            delegate: Item {
-                required property var modelData
-                required property int index
-                readonly property int imagePreviewRevision: rootClipboardPanel.service.imagePreviewRevision
-
-                width: grid.cellWidth
-                height: grid.cellHeight
-                z: rootClipboardPanel.service.selectedIndex === index ? 20 : 0
-
-                ClipboardCard {
-                    id: card
-
-                    anchors.centerIn: parent
-
-                    theme: rootClipboardPanel.theme
-                    entry: modelData
-                    imageSource: rootClipboardPanel.service.imagePreviewSource(modelData.id, imagePreviewRevision)
-                    selected: rootClipboardPanel.service.selectedIndex === index
-
-                    onClicked: {
-                        rootClipboardPanel.service.setSelection(index);
-                        rootClipboardPanel.restoreRequested(index);
-                    }
-
-                    onStarRequested: {
-                        rootClipboardPanel.service.setSelection(index);
-                        rootClipboardPanel.service.toggleStar(index);
-                    }
-
-                    onDeleteRequested: {
-                        rootClipboardPanel.service.setSelection(index);
-                        rootClipboardPanel.service.deleteEntry(index);
-                    }
+                TapHandler {
+                    onTapped: rootClipboardPanel.clearPins = !rootClipboardPanel.clearPins
                 }
             }
 
-            Keys.onPressed: event => {
-                const columns = Math.max(1, Math.floor(width / cellWidth));
+            Item {
+                width: 1
+                height: 4
+            }
 
-                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    rootClipboardPanel.restoreRequested(rootClipboardPanel.service.selectedIndex);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Left) {
-                    rootClipboardPanel.service.moveSelection(-1);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Right) {
-                    rootClipboardPanel.service.moveSelection(1);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Up) {
-                    if (rootClipboardPanel.service.selectedIndex < columns)
-                        searchInput.forceActiveFocus();
-                    else
-                        rootClipboardPanel.service.moveSelection(-1, columns);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Down) {
-                    rootClipboardPanel.service.moveSelection(1, columns);
-                    event.accepted = true;
-                } else if (event.text && event.text.length === 1 && event.text >= " ") {
-                    searchInput.forceActiveFocus();
-                    searchInput.insert(searchInput.cursorPosition, event.text);
-                    rootClipboardPanel.service.searchText = searchInput.text;
-                    event.accepted = true;
+            Row {
+                anchors.right: parent.right
+                spacing: 10
+
+                Repeater {
+                    model: [
+                        { label: "Cancel", key: "Esc", danger: false },
+                        { label: "Forget", key: "Enter", danger: true }
+                    ]
+
+                    Rectangle {
+                        required property var modelData
+
+                        width: buttonText.implicitWidth + 36
+                        height: 36
+                        radius: 18
+                        color: modelData.danger ? rootClipboardPanel.ct.dangerColor : rootClipboardPanel.ct.keyColor
+
+                        Text {
+                            id: buttonText
+
+                            anchors.centerIn: parent
+                            text: parent.modelData.label + "   " + parent.modelData.key
+                            color: parent.modelData.danger ? rootClipboardPanel.ct.onDangerColor : rootClipboardPanel.ct.primaryTextColor
+                            font.pixelSize: rootClipboardPanel.ct.bodyPixelSize
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: parent.modelData.danger ? rootClipboardPanel.confirmClear() : rootClipboardPanel.clearAsking = false
+                        }
+                    }
                 }
             }
         }
     }
 
-    // --- F1 shortcuts sheet, above the panel (the strip is too low for it) ---
+    // --- every key, in one place ---
+    Item {
+        id: keys
+
+        focus: true
+        Keys.onPressed: event => rootClipboardPanel.handleKey(event)
+    }
+
+    // --- F1: the keys, above the deck ---
     Rectangle {
-        anchors {
-            horizontalCenter: parent.horizontalCenter
-            bottom: panel.top
-            bottomMargin: 12
-        }
-        width: 480
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: rootClipboardPanel.deckTop - height - 130
+        z: 2000
+        width: 500
         height: sheet.implicitHeight + 32
         visible: opacity > 0.01
         opacity: rootClipboardPanel.shortcutsOpen ? 1 : 0
-        radius: rootClipboardPanel.theme.modules.clipboard.cardRadius
-        color: rootClipboardPanel.theme.modules.clipboard.sheetColor
+        radius: rootClipboardPanel.ct.cardRadius
+        color: rootClipboardPanel.ct.sheetColor
         border.width: 1
-        border.color: rootClipboardPanel.theme.modules.clipboard.selectedBorderColor
+        border.color: rootClipboardPanel.ct.borderColor
 
         Behavior on opacity {
             NumberAnimation {
@@ -441,16 +572,6 @@ PanelWindow {
             }
             spacing: 8
 
-            Text {
-                bottomPadding: 6
-                text: "Shortcuts"
-                color: rootClipboardPanel.theme.modules.clipboard.accentColor
-                font.pixelSize: rootClipboardPanel.theme.modules.clipboard.bodyPixelSize
-                font.bold: true
-                font.capitalization: Font.AllUppercase
-                font.letterSpacing: 1
-            }
-
             Repeater {
                 model: rootClipboardPanel.shortcuts
 
@@ -460,38 +581,114 @@ PanelWindow {
                     spacing: 16
 
                     Rectangle {
-                        width: 140
+                        width: 150
                         height: 24
-                        radius: 6
-                        color: rootClipboardPanel.theme.modules.clipboard.searchColor
+                        radius: 12
+                        color: rootClipboardPanel.ct.keyColor
 
                         Text {
                             anchors.centerIn: parent
-                            text: modelData.keys
-                            color: rootClipboardPanel.theme.modules.clipboard.accentColor
-                            font.family: rootClipboardPanel.theme.iconFontFamily
-                            font.pixelSize: rootClipboardPanel.theme.modules.clipboard.bodyPixelSize
+                            text: parent.parent.modelData.keys
+                            color: rootClipboardPanel.ct.accentColor
+                            font.pixelSize: rootClipboardPanel.ct.bodyPixelSize
                         }
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.action
-                        color: rootClipboardPanel.theme.modules.clipboard.primaryTextColor
-                        font.pixelSize: rootClipboardPanel.theme.modules.clipboard.bodyPixelSize + 1
+                        text: parent.modelData.action
+                        color: rootClipboardPanel.ct.primaryTextColor
+                        font.pixelSize: rootClipboardPanel.ct.bodyPixelSize + 1
                     }
                 }
             }
         }
     }
 
+    function handleKey(event) {
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        const alt = (event.modifiers & Qt.AltModifier) !== 0;
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+
+        event.accepted = true;
+        // The dialog takes every key while it asks.
+        if (clearAsking) {
+            if (event.key === Qt.Key_Escape)
+                clearAsking = false;
+            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                confirmClear();
+            else if (event.key === Qt.Key_Space || event.key === Qt.Key_P)
+                clearPins = pinCount > 0 && !clearPins;
+            return;
+        }
+        if (event.key === Qt.Key_D && ctrl && shift) {
+            clearPins = false;
+            shortcutsOpen = false;
+            clearAsking = true;
+        } else if (event.key === Qt.Key_Escape) {
+            if (shortcutsOpen)
+                shortcutsOpen = false;
+            else if (service.searchText.length > 0)
+                service.searchText = "";
+            else
+                closeRequested();
+        } else if (event.key === Qt.Key_F1) {
+            shortcutsOpen = !shortcutsOpen;
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            restoreRequested(selected);
+        } else if (event.key === Qt.Key_Delete && shift) {
+            service.deleteEntry(selected);
+        } else if (event.key === Qt.Key_S && (ctrl || alt)) {
+            service.toggleStar(selected);
+        } else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_5) {
+            toggleFilter(filterKeys[event.key - Qt.Key_1]);
+        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down || event.key === Qt.Key_Tab) {
+            service.moveSelection(1);
+        } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) {
+            service.moveSelection(-1);
+        } else if (event.key === Qt.Key_Home) {
+            service.setSelection(0);
+        } else if (event.key === Qt.Key_End) {
+            service.setSelection(entries.length - 1);
+        } else if (event.key === Qt.Key_Backspace) {
+            service.searchText = ctrl ? "" : service.searchText.slice(0, -1);
+        } else if (!ctrl && !alt && event.text.length === 1 && event.text >= " ") {
+            service.searchText = service.searchText + event.text;
+        } else {
+            event.accepted = false;
+        }
+    }
+
+    function confirmClear() {
+        service.clearHistory(clearPins && pinCount > 0);
+        clearAsking = false;
+    }
+
+    function toggleFilter(key) {
+        if (key === "pins")
+            service.starredOnly = !service.starredOnly;
+        else
+            service.toggleTypeFilter(key);
+    }
+
     function statusText() {
-        if (rootClipboardPanel.service.error.length > 0)
-            return rootClipboardPanel.service.error;
+        if (service.error.length > 0)
+            return service.error;
+        if (service.loading && service.entries.length === 0)
+            return "reading the clipboard…";
 
-        if (rootClipboardPanel.service.loading)
-            return "loading";
+        const filters = (service.starredOnly ? ["pins"] : []).concat(service.activeTypeFilters).map(key => filterNames[key] || key);
+        const narrowed = service.searchText.length > 0 || filters.length > 0;
+        const parts = [];
 
-        return rootClipboardPanel.service.filteredEntries.length + " / " + rootClipboardPanel.service.entries.length;
+        if (entries.length === 0)
+            parts.push(narrowed ? "nothing matches" : "the clipboard is empty");
+        else if (narrowed)
+            parts.push(entries.length + " of " + service.entries.length);
+        if (filters.length > 0)
+            parts.push(filters.join(", ") + " only");
+        if (!narrowed)
+            parts.push("type to search  ·  F1 keys");
+        return parts.join("  ·  ");
     }
 }

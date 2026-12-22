@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../../core" as Core
+import "ClipboardDeck.js" as Deck
 
 QtObject {
     id: rootClipboardService
@@ -87,9 +88,19 @@ QtObject {
             "violet": true
         })
 
-    onSearchTextChanged: applyFilter()
-    onStarredOnlyChanged: applyFilter()
-    onActiveTypeFiltersChanged: applyFilter()
+    // A new search or filter starts at its newest match.
+    onSearchTextChanged: {
+        applyFilter();
+        selectNewest();
+    }
+    onStarredOnlyChanged: {
+        applyFilter();
+        selectNewest();
+    }
+    onActiveTypeFiltersChanged: {
+        applyFilter();
+        selectNewest();
+    }
 
     Component.onCompleted: readPinnedIds(false)
 
@@ -173,6 +184,24 @@ QtObject {
         }
     }
 
+    // Ctrl+Shift+D, after the dialog says yes: clipvault forgets everything, and the
+    // pins go too only when asked.
+    readonly property Process clearRunner: Process {
+        id: clearRunner
+
+        stderr: StdioCollector {
+            id: clearStderr
+
+            waitForEnd: true
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0)
+                rootClipboardService.reportError("Clearing the clipboard history failed:", clearStderr.text);
+            rootClipboardService.refreshFromStart();
+        }
+    }
+
     readonly property Process pinnedWriter: Process {
         id: pinnedWriter
 
@@ -207,6 +236,23 @@ QtObject {
             rootClipboardService.currentImagePreviewPath = "";
             rootClipboardService.exportNextImagePreview();
         }
+    }
+
+    // Opening: start on the newest entry now, and again once the fresh list is in.
+    // Pinning or deleting refreshes too, but keeps your place.
+    property bool selectNewestOnLoad: false
+
+    function refreshFromStart() {
+        selectNewest();
+        selectNewestOnLoad = true;
+        refresh();
+    }
+
+    // The newest entry is the first one after the pins; only pins left, the first pin.
+    function selectNewest() {
+        const newest = filteredEntries.findIndex(entry => !entry.pinHash);
+
+        selectedIndex = filteredEntries.length === 0 ? -1 : Math.max(0, newest);
     }
 
     function refresh() {
@@ -249,7 +295,8 @@ QtObject {
     }
 
     function startListRunner() {
-        listRunner.command = ["sh", "-c", "clipvault list | head -n " + Math.max(1, Number(theme.modules.clipboard.maxItems))];
+        // Fields named, so CLIPVAULT_LIST_FIELDS cannot change the shape under us.
+        listRunner.command = ["sh", "-c", "clipvault list --fields id,last-updated,preview | head -n " + Math.max(1, Number(theme.modules.clipboard.maxItems))];
         listRunner.running = true;
     }
 
@@ -296,9 +343,15 @@ QtObject {
             if (tabIndex <= 0)
                 continue;
 
+            // id <tab> last-updated <tab> preview; the preview may hold tabs of its own.
             const id = line.slice(0, tabIndex);
-            const preview = line.slice(tabIndex + 1);
-            parsedEntries.push(normalizeEntry(id, preview, index));
+            const timeEnd = line.indexOf("\t", tabIndex + 1);
+            const copiedAt = timeEnd > 0 ? Deck.parseTime(line.slice(tabIndex + 1, timeEnd)) : 0;
+            const preview = timeEnd > 0 ? line.slice(timeEnd + 1) : line.slice(tabIndex + 1);
+            const entry = normalizeEntry(id, preview, index);
+
+            entry.copiedAt = copiedAt;
+            parsedEntries.push(entry);
         }
 
         // A pinned value copied again lands in clipvault too; the pin shows it.
@@ -310,6 +363,10 @@ QtObject {
 
         entries = pinEntries().concat(history);
         applyFilter();
+        if (selectNewestOnLoad) {
+            selectNewestOnLoad = false;
+            selectNewest();
+        }
         startImagePreviewExports(parsedEntries);
     }
 
@@ -332,6 +389,8 @@ QtObject {
             imageReady: false,
             starred: false,
             pinHash: "",
+            // When clipvault last saw it, in ms; 0 for pins, which keep no time.
+            copiedAt: 0,
             listIndex
         };
     }
@@ -406,6 +465,17 @@ QtObject {
             runPinWorker(["unpin", pinDir, entry.pinHash]);
         else
             runPinWorker(["pin", pinDir, entry.id, entry.preview]);
+    }
+
+    // The history in clipvault, and with alsoPins every pin as well (their files too).
+    function clearHistory(alsoPins) {
+        const hashes = alsoPins ? pins.map(pin => String(pin.hash)) : [];
+
+        clearRunner.running = false;
+        // The worker, the pin folder and the hashes go in as arguments, so nothing
+        // in them is read as shell.
+        clearRunner.command = ["sh", "-c", 'clipvault clear || exit 1; worker=$1; dir=$2; shift 2; for hash; do "$worker" unpin "$dir" "$hash" || exit 1; done', "sh", pinWorker, pinDir].concat(hashes);
+        clearRunner.running = true;
     }
 
     function runPinWorker(args) {
@@ -538,6 +608,7 @@ QtObject {
             imageReady: entry.imageReady === true,
             starred: entry.starred,
             pinHash: entry.pinHash || "",
+            copiedAt: entry.copiedAt || 0,
             listIndex: entry.listIndex
         };
     }

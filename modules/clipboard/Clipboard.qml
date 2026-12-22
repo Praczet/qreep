@@ -57,13 +57,13 @@ Scope {
     Timer {
         id: closeTimer
 
-        interval: rootClipboard.theme.modules.clipboard.animationDuration + 40
+        interval: rootClipboard.theme.modules.clipboard.exitDuration + 40
         repeat: false
     }
 
     function show() {
         closeTimer.stop();
-        clipboardService.refresh();
+        clipboardService.refreshFromStart();
         open = true;
     }
 

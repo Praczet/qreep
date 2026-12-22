@@ -11,9 +11,10 @@ has enough things trying to become jewelry.
 ```text
 modules/clipboard/
 ├── Clipboard.qml          # Scope/controller, IPC, open state, lazy panel
-├── ClipboardPanel.qml     # bottom PanelWindow, search, grid, keyboard handling
+├── ClipboardPanel.qml     # the deck: fan of cards, time thread, typed search, keys
+├── ClipboardDeck.js       # where each card sits, how old an entry reads (tested)
 ├── ClipboardService.qml   # clipvault calls, filtering, restore/delete/pins
-├── ClipboardCard.qml      # text/code/color/image card rendering
+├── ClipboardCard.qml      # one card, drawn as its content
 ├── ClipboardTheme.qml     # sizes, colors, placement, timing
 ├── clipboard-pins         # pin store: pin / unpin / restore / list / migrate
 └── README.md
@@ -57,15 +58,24 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-clipboa
 
 ## Current Behavior
 
-- bottom overlay panel;
+- a hand of cards along the bottom of the screen, newest on the left: the selected
+  card big and lifted, the others smaller, tilted and overlapping as they go back in
+  time, sliding on a spring when the selection moves. No box around it: only the
+  cards blur (layer `qreep-blurred-clipboard`), so the window you paste into stays
+  in view;
+- a thread under the cards marks where `pinned`, `now` (10 minutes), `today`,
+  `yesterday`, `this week` and `earlier` begin, from clipvault's `last-updated`;
+  each card says how old it is;
+- a card looks like its content: a colour is the whole card, an image fills it, code
+  sits in a dark monospace well, short text is large. Pin and delete show on hover;
 - refreshes entries when shown;
-- search filters immediately;
+- typing searches at once; the letters show large above the deck, with "3 of 40";
 - pins filter shows starred entries only;
 - type filters narrow results to image, text, code, and color entries;
 - pinned entries sort first;
 - text, code, color, and image cards; colour cards also read Hyprland's `rgba(rrggbbaa)`, `rgb(rrggbb)` and `0xaarrggbb`, and `#rrggbbaa` is drawn in the right channel order (Qt itself reads 8-digit hex as `#aarrggbb`);
 - image cards show runtime previews plus dimensions/mime metadata;
-- Escape closes;
+- Escape closes the F1 sheet, then clears the search, then closes;
 - outside click closes;
 - Enter restores the selected card and closes the panel;
 - restore success sends a notification:
@@ -75,16 +85,18 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-clipboa
 
 ## Keyboard
 
-- panel opens with search focused;
-- `Down` or `Tab` moves focus from search into the card grid;
-- arrow keys move selection in the grid;
-- `Enter` restores the selected card;
-- `Escape` closes the F1 sheet, then the panel;
-- `F1` toggles the shortcuts sheet (above the panel);
-- `Ctrl+1` pins only, `Ctrl+2` … `Ctrl+5` image, text, code, color filters (same order as the header buttons, each toggles);
+- type to search, `Backspace` takes a letter back, `Ctrl+Backspace` all of them;
+- `←` `→`, `Tab` `Shift+Tab` (and `↑` `↓`, or the mouse wheel) move along the deck;
+- `Home` / `End` go to the newest / oldest;
+- `Enter` or a click restores the card;
+- `Escape` closes the F1 sheet, then clears the search, then the panel;
+- `F1` toggles the shortcuts sheet (above the deck);
+- `Ctrl+1` pins only, `Ctrl+2` … `Ctrl+5` image, text, code, colour filters (each toggles; the line above the deck says which are on);
 - `Ctrl+S` or `Alt+S` toggles star on the selected card;
 - `Shift+Delete` deletes the selected card (unpins a pin);
-- printable typing while cards are focused returns focus to search and appends the typed character.
+- `Ctrl+Shift+D` asks to forget the whole history (`clipvault clear`, everything it
+  keeps, not only the cards shown). Pins stay unless you tick "Unpin … too"
+  (`Space`); then their files go as well. `Enter` forgets, `Esc` cancels;
 
 ## Hyprland Binding
 
@@ -109,5 +121,4 @@ These are follow-ups, not v1 blockers:
 
 1. Watch image preview cost with large screenshot history. If it feels heavy, add deliberate thumbnail sizing/caching instead of creating a second clipboard store by accident.
 2. Pins are durable now, which also means a pinned secret sits in plain files under `~/.local/share/qreep/clipboard-pins/` until it is unpinned. Pin passwords and tokens at your own risk; Fast Password exists for those.
-3. Consider a type-to-search overlay if the visible search row starts feeling too chunky.
-4. Add richer image handling only if the simple runtime preview path proves too limited.
+3. Add richer image handling only if the simple runtime preview path proves too limited.

@@ -1,6 +1,12 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell.Widgets
 
+// One clipboard entry on the deck, drawn as what it is: a colour is the whole card,
+// an image fills it, code sits in a darker monospace well, text is just text. Under
+// it a quiet line says what it is and how old. Pin and delete show on hover.
+// Only Quickshell.Widgets, for the rounded picture; an offscreen test can stand in
+// a plain Rectangle for it.
 Item {
     id: rootClipboardCard
 
@@ -9,308 +15,88 @@ Item {
     property string imageSource: entry.imageSource || ""
     property bool imageReady: entry.imageReady === true || imageSource.length > 0
     property bool selected: false
-    property color textColor: rootClipboardCard.selected ? rootClipboardCard.theme.modules.clipboard.headerSelectedTextColor : rootClipboardCard.theme.modules.clipboard.secondaryTextColor
-    property bool hovered: hoverHandler.hovered
-    property bool active: selected || hovered
+    // "3 min ago", from the deck.
+    property string age: ""
 
-    HoverHandler {
-        id: hoverHandler
-    }
+    readonly property QtObject ct: theme.modules.clipboard
+    readonly property bool hovered: hoverHandler.hovered
+    readonly property bool isColor: entry.type === "color"
+    readonly property bool isImage: entry.type === "image"
+    readonly property bool isCode: entry.type === "code"
+    readonly property bool pictureShown: isImage && imageReady && picture.status === Image.Ready
+    readonly property color inkColor: isColor ? readableTextColor(entry.color) : ct.primaryTextColor
+    readonly property color quietColor: isColor ? Qt.rgba(inkColor.r, inkColor.g, inkColor.b, 0.7) : ct.secondaryTextColor
 
     signal clicked
     signal starRequested
     signal deleteRequested
 
-    width: rootClipboardCard.theme.modules.clipboard.cardWidth
-    height: rootClipboardCard.theme.modules.clipboard.cardHeight
+    width: ct.cardWidth
+    height: ct.cardHeight
 
-    transformOrigin: Item.Center
-    scale: selected ? 1.15 : hovered ? 1.1 : 1.0
-    z: selected ? 10 : hovered ? 5 : 0
-
-    Behavior on scale {
-        NumberAnimation {
-            duration: rootClipboardCard.theme.modules.clipboard.animationDuration
-            easing.type: Easing.OutCubic
-        }
-    }
-    Rectangle {
-        id: outerGlow
-
-        anchors.fill: cardSurface
-        radius: cardSurface.radius
-        color: "transparent"
-
-        visible: rootClipboardCard.selected || rootClipboardCard.hovered
-        border.width: 1
-        border.color: rootClipboardCard.selected ? rootClipboardCard.theme.modules.clipboard.cardGlowBorder : rootClipboardCard.theme.modules.clipboard.borderColor
-
-        layer.enabled: visible
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            autoPaddingEnabled: true
-            shadowHorizontalOffset: 0
-            shadowVerticalOffset: 0
-            shadowBlur: rootClipboardCard.selected ? 1.0 : 0.55
-            shadowColor: rootClipboardCard.selected ? rootClipboardCard.theme.modules.clipboard.cardGlowOuter : Qt.rgba(rootClipboardCard.theme.modules.clipboard.accentColor.r, rootClipboardCard.theme.modules.clipboard.accentColor.g, rootClipboardCard.theme.modules.clipboard.accentColor.b, 0.22)
-        }
+    HoverHandler {
+        id: hoverHandler
     }
 
-    Rectangle {
-        id: bloomGlow
+    // A soft glow under the selected card.
+    RectangularShadow {
+        anchors.fill: surface
+        radius: surface.radius
+        blur: 28
+        spread: 2
+        color: rootClipboardCard.ct.cardGlowColor
+        opacity: rootClipboardCard.selected ? 1 : 0
 
-        anchors.fill: cardSurface
-        radius: cardSurface.radius
-        color: "transparent"
-
-        visible: rootClipboardCard.selected
-        border.width: 2
-        border.color: rootClipboardCard.theme.modules.clipboard.cardGlowBorderStrong
-
-        layer.enabled: visible
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            autoPaddingEnabled: true
-            shadowHorizontalOffset: 0
-            shadowVerticalOffset: 0
-            shadowBlur: 0.45
-            shadowColor: rootClipboardCard.theme.modules.clipboard.cardGlowBloom
-        }
-    }
-    // Shadow-only layer. This item has no children, so the shadow is only the card shape,
-    // not every Text/Button inside the card.
-    Rectangle {
-        id: shadowCaster
-
-        anchors.fill: parent
-        radius: rootClipboardCard.theme.modules.clipboard.cardRadius
-        color: rootClipboardCard.active ? rootClipboardCard.theme.modules.clipboard.selectedCardColor : rootClipboardCard.theme.modules.clipboard.cardColor
-        visible: false
-        // visible: rootClipboardCard.active
-
-        layer.enabled: rootClipboardCard.active
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            autoPaddingEnabled: true
-            shadowColor: "#99000000"
-            shadowBlur: 0.7
-            shadowVerticalOffset: 6
-            shadowHorizontalOffset: 0
-        }
-    }
-
-    Rectangle {
-        id: cardSurface
-
-        anchors.fill: parent
-        radius: rootClipboardCard.theme.modules.clipboard.cardRadius
-        color: rootClipboardCard.selected ? rootClipboardCard.theme.modules.clipboard.selectedCardColor : rootClipboardCard.theme.modules.clipboard.cardColor
-        border.width: rootClipboardCard.theme.modules.clipboard.cardBorderWidth
-        border.color: rootClipboardCard.selected ? rootClipboardCard.theme.modules.clipboard.selectedBorderColor : rootClipboardCard.theme.modules.clipboard.borderColor
-        clip: true
-
-        Behavior on color {
-            ColorAnimation {
-                duration: rootClipboardCard.theme.modules.clipboard.animationDuration
+        Behavior on opacity {
+            NumberAnimation {
+                duration: rootClipboardCard.ct.selectDuration
             }
         }
+    }
+
+    Rectangle {
+        id: surface
+
+        anchors.fill: parent
+        radius: rootClipboardCard.ct.cardRadius
+        color: rootClipboardCard.isColor ? rootClipboardCard.entry.color : rootClipboardCard.ct.cardColor
+        border.width: rootClipboardCard.selected ? 2 : 1
+        border.color: rootClipboardCard.selected ? rootClipboardCard.ct.selectedBorderColor : rootClipboardCard.ct.borderColor
+        clip: true
 
         Behavior on border.color {
             ColorAnimation {
-                duration: rootClipboardCard.theme.modules.clipboard.animationDuration
+                duration: rootClipboardCard.ct.selectDuration
             }
         }
 
         MouseArea {
             anchors.fill: parent
-            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
             onClicked: rootClipboardCard.clicked()
         }
 
-        Rectangle {
-            id: header
+        // --- an image fills the card, cut to its rounded corners ---
+        ClippingRectangle {
+            id: pictureClip
 
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: parent.top
-                margins: rootClipboardCard.theme.modules.clipboard.cardBorderWidth
-            }
-
-            height: rootClipboardCard.theme.modules.clipboard.headerHeight
-            color: rootClipboardCard.selected ? rootClipboardCard.theme.modules.clipboard.headerBackgroundSelected : rootClipboardCard.theme.modules.clipboard.headerBackgroundColor
-            topRightRadius: rootClipboardCard.theme.modules.clipboard.cardRadius
-            topLeftRadius: rootClipboardCard.theme.modules.clipboard.cardRadius
-
-            Row {
-                id: headerRow
-
-                anchors.fill: parent
-                spacing: 6
-
-                Text {
-                    width: 16
-                    height: parent.height
-                    text: iconForType(rootClipboardCard.entry.type)
-                    color: rootClipboardCard.textColor
-                    font.pixelSize: rootClipboardCard.theme.modules.clipboard.typePixelSize
-                    verticalAlignment: Text.AlignVCenter
-                    horizontalAlignment: Text.AlignHCenter
-                }
-
-                Text {
-                    width: parent.width - 16 - starButton.width - deleteButton.width - parent.spacing * 3
-                    height: parent.height
-                    text: rootClipboardCard.entry.type
-                    color: rootClipboardCard.textColor
-                    font.pixelSize: rootClipboardCard.theme.modules.clipboard.typePixelSize
-                    verticalAlignment: Text.AlignVCenter
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                }
-
-                Text {
-                    id: starButton
-
-                    width: rootClipboardCard.theme.modules.clipboard.iconButtonSize
-                    height: parent.height
-                    text: rootClipboardCard.entry.starred ? "󰐃" : "󰤰"
-                    color: rootClipboardCard.textColor
-                    font.pixelSize: rootClipboardCard.theme.modules.clipboard.typePixelSize + 2
-                    verticalAlignment: Text.AlignVCenter
-                    horizontalAlignment: Text.AlignHCenter
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: mouse => {
-                            mouse.accepted = true;
-                            rootClipboardCard.starRequested();
-                        }
-                    }
-                }
-
-                Text {
-                    id: deleteButton
-
-                    width: rootClipboardCard.theme.modules.clipboard.iconButtonSize
-                    height: parent.height
-                    text: ""
-                    color: rootClipboardCard.textColor
-                    font.pixelSize: rootClipboardCard.theme.modules.clipboard.typePixelSize
-                    verticalAlignment: Text.AlignVCenter
-                    horizontalAlignment: Text.AlignHCenter
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: mouse => {
-                            mouse.accepted = true;
-                            rootClipboardCard.deleteRequested();
-                        }
-                    }
-                }
-            }
-        }
-
-        Rectangle {
-            id: colorPreview
-
-            visible: rootClipboardCard.entry.type === "color"
-
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: header.bottom
-                bottom: footer.top
-                margins: rootClipboardCard.theme.modules.clipboard.cardPadding
-            }
-
+            anchors.fill: parent
+            // Inside the border, so the selected card's border stays whole.
+            anchors.margins: surface.border.width
+            radius: rootClipboardCard.ct.cardRadius - surface.border.width
             color: "transparent"
-            clip: true
-
-            property int checkerSize: 8
-
-            // Back checker layer
-            Grid {
-                id: checkerLayer
-
-                anchors.fill: parent
-
-                readonly property int safeWidth: Math.max(0, width)
-                readonly property int safeHeight: Math.max(0, height)
-
-                columns: Math.max(0, Math.ceil(safeWidth / colorPreview.checkerSize))
-                rows: Math.max(0, Math.ceil(safeHeight / colorPreview.checkerSize))
-
-                Repeater {
-                    model: Math.max(0, checkerLayer.columns * checkerLayer.rows)
-
-                    Rectangle {
-                        width: colorPreview.checkerSize
-                        height: colorPreview.checkerSize
-
-                        readonly property int col: checkerLayer.columns > 0 ? index % checkerLayer.columns : 0
-
-                        readonly property int row: checkerLayer.columns > 0 ? Math.floor(index / checkerLayer.columns) : 0
-
-                        color: (row + col) % 2 === 0 ? "#d0d0d0" : "#f2f2f2"
-                    }
-                }
-            }
-
-            // Actual copied color layer
-            Rectangle {
-                anchors.fill: parent
-                color: rootClipboardCard.entry.color
-            }
-
-            // Text layer
-            Text {
-                anchors.centerIn: parent
-                text: rootClipboardCard.entry.preview
-                color: readableTextColor(rootClipboardCard.entry.color)
-                font.pixelSize: rootClipboardCard.theme.modules.clipboard.bodyPixelSize * 1.25
-            }
-
-            // Border on top
-            Rectangle {
-                anchors.fill: parent
-                radius: colorPreview.radius
-                color: "transparent"
-                border.width: 1
-                border.color: rootClipboardCard.theme.modules.clipboard.borderColor
-            }
-        }
-
-        Rectangle {
-            id: imagePreview
-
-            visible: rootClipboardCard.entry.type === "image"
-
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: header.bottom
-                bottom: footer.top
-                margins: rootClipboardCard.theme.modules.clipboard.cardPadding
-            }
-
-            radius: 4
-            color: rootClipboardCard.theme.modules.clipboard.searchColor
-            border.width: 1
-            border.color: rootClipboardCard.theme.modules.clipboard.borderColor
-            clip: true
+            visible: rootClipboardCard.pictureShown
 
             Image {
-                id: clipboardImage
+                id: picture
 
                 anchors.fill: parent
-                source: rootClipboardCard.imageSource
+                source: rootClipboardCard.isImage ? rootClipboardCard.imageSource : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
                 smooth: true
                 mipmap: true
-                visible: rootClipboardCard.imageReady && status === Image.Ready
             }
 
             Rectangle {
@@ -319,69 +105,175 @@ Item {
                     right: parent.right
                     bottom: parent.bottom
                 }
-                height: 22
-                color: Qt.rgba(rootClipboardCard.theme.modules.clipboard.panelColor.r, rootClipboardCard.theme.modules.clipboard.panelColor.g, rootClipboardCard.theme.modules.clipboard.panelColor.b, 0.78)
-                visible: clipboardImage.visible
-
-                Text {
-                    anchors {
-                        fill: parent
-                        leftMargin: 6
-                        rightMargin: 6
+                height: rootClipboardCard.ct.footerHeight
+                gradient: Gradient {
+                    GradientStop {
+                        position: 0
+                        color: "transparent"
                     }
-                    text: imageMetaText()
-                    color: rootClipboardCard.theme.modules.clipboard.primaryTextColor
-                    font.pixelSize: rootClipboardCard.theme.modules.clipboard.metaPixelSize
-                    verticalAlignment: Text.AlignVCenter
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
+
+                    GradientStop {
+                        position: 1
+                        color: rootClipboardCard.ct.imageFooterColor
+                    }
                 }
             }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            visible: rootClipboardCard.isImage && !rootClipboardCard.pictureShown
+            width: parent.width - 32
+            text: rootClipboardCard.imageReady ? "the picture did not load" : rootClipboardCard.imageMeta()
+            color: rootClipboardCard.ct.secondaryTextColor
+            font.pixelSize: rootClipboardCard.ct.bodyPixelSize
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+        }
+
+        // --- a colour is the card; its value large on it ---
+        Text {
+            visible: rootClipboardCard.isColor
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: -8
+            width: parent.width - 32
+            text: rootClipboardCard.entry.preview.trim()
+            color: rootClipboardCard.inkColor
+            font.pixelSize: rootClipboardCard.ct.colorPixelSize
+            font.weight: Font.Light
+            horizontalAlignment: Text.AlignHCenter
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 11
+        }
+
+        // --- code in a darker well ---
+        Rectangle {
+            visible: rootClipboardCard.isCode
+            anchors.fill: parent
+            anchors.margins: 10
+            anchors.bottomMargin: rootClipboardCard.ct.footerHeight
+            radius: rootClipboardCard.ct.cardRadius - 6
+            color: rootClipboardCard.ct.codeWellColor
 
             Text {
-                anchors.centerIn: parent
-                width: parent.width - 16
-                text: rootClipboardCard.imageReady ? "image failed" : imageMetaText()
-                color: rootClipboardCard.theme.modules.clipboard.secondaryTextColor
-                font.pixelSize: rootClipboardCard.theme.modules.clipboard.bodyPixelSize
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.Wrap
-                visible: !clipboardImage.visible
+                anchors.fill: parent
+                anchors.margins: 10
+                text: rootClipboardCard.entry.preview
+                textFormat: Text.PlainText
+                color: rootClipboardCard.ct.primaryTextColor
+                font.family: "monospace"
+                font.pixelSize: rootClipboardCard.ct.codePixelSize
+                wrapMode: Text.WrapAnywhere
+                elide: Text.ElideRight
+                maximumLineCount: 8
             }
         }
 
+        // --- text is text ---
         Text {
-            visible: rootClipboardCard.entry.type !== "color" && rootClipboardCard.entry.type !== "image"
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: header.bottom
-                bottom: footer.top
-                margins: rootClipboardCard.theme.modules.clipboard.cardPadding
-            }
+            visible: !rootClipboardCard.isCode && !rootClipboardCard.isColor && !rootClipboardCard.isImage
+            anchors.fill: parent
+            anchors.margins: 18
+            anchors.bottomMargin: rootClipboardCard.ct.footerHeight
             text: rootClipboardCard.entry.preview
-            color: rootClipboardCard.theme.modules.clipboard.primaryTextColor
-            font.family: rootClipboardCard.entry.type === "code" ? "monospace" : "sans-serif"
-            font.pixelSize: rootClipboardCard.theme.modules.clipboard.bodyPixelSize
+            textFormat: Text.PlainText
+            color: rootClipboardCard.ct.primaryTextColor
+            font.pixelSize: rootClipboardCard.entry.preview.length < 40 ? rootClipboardCard.ct.shortTextPixelSize : rootClipboardCard.ct.textPixelSize
+            font.weight: rootClipboardCard.entry.preview.length < 40 ? Font.Light : Font.Normal
+            lineHeight: 1.12
             wrapMode: Text.Wrap
             elide: Text.ElideRight
-            maximumLineCount: 6
+            maximumLineCount: rootClipboardCard.entry.preview.length < 40 ? 3 : 7
         }
 
-        Text {
-            id: footer
-
+        // --- what it is and how old, along the bottom ---
+        Row {
             anchors {
                 left: parent.left
                 right: parent.right
                 bottom: parent.bottom
-                margins: rootClipboardCard.theme.modules.clipboard.cardPadding
+                leftMargin: 16
+                rightMargin: 16
+                bottomMargin: 11
             }
-            height: 12
-            text: rootClipboardCard.entry.id
-            color: rootClipboardCard.theme.modules.clipboard.secondaryTextColor
-            font.pixelSize: rootClipboardCard.theme.modules.clipboard.metaPixelSize
-            elide: Text.ElideRight
+            spacing: 6
+
+            Text {
+                text: rootClipboardCard.iconForType(rootClipboardCard.entry.type)
+                color: rootClipboardCard.pictureShown ? rootClipboardCard.ct.primaryTextColor : rootClipboardCard.quietColor
+                font.family: rootClipboardCard.theme.iconFontFamily
+                font.pixelSize: rootClipboardCard.ct.metaPixelSize + 1
+            }
+
+            Text {
+                width: parent.width - 60
+                // An image without its picture says its size in the middle already.
+                text: [rootClipboardCard.pictureShown ? rootClipboardCard.imageMeta() : "", rootClipboardCard.entry.starred ? "pinned" : rootClipboardCard.age].filter(part => part.length > 0).join("  ·  ")
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                color: rootClipboardCard.pictureShown ? rootClipboardCard.ct.primaryTextColor : rootClipboardCard.quietColor
+                font.pixelSize: rootClipboardCard.ct.metaPixelSize
+            }
+        }
+    }
+
+    // A pin sits on the card's corner, like a pin.
+    Text {
+        visible: rootClipboardCard.entry.starred
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: -8
+        anchors.rightMargin: 14
+        text: "󰐃"
+        color: rootClipboardCard.ct.pinColor
+        font.family: rootClipboardCard.theme.iconFontFamily
+        font.pixelSize: 22
+        rotation: 20
+    }
+
+    // Pin and delete, only while the mouse is on the card.
+    Row {
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: 10
+        spacing: 6
+        opacity: rootClipboardCard.hovered ? 1 : 0
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 120
+            }
+        }
+
+        Repeater {
+            model: [
+                { icon: rootClipboardCard.entry.starred ? "󰐃" : "󰤰", action: "star" },
+                { icon: "󰆴", action: "delete" }
+            ]
+
+            Rectangle {
+                required property var modelData
+
+                width: 28
+                height: 28
+                radius: 14
+                color: rootClipboardCard.ct.buttonColor
+
+                Text {
+                    anchors.centerIn: parent
+                    text: parent.modelData.icon
+                    color: rootClipboardCard.ct.primaryTextColor
+                    font.family: rootClipboardCard.theme.iconFontFamily
+                    font.pixelSize: 14
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: parent.modelData.action === "star" ? rootClipboardCard.starRequested() : rootClipboardCard.deleteRequested()
+                }
+            }
         }
     }
 
@@ -391,21 +283,18 @@ Item {
         if (type === "code")
             return "󰅩";
         if (type === "color")
-            return "";
-
+            return "󰏘";
         return "󰉿";
     }
 
-    function imageMetaText() {
+    function imageMeta() {
         const parts = [];
 
-        if (rootClipboardCard.entry.imageDimensions && rootClipboardCard.entry.imageDimensions.length > 0)
-            parts.push(rootClipboardCard.entry.imageDimensions);
-
-        if (rootClipboardCard.entry.imageMimeType && rootClipboardCard.entry.imageMimeType.length > 0)
-            parts.push(rootClipboardCard.entry.imageMimeType.replace("image/", ""));
-
-        return parts.length > 0 ? parts.join(" · ") : rootClipboardCard.entry.preview;
+        if (entry.imageDimensions && entry.imageDimensions.length > 0)
+            parts.push(entry.imageDimensions);
+        if (entry.imageMimeType && entry.imageMimeType.length > 0)
+            parts.push(entry.imageMimeType.replace("image/", ""));
+        return parts.join(" · ");
     }
 
     function srgbToLinear(value) {
@@ -413,27 +302,16 @@ Item {
     }
 
     function relativeLuminance(color) {
-        const r = srgbToLinear(color.r);
-        const g = srgbToLinear(color.g);
-        const b = srgbToLinear(color.b);
-
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        return 0.2126 * srgbToLinear(color.r) + 0.7152 * srgbToLinear(color.g) + 0.0722 * srgbToLinear(color.b);
     }
 
-    function contrastRatio(colorA, colorB) {
-        const l1 = relativeLuminance(colorA);
-        const l2 = relativeLuminance(colorB);
-
-        const lighter = Math.max(l1, l2);
-        const darker = Math.min(l1, l2);
-
-        return (lighter + 0.05) / (darker + 0.05);
-    }
-
+    // White or black, whichever reads better on the colour. A see-through colour
+    // sits on the card behind it, so it counts as dark.
     function readableTextColor(backgroundColor) {
-        const white = Qt.rgba(1, 1, 1, 1);
-        const black = Qt.rgba(0, 0, 0, 1);
+        if (backgroundColor.a < 0.5)
+            return Qt.rgba(1, 1, 1, 1);
 
-        return contrastRatio(backgroundColor, white) >= contrastRatio(backgroundColor, black) ? white : black;
+        const light = relativeLuminance(backgroundColor);
+        return (1.05) / (light + 0.05) >= (light + 0.05) / 0.05 ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(0, 0, 0, 1);
     }
 }

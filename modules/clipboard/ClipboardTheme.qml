@@ -5,56 +5,78 @@ QtObject {
 
     required property QtObject qreep
 
-    readonly property string placement: "bottom"
     readonly property int maxItems: 40
-    readonly property int panelHeight: 238
-    readonly property int panelMargin: 10
-    readonly property int panelPadding: 10
-    readonly property int headerHeight: 28
-    readonly property int searchWidth: 260
-    readonly property int typeFilterWidth: 46
-    readonly property int cardWidth: 150
-    readonly property int cardHeight: 150
-    readonly property int cardGap: 10
-    readonly property int cardPadding: 8
-    readonly property int cardRadius: 7
-    readonly property int cardBorderWidth: 1
-    readonly property int iconButtonSize: 18
-    readonly property int typePixelSize: 14
-    readonly property int bodyPixelSize: 11
-    readonly property int metaPixelSize: 9
-    readonly property int animationDuration: 150
 
-    // Same as Places: Hyprland blurs what is behind (layer rule qreep-clipboard).
-    readonly property real panelOpacity: 0.75
-    readonly property real cardOpacity: 0.72
+    // --- the deck: a fan of cards along the bottom of the screen ---
+    readonly property int cardWidth: 240
+    readonly property int cardHeight: 200
+    readonly property int cardRadius: 20
+    readonly property int footerHeight: 38
+    // Room from the bottom edge to the selected card's bottom.
+    readonly property int deckBottom: 70
+    readonly property int deckMargin: 60
+    // Where the selected card likes to be, as a part of the screen's width.
+    readonly property real deckFocus: 0.42
+    // Each card away from the selected one: this much smaller, down to minScale.
+    readonly property real deckShrink: 0.08
+    readonly property real deckMinScale: 0.55
+    // How much further cards overlap (1 is edge to edge).
+    readonly property real deckOverlap: 0.68
+    readonly property int deckGap: 26
+    // They sink and tilt as they go, like a hand of cards.
+    readonly property real deckSink: 1.6
+    readonly property int deckMaxSink: 60
+    readonly property real deckTilt: 1.6
+    readonly property int deckMaxTilt: 9
+    readonly property int deckFadeFrom: 9
+    readonly property int deckFadeTo: 14
+    // How far the selected card lifts above the rest.
+    readonly property real selectedScale: 1.06
+
+    // --- motion ---
+    // The deck slides on a spring: lower damping, more sway.
+    readonly property real slideSpring: 3.2
+    readonly property real slideDamping: 0.32
+    readonly property int selectDuration: 200
+    readonly property int enterDuration: 650
+    readonly property int exitDuration: 380
+
+    // --- type ---
+    readonly property int queryPixelSize: 40
+    readonly property int shortTextPixelSize: 22
+    readonly property int textPixelSize: 14
+    readonly property int codePixelSize: 12
+    readonly property int colorPixelSize: 22
+    readonly property int bodyPixelSize: 13
+    readonly property int metaPixelSize: 11
+
+    // --- colour ---
+    // Cards over 50% opaque, everything else under 40%, for the qreep-blurred-
+    // Hyprland rule: only the cards blur.
+    readonly property color cardColor: withAlpha(qreep.surfaceContainer, 0.96)
+    // The pill above the deck with what you typed; over 50% so Hyprland blurs it.
+    readonly property color pillColor: withAlpha(qreep.surface, 0.78)
+    readonly property int pillPadding: 14
+    readonly property color codeWellColor: withAlpha(qreep.background, 0.55)
+    readonly property color imageFooterColor: withAlpha(qreep.background, 0.85)
+    readonly property color buttonColor: withAlpha(qreep.surfaceContainerHighest, 0.92)
+    readonly property color pinColor: qreep.tertiary
+    readonly property color cardGlowColor: withAlpha(qreep.primary, 0.45)
+    // The shadow the deck stands in, rising from the bottom edge.
+    readonly property color floorColor: withAlpha(qreep.background, 0.38)
+    readonly property color threadColor: withAlpha(qreep.on_surface, 0.28)
     // The F1 sheet floats over whatever is behind: solid enough to read.
     readonly property color sheetColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.96)
-    readonly property color panelColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, panelOpacity)
+    readonly property color keyColor: withAlpha(qreep.surfaceContainerHighest, 0.82)
     readonly property color primaryTextColor: qreep.on_surface
     readonly property color secondaryTextColor: qreep.on_surface_variant
     readonly property color accentColor: qreep.primary
     readonly property color errorColor: qreep.error
-    readonly property color searchColor: Qt.rgba(qreep.surfaceContainerHighest.r, qreep.surfaceContainerHighest.g, qreep.surfaceContainerHighest.b, 0.82)
-    readonly property color headerBackgroundColor: qreep.primaryContainer
-    readonly property color headerBackgroundSelected: qreep.primary
-    readonly property color headerSelectedTextColor: qreep.on_primary
-
-    readonly property color cardColor: withAlpha(qreep.surfaceContainer, 0.6)
-    readonly property color hoveredCardColor: Qt.rgba(qreep.surfaceContainerHigh.r, qreep.surfaceContainerHigh.g, qreep.surfaceContainerHigh.b, 0.82)
-    readonly property color selectedCardColor: Qt.rgba(qreep.primary.r, qreep.primary.g, qreep.primary.b, 0.18)
-
-    readonly property color borderColor: qreep.outline
-    readonly property color hoveredBorderColor: withAlpha(qreep.primary, 0.55)
+    // Forgetting the history: the dialog's edge and its button.
+    readonly property color dangerColor: qreep.error
+    readonly property color onDangerColor: qreep.background
+    readonly property color borderColor: withAlpha(qreep.on_surface, 0.12)
     readonly property color selectedBorderColor: qreep.primary
-
-    readonly property color cardGlowOuter: withAlpha(qreep.primary, 0.55)
-    readonly property color cardGlowBloom: withAlpha(qreep.secondary, 0.42)
-    readonly property color cardGlowInner: withAlpha(qreep.on_surface, 0.35)
-    readonly property color hoveredGlowColor: withAlpha(qreep.primary, 0.24)
-
-    readonly property color cardGlowBorder: qreep.primaryFixed
-    readonly property color cardGlowBorderStrong: qreep.on_surface
 
     function withAlpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a);
