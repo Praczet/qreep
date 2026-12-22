@@ -13,6 +13,20 @@ TestCase {
         return Object.assign({ quest: null, sessions: [], changed: [], changedCount: 0, ahead: 0, commit: "", committedAt: 0 }, values);
     }
 
+    function test_duration_data() {
+        return [
+            { tag: "minutes", seconds: 47 * 60, text: "47 min" },
+            { tag: "round hour", seconds: 2 * 3600, text: "2 h" },
+            { tag: "hour and minutes", seconds: 72 * 60, text: "1 h 12 min" },
+            { tag: "a day", seconds: 26 * 3600, text: "a day" },
+            { tag: "days", seconds: 3 * 86400, text: "3 days" }
+        ];
+    }
+
+    function test_duration(data) {
+        compare(resumeText.duration(data.seconds), data.text);
+    }
+
     function test_ago_data() {
         return [
             { tag: "now", seconds: 20, text: "just now" },

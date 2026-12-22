@@ -17,6 +17,19 @@ QtObject {
         return days === 1 ? "yesterday" : days + " days ago";
     }
 
+    // How long a break was: "47 min", "1 h 12 min", "3 days".
+    function duration(seconds) {
+        const minutes = Math.round(seconds / 60);
+
+        if (minutes < 60)
+            return minutes + " min";
+        if (minutes < 24 * 60)
+            return Math.floor(minutes / 60) + " h" + (minutes % 60 > 0 ? " " + minutes % 60 + " min" : "");
+
+        const days = Math.round(minutes / (24 * 60));
+        return days === 1 ? "a day" : days + " days";
+    }
+
     // [{ icon, text, tone: "" | "dim" | "waiting" | "error" }], what to do next first.
     function lines(project, now) {
         const found = [];

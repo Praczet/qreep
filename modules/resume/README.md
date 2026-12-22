@@ -1,7 +1,8 @@
 # Resume
 
-`qreep-resume`: "Where was I?". One card with the three projects you touched last,
-newest first, and what each one waits for: a Claude session, the current quest,
+`qreep-resume`: "Where was I?". A page in the journal's style: a card for each of the
+three projects you touched last, side by side on a thread that runs back in time
+(newest on the left), and what each one waits for: a Claude session, the current quest,
 uncommitted files, unpushed commits, your last commit. Errors that Qreep has a
 report for stand on top.
 
@@ -14,12 +15,15 @@ quickshell -c qreep ipc call qreep-resume toggle
 quickshell -c qreep ipc call qreep-resume greet
 ```
 
-↑↓ or Tab choose, Enter or a click opens the project in Places, Esc closes.
+←→, ↑↓ or Tab choose, Enter or a click opens the project in Places, Esc closes. The
+next thing to do stands in larger type on each card; a Claude session that waits for
+you makes the card's dot breathe amber.
 
 It greets you by itself when you unlock a screen that was locked for 5 minutes or
 more (`ResumeTheme.lockedMinutes`, 0 for every time), and after 45 minutes away without
-a lock (`awayMinutes`). `greet` shows that version without the wait. It takes no keyboard focus, blocks no clicks
-beside the card, and leaves after 90 seconds. The break is measured by the clock,
+a lock (`awayMinutes`). `greet` shows that version without the wait. It says how long you were away, takes
+no keyboard focus, does not dim the screen, blocks no clicks beside the cards, and
+leaves after 90 seconds. The break is measured by the clock,
 because the laptop suspends halfway through it.
 
 Qreep does not watch the lock itself. Adam's `~/.config/hypr/scripts/lock.sh` runs
@@ -47,6 +51,8 @@ wallpaper would look like work on Qreep.
 ## Files
 
 * `Resume.qml` - IPC, the break, running the helper.
-* `ResumePanel.qml` - the card.
+* `ResumePanel.qml` - the page.
+* `ResumeCard.qml` - one project.
+* `ResumeThread.qml` - the thread through the cards' dots.
 * `ResumeText.qml` - the wording, tested in `tests/tst_resume_text.qml`.
 * `ResumeTheme.qml` - sizes, colours, times.

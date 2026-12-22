@@ -24,6 +24,8 @@ Scope {
     property bool loaded: false
     property real now: Date.now() / 1000
     property real idleSince: 0
+    // How long the break before a greeting was, in seconds; 0 when nobody knows.
+    property real awaySeconds: 0
 
     readonly property IpcHandler ipc: IpcHandler {
         target: "qreep-resume"
@@ -45,6 +47,7 @@ Scope {
 
         // What a long break does. For trying it without the break.
         function greet(): void {
+            rootResume.awaySeconds = 0;
             rootResume.show(true);
         }
 
@@ -58,6 +61,7 @@ Scope {
             // The first key press may have greeted you behind the lock already. Start over,
             // so the card is fresh and stays its full time.
             greetingTimer.stop();
+            rootResume.awaySeconds = seconds;
             rootResume.show(true);
             greetingTimer.start();
             return "greeting";
@@ -80,8 +84,10 @@ Scope {
                 return;
             }
 
-            if (rootResume.idleSince > 0 && !rootResume.open && Date.now() - rootResume.idleSince >= rootResume.rt.awayMinutes * 60000)
+            if (rootResume.idleSince > 0 && !rootResume.open && Date.now() - rootResume.idleSince >= rootResume.rt.awayMinutes * 60000) {
+                rootResume.awaySeconds = (Date.now() - rootResume.idleSince) / 1000;
                 rootResume.show(true);
+            }
             rootResume.idleSince = 0;
         }
     }
@@ -127,7 +133,7 @@ Scope {
     Timer {
         id: closeTimer
 
-        interval: rootResume.rt.animationDuration + 40
+        interval: rootResume.rt.exitDuration + 40
     }
 
     LazyLoader {
