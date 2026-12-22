@@ -704,7 +704,7 @@ PanelWindow {
                 }
                 onTooltipShowRequested: (anchorItem, title, content, style) => {
                     if (!calendarPopup.visible && !calendarPullConfirmPopup.visible)
-                        sharedTooltip.showFor(anchorItem, title, content, style);
+                        sharedTooltip.showFor(anchorItem, title, content, style, [], clock.tooltipBody);
                 }
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }

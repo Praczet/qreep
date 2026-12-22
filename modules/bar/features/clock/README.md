@@ -18,6 +18,7 @@ moment of cooperation from reality.
 ## Files
 
 * `Clock.qml` - bar clock module.
+* `ClockTooltip.qml` and `ClockTooltipEvent.qml` - the hover card: the date and ISO week, today as a line of hours (8 to 18, stretched to fit) with each event a block in its colour and a mark for now, "Now: … left" or "Next: … in …", the rest of today, and the personal events coming up.
 * `CalendarPopup.qml` - month grid, selected-day agenda, sync footer, and popup keyboard handling.
 * `CalendarPullConfirmPopup.qml` - small pull confirmation before running the sync wrapper.
 * `CalendarReminder.qml` - runtime reminder notifications for upcoming timed events.

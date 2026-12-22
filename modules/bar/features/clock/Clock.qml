@@ -53,6 +53,15 @@ Components.QreepModule {
     tooltipTitle: "Today's events"
     tooltipContent: eventToolTip
 
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: ClockTooltip {
+        ct: rootClock.theme.modules.bar.clock
+        events: rootClock.events
+        now: rootClock.currentDate
+        remaining: rootClock.visibleTodayEvents
+        upcoming: rootClock.upcomingPersonalEvents
+    }
+
     function refresh() {
         currentDate = new Date();
 
