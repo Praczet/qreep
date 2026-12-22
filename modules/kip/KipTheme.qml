@@ -484,14 +484,18 @@ QtObject {
     readonly property color cardColor: withAlpha(qreep.surface, cardOpacity)
     readonly property color inputColor: withAlpha(qreep.surfaceContainerHighest, 0.78)
     // Opaque: the chooser floats over screenshots and lists.
-    readonly property color chooserColor: qreep.surfaceContainerHighest
+    // The chooser floats over the list: a touch of the accent in its surface so it
+    // does not read as one more row, and the list behind it dims.
+    readonly property color chooserColor: Qt.tint(qreep.surfaceContainerHighest, withAlpha(qreep.primary, 0.08))
+    readonly property color chooserScrimColor: withAlpha(qreep.background, 0.5)
+    readonly property int chooserRadius: 16
     readonly property real chooserOverlayMaxWidth: 520
     // Screenshot thumbnail beside the actions; the menu widens to fit it.
     readonly property real chooserPreviewWidth: 180
     readonly property real chooserOverlayMargin: 24
     readonly property real chooserShadowBlur: 1.0
-    readonly property real chooserShadowOffset: 6
-    readonly property color chooserShadowColor: Qt.rgba(0, 0, 0, 0.55)
+    readonly property real chooserShadowOffset: 10
+    readonly property color chooserShadowColor: Qt.rgba(0, 0, 0, 0.7)
     readonly property color borderColor: qreep.outline
     readonly property color focusBorderColor: qreep.primary
     readonly property color glowColor: withAlpha(qreep.primary, 0.32)

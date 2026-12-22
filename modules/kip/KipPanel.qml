@@ -1367,6 +1367,26 @@ PanelWindow {
         // them: a full grid fills the body limit, and a menu clipped below
         // it is not much of a menu. Centered above the key hints, with a
         // shadow so it reads as a layer and not as one more grid row.
+        // While the chooser asks, the list behind it steps back; a click on it cancels.
+        Rectangle {
+            anchors.fill: parent
+            z: 1
+            color: rootKipPanel.kt.chooserScrimColor
+            opacity: rootKipPanel.chooserHit !== null ? 1 : 0
+            visible: opacity > 0.01
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: rootKipPanel.kt.reducedMotion ? 0 : rootKipPanel.kt.appFadeDuration
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: rootKipPanel.chooserHit = null
+            }
+        }
+
         KipChooser {
             id: chooserOverlay
 
@@ -1374,7 +1394,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -(hintsText.height + bodyContent.spacing) / 2
             width: Math.min(parent.width - 2 * rootKipPanel.kt.chooserOverlayMargin, rootKipPanel.kt.chooserOverlayMaxWidth + (rootKipPanel.chooserPreview.length > 0 ? rootKipPanel.kt.chooserPreviewWidth + 8 : 0))
-            z: 1
+            z: 2
             color: rootKipPanel.kt.chooserColor
 
             layer.enabled: visible

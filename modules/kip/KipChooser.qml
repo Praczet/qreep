@@ -48,11 +48,73 @@ Rectangle {
         font.bold: true
     }
 
-    height: chooserColumn.implicitHeight + 16
-    radius: rootKipChooser.kipTheme.rowRadius
+    height: chooserColumn.implicitHeight + 20
+    radius: rootKipChooser.kipTheme.chooserRadius
     color: rootKipChooser.kipTheme.inputColor
     border.width: 1
     border.color: rootKipChooser.kipTheme.focusBorderColor
+
+    // It pops up out of the list a little instead of appearing.
+    onVisibleChanged: {
+        if (visible && !kipTheme.reducedMotion)
+            popIn.restart();
+    }
+
+    ParallelAnimation {
+        id: popIn
+
+        NumberAnimation {
+            target: rootKipChooser
+            property: "scale"
+            from: 0.92
+            to: 1
+            duration: rootKipChooser.kipTheme.appMoveDuration
+            easing.type: Easing.OutBack
+            easing.overshoot: 1.6
+        }
+
+        NumberAnimation {
+            target: rootKipChooser
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: rootKipChooser.kipTheme.appFadeDuration
+        }
+    }
+
+    // The selection plate, gliding like the lists' (the rows sit in a Column, so it
+    // cannot be a ListView highlight).
+    Rectangle {
+        id: glider
+
+        readonly property Item row: options.length > 0 ? optionRows.itemAt(Math.min(rootKipChooser.selectedIndex, options.length - 1)) : null
+        property bool placed: false
+
+        x: chooserColumn.x
+        y: row ? chooserColumn.y + row.y + row.rowY : 0
+        width: chooserColumn.width
+        height: rootKipChooser.kipTheme.commandRowHeight - 6
+        visible: row !== null
+        radius: rootKipChooser.kipTheme.rowRadius
+        color: rootKipChooser.kipTheme.selectedRowColor
+        border.width: 1
+        border.color: rootKipChooser.kipTheme.focusBorderColor
+
+        onRowChanged: {
+            if (row && !placed)
+                Qt.callLater(() => glider.placed = true);
+        }
+
+        Behavior on y {
+            enabled: glider.placed && !rootKipChooser.kipTheme.reducedMotion
+
+            SpringAnimation {
+                spring: rootKipChooser.kipTheme.appGlideSpring
+                damping: rootKipChooser.kipTheme.appGlideDamping
+                epsilon: 0.3
+            }
+        }
+    }
 
     Column {
         id: chooserColumn
@@ -61,7 +123,7 @@ Rectangle {
             left: rootKipChooser.previewShown ? previewFrame.right : parent.left
             right: parent.right
             top: parent.top
-            margins: 8
+            margins: 10
         }
         spacing: 2
 
@@ -75,6 +137,8 @@ Rectangle {
         }
 
         Repeater {
+            id: optionRows
+
             model: rootKipChooser.options
 
             // Options may carry a "section"; the first option of each section
@@ -86,6 +150,8 @@ Rectangle {
                 required property var modelData
                 required property int index
                 readonly property bool newSection: modelData.section !== undefined && (index === 0 || rootKipChooser.options[index - 1].section !== modelData.section)
+                // Where the row sits under its section header, for the gliding plate.
+                readonly property real rowY: openerRow.y
 
                 width: parent.width
 
@@ -113,12 +179,21 @@ Rectangle {
                     width: openerItem.width
                     height: rootKipChooser.kipTheme.commandRowHeight - 6
                     radius: rootKipChooser.kipTheme.rowRadius
-                    color: selected ? rootKipChooser.kipTheme.selectedRowColor : (openerMouse.containsMouse ? rootKipChooser.kipTheme.hoveredRowColor : "transparent")
+                    // The selected row is drawn by the gliding plate under it.
+                    color: !selected && openerMouse.containsMouse ? rootKipChooser.kipTheme.hoveredRowColor : "transparent"
 
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
-                        x: 8
+                        // Bold cannot animate; a small step to the right can.
+                        x: openerRow.selected ? 8 + rootKipChooser.kipTheme.listSelectedShift : 8
                         spacing: 10
+
+                        Behavior on x {
+                            NumberAnimation {
+                                duration: rootKipChooser.kipTheme.reducedMotion ? 0 : rootKipChooser.kipTheme.appMoveDuration
+                                easing.type: Easing.OutCubic
+                            }
+                        }
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -135,7 +210,6 @@ Rectangle {
                             text: rootKipChooser.numberLabel(openerRow.index) + openerRow.modelData.label
                             color: rootKipChooser.kipTheme.primaryTextColor
                             font.pixelSize: rootKipChooser.kipTheme.bodyPixelSize
-                            font.bold: openerRow.selected
                         }
 
                         Text {
