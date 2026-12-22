@@ -46,6 +46,7 @@ quickshell -c qreep ipc call qreep-thememode refresh
 ```text
 ThemeModeService.qml   spore mode pairs --json, state.json, detached switch, IPC
 ThemeModeButton.qml    the glyph, breathing while busy, pulse on change
+ThemeModeTooltip.qml   hover card: the pair as dark and light tiles, the target breathing mid-switch
 ThemeModePopup.qml     switch + pair list
 ThemeModeTheme.qml     glyphs, colours, sizes, the spore path
 ```

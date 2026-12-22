@@ -816,7 +816,7 @@ PanelWindow {
                     sharedTooltip.hideLater();
                     themeModePopup.visible = !themeModePopup.visible;
                 }
-                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style, [], themeModeButton.tooltipBody)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
 

@@ -21,6 +21,16 @@ QtObject {
     readonly property real busyOpacity: 0.35
     readonly property int breathDuration: 900
 
+    // Hover card on the bar pill.
+    readonly property int tooltipWidth: 320
+    readonly property int tooltipNumberPixelSize: 26
+    readonly property int tooltipBodyPixelSize: 13
+    readonly property int tooltipSmallPixelSize: 11
+    readonly property color tooltipTextColor: qreep.on_surface
+    readonly property color tooltipDimColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.66)
+    readonly property color tooltipFaintColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.4)
+    readonly property color tooltipTrackColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.16)
+
     readonly property real pulseScale: 1.16
     readonly property int pulseOutDuration: 140
     readonly property int pulseInDuration: 180

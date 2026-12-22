@@ -17,6 +17,13 @@ Components.QreepModule {
     tooltipContent: tooltipText()
     tooltipStyle: failed ? "warning" : "normal"
 
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: ThemeModeTooltip {
+        tt: rootThemeModeButton.tokens
+        service: rootThemeModeButton.service
+        iconFont: rootThemeModeButton.theme.iconFontFamily
+    }
+
     onTooltipTitleChanged: refreshTooltip()
     onTooltipContentChanged: refreshTooltip()
 
