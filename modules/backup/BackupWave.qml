@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 
 // Four weeks of backups as beads on a wave, oldest on the left, today on the right.
-// Full: a backup, blue to the home NAS, green to the Atlas share. Hollow: a skipped
+// Full: a backup, in the home NAS's colour or the Atlas share's (the page's legend). Hollow: a skipped
 // run (no target in reach). Red: a failure. A small faint dot: the timer never ran
 // (machine off). A day whose size is known grows with what it added.
 Item {

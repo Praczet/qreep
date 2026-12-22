@@ -21,7 +21,7 @@ quickshell -c qreep ipc call qreep-backup toggle    # also: Details in the Borg 
 
 * **Three numbers:** age of the last backup, days backed up out of the last 28,
   and how much all archives take on the target.
-* **Four weeks:** a bead per day. Blue went to the home NAS, green to the Atlas share, hollow means skipped
+* **Four weeks:** a bead per day, coloured by target as the legend above it says (the colours follow the theme), hollow means skipped
   (no target in reach), red means failed, a small dot means the timer never ran.
   Hover a bead for the day.
 * **Targets:** Home NAS and Atlas share, which one is in reach, which one

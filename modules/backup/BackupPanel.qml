@@ -218,6 +218,47 @@ PanelWindow {
                     font.letterSpacing: 1.5
                 }
 
+                // The legend, with dots coloured by the same functions as the beads, so it
+                // follows the theme instead of naming colours that change with the wallpaper.
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: rootBackupPanel.bt.padding
+                    spacing: 22
+
+                    Repeater {
+                        model: [
+                            { label: "Home NAS", day: { result: "done", profile: "home" } },
+                            { label: "Atlas share", day: { result: "done", profile: "work" } },
+                            { label: "skipped", day: { result: "skipped" } },
+                            { label: "failed", day: { result: "failed" } }
+                        ]
+
+                        Row {
+                            required property var modelData
+
+                            spacing: 7
+
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 10
+                                height: 10
+                                radius: 5
+                                color: parent.modelData.day.result === "skipped" ? "transparent" : rootBackupPanel.bt.dayColor(parent.modelData.day)
+                                border.width: parent.modelData.day.result === "skipped" ? 2 : 0
+                                border.color: rootBackupPanel.bt.dayColor(parent.modelData.day)
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: parent.modelData.label
+                                color: rootBackupPanel.bt.dimColor
+                                font.pixelSize: rootBackupPanel.bt.smallPixelSize
+                            }
+                        }
+                    }
+                }
+
                 Text {
                     anchors.right: parent.right
                     anchors.top: parent.top
@@ -264,7 +305,7 @@ PanelWindow {
                         width: parent.width
                         text: rootBackupPanel.warningText()
                         textFormat: Text.PlainText
-                        color: text.startsWith("Blue") ? rootBackupPanel.bt.dimColor : rootBackupPanel.bt.warningColor
+                        color: rootBackupPanel.bt.warningColor
                         font.pixelSize: rootBackupPanel.bt.smallPixelSize
                         elide: Text.ElideRight
                     }
@@ -671,7 +712,7 @@ PanelWindow {
 
         if (warnings > 0)
             return warnings + (warnings === 1 ? " file was" : " files were") + " skipped. The doctor names them; the list is in ~/.cache/qreep/borg/warnings.json.";
-        return "Blue: home NAS  ·  green: Atlas share  ·  hollow: skipped, no target in reach  ·  red: failed  ·  dot: did not run";
+        return "";
     }
 
     function dayText(day) {
