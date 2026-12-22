@@ -7,6 +7,22 @@ of the thing", KIP is right there.
 
 ![Orbit's top ring, with a node selected](../../docs/assets/screenshots/qreep-orbit.png)
 
+It is drawn as a small solar system rather than a diagram: faint stars that
+twinkle in three layers, two slow clouds in the accent colours, the current node
+as a sun with a breathing corona, and its items as planets strung on a soft
+thread: a closed curve through their centres, redrawn every frame, so it moves
+with them.
+The planets sit a little in or out of the ring (by the golden angle, so no two
+neighbours match), differ a little in size, and float, each on its own beat. The
+selected one grows and glows, its neighbours slide aside to make room, and a
+beam of light runs to it from the sun. The beam is a rope: when the selection moves,
+its base at the sun turns at once while the tip still drags from the old planet,
+so it bends, then the tip swings over, overshoots and settles straight. There are no spokes. On arrival the ring sweeps round while the planets grow out of the sun,
+so they spiral out. Typed letters shrink the planets that no longer match, so the
+ones left are easy to see. All of it is in `OrbitSky`, `OrbitCorona`,
+`OrbitBand`, `OrbitBeam` and `OrbitNode`, with the tokens at the end of
+`OrbitTheme.qml`; the layout and the keys did not change.
+
 Going inside a node moves it to the middle while its siblings shrink into the
 parent, which stays as a faint dot, lower-left. Older parents curl away behind
 it, smaller and fainter, up to four in all. Its children then grow out of it. A thin line joins every visible node to its parent and follows them as they

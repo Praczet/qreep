@@ -88,7 +88,7 @@ QtObject {
     // and keys and Tab order do not care where a node has drifted to.
     readonly property bool ringRotationEnabled: true
     readonly property int ringRotationSeconds: 120
-    readonly property real selectedScale: 1.12
+    readonly property real selectedScale: 1.35
     readonly property int selectDuration: 150
     // A ring node that has items: a smaller circle peeking out from behind it.
     // Size and offset are fractions of the node's diameter and radius.
@@ -127,6 +127,48 @@ QtObject {
     readonly property color captionColor: withAlpha(qreep.background, 0.7)
     readonly property color errorColor: qreep.error
     readonly property color activeColor: qreep.tertiary
+
+    // The sky: stars, two slow clouds, a sun with a corona, orbits instead of spokes.
+    readonly property int starCount: 330
+    readonly property int twinkleSeconds: 5
+    readonly property int nebulaSeconds: 90
+    readonly property color nebulaColor: withAlpha(qreep.primary, 0.16)
+    readonly property color nebulaSecondColor: withAlpha(qreep.tertiary, 0.13)
+    readonly property color starColor: qreep.on_surface
+    readonly property real coronaScale: 2.6
+    readonly property int coronaSeconds: 4
+    readonly property color coronaColor: withAlpha(qreep.primary, 0.32)
+    // Planets sit a little in or out of the ring, by the golden angle, and differ a little in size.
+    readonly property real orbitJitter: 0.07
+    readonly property real planetSizeJitter: 0.08
+    readonly property color orbitLineColor: withAlpha(qreep.on_surface, 0.12)
+    readonly property color orbitBandColor: withAlpha(qreep.on_surface, 0.035)
+    readonly property color beamColor: withAlpha(qreep.primary, 0.55)
+    readonly property real beamWidth: 3
+    // The beam is a rope: its tip hangs on a loose spring (stiffer is faster, less
+    // friction wobbles longer), its base at the sun on a stiff, calm one, so the base
+    // turns first and the beam bends until the tip catches up.
+    readonly property real beamStiffness: 170
+    readonly property real beamFriction: 10
+    readonly property real beamBaseStiffness: 700
+    readonly property real beamBaseFriction: 50
+    // How far along the beam it keeps the base's direction before bending to the tip.
+    readonly property real beamBend: 0.55
+    // The string through the planets: 1 bends round like an orbit, 0 is straight lines.
+    readonly property real stringTension: 0.9
+    readonly property real stringBandWidth: 26
+    readonly property real floatAmplitude: 4
+    readonly property real floatSeconds: 5.5
+    // On arrival the ring sweeps this far round while the planets grow out of the sun.
+    readonly property real spiralAngle: 70
+    readonly property int spiralDuration: 900
+    readonly property color planetGlowColor: withAlpha(qreep.primary, 0.35)
+    // Planets that do not match the typed letters shrink out of the way.
+    readonly property real dimmedScale: 0.55
+    // Filtering and making room are slow and smooth; the selection itself pops.
+    readonly property int focusDuration: 420
+    // Neighbours of the selected planet slide this much further than it needs.
+    readonly property real makeRoomBoost: 1.5
 
     function withAlpha(c, a) {
         return Qt.rgba(c.r, c.g, c.b, a);

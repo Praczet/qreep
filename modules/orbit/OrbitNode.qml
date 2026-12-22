@@ -46,7 +46,16 @@ Item {
     property real posX: 0
     property real posY: 0
     property bool onRing: false
-    readonly property real ringRadians: onRing ? ringAngle * Math.PI / 180 : 0
+    // Degrees along the orbit, away from the selected planet, to make room for it.
+    property real nudge: 0
+    readonly property real ringRadians: onRing ? (ringAngle + nudge) * Math.PI / 180 : 0
+
+    Behavior on nudge {
+        NumberAnimation {
+            duration: rootOrbitNode.ot.focusDuration
+            easing.type: Easing.InOutCubic
+        }
+    }
     // Where the circle really is: posX/posY turned by the ring's angle.
     readonly property real shownX: posX * Math.cos(ringRadians) - posY * Math.sin(ringRadians)
     readonly property real shownY: posX * Math.sin(ringRadians) + posY * Math.cos(ringRadians)
@@ -55,10 +64,34 @@ Item {
     readonly property real outX: distanceOut > 0 ? shownX / distanceOut : 0
     readonly property real outY: distanceOut > 0 ? shownY / distanceOut : -1
 
+    // Planets float a little, each on its own beat; the sun and the parents keep still.
+    // A planet that does not match the typed letters stops floating too.
+    readonly property real seed: entry && entry.ringIndex >= 0 ? entry.ringIndex * 2.39996 : 0
+    property real drift: 0
+    property real floatWeight: role === "ring" && !dimmed ? 1 : 0
+    readonly property real floatX: floatWeight * ot.floatAmplitude * Math.sin(2 * Math.PI * drift + seed)
+    readonly property real floatY: floatWeight * ot.floatAmplitude * 0.8 * Math.sin(4 * Math.PI * drift + seed * 1.7)
+    // A little bigger or smaller than the ring size, so they are not stamped out.
+    readonly property real sizeFactor: role === "ring" ? 1 + ot.planetSizeJitter * Math.sin(seed + 1.3) : 1
+
+    Behavior on floatWeight {
+        NumberAnimation {
+            duration: rootOrbitNode.ot.growDuration
+        }
+    }
+
+    NumberAnimation on drift {
+        from: 0
+        to: 1
+        duration: rootOrbitNode.ot.floatSeconds * 1000
+        loops: Animation.Infinite
+        running: rootOrbitNode.visible && rootOrbitNode.role === "ring"
+    }
+
     width: ot.centerSize
     height: ot.centerSize
-    x: originX + shownX - width / 2
-    y: originY + shownY - height / 2
+    x: originX + shownX + floatX - width / 2
+    y: originY + shownY + floatY - height / 2
     scale: 0
     opacity: 0
     visible: opacity > 0.001 && scale > 0.001
@@ -103,7 +136,7 @@ Item {
         if (value === onRing)
             return;
 
-        const radians = value ? ringAngle * Math.PI / 180 : 0;
+        const radians = value ? (ringAngle + nudge) * Math.PI / 180 : 0;
         const fromX = shownX;
         const fromY = shownY;
 
@@ -154,19 +187,62 @@ Item {
 
     Item {
         anchors.fill: parent
-        scale: rootOrbitNode.selected ? rootOrbitNode.ot.selectedScale : 1
+        // Two parts, each with its own pace: selecting pops (a quick overshoot),
+        // filtering shrinks and fades slowly. One Behavior on the product would
+        // restart every frame and stutter.
+        property real selectFactor: rootOrbitNode.selected ? rootOrbitNode.ot.selectedScale : 1
+        property real dimFactor: rootOrbitNode.dimmed ? rootOrbitNode.ot.dimmedScale : 1
+
+        scale: selectFactor * dimFactor * rootOrbitNode.sizeFactor
         opacity: rootOrbitNode.dimmed ? rootOrbitNode.ot.dimmedOpacity : 1
 
-        Behavior on scale {
+        Behavior on selectFactor {
             NumberAnimation {
-                duration: rootOrbitNode.ot.selectDuration
+                duration: rootOrbitNode.ot.selectionRingDuration
                 easing.type: Easing.OutBack
+                easing.overshoot: 1.4
+            }
+        }
+
+        Behavior on dimFactor {
+            NumberAnimation {
+                duration: rootOrbitNode.ot.focusDuration
+                easing.type: Easing.InOutCubic
             }
         }
 
         Behavior on opacity {
             NumberAnimation {
-                duration: rootOrbitNode.ot.selectDuration
+                duration: rootOrbitNode.ot.focusDuration
+                easing.type: Easing.InOutCubic
+            }
+        }
+
+        // A soft glow behind the selected planet.
+        Canvas {
+            anchors.centerIn: parent
+            width: parent.width * 2.2
+            height: width
+            opacity: rootOrbitNode.selected && rootOrbitNode.role === "ring" ? 1 : 0
+            visible: opacity > 0.001
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: rootOrbitNode.ot.selectDuration
+                }
+            }
+
+            onPaint: {
+                const ctx = getContext("2d");
+                const r = width / 2;
+                const c = rootOrbitNode.ot.planetGlowColor;
+                const glow = ctx.createRadialGradient(r, r, r * 0.4, r, r, r);
+
+                ctx.reset();
+                glow.addColorStop(0, c);
+                glow.addColorStop(1, Qt.rgba(c.r, c.g, c.b, 0));
+                ctx.fillStyle = glow;
+                ctx.fillRect(0, 0, width, height);
             }
         }
 

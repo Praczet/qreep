@@ -1,6 +1,7 @@
 import QtQuick
 
-// The line between a node and its parent, following both while they move. It
+// The line between a node and its parent, following both while they move. Planets
+// on the ring have none: the orbit band and the beam say where they belong. It
 // stops at the circles' edges, so it does not show through the faint parent,
 // and it shrinks to nothing when a child folds back into its parent.
 Rectangle {
@@ -27,6 +28,6 @@ Rectangle {
     rotation: Math.atan2(dy, dx) * 180 / Math.PI
     antialiasing: true
     color: ot.textColor
-    opacity: linked ? ot.linkOpacity * childNode.opacity * (childNode.role === "parent" ? ot.parentLinkBoost : 1) * (childNode.dimmed ? ot.dimmedOpacity : 1) : 0
+    opacity: linked && childNode.role !== "ring" ? ot.linkOpacity * childNode.opacity * (childNode.role === "parent" ? ot.parentLinkBoost : 1) * (childNode.dimmed ? ot.dimmedOpacity : 1) : 0
     visible: linked && width > 0.5 && opacity > 0.001
 }

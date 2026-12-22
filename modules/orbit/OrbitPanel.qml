@@ -3,8 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 import "OrbitLayout.js" as OrbitLayout
 
-// Orbit overlay: dimmed screen, the current node in the middle, its items on a
-// ring around it, and its parent as a faint dot. Every node of the tree keeps
+// Orbit overlay: a sky with stars, the current node in the middle as a sun, its
+// items as planets on an orbit around it, and its parent as a faint dot. Every node of the tree keeps
 // one circle; OrbitLayout.scene() says where each belongs and the circles
 // animate there on their own.
 PanelWindow {
@@ -26,13 +26,44 @@ PanelWindow {
     // The live circles, by node index, so the links can follow them.
     property var nodeItems: []
 
-    readonly property var ringLayout: OrbitLayout.ring(service.items.length, {
+    readonly property var baseRing: OrbitLayout.ring(service.items.length, {
         radius: ot.ringRadius,
         nodeSize: ot.nodeSize,
         minNodeSize: ot.minNodeSize,
         gap: ot.nodeGap,
         maxRadius: Math.max(ot.centerSize, Math.min(width, height) / 2 - ot.screenMargin - ot.nodeSize / 2)
     })
+    // The same ring, with each planet a little in or out of it, scattered by the
+    // golden angle so no two neighbours sit at the same distance.
+    function orbitFactor(index) {
+        return 1 + ot.orbitJitter * Math.sin(index * 2.39996 + 0.7);
+    }
+    readonly property var ringLayout: ({
+        radius: baseRing.radius,
+        nodeSize: baseRing.nodeSize,
+        points: baseRing.points.map((point, index) => ({ x: point.x * orbitFactor(index), y: point.y * orbitFactor(index) }))
+    })
+
+    // How far along the orbit a planet slides away from the selected one, in degrees:
+    // the nearest neighbours most, the next ones less, the far side not at all. Never
+    // more than half the gap to the next planet, so the order stays the same.
+    function nudgeFor(ringIndex) {
+        const count = service.items.length;
+        const selected = service.selectedIndex;
+
+        if (ringIndex < 0 || selected < 0 || count < 3 || ringIndex === selected || ringLayout.radius <= 0)
+            return 0;
+        let distance = ringIndex - selected;
+        if (distance > count / 2)
+            distance -= count;
+        if (distance < -count / 2)
+            distance += count;
+
+        const falloff = [0, 1, 0.5, 0.2][Math.abs(distance)] || 0;
+        const room = (ot.selectedScale - 1) * ringLayout.nodeSize / 2 / ringLayout.radius * 180 / Math.PI * ot.makeRoomBoost;
+
+        return Math.sign(distance) * falloff * Math.min(room, 0.45 * 360 / count);
+    }
 
     readonly property var scene: OrbitLayout.scene(nodeIds, currentId, ringLayout, {
         presented: presented,
@@ -109,24 +140,37 @@ PanelWindow {
         interval: rootOrbitPanel.ot.bloomDelay
         repeat: false
         onTriggered: {
-            // Nothing is on the ring yet at this point, so nothing jumps.
-            rootOrbitPanel.ringAngle = 0;
-            if (ringRotation.running)
-                ringRotation.restart();
+            // Nothing is on the ring yet at this point, so nothing jumps. The ring
+            // starts turned back and sweeps forward while the planets grow out of
+            // the sun, so they spiral out instead of shooting along straight lines.
+            rootOrbitPanel.ringAngle = -rootOrbitPanel.ot.spiralAngle;
+            ringRotation.restart();
             rootOrbitPanel.bloomed = true;
         }
     }
 
-    NumberAnimation {
+    SequentialAnimation {
         id: ringRotation
 
-        target: rootOrbitPanel
-        property: "ringAngle"
-        from: 0
-        to: 360
-        duration: rootOrbitPanel.ot.ringRotationSeconds * 1000
-        loops: Animation.Infinite
-        running: rootOrbitPanel.ot.ringRotationEnabled && rootOrbitPanel.presented
+        running: rootOrbitPanel.presented
+
+        NumberAnimation {
+            target: rootOrbitPanel
+            property: "ringAngle"
+            from: -rootOrbitPanel.ot.spiralAngle
+            to: 0
+            duration: rootOrbitPanel.ot.spiralDuration
+            easing.type: Easing.OutCubic
+        }
+
+        NumberAnimation {
+            target: rootOrbitPanel
+            property: "ringAngle"
+            from: 0
+            to: rootOrbitPanel.ot.ringRotationEnabled ? 360 : 0
+            duration: rootOrbitPanel.ot.ringRotationSeconds * 1000
+            loops: Animation.Infinite
+        }
     }
 
     Rectangle {
@@ -137,6 +181,19 @@ PanelWindow {
         Behavior on opacity {
             NumberAnimation {
                 duration: rootOrbitPanel.ot.animationDuration
+            }
+        }
+    }
+
+    OrbitSky {
+        anchors.fill: parent
+        ot: rootOrbitPanel.ot
+        running: rootOrbitPanel.presented
+        opacity: rootOrbitPanel.presented ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: rootOrbitPanel.ot.growDuration
             }
         }
     }
@@ -153,6 +210,37 @@ PanelWindow {
         focus: true
 
         Keys.onPressed: event => rootOrbitPanel.handleKey(event)
+
+        OrbitBand {
+            ot: rootOrbitPanel.ot
+            originX: keys.width / 2
+            originY: keys.height / 2
+            // Room for the outermost planet, its float and its slide.
+            reach: rootOrbitPanel.ringLayout.radius * (1 + rootOrbitPanel.ot.orbitJitter) + rootOrbitPanel.ringLayout.nodeSize
+            planets: rootOrbitPanel.nodeItems.filter(item => item && item.role === "ring").sort((a, b) => a.ringIndex - b.ringIndex)
+            running: rootOrbitPanel.presented
+            opacity: rootOrbitPanel.bloomed ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: rootOrbitPanel.ot.growDuration
+                }
+            }
+        }
+
+        OrbitCorona {
+            x: keys.width / 2 - width / 2
+            y: keys.height / 2 - height / 2
+            ot: rootOrbitPanel.ot
+            running: rootOrbitPanel.presented
+            opacity: rootOrbitPanel.presented ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: rootOrbitPanel.ot.growDuration
+                }
+            }
+        }
 
         Repeater {
             model: rootOrbitPanel.service.nodes
@@ -171,6 +259,14 @@ PanelWindow {
             }
         }
 
+        OrbitBeam {
+            ot: rootOrbitPanel.ot
+            originX: keys.width / 2
+            originY: keys.height / 2
+            reach: rootOrbitPanel.ringLayout.radius * (1 + rootOrbitPanel.ot.orbitJitter) + rootOrbitPanel.ringLayout.nodeSize
+            target: rootOrbitPanel.nodeItems.find(item => item && item.selected && item.role === "ring") || null
+        }
+
         Repeater {
             model: rootOrbitPanel.service.nodes
             onItemAdded: (index, item) => rootOrbitPanel.setNodeItem(index, item)
@@ -186,6 +282,7 @@ PanelWindow {
                 originX: keys.width / 2
                 originY: keys.height / 2
                 ringAngle: rootOrbitPanel.ringAngle
+                nudge: rootOrbitPanel.nudgeFor(ringIndex)
                 text: modelData.text
                 name: modelData.name
                 iconSource: modelData.iconSource
