@@ -162,7 +162,7 @@ The bar directly hosts these anchored or lightweight surfaces:
 | `BorgPanel` | `Borg` | Left-click panel: status card when idle, progress while backing up, both actions; hidden when the Borg pill disappears. |
 | `MprisTooltip` | `MprisButton` | Feature-specific preview tooltip. |
 | `WorkspaceClients` | `Workspaces` | Anchored client list popup. |
-| `CalendarPopup` | `Clock` | Anchored calendar popup. |
+| `Calendar` | `Clock` | Controller for the full-screen calendar page (`CalendarPage`, lazy, layer `qreep-calendar`), IPC `qreep-calendar-page`. |
 | `CalendarPullConfirmPopup` | `Clock` | Anchored confirmation before manual calendar pull. |
 | `ClockEventIndicators` | `Clock` | Popup-based event dots, suppressed while Dashboard, Expose, KIP, Orbit, or fullscreen Power is open (`shellFullscreenSurfaceOpen` comes from `shell.qml`). |
 | `MprisPanel` | `MprisButton` | Anchored player panel. Larger than a tooltip, but still button-owned for now. |

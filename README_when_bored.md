@@ -81,7 +81,7 @@ Bar features under `modules/bar/features/`:
 | --- | --- | --- | --- |
 | battery | UPower battery pill | — | [README](modules/bar/features/battery/README.md) |
 | borg | Borg backup state and progress popup | `qreep-borg` | [README](modules/bar/features/borg/README.md) |
-| clock | clock, calendar popup, calendar sync | `qreep-calendar` | [README](modules/bar/features/clock/README.md) |
+| clock | clock, calendar page, calendar sync | `qreep-calendar`, `qreep-calendar-page` | [README](modules/bar/features/clock/README.md) |
 | language | keyboard layout pill | `qreep-language` | [README](modules/bar/features/language/README.md) |
 | launcher | button that opens KIP | — | [README](modules/bar/features/launcher/README.md) |
 | monitorprofile | monitor layout icons from runtime JSON | `qreep-monitor-profile` | [README](modules/bar/features/monitorprofile/README.md) |

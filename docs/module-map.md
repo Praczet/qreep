@@ -25,7 +25,7 @@ Qreep currently has:
 - a Potato Fast pill first in the center slot, backed by `potato-fast --json`, with a real progress fill and IPC refresh/pulse through `qreep-potato-fast`;
 - a Timer pill in the center slot after Potato Fast, shown only while a timer exists, with a countdown pie, plain count-up time, left-click panel open, middle-click pause/resume, and right-click stop;
 - a clock with optional seconds, current-day event dots, JSON-backed event tooltip content, and optional next personal-event hints; event dots stay popup-based for placement and are suppressed while shell fullscreen surfaces are open;
-- a calendar popup with a month grid, event markers, selected-day agenda, optional next personal-event section, sync footer, and click behavior where left opens the calendar, middle toggles seconds, and right confirms a manual pull;
+- a full-screen calendar page (`qreep-calendar-page` IPC) with a month card, the chosen day as a line of hours and its events, optional next personal-event section, sync line, and click behavior where left opens the calendar, middle toggles seconds, and right confirms a manual pull;
 - calendar sync helpers for local cache JSON, Google OAuth read-only events, Microsoft ICS, and Microsoft Graph; `qreep-calendar-pull` wraps configured providers and writes `~/.cache/qreep/calendar/state.json` plus `~/.cache/qreep/calendar/final.json`;
 - a user systemd calendar timer installed by `scripts/install`, quiet by default, while manual clock pulls call `qreep-calendar-pull --notify`;
 - a MonitorProfile pill that watches runtime JSON, sorts monitors by position, and shows internal/external display icons plus a plain tooltip;

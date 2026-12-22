@@ -2,24 +2,39 @@
 
 ## What It Does
 
-Shows time/date in the center bar slot. Left click opens the calendar popup,
+Shows time/date in the center bar slot. Left click opens the calendar page,
 middle click toggles seconds, and right click asks whether to pull calendar
 events.
 Current-day events are shown as small dots on the module edge. The tooltip can
 also append the next personal events, because apparently one calendar is not
 enough paperwork.
 
-The calendar popup shows the current month, lets you move between months, and
-uses the selected day for the agenda column. When enabled, today's agenda keeps
-the normal remaining-today events first and then appends the next personal
-events. It opens on today because that is usually the point of a clock. Rare
-moment of cooperation from reality.
+The calendar is a full-screen page in the QuestLog and Doctor style: blurred
+wallpaper, cards that are born in and sink out. The chosen day is the heading
+("Tuesday 22 December", "today · week 52"); the month card on the left has a
+ring on today, the chosen day filled, and a dot per event; the day card on the
+right draws the day as a line of hours, then lists every event of it, with the
+ones already over faded, the one happening now lit ("now, 18 min left") and the
+next few hours counted down ("in 48 min"). On today, the personal events coming
+up follow. Under the cards: when Google and Microsoft were last pulled, in
+amber if a pull did not end `ok`.
+
+Keys: ←→ day, ↑↓ week, PgUp/PgDn month, T or Home today, Esc or a click on the
+backdrop closes. Scroll on the month turns it. It opens on today because that
+is usually the point of a clock. Rare moment of cooperation from reality.
+
+```bash
+quickshell -c qreep ipc call qreep-calendar-page toggle   # also showMe, hideMe
+```
 
 ## Files
 
 * `Clock.qml` - bar clock module.
 * `ClockTooltip.qml` and `ClockTooltipEvent.qml` - the hover card: the date and ISO week, today as a line of hours (8 to 18, stretched to fit) with each event a block in its colour and a mark for now, "Now: … left" or "Next: … in …", the rest of today, and the personal events coming up.
-* `CalendarPopup.qml` - month grid, selected-day agenda, sync footer, and popup keyboard handling.
+* `Calendar.qml` - the page's controller: `open`, `toggle()`, the `qreep-calendar-page` IPC, and the lazy page.
+* `CalendarPage.qml` - the full-screen page: backdrop, heading, the two cards, sync line, keys.
+* `CalendarMonth.qml` - the month card. No Quickshell imports.
+* `CalendarDay.qml` and `CalendarDayEvent.qml` - the day card and one event on it. No Quickshell imports.
 * `CalendarPullConfirmPopup.qml` - small pull confirmation before running the sync wrapper.
 * `CalendarReminder.qml` - runtime reminder notifications for upcoming timed events.
 * `EventStore.qml` - watches and parses `events.json`.
@@ -51,7 +66,7 @@ Reminder defaults are in QyUI's Calendar page, saved under `bar.calendar` in
 ## Wiring
 
 `modules/bar/Bar.qml` creates `EventStore`, passes it to `Clock`, and hosts
-`CalendarPopup`.
+the `Calendar` controller on the bar's screen.
 
 `EventStore.qml` exposes IPC for manual cache reloads:
 

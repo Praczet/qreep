@@ -342,7 +342,7 @@ PanelWindow {
 
     function closeSurfacesForPill(id) {
         if (id === "clock") {
-            calendarPopup.visible = false;
+            calendarPage.open = false;
             calendarPullConfirmPopup.visible = false;
             return;
         }
@@ -693,17 +693,17 @@ PanelWindow {
                 events: eventStore
 
                 onClicked: {
-                    calendarPopup.visible = !calendarPopup.visible;
+                    calendarPage.toggle();
                     calendarPullConfirmPopup.visible = false;
                     sharedTooltip.hideLater();
                 }
                 onRightClicked: {
                     calendarPullConfirmPopup.visible = !calendarPullConfirmPopup.visible;
-                    calendarPopup.visible = false;
+                    calendarPage.open = false;
                     sharedTooltip.hideLater();
                 }
                 onTooltipShowRequested: (anchorItem, title, content, style) => {
-                    if (!calendarPopup.visible && !calendarPullConfirmPopup.visible)
+                    if (!calendarPage.open && !calendarPullConfirmPopup.visible)
                         sharedTooltip.showFor(anchorItem, title, content, style, [], clock.tooltipBody);
                 }
                 onTooltipHideRequested: sharedTooltip.hideLater()
@@ -1056,12 +1056,12 @@ PanelWindow {
             service: workspaceService
         }
 
-        ClockFeature.CalendarPopup {
-            id: calendarPopup
+        ClockFeature.Calendar {
+            id: calendarPage
 
             theme: rootBar.theme
-            anchorItem: clock
             events: eventStore
+            screen: rootBar.screen
         }
 
         ClockFeature.CalendarPullConfirmPopup {
