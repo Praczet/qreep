@@ -796,7 +796,7 @@ PanelWindow {
                     nightLightPopup.visible = !nightLightPopup.visible;
                     sharedTooltip.hideLater();
                 }
-                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style, [], nightLightButton.tooltipBody)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
 

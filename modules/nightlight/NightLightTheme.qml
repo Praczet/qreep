@@ -32,6 +32,16 @@ QtObject {
     readonly property color offColor: qreep.on_surface_variant
     readonly property int ackDuration: 260
 
+    // Hover card on the bar pill.
+    readonly property int tooltipWidth: 320
+    readonly property int tooltipNumberPixelSize: 26
+    readonly property int tooltipBodyPixelSize: 13
+    readonly property int tooltipSmallPixelSize: 11
+    readonly property color tooltipTextColor: qreep.on_surface
+    readonly property color tooltipDimColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.66)
+    readonly property color tooltipFaintColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.4)
+    readonly property color tooltipTrackColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.16)
+
     // Popup under the pill: switch, then the presets while on.
     readonly property int popupWidth: 250
     readonly property int popupPadding: 14

@@ -16,6 +16,12 @@ Components.QreepModule {
     tooltipTitle: "Night light"
     tooltipContent: tooltipText()
 
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: NightLightTooltip {
+        nt: rootNightLightButton.nt
+        controller: rootNightLightButton.controller
+    }
+
     color: hovered ? theme.modules.bar.pill.hoverBackgroundColor : theme.modules.bar.pill.backgroundColor
     border.width: 0
     border.color: controller.active ? nt.tint(controller.temperature) : nt.offColor

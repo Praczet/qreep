@@ -16,6 +16,10 @@ answers: just a moon that warms toward amber with the screen, or a dim moon
 struck through when off. The temperature itself is in the tooltip and the
 popup. It stays when off, so the way back is one click.
 
+The tooltip (`NightLightTooltip.qml`) is a card: the temperature tinted like
+the moon, a scale from 2500 K to neutral with the presets marked and a dot
+where the screen is now, and the two gestures.
+
 | Gesture | Does |
 | --- | --- |
 | Left click | popup: On/Off switch, and while on Soft / Warm / Night with the current one ticked |
