@@ -18,6 +18,10 @@ QtObject {
 
     // The page.
     readonly property int animationDuration: 260
+    // Arriving is a little show; leaving is quick. See components/QreepEntrance.qml.
+    readonly property int enterDuration: 760
+    // Long enough to watch the cards leave; the page lets clicks through meanwhile.
+    readonly property int exitDuration: 900
     readonly property int copiedDuration: 1500
     readonly property int pageMargin: 40
     readonly property int wideCard: 1040

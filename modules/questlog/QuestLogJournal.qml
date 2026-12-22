@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "../resume" as ResumeModule
+import "../../components" as Components
 
 // All projects with something to do, on one page: three numbers, and a card each.
 PanelWindow {
@@ -39,6 +40,12 @@ PanelWindow {
     WlrLayershell.namespace: "qreep-questlog-journal"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: open ? null : passThrough
+
+    // While it leaves, clicks and the keyboard go to whatever is underneath.
+    Region {
+        id: passThrough
+    }
 
     onOpenChanged: presence = open && ready ? 1 : 0
     onReadyChanged: presence = open && ready ? 1 : 0
@@ -48,11 +55,19 @@ PanelWindow {
         presence = open && ready ? 1 : 0;
     })
 
+    // Linear on purpose: the entrance shapes each piece with its own curve.
     Behavior on presence {
         NumberAnimation {
-            duration: rootQuestLogJournal.qt.animationDuration
-            easing.type: Easing.OutCubic
+            duration: rootQuestLogJournal.open ? rootQuestLogJournal.qt.enterDuration : rootQuestLogJournal.qt.exitDuration
         }
+    }
+
+    // Slots, earliest first: three numbers, a card per project, the footer.
+    readonly property int firstCard: 3
+    readonly property Components.QreepEntrance entrance: Components.QreepEntrance {
+        presence: rootQuestLogJournal.presence
+        leaving: !rootQuestLogJournal.open
+        slots: rootQuestLogJournal.firstCard + rootQuestLogJournal.cards.length + 1
     }
 
     ResumeModule.ResumeText {
@@ -81,7 +96,7 @@ PanelWindow {
     MultiEffect {
         anchors.fill: parent
         source: wallpaper
-        opacity: rootQuestLogJournal.presence
+        opacity: rootQuestLogJournal.entrance.backdrop()
         blurEnabled: true
         blur: 1
         blurMax: 48
@@ -91,7 +106,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: rootQuestLogJournal.qt.scrimColor
-        opacity: rootQuestLogJournal.presence
+        opacity: rootQuestLogJournal.entrance.backdrop()
     }
 
     MouseArea {
@@ -101,9 +116,7 @@ PanelWindow {
 
     Column {
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: (1 - rootQuestLogJournal.presence) * 40
         spacing: 56
-        opacity: rootQuestLogJournal.presence
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -118,10 +131,16 @@ PanelWindow {
 
                 Column {
                     required property var modelData
+                    required property int index
+
+                    opacity: rootQuestLogJournal.entrance.shown(index)
+                    transform: Translate {
+                        y: -rootQuestLogJournal.entrance.rise(index) / 2
+                    }
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: parent.modelData.value
+                        text: rootQuestLogJournal.entrance.count(parent.modelData.value, parent.index)
                         color: parent.modelData.value > 0 ? parent.modelData.tone : rootQuestLogJournal.qt.dimColor
                         font.pixelSize: rootQuestLogJournal.qt.numberPixelSize
                         font.weight: Font.Light
@@ -154,6 +173,11 @@ PanelWindow {
                     card: modelData
                     height: rootQuestLogJournal.qt.cardHeight
                     wide: index === rootQuestLogJournal.selectedIndex
+                    opacity: rootQuestLogJournal.entrance.shown(rootQuestLogJournal.firstCard + index)
+                    scale: rootQuestLogJournal.entrance.scale(rootQuestLogJournal.firstCard + index)
+                    transform: Translate {
+                        y: rootQuestLogJournal.entrance.rise(rootQuestLogJournal.firstCard + index)
+                    }
                     questIndex: rootQuestLogJournal.questIndexes[modelData.id] ?? 0
 
                     onChosen: rootQuestLogJournal.selectedId = modelData.id
@@ -165,6 +189,7 @@ PanelWindow {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
+            opacity: rootQuestLogJournal.entrance.shown(rootQuestLogJournal.firstCard + rootQuestLogJournal.cards.length)
             text: rootQuestLogJournal.controller.problems.length > 0 ? rootQuestLogJournal.controller.problems.join("\n") : rootQuestLogJournal.cards.length === 0 ? "No active quests in the projects from Places." : "←→ project   ↑↓ quest   Enter open in Places   Esc"
             textFormat: Text.PlainText
             color: rootQuestLogJournal.controller.problems.length > 0 ? rootQuestLogJournal.qt.waitingColor : rootQuestLogJournal.qt.dimColor

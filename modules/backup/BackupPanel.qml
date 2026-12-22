@@ -36,15 +36,28 @@ PanelWindow {
     WlrLayershell.namespace: "qreep-backup"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: controller.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: controller.open ? null : passThrough
+
+    // While it leaves, clicks and the keyboard go to whatever is underneath.
+    Region {
+        id: passThrough
+    }
 
     // The first frame is empty on purpose, or there is nothing to fade from.
     Component.onCompleted: Qt.callLater(() => presence = controller.open ? 1 : 0)
 
+    // Linear on purpose: the entrance shapes each piece with its own curve.
     Behavior on presence {
         NumberAnimation {
-            duration: rootBackupPanel.bt.animationDuration
-            easing.type: Easing.OutCubic
+            duration: rootBackupPanel.controller.open ? rootBackupPanel.bt.enterDuration : rootBackupPanel.bt.exitDuration
         }
+    }
+
+    // Slots, earliest first: three numbers, the weeks, two targets, restore, rules, footer.
+    readonly property Components.QreepEntrance entrance: Components.QreepEntrance {
+        presence: rootBackupPanel.presence
+        leaving: !rootBackupPanel.controller.open
+        slots: 9
     }
 
     Connections {
@@ -110,7 +123,7 @@ PanelWindow {
     MultiEffect {
         anchors.fill: parent
         source: wallpaper
-        opacity: rootBackupPanel.presence
+        opacity: rootBackupPanel.entrance.backdrop()
         blurEnabled: true
         blur: 1
         blurMax: 48
@@ -120,7 +133,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: rootBackupPanel.bt.scrimColor
-        opacity: rootBackupPanel.presence
+        opacity: rootBackupPanel.entrance.backdrop()
     }
 
     MouseArea {
@@ -133,9 +146,7 @@ PanelWindow {
         id: page
 
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: (1 - rootBackupPanel.presence) * 40
         spacing: 44
-        opacity: rootBackupPanel.presence
         // Smaller screens get the same page, smaller.
         scale: Math.min(1, (rootBackupPanel.width - rootBackupPanel.bt.pageMargin * 2) / implicitWidth, (rootBackupPanel.height - rootBackupPanel.bt.pageMargin * 2) / implicitHeight)
 
@@ -149,10 +160,16 @@ PanelWindow {
 
                 Column {
                     required property var modelData
+                    required property int index
+
+                    opacity: rootBackupPanel.entrance.shown(index)
+                    transform: Translate {
+                        y: -rootBackupPanel.entrance.rise(index) / 2
+                    }
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: parent.modelData.value
+                        text: rootBackupPanel.entrance.count(parent.modelData.value, parent.index)
                         color: parent.modelData.tone
                         font.pixelSize: rootBackupPanel.bt.numberPixelSize
                         font.weight: Font.Light
@@ -176,6 +193,11 @@ PanelWindow {
             Rectangle {
                 width: rootBackupPanel.bt.wideCard
                 height: rootBackupPanel.bt.topRowHeight
+                opacity: rootBackupPanel.entrance.shown(3)
+                scale: rootBackupPanel.entrance.scale(3)
+                transform: Translate {
+                    y: rootBackupPanel.entrance.rise(3)
+                }
                 radius: rootBackupPanel.bt.radius
                 color: rootBackupPanel.bt.wideCardColor
                 border.width: 1
@@ -219,6 +241,7 @@ PanelWindow {
                     anchors.rightMargin: rootBackupPanel.bt.padding / 2
                     bt: rootBackupPanel.bt
                     days: rootBackupPanel.facts ? rootBackupPanel.facts.history : []
+                    reveal: rootBackupPanel.entrance.reveal(3)
                 }
 
                 Column {
@@ -255,12 +278,18 @@ PanelWindow {
                     id: target
 
                     required property var modelData
+                    required property int index
 
                     // The target's own colour, the same as its beads on the wave.
                     readonly property color tone: modelData.id === "home" ? rootBackupPanel.bt.homeColor : rootBackupPanel.bt.workColor
 
                     width: rootBackupPanel.bt.narrowCard
                     height: rootBackupPanel.bt.topRowHeight
+                    opacity: rootBackupPanel.entrance.shown(4 + index)
+                    scale: rootBackupPanel.entrance.scale(4 + index)
+                    transform: Translate {
+                        y: rootBackupPanel.entrance.rise(4 + target.index)
+                    }
                     radius: rootBackupPanel.bt.radius
                     color: rootBackupPanel.bt.cardColor
                     border.width: 1
@@ -352,6 +381,11 @@ PanelWindow {
             Rectangle {
                 width: rootBackupPanel.bt.wideCard
                 height: rootBackupPanel.bt.bottomRowHeight
+                opacity: rootBackupPanel.entrance.shown(6)
+                scale: rootBackupPanel.entrance.scale(6)
+                transform: Translate {
+                    y: rootBackupPanel.entrance.rise(6)
+                }
                 radius: rootBackupPanel.bt.radius
                 color: rootBackupPanel.bt.cardColor
                 border.width: 1
@@ -504,6 +538,11 @@ PanelWindow {
             Rectangle {
                 width: rootBackupPanel.bt.narrowCard * 2 + rootBackupPanel.bt.gap
                 height: rootBackupPanel.bt.bottomRowHeight
+                opacity: rootBackupPanel.entrance.shown(7)
+                scale: rootBackupPanel.entrance.scale(7)
+                transform: Translate {
+                    y: rootBackupPanel.entrance.rise(7)
+                }
                 radius: rootBackupPanel.bt.radius
                 color: rootBackupPanel.bt.cardColor
                 border.width: 1
@@ -558,6 +597,7 @@ PanelWindow {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
+            opacity: rootBackupPanel.entrance.shown(8)
             text: rootBackupPanel.footer()
             textFormat: Text.PlainText
             horizontalAlignment: Text.AlignHCenter

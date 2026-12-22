@@ -13,6 +13,8 @@ Item {
     required property var days
     // The day under the mouse, or null.
     property var hovered: null
+    // 0..1: how much of the line is drawn. The page's entrance drives it.
+    property real reveal: 1
 
     implicitHeight: bt.waveHeight
 
@@ -49,9 +51,9 @@ Item {
                     const last = Math.max(1, rootBackupWave.days.length - 1);
                     const steps = 120;
 
-                    for (let step = 0; step <= steps; step++)
+                    for (let step = 0; step <= Math.round(steps * rootBackupWave.reveal); step++)
                         points.push(rootBackupWave.pointAt(step / steps * last));
-                    return rootBackupWave.width > 0 ? points : [];
+                    return rootBackupWave.width > 0 && points.length > 1 ? points : [];
                 }
             }
         }
@@ -73,11 +75,18 @@ Item {
             readonly property real base: none ? rootBackupWave.bt.beadSize / 2.5 : today ? rootBackupWave.bt.beadTodaySize : rootBackupWave.bt.beadSize
             readonly property real size: base * rootBackupWave.growth(modelData.added)
             readonly property color tone: rootBackupWave.bt.dayColor(modelData)
+            // 0 until the line reaches this bead, then pops past 1 and settles.
+            readonly property real arrived: {
+                const t = Math.max(0, Math.min(1, rootBackupWave.reveal * Math.max(1, rootBackupWave.days.length - 1) - index + 1));
+                return 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2);
+            }
 
             x: at.x - width / 2
             y: at.y - height / 2
             width: rootBackupWave.bt.beadTodaySize * 2
             height: width
+            scale: arrived
+            visible: arrived > 0.01
 
             // Today wears a halo, like the step you are at in QuestLog.
             Rectangle {

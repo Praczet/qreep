@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "../resume" as ResumeModule
+import "../../components" as Components
 
 // The doctor's page, in the QuestLog journal's family: a heartbeat, one number, and a
 // card per problem. The chosen one is wide: what is wrong, the command to start with,
@@ -41,15 +42,29 @@ PanelWindow {
     WlrLayershell.namespace: "qreep-doctor"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: controller.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: controller.open ? null : passThrough
+
+    // While it leaves, clicks and the keyboard go to whatever is underneath.
+    Region {
+        id: passThrough
+    }
 
     // The first frame is empty on purpose, or there is nothing to fade from.
     Component.onCompleted: Qt.callLater(() => presence = controller.open ? 1 : 0)
 
+    // Linear on purpose: the entrance shapes each piece with its own curve.
     Behavior on presence {
         NumberAnimation {
-            duration: rootDoctorPanel.dt.animationDuration
-            easing.type: Easing.OutCubic
+            duration: rootDoctorPanel.controller.open ? rootDoctorPanel.dt.enterDuration : rootDoctorPanel.dt.exitDuration
         }
+    }
+
+    // Slots, earliest first: the heartbeat, up to two numbers, the cards, the footer.
+    readonly property int firstCard: 3
+    readonly property Components.QreepEntrance entrance: Components.QreepEntrance {
+        presence: rootDoctorPanel.presence
+        leaving: !rootDoctorPanel.controller.open
+        slots: rootDoctorPanel.firstCard + rootDoctorPanel.problems.length + 1
     }
 
     ResumeModule.ResumeText {
@@ -128,7 +143,7 @@ PanelWindow {
     MultiEffect {
         anchors.fill: parent
         source: wallpaper
-        opacity: rootDoctorPanel.presence
+        opacity: rootDoctorPanel.entrance.backdrop()
         blurEnabled: true
         blur: 1
         blurMax: 48
@@ -138,7 +153,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: rootDoctorPanel.dt.scrimColor
-        opacity: rootDoctorPanel.presence
+        opacity: rootDoctorPanel.entrance.backdrop()
     }
 
     MouseArea {
@@ -151,9 +166,7 @@ PanelWindow {
         id: page
 
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: (1 - rootDoctorPanel.presence) * 40
         spacing: 40
-        opacity: rootDoctorPanel.presence
         scale: Math.min(1, (rootDoctorPanel.width - rootDoctorPanel.dt.pageMargin * 2) / implicitWidth, (rootDoctorPanel.height - rootDoctorPanel.dt.pageMargin * 2) / implicitHeight)
 
         DoctorPulse {
@@ -162,6 +175,8 @@ PanelWindow {
             warnings: rootDoctorPanel.problems.length - rootDoctorPanel.urgentCount
             urgent: rootDoctorPanel.urgentCount
             running: rootDoctorPanel.visible && rootDoctorPanel.presence > 0
+            reveal: rootDoctorPanel.entrance.reveal(0)
+            opacity: rootDoctorPanel.entrance.shown(0)
         }
 
         // One number, and what you put off.
@@ -174,10 +189,16 @@ PanelWindow {
 
                 Column {
                     required property var modelData
+                    required property int index
+
+                    opacity: rootDoctorPanel.entrance.shown(1 + index)
+                    transform: Translate {
+                        y: -rootDoctorPanel.entrance.rise(1 + index) / 2
+                    }
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: parent.modelData.value
+                        text: rootDoctorPanel.entrance.count(parent.modelData.value, 1 + parent.index)
                         color: parent.modelData.tone
                         font.pixelSize: rootDoctorPanel.dt.numberPixelSize
                         font.weight: Font.Light
@@ -218,6 +239,11 @@ PanelWindow {
 
                     width: wide ? rootDoctorPanel.dt.wideCard : rootDoctorPanel.dt.narrowCard
                     height: rootDoctorPanel.cardHeight
+                    opacity: rootDoctorPanel.entrance.shown(rootDoctorPanel.firstCard + index)
+                    scale: rootDoctorPanel.entrance.scale(rootDoctorPanel.firstCard + index)
+                    transform: Translate {
+                        y: rootDoctorPanel.entrance.rise(rootDoctorPanel.firstCard + card.index)
+                    }
                     radius: rootDoctorPanel.dt.radius
                     color: wide ? rootDoctorPanel.dt.wideCardColor : rootDoctorPanel.dt.cardColor
                     border.width: 1
@@ -452,6 +478,7 @@ PanelWindow {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(implicitWidth, rootDoctorPanel.dt.pulseWidth)
+            opacity: rootDoctorPanel.entrance.shown(rootDoctorPanel.firstCard + rootDoctorPanel.problems.length)
             text: rootDoctorPanel.footer()
             textFormat: Text.PlainText
             horizontalAlignment: Text.AlignHCenter

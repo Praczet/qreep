@@ -97,7 +97,7 @@ Scope {
     Timer {
         id: closeTimer
 
-        interval: rootQuestLog.theme.modules.questlog.animationDuration + 40
+        interval: rootQuestLog.theme.modules.questlog.exitDuration + 40
     }
 
     LazyLoader {

@@ -7,6 +7,10 @@ QtObject {
     required property QtObject qreep
 
     readonly property int animationDuration: 260
+    // The journal arriving is a little show; leaving is quick. See components/QreepEntrance.qml.
+    readonly property int enterDuration: 760
+    // Long enough to watch the cards leave; the page lets clicks through meanwhile.
+    readonly property int exitDuration: 900
     readonly property int trailDuration: 700
 
     readonly property int wideCard: 1240

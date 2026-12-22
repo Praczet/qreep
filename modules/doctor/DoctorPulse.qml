@@ -13,6 +13,8 @@ Item {
     property int urgent: 0
     property bool running: true
     property real phase: 0
+    // 0..1: how much of the line is drawn. The page's entrance drives it.
+    property real reveal: 1
 
     readonly property int beats: Math.min(6, warnings + urgent)
     readonly property color tone: urgent > 0 ? dt.urgentColor : warnings > 0 ? dt.warningColor : dt.goodColor
@@ -70,9 +72,9 @@ Item {
                     const points = [];
                     const steps = 420;
 
-                    for (let step = 0; step <= steps; step++)
+                    for (let step = 0; step <= Math.round(steps * rootDoctorPulse.reveal); step++)
                         points.push(rootDoctorPulse.pointAt(step / steps * rootDoctorPulse.width));
-                    return rootDoctorPulse.width > 0 ? points : [];
+                    return rootDoctorPulse.width > 0 && points.length > 1 ? points : [];
                 }
             }
         }
@@ -83,8 +85,8 @@ Item {
 
         x: at.x
         y: at.y
-        // Fades in and out at the ends, so the loop has no seam.
-        opacity: Math.min(1, Math.min(rootDoctorPulse.phase, 1 - rootDoctorPulse.phase) * 12)
+        // Fades in and out at the ends, so the loop has no seam; waits for the line.
+        opacity: rootDoctorPulse.reveal < 1 ? 0 : Math.min(1, Math.min(rootDoctorPulse.phase, 1 - rootDoctorPulse.phase) * 12)
 
         Rectangle {
             anchors.centerIn: parent

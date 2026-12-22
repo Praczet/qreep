@@ -28,6 +28,10 @@ counts waiting quests, in a quiet colour, because they tend to wait for a while.
 Hover shows every project with its own wave. Click opens the journal on that quest. Without an
 active quest there is no pill.
 
+## Arriving and leaving
+
+Pieces are born one after another (rise, grow with a small overshoot, numbers count up, lines draw themselves) and leave in reverse, in about a second, so you can watch them go. While it leaves, clicks and keys already go to what is underneath. The timing is shared with the other full-screen pages in `components/QreepEntrance.qml`; the durations are `enterDuration` and `exitDuration` in the theme.
+
 ## Files
 
 * `QuestLog.qml` - IPC, the watched files, the news about finished steps.

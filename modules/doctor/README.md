@@ -50,6 +50,10 @@ sudo snapper -c root set-config ALLOW_USERS=adam
 sudo snapper -c home set-config ALLOW_USERS=adam
 ```
 
+## Arriving and leaving
+
+Pieces are born one after another (rise, grow with a small overshoot, numbers count up, lines draw themselves) and leave in reverse, in about a second, so you can watch them go. While it leaves, clicks and keys already go to what is underneath. The timing is shared with the other full-screen pages in `components/QreepEntrance.qml`; the durations are `enterDuration` and `exitDuration` in the theme.
+
 ## Files
 
 * `tools/doctor/doctor.py` - the checks. A new one is a function in `CHECKS`.

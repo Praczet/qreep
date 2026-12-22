@@ -103,7 +103,7 @@ Scope {
     Timer {
         id: closeTimer
 
-        interval: rootBackup.bt.animationDuration + 40
+        interval: rootBackup.bt.exitDuration + 40
     }
 
     LazyLoader {

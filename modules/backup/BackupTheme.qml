@@ -10,6 +10,10 @@ QtObject {
     // While open, so a backup that starts or ends shows up without a click.
     readonly property int refreshInterval: 10000
     readonly property int animationDuration: 260
+    // Arriving is a little show; leaving is quick. See components/QreepEntrance.qml.
+    readonly property int enterDuration: 760
+    // Long enough to watch the cards leave; the page lets clicks through meanwhile.
+    readonly property int exitDuration: 900
     readonly property int copiedDuration: 1500
     // Older than this, the last backup is called stale. The timer runs daily.
     readonly property real staleAfter: 2 * 86400

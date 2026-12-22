@@ -105,7 +105,7 @@ Scope {
     Timer {
         id: closeTimer
 
-        interval: rootDoctor.dt.animationDuration + 40
+        interval: rootDoctor.dt.exitDuration + 40
     }
 
     LazyLoader {
