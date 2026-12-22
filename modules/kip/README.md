@@ -55,6 +55,7 @@ modules/kip/
 ├── KipAppService.qml  # launcher: desktop entries, grouping, search, launch log
 ├── KipAppView.qml     # launcher: toolbar + sectioned grid/list, spatial keys, gliding selection
 ├── KipAppTile.qml     # launcher: one app; slides, shrinks away, sized by use in Your usual
+├── KipGlider.qml      # the selection plate of the lists: glides from row to row on a spring
 ├── KipNotesCommand.qml # /kip: what the input means, preview, list page
 ├── KipNotesService.qml # /kip: runs the kip command
 ├── KipTimerCommand.qml # /timer: plan + preview against the Qreep timer

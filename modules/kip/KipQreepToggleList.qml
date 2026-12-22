@@ -53,6 +53,13 @@ ListView {
         }
     }
 
+    // The selection glides from row to row instead of jumping.
+    highlightFollowsCurrentItem: false
+    highlight: KipGlider {
+        kipTheme: rootKipQreepToggleList.kipTheme
+        target: rootKipQreepToggleList.currentItem
+    }
+
     onCurrentIndexChanged: {
         if (currentIndex >= 0)
             positionViewAtIndex(currentIndex, ListView.Contain);
@@ -70,9 +77,8 @@ ListView {
         width: ListView.view.width
         height: rootKipQreepToggleList.kipTheme.qreepToggleRowHeight
         radius: rootKipQreepToggleList.kipTheme.rowRadius
-        color: selected ? rootKipQreepToggleList.kipTheme.selectedRowColor : (rowMouse.containsMouse ? rootKipQreepToggleList.kipTheme.hoveredRowColor : "transparent")
-        border.width: selected ? 1 : 0
-        border.color: rootKipQreepToggleList.kipTheme.focusBorderColor
+        // The selected row is drawn by the gliding plate under it.
+        color: !selected && rowMouse.containsMouse ? rootKipQreepToggleList.kipTheme.hoveredRowColor : "transparent"
 
         Behavior on color {
             ColorAnimation {
@@ -122,7 +128,8 @@ ListView {
         Text {
             anchors {
                 left: track.right
-                leftMargin: 12
+                // Bold cannot animate; a small step to the right can.
+                leftMargin: toggleRow.selected ? 12 + rootKipQreepToggleList.kipTheme.listSelectedShift : 12
                 right: stateText.left
                 rightMargin: 12
                 verticalCenter: parent.verticalCenter
@@ -131,8 +138,14 @@ ListView {
             color: toggleRow.on ? rootKipQreepToggleList.kipTheme.primaryTextColor : rootKipQreepToggleList.kipTheme.secondaryTextColor
             font.family: rootKipQreepToggleList.kipTheme.monoFontFamily
             font.pixelSize: rootKipQreepToggleList.kipTheme.bodyPixelSize
-            font.bold: toggleRow.selected
             elide: Text.ElideRight
+
+            Behavior on anchors.leftMargin {
+                NumberAnimation {
+                    duration: rootKipQreepToggleList.kipTheme.reducedMotion ? 0 : rootKipQreepToggleList.kipTheme.appMoveDuration
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
 
         Text {

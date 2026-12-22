@@ -20,6 +20,12 @@ ListView {
     boundsBehavior: Flickable.StopAtBounds
     interactive: contentHeight > height
     implicitHeight: contentHeight
+    // The selection glides from row to row instead of jumping.
+    highlightFollowsCurrentItem: false
+    highlight: KipGlider {
+        kipTheme: rootKipResultList.kipTheme
+        target: rootKipResultList.selectedIndex >= 0 && rootKipResultList.selectedIndex === rootKipResultList.currentIndex ? rootKipResultList.currentItem : null
+    }
 
     onCurrentIndexChanged: {
         if (currentIndex >= 0)
@@ -37,9 +43,8 @@ ListView {
         width: ListView.view.width
         height: rootKipResultList.compact ? rootKipResultList.kipTheme.commandRowHeight : rootKipResultList.kipTheme.rowHeight
         radius: rootKipResultList.kipTheme.rowRadius
-        color: selected ? rootKipResultList.kipTheme.selectedRowColor : (rowMouse.containsMouse ? rootKipResultList.kipTheme.hoveredRowColor : "transparent")
-        border.width: selected ? 1 : 0
-        border.color: rootKipResultList.kipTheme.focusBorderColor
+        // The selected row is drawn by the gliding plate under it.
+        color: !selected && rowMouse.containsMouse ? rootKipResultList.kipTheme.hoveredRowColor : "transparent"
         opacity: resultRow.modelData.weak ? 0.6 : 1
 
         Behavior on color {

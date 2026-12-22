@@ -24,6 +24,12 @@ ListView {
     boundsBehavior: Flickable.StopAtBounds
     interactive: contentHeight > height
     implicitHeight: contentHeight
+    // The selection glides from row to row instead of jumping, over group headers too.
+    highlightFollowsCurrentItem: false
+    highlight: KipGlider {
+        kipTheme: rootKipQreepList.kipTheme
+        target: rootKipQreepList.currentItem
+    }
 
     onCurrentIndexChanged: {
         if (currentIndex >= 0)
@@ -37,6 +43,10 @@ ListView {
         required property int index
 
         readonly property bool firstOfGroup: index === 0 || rootKipQreepList.results[index - 1].groupTitle !== modelData.groupTitle
+
+        // Where on this delegate the selection plate sits: the row, not its header.
+        readonly property real plateY: qreepRow.y
+        readonly property real plateHeight: qreepRow.height
 
         width: ListView.view.width
         height: (firstOfGroup ? sectionHeader.height : 0) + qreepRow.height
@@ -88,9 +98,8 @@ ListView {
             width: parent.width
             height: rootKipQreepList.kipTheme.qreepRowHeight
             radius: rootKipQreepList.kipTheme.rowRadius
-            color: selected ? rootKipQreepList.kipTheme.selectedRowColor : (rowMouse.containsMouse ? rootKipQreepList.kipTheme.hoveredRowColor : "transparent")
-            border.width: selected ? 1 : 0
-            border.color: rootKipQreepList.kipTheme.focusBorderColor
+            // The selected row is drawn by the gliding plate under it.
+            color: !selected && rowMouse.containsMouse ? rootKipQreepList.kipTheme.hoveredRowColor : "transparent"
             // Debug/hidden rows only show with Ctrl+H; dim them so they look borrowed.
             opacity: qreepRow.modelData.listed ? 1 : 0.62
 
@@ -112,6 +121,23 @@ ListView {
                 height: width
                 radius: rootKipQreepList.kipTheme.chipRadius
                 color: qreepRow.selected ? rootKipQreepList.kipTheme.accentColor : rootKipQreepList.kipTheme.chipColor
+                // Fades and grows in step with the gliding plate, not on the spot.
+                scale: qreepRow.selected ? rootKipQreepList.kipTheme.listSelectedIconScale : 1
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: rootKipQreepList.kipTheme.reducedMotion ? 0 : rootKipQreepList.kipTheme.appMoveDuration
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: rootKipQreepList.kipTheme.reducedMotion ? 0 : rootKipQreepList.kipTheme.appMoveDuration
+                        easing.type: Easing.OutBack
+                        easing.overshoot: 2
+                    }
+                }
 
                 Text {
                     anchors.centerIn: parent
@@ -119,6 +145,13 @@ ListView {
                     color: qreepRow.selected ? rootKipQreepList.kipTheme.chooserColor : rootKipQreepList.kipTheme.accentColor
                     font.family: rootKipQreepList.iconFontFamily
                     font.pixelSize: rootKipQreepList.kipTheme.qreepIconPixelSize
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: rootKipQreepList.kipTheme.reducedMotion ? 0 : rootKipQreepList.kipTheme.appMoveDuration
+                            easing.type: Easing.OutCubic
+                        }
+                    }
                 }
             }
 
@@ -127,15 +160,22 @@ ListView {
 
                 anchors {
                     left: iconBox.right
-                    leftMargin: 10
+                    // Bold cannot animate; a small step to the right can.
+                    leftMargin: qreepRow.selected ? 10 + rootKipQreepList.kipTheme.listSelectedShift : 10
                     verticalCenter: parent.verticalCenter
                 }
                 width: Math.min(implicitWidth, parent.width - iconBox.width - 40 - callText.implicitWidth)
                 text: qreepRow.modelData.title
                 color: rootKipQreepList.kipTheme.primaryTextColor
                 font.pixelSize: rootKipQreepList.kipTheme.bodyPixelSize
-                font.bold: qreepRow.selected
                 elide: Text.ElideRight
+
+                Behavior on anchors.leftMargin {
+                    NumberAnimation {
+                        duration: rootKipQreepList.kipTheme.reducedMotion ? 0 : rootKipQreepList.kipTheme.appMoveDuration
+                        easing.type: Easing.OutCubic
+                    }
+                }
             }
 
             Text {

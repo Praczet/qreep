@@ -128,6 +128,10 @@ QtObject {
     // How far the selected tile's neighbours step aside, and how much its icon grows.
     readonly property real appNudge: 6
     readonly property real appSelectedIconScale: 1.14
+    // In the lists: the selected row's icon box grows this much, its name steps
+    // this far right, both in step with the gliding plate.
+    readonly property real listSelectedIconScale: 1.1
+    readonly property real listSelectedShift: 4
     // On a fresh open, this often KIP comments on your habits instead of a
     // generic line: top app, the app you open around this hour, or the one
     // you just used. It shows the app's icon and preselects it. Needs at
