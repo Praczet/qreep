@@ -119,6 +119,8 @@ QtObject {
     readonly property color nodeColor: withAlpha(qreep.surfaceContainerHigh, 0.92)
     readonly property color nodeBorderColor: qreep.outline
     readonly property color selectedColor: qreep.primary
+    // The letters to type, marked in a planet's name. Solid: StyledText takes no alpha.
+    readonly property color keyMarkColor: qreep.tertiary
     readonly property color selectedTextColor: qreep.on_primary
     readonly property color textColor: qreep.on_surface
     readonly property color detailColor: qreep.on_surface_variant

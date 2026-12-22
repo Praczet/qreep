@@ -62,7 +62,7 @@ the fastest thing in the file: bind `toggleWith download` to `SUPER+D`, and
 
 | Key | What it does |
 | --- | --- |
-| Letters | Match the label. One match left: go inside it, or run it when it has no items |
+| Letters | Match the start of a name or label, or a pinned key. One match left: go inside it, or run it when it has no items. Several: they stay, the rest shrink, and the one whose key you typed is selected for `Enter` |
 | `Tab` / `Shift+Tab` | Clockwise / anticlockwise around the ring |
 | `Enter` / click | Run the action, or go inside when there is none |
 | `Backspace` | Clear typed letters, then go up |
@@ -90,7 +90,7 @@ included, takes these fields:
 | `icon` | Themed icon name, or a path starting with `/` or `~/`. Beats `text` on the circle |
 | `iconFill` | `true` makes the icon fill the whole circle, clipped round. Suits round art and solid square tiles; a shape on a transparent background loses its corners |
 | `iconZoom` | With `iconFill`: enlarge the icon before clipping, for a tile with transparent margins. `1.15` crops a tile that fills 87% of its file to the edge. Default `1` |
-| `key` | Pins what you type. A pinned node answers only to this, so a new neighbour cannot change its route |
+| `key` | Pins what you type. Typing it always selects this node, so a new neighbour cannot change its route; names that start the same way stay on the ring until you type further or press `Enter` |
 | `items` | Child nodes |
 | `itemsSource` | Another Orbit file whose `items` go under this node, after any local `items`. Same path rules as `showWith` |
 | `doc` | A file. The node opens into every app that can open it, default first, then nvim, Folder, Terminal, and Copy path. Any `items` come first |
@@ -172,7 +172,9 @@ knows its own pid and the JSON file does not.
 A ring node with items has a small faint circle peeking out from behind it.
 
 Icon nodes get a small badge saying what to type, because a folder picture is
-not much of a hint.
+not much of a hint. The same letters are marked in the planet's name ("Do<u>w</u>nloads"),
+so you can see which planet a letter will select. A letter the name does not hold
+is left to the badge.
 
 ## Layer rule
 

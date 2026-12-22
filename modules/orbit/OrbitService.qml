@@ -448,17 +448,18 @@ Scope {
         return true;
     }
 
-    // Indexes of the nodes answering to these letters. A pinned key answers
-    // only to itself and beats label matches, so it stays stable when a
-    // neighbour with a similar label turns up.
+    // Indexes of the nodes answering to these letters: every node whose name or
+    // circle label starts with them, and the node whose pinned key they are.
+    // The pinned one comes first, so it is the one selected, but it does not hide
+    // the others: "d" leaves Docs, Downloads and DBeaver, with Docs (key d) chosen,
+    // and "dow" goes to Downloads. What you read is what narrows.
     function matches(letters) {
         const list = items;
         const indexes = list.map((node, index) => index);
         const pinned = indexes.filter(index => list[index].key === letters);
+        const named = indexes.filter(index => pinned.indexOf(index) < 0 && (list[index].text.toLowerCase().startsWith(letters) || String(list[index].name || "").toLowerCase().startsWith(letters)));
 
-        if (pinned.length > 0)
-            return pinned;
-        return indexes.filter(index => list[index].key.length === 0 && list[index].text.toLowerCase().startsWith(letters));
+        return pinned.concat(named);
     }
 
     function isDimmed(index) {

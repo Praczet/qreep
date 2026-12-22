@@ -160,3 +160,50 @@ function scene(ids, currentId, ringLayout, options) {
 
     return result;
 }
+
+// The name as StyledText with the letters you type marked in it, so you read the
+// key where you read the name: "Do<u>w</u>nloads". Each letter is looked for in
+// order, at the start of a word (or a capital, as the B in DBeaver) first, then
+// anywhere after the last one. "" when the name does not hold them all; the badge
+// is left to say it then.
+function keyMarkup(name, letters, color) {
+    const text = String(name || "");
+    const wanted = String(letters || "").toLowerCase();
+    const marked = [];
+    let from = 0;
+
+    if (wanted.length === 0)
+        return "";
+
+    for (const letter of wanted) {
+        let found = -1;
+
+        for (let index = from; index < text.length && found < 0; index++) {
+            const here = text[index];
+            const before = index > 0 ? text[index - 1] : " ";
+            const startsWord = !/[\p{L}\p{N}]/u.test(before) || (here !== here.toLowerCase() && before === before.toLowerCase());
+
+            if (here.toLowerCase() === letter && startsWord)
+                found = index;
+        }
+        for (let index = from; index < text.length && found < 0; index++) {
+            if (text[index].toLowerCase() === letter)
+                found = index;
+        }
+        if (found < 0)
+            return "";
+        marked.push(found);
+        from = found + 1;
+    }
+
+    const escape = character => character === "&" ? "&amp;" : character === "<" ? "&lt;" : character === ">" ? "&gt;" : character;
+    let markup = "";
+
+    for (let index = 0; index < text.length; index++) {
+        if (marked.indexOf(index) >= 0)
+            markup += "<u><b><font color=\"" + color + "\">" + escape(text[index]) + "</font></b></u>";
+        else
+            markup += escape(text[index]);
+    }
+    return markup;
+}

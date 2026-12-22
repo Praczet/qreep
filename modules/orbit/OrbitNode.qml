@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Widgets
+import "OrbitLayout.js" as OrbitLayout
 
 // One circle, for the whole life of the panel. `entry` from the scene says
 // where it should be; play() animates there from wherever it is now, so an
@@ -463,8 +464,11 @@ Item {
     // Stays outward as the ring turns, and clears the selection circle whether
     // or not it is showing, so the name does not shift when selected. Sizes in
     // here are counter-scaled, so `unscale` turns screen pixels into local ones.
+    // The letters you type are marked in the name, so what you read is what you type.
     Text {
         id: nameLabel
+
+        readonly property string marked: OrbitLayout.keyMarkup(rootOrbitNode.name, rootOrbitNode.hint, rootOrbitNode.ot.keyMarkColor.toString())
 
         readonly property real unscale: rootOrbitNode.entry && rootOrbitNode.entry.size > 0 ? rootOrbitNode.ot.centerSize / rootOrbitNode.entry.size : 1
         readonly property real reach: rootOrbitNode.width / 2 * rootOrbitNode.ot.selectedScale * rootOrbitNode.ot.selectionRingScale
@@ -476,7 +480,8 @@ Item {
         visible: rootOrbitNode.ot.showNodeNames && rootOrbitNode.role === "ring"
         width: Math.min(implicitWidth, rootOrbitNode.ot.nameMaxWidth)
         elide: Text.ElideRight
-        text: rootOrbitNode.name
+        text: marked.length > 0 ? marked : rootOrbitNode.name
+        textFormat: marked.length > 0 ? Text.StyledText : Text.PlainText
         color: rootOrbitNode.selected ? rootOrbitNode.ot.selectedColor : rootOrbitNode.ot.textColor
         opacity: rootOrbitNode.dimmed ? rootOrbitNode.ot.dimmedOpacity : 1
         font.pixelSize: rootOrbitNode.ot.namePixelSize
