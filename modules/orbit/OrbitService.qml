@@ -402,11 +402,23 @@ Scope {
 
     // --- navigation -------------------------------------------------------
 
+    // Tab and Shift+Tab. While typed letters leave a few planets, it goes round those
+    // only, in ring order, and keeps the letters; otherwise round the whole ring.
     function cycle(step) {
         if (items.length === 0)
             return;
-        typed = "";
         error = "";
+
+        const left = matchedIndexes.slice().sort((a, b) => a - b);
+
+        if (left.length > 1) {
+            const at = left.indexOf(selectedIndex);
+            const next = at < 0 ? (step > 0 ? 0 : left.length - 1) : (at + step + left.length) % left.length;
+
+            selectedIndex = left[next];
+            return;
+        }
+        typed = "";
         selectedIndex = (selectedIndex + step + items.length) % items.length;
     }
 

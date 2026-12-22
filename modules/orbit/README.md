@@ -63,7 +63,7 @@ the fastest thing in the file: bind `toggleWith download` to `SUPER+D`, and
 | Key | What it does |
 | --- | --- |
 | Letters | Match the start of a name or label, or a pinned key. One match left: go inside it, or run it when it has no items. Several: they stay, the rest shrink, and the one whose key you typed is selected for `Enter` |
-| `Tab` / `Shift+Tab` | Clockwise / anticlockwise around the ring |
+| `Tab` / `Shift+Tab` | Clockwise / anticlockwise around the ring; while typed letters leave a few planets, only around those |
 | `Enter` / click | Run the action, or go inside when there is none |
 | `Backspace` | Clear typed letters, then go up |
 | `Esc` | Clear typed letters, then go up, then close |
