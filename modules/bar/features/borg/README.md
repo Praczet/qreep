@@ -23,6 +23,7 @@ focus, so it never steals your typing.
 * `Borg.qml` - bar pill.
 * `BorgService.qml` - runs status/backup commands and owns parsed state.
 * `BorgPanel.qml` - the left-click panel: status card, progress, actions.
+  **Details** opens the full backup page (`modules/backup/`).
 * `BorgTheme.qml` - Borg-specific sizes, colors, timings, and commands.
 
 ## Where To Change Things

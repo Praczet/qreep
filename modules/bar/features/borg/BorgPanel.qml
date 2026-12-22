@@ -15,6 +15,8 @@ PopupWindow {
     required property QtObject theme
     required property QtObject service
     property Item anchorItem
+    // The full backup card (modules/backup), when the shell has one.
+    property var backupController: null
 
     readonly property QtObject bt: theme.modules.bar.borg
     readonly property bool running: service.backupState === "running"
@@ -254,6 +256,18 @@ PopupWindow {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     spacing: rootBorgPanel.bt.panelActionsSpacing
+
+                    Components.QyButton {
+                        visible: rootBorgPanel.backupController !== null
+                        tokens: rootBorgPanel.theme.modules.qyui
+                        icon: "󰋼"
+                        text: "Details"
+
+                        onClicked: {
+                            rootBorgPanel.service.hideProgress();
+                            rootBorgPanel.backupController.show();
+                        }
+                    }
 
                     Components.QyButton {
                         tokens: rootBorgPanel.theme.modules.qyui

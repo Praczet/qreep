@@ -113,6 +113,7 @@ ShellRoot {
             aegisController: aegis
             displaysController: displays
             doctorController: doctor
+            backupController: backup
             questLogController: questLog
             sensorsService: systemSensors
             shellFullscreenSurfaceOpen: dashboard.open || expose.open || kip.open || orbit.open

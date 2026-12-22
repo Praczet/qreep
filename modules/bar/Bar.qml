@@ -80,6 +80,7 @@ PanelWindow {
     property var aegisController: null
     property var displaysController: null
     property var doctorController: null
+    property var backupController: null
     property var questLogController: null
     property var sensorsService: null
     property bool shellFullscreenSurfaceOpen: false
@@ -1033,6 +1034,7 @@ PanelWindow {
             theme: rootBar.theme
             service: borgService
             anchorItem: borg
+            backupController: rootBar.backupController
 
             onVisibleChanged: {
                 if (visible)
