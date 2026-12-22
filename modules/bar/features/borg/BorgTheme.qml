@@ -50,6 +50,19 @@ QtObject {
     readonly property int tooltipHeroIconWidth: 58
     readonly property int tooltipHeroTextSpacing: 3
 
+    // Hover card: how long since, four weeks of beads, the targets, what runs next.
+    readonly property int tooltipCardWidth: 340
+    readonly property int tooltipNumberPixelSize: 30
+    readonly property int tooltipBodyPixelSize: 13
+    readonly property int tooltipSmallPixelSize: 11
+    readonly property int tooltipBeadSize: 8
+    readonly property int tooltipBeadGap: 8
+    readonly property color tooltipTextColor: qreep.on_surface
+    readonly property color tooltipDimColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.66)
+    readonly property color tooltipFaintColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.4)
+    readonly property color tooltipRunningColor: qreep.primary
+    readonly property color tooltipLateColor: qreep.warningColor
+
     function classColor(className) {
         switch (className) {
         case "ok":

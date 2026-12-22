@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import "../../../../components" as Components
 
 Components.QreepModule {
@@ -9,6 +11,42 @@ Components.QreepModule {
     tooltipTitle: "Borg"
     tooltipContent: service.summary + "\nClick: status, Back up now"
     tooltipStyle: service.className === "ok" ? "normal" : "warning"
+
+    // The last facts read for the hover card; read again on each hover.
+    property var facts: null
+
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: BorgTooltip {
+        bt: rootBorg.theme.modules.bar.borg
+        backupTheme: rootBorg.theme.modules.backup
+        service: rootBorg.service
+        facts: rootBorg.facts
+    }
+
+    // backup.py reads local files and the journal only, never borg, so a hover can afford it.
+    Process {
+        id: factsReader
+
+        command: ["python3", Quickshell.shellDir + "/tools/backup/backup.py", "overview"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    rootBorg.facts = JSON.parse(text);
+                } catch (error) {
+                    console.warn("borg tooltip: backup.py gave no JSON:", error);
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: rootBorg
+
+        function onTooltipShowRequested() {
+            if (!factsReader.running)
+                factsReader.running = true;
+        }
+    }
 
     transformOrigin: Item.Center
 

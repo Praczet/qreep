@@ -7,7 +7,7 @@ hidden behind the others, because nobody remembered what right click did:
 
 | Gesture | Does |
 | --- | --- |
-| Hover | one line: last backup and target, or "Backup running" |
+| Hover | a card: how long since the last backup (amber after two days), the run's target, time, length and new data, skipped files, four weeks of beads in the Backup page's colours, each target with its last run, and the next backup and check. Facts from `tools/backup/backup.py overview`, read again on each hover |
 | Left click | the Borg panel |
 | Right click | nothing, on purpose |
 
@@ -24,6 +24,7 @@ focus, so it never steals your typing.
 * `BorgService.qml` - runs status/backup commands and owns parsed state.
 * `BorgPanel.qml` - the left-click panel: status card, progress, actions.
   **Details** opens the full backup page (`modules/backup/`).
+* `BorgTooltip.qml` - the hover card; no Quickshell imports, so it renders offscreen.
 * `BorgTheme.qml` - Borg-specific sizes, colors, timings, and commands.
 
 ## Where To Change Things

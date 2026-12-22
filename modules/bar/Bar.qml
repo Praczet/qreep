@@ -836,7 +836,7 @@ PanelWindow {
                 }
                 onTooltipShowRequested: (anchorItem, title, content, style) => {
                     if (!borgService.backupPanelOpen)
-                        sharedTooltip.showFor(anchorItem, title, content, style);
+                        sharedTooltip.showFor(anchorItem, title, content, style, [], borg.tooltipBody);
                 }
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
