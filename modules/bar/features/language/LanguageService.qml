@@ -11,6 +11,8 @@ QtObject {
     property string keyboardName: ""
     property string activeKeymap: "Unknown"
     property string layoutName: ""
+    // xkb options as Hyprland reports them, like "grp:alt_shift_toggle,compose:rctrl".
+    property string options: ""
     property bool available: false
     property bool pendingRefresh: false
     property string lastError: ""
@@ -171,6 +173,7 @@ QtObject {
             keyboardName = "";
             activeKeymap = "Unknown";
             layoutName = "";
+            options = "";
             lastError = "No Hyprland keyboard found";
             return;
         }
@@ -179,6 +182,7 @@ QtObject {
         keyboardName = stringValue(keyboard.name, "Unknown keyboard");
         activeKeymap = stringValue(keyboard.active_keymap, "Unknown");
         layoutName = stringValue(keyboard.layout, "");
+        options = stringValue(keyboard.options, "");
         lastError = "";
     }
 

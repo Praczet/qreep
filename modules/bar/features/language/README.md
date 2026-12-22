@@ -22,6 +22,7 @@ restraint.
 ## Files
 
 * `LanguageButton.qml` - bar pill, short layout label, tooltip wiring.
+* `LanguageTooltip.qml` - the hover card: the active layout by name, the keyboard Hyprland treats as main, every configured layout as a chip with the active one lit, and the xkb options in words (`grp:alt_shift_toggle` reads "Alt+Shift switches the layout").
 * `LanguageService.qml` - reads `hyprctl devices -j`, listens for Hyprland
   layout events, and switches layouts.
 * `LanguageTheme.qml` - icon, text, spacing, and pulse tokens.

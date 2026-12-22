@@ -10,6 +10,12 @@ Components.QreepModule {
     tooltipContent: rootLanguageButton.service.tooltipContent
     tooltipStyle: rootLanguageButton.service.available ? "normal" : "warning"
 
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: LanguageTooltip {
+        lt: rootLanguageButton.theme.modules.bar.language
+        service: rootLanguageButton.service
+    }
+
     readonly property color statusColor: rootLanguageButton.service.available ? rootLanguageButton.theme.modules.bar.language.primaryTextColor : rootLanguageButton.theme.modules.bar.language.unavailableColor
 
     function pulse() {
