@@ -15,6 +15,11 @@ previews can stay outside, where they belong for now.
 
 * `Workspaces.qml` - visible bar module.
 * `WorkspaceClients.qml` - clickable window list popup.
+* `WorkspaceTooltip.qml` - the hover card: the workspace's windows drawn where they
+  are on its monitor, to scale, with app icons and the last-used one lit, then
+  listed most recent first (web apps by their title, not as "Default"). Geometry
+  only, never a picture of a window. No Quickshell imports; icons come in through
+  `iconSource`. Attention alerts still show above it, from the shared tooltip.
 * `WorkspaceService.qml` - Hyprland queries, workspace model, and dispatch.
 * `WorkspaceSignals.qml` - which workspace wants attention, and why. No Quickshell
   imports, so `tests/tst_workspace_signals.qml` can test it.

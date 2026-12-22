@@ -531,7 +531,7 @@ PanelWindow {
                 theme: rootBar.theme
                 service: workspaceService
 
-                onTooltipShowRequested: (anchorItem, title, content, style, alerts) => sharedTooltip.showFor(anchorItem, title, content, style, alerts)
+                onTooltipShowRequested: (anchorItem, title, content, style, alerts) => sharedTooltip.showFor(anchorItem, title, content, style, alerts, workspaces.tooltipBody)
                 onTooltipHideRequested: sharedTooltip.hideLater()
                 onWorkspaceTooltipShowRequested: (anchorItem, workspace) => {
                     sharedTooltip.hideLater();

@@ -67,6 +67,22 @@ QtObject {
     readonly property color attentionWarningColor: qreep.warningColor
     readonly property color attentionErrorColor: qreep.error
     readonly property int tooltipWidth: 360
+
+    // Hover card: the workspace's windows drawn where they are, then listed.
+    readonly property int cardWidth: 400
+    readonly property int cardMapMinHeight: 70
+    readonly property int cardMapMaxHeight: 220
+    readonly property int cardMapIconSize: 22
+    readonly property int cardListShown: 6
+    readonly property int cardNumberPixelSize: 24
+    readonly property int cardBodyPixelSize: 13
+    readonly property int cardSmallPixelSize: 11
+    readonly property color cardTextColor: qreep.on_surface
+    readonly property color cardDimColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.66)
+    readonly property color cardFaintColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.3)
+    readonly property color cardScreenColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.04)
+    readonly property color cardWindowColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.09)
+    readonly property color cardAccentColor: qreep.primary
     readonly property int tooltipRowHeight: 34
     readonly property int tooltipIconSize: 20
     readonly property int tooltipRowRadius: 7

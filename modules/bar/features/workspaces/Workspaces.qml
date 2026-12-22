@@ -10,6 +10,18 @@ Rectangle {
     required property QtObject service
     property bool collapsedPill: false
     readonly property bool hovered: workspaceHover.hovered
+    // Which workspace the card shows. A name, not the item: the service makes new
+    // items on every refresh, and the card should follow them while it is open.
+    property string hoveredName: ""
+    readonly property var hoveredWorkspace: service.workspaceModel.find(item => item.name === hoveredName) || null
+
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: WorkspaceTooltip {
+        wt: rootWorkspaces.theme.modules.bar.workspaces
+        workspace: rootWorkspaces.hoveredWorkspace
+        iconSource: client => Quickshell.iconPath(rootWorkspaces.service.appIconName(client, rootWorkspaces.service.appLabel(client)), "application-x-executable-symbolic")
+        appLabel: client => rootWorkspaces.service.appLabel(client)
+    }
     readonly property bool expandedPill: !collapsedPill || hovered
 
     // The item with a red dot, for someone who wants to walk over and wave at it.
@@ -232,6 +244,7 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onHoveredChanged: {
                         if (hovered) {
+                            rootWorkspaces.hoveredName = workspaceItem.modelData.name;
                             rootWorkspaces.tooltipShowRequested(workspaceItem, workspaceItem.modelData.tooltipTitle, workspaceItem.modelData.tooltipContent, workspaceItem.modelData.active ? "warning" : "normal", workspaceItem.modelData.alerts);
                         } else {
                             rootWorkspaces.tooltipHideRequested();

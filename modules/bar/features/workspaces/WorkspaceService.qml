@@ -531,6 +531,7 @@ QtObject {
             empty: windowCount === 0,
             windowCount: windowCount,
             clients: clients,
+            monitorBox: monitorBox(workspace),
             appGroups: appGroups(clients),
             tooltipTitle: tooltipTitle(workspace, windowCount),
             attention: attention.level,
@@ -538,6 +539,30 @@ QtObject {
             alerts: attention.alerts,
             tooltipContent: tooltipContent(workspace, clients, windowCount)
         };
+    }
+
+    // The monitor a workspace lives on, in the logical pixels client positions use:
+    // divided by its scale, and turned on its side when rotated. Null when unknown.
+    function monitorBox(workspace) {
+        const id = Number(workspace.monitorID);
+
+        for (const monitor of rawMonitors) {
+            if (!monitor || Number(monitor.id) !== id)
+                continue;
+
+            const scale = Number(monitor.scale) > 0 ? Number(monitor.scale) : 1;
+            const turned = Number(monitor.transform) % 2 === 1;
+            const width = Number(monitor.width) / scale;
+            const height = Number(monitor.height) / scale;
+
+            return {
+                x: Number(monitor.x),
+                y: Number(monitor.y),
+                width: turned ? height : width,
+                height: turned ? width : height
+            };
+        }
+        return null;
     }
 
     function clientsByWorkspaceName() {
