@@ -34,9 +34,9 @@ plays; while it does, clicks and keys go to whatever is underneath.
 Change sizes, colours, timings and the glide's spring in `PowerTheme.qml`.
 Three of its colours (`action*`) are borrowed by the Upchecker panel.
 
-Change the action list or what each action says in `PowerPanel.qml`. (Inline
-`component` blocks do not load in this setup; that is why the small pieces are
-their own files.) Change the
+Change the action list or what each action says in `PowerPanel.qml`. (The small
+pieces are their own files: as inline `component` blocks they would not load,
+for a reason neither qmllint nor the log names.) Change the
 commands in `PowerService.qml`.
 
 Keyboard behavior lives in `PowerPanel.qml`:
