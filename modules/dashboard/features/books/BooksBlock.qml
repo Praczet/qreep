@@ -21,9 +21,9 @@ Item {
     readonly property real statsHeight: showStats ? 300 : 0
     readonly property string iconFont: theme.iconFontFamily
     readonly property var mediumColors: ({
-            audio: theme.successColor,
+            audio: theme.primary,
             ebook: theme.tertiary,
-            book: theme.primary,
+            book: theme.successColor,
             other: dt.secondaryTextColor
         })
     readonly property var mediumIcons: ({
