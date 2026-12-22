@@ -85,6 +85,16 @@ PanelWindow {
     }
 
     Shortcut {
+        sequence: "Left"
+        onActivated: rootBackupPanel.step(-1)
+    }
+
+    Shortcut {
+        sequence: "Right"
+        onActivated: rootBackupPanel.step(1)
+    }
+
+    Shortcut {
         sequence: "R"
         onActivated: rootBackupPanel.controller.refresh()
     }
@@ -292,13 +302,64 @@ PanelWindow {
                     anchors.margins: rootBackupPanel.bt.padding
                     spacing: 6
 
-                    Text {
+                    Item {
                         width: parent.width
-                        text: wave.hovered ? rootBackupPanel.dayText(wave.hovered) : rootBackupPanel.heroDetail()
-                        textFormat: Text.PlainText
-                        color: rootBackupPanel.bt.textColor
-                        font.pixelSize: rootBackupPanel.bt.bodyPixelSize
-                        elide: Text.ElideRight
+                        height: Math.max(dayLine.implicitHeight, arrows.height)
+
+                        Text {
+                            id: dayLine
+
+                            anchors.left: parent.left
+                            anchors.right: arrows.left
+                            anchors.rightMargin: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: rootBackupPanel.shownDay() ? rootBackupPanel.dayText(rootBackupPanel.shownDay()) : rootBackupPanel.heroDetail()
+                            textFormat: Text.PlainText
+                            color: rootBackupPanel.bt.textColor
+                            font.pixelSize: rootBackupPanel.bt.bodyPixelSize
+                            elide: Text.ElideRight
+                        }
+
+                        // ‹ › walk the days, the same as the arrow keys.
+                        Row {
+                            id: arrows
+
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 6
+
+                            Repeater {
+                                model: [{ glyph: "‹", step: -1 }, { glyph: "›", step: 1 }]
+
+                                Rectangle {
+                                    required property var modelData
+
+                                    width: 30
+                                    height: 26
+                                    radius: 13
+                                    color: arrowMouse.containsMouse ? rootBackupPanel.bt.commandColor : "transparent"
+                                    border.width: 1
+                                    border.color: rootBackupPanel.bt.borderColor
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        anchors.verticalCenterOffset: -2
+                                        text: parent.modelData.glyph
+                                        color: arrowMouse.containsMouse ? rootBackupPanel.bt.accentColor : rootBackupPanel.bt.dimColor
+                                        font.pixelSize: 20
+                                    }
+
+                                    MouseArea {
+                                        id: arrowMouse
+
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: rootBackupPanel.step(parent.modelData.step)
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     Text {
@@ -809,7 +870,23 @@ PanelWindow {
 
         const skipped = facts ? facts.skipped.map(skip => "Could not read " + skip.part + ": " + skip.reason) : [];
 
-        return skipped.concat(["hover a day   R refresh   M mount   click a command to copy   Esc"]).join("\n");
+        return skipped.concat(["←→ walk the days   R refresh   M mount   click a command to copy   Esc"]).join("\n");
+    }
+
+    // The day the line under the wave talks about: the hovered one, else the chosen one.
+    function shownDay() {
+        if (wave.hovered)
+            return wave.hovered;
+        return facts && wave.selected >= 0 ? facts.history[wave.selected] || null : null;
+    }
+
+    // From nothing chosen, the first step lands on today; the ends stop, they do not wrap.
+    function step(direction) {
+        const count = facts ? facts.history.length : 0;
+
+        if (count === 0)
+            return;
+        wave.selected = wave.selected < 0 ? count - 1 : Math.max(0, Math.min(count - 1, wave.selected + direction));
     }
 
     function copy(text) {

@@ -11,6 +11,7 @@ quickshell -c qreep ipc call qreep-backup toggle    # also: Details in the Borg 
 
 | Key | Does |
 | --- | --- |
+| ← → | walk the days (also the ‹ › buttons, or click a bead; click it again to let go) |
 | Esc | close |
 | R | read again |
 | M | mount the latest backup at `/tmp/borg-last`, or unmount it |

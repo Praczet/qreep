@@ -13,6 +13,8 @@ Item {
     required property var days
     // The day under the mouse, or null.
     property var hovered: null
+    // The day chosen with the arrows or a click, or -1: then the page shows the last backup.
+    property int selected: -1
     // 0..1: how much of the line is drawn. The page's entrance drives it.
     property real reveal: 1
 
@@ -98,9 +100,21 @@ Item {
                 color: Qt.alpha(bead.tone, 0.22)
             }
 
+            // The chosen day wears a ring.
+            Rectangle {
+                visible: bead.index === rootBackupWave.selected
+                anchors.centerIn: parent
+                width: bead.size + 12
+                height: width
+                radius: width / 2
+                color: "transparent"
+                border.width: 2
+                border.color: rootBackupWave.bt.textColor
+            }
+
             Rectangle {
                 anchors.centerIn: parent
-                width: bead.size * (mouse.containsMouse ? 1.35 : 1)
+                width: bead.size * (mouse.containsMouse || bead.index === rootBackupWave.selected ? 1.35 : 1)
                 height: width
                 radius: width / 2
                 color: bead.hollow ? rootBackupWave.bt.hollowColor : bead.tone
@@ -122,6 +136,8 @@ Item {
                 width: rootBackupWave.bt.beadTodaySize * 1.6
                 height: width
                 hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: rootBackupWave.selected = rootBackupWave.selected === bead.index ? -1 : bead.index
                 onContainsMouseChanged: {
                     if (containsMouse)
                         rootBackupWave.hovered = bead.modelData;
