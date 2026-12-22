@@ -1,22 +1,31 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
-import Quickshell.Widgets
+import "../../../../components" as Components
 
+// The power menu, in two shapes. Sidebar: a card at the right edge, a soft highlight
+// gliding between the rows. Full screen (Ctrl+Alt+Del): the journal's family, the
+// wallpaper blurred, the time and uptime, and a card per action.
+// Actions you cannot take back ask first, inside their own row or card, Cancel chosen.
 PanelWindow {
     id: rootPowerPanel
 
     required property QtObject theme
     required property QtObject service
-    property bool panelOpen: false
+    // Fixed for the life of the window: the controller picks the shape when it opens.
+    required property bool fullscreen
+    property bool open: false
 
     signal actionRequested(string action)
     signal closeRequested
+
+    readonly property QtObject pt: theme.modules.bar.power
     property var pendingAction: null
     property int selectedActionIndex: 0
     property int selectedConfirmIndex: 0
-    readonly property bool fullscreen: service.isFullscreen === true
+    property real presence: 0
 
     readonly property var actions: [
         {
@@ -24,47 +33,85 @@ PanelWindow {
             label: "Lock",
             action: "lock",
             destructive: false,
-            confirmTitle: "Lock the screen",
-            confirmContent: "Are you sure you want to lock the screen?"
+            does: "The screen locks. Everything stays open."
         },
         {
             icon: "system-log-out-symbolic",
             label: "Log out",
             action: "logout",
             destructive: true,
-            confirmTitle: "Log out",
-            confirmContent: "Are you sure you want to log out?"
+            does: "Closes every app and ends the session."
         },
         {
             icon: "media-playback-pause-symbolic",
             label: "Suspend",
             action: "suspend",
             destructive: true,
-            confirmTitle: "Suspend the system",
-            confirmContent: "Are you sure you want to suspend the system?"
+            does: "Sleeps. Your apps wait in memory."
         },
         {
             icon: "system-reboot-symbolic",
             label: "Reboot",
             action: "reboot",
             destructive: true,
-            confirmTitle: "Reboot the system",
-            confirmContent: "Are you sure you want to reboot the system?"
+            does: "Closes everything and starts again."
         },
         {
             icon: "system-shutdown-symbolic",
             label: "Power off",
             action: "poweroff",
             destructive: true,
-            confirmTitle: "Power off the system",
-            confirmContent: "Are you sure you want to power off the system?"
+            does: "Closes everything and turns off."
         }
     ]
 
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+
+    // The sidebar card is opaque enough for the shared blur rule; the full-screen page
+    // blurs the wallpaper itself, so it must not be blurred again.
+    WlrLayershell.namespace: fullscreen ? "qreep-power" : "qreep-blurred-power"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: open ? null : passThrough
+
+    // While it leaves, clicks and the keyboard go to whatever is underneath.
+    Region {
+        id: passThrough
+    }
+
+    // The first frame is empty on purpose, or there is nothing to fade from.
+    Component.onCompleted: {
+        keys.forceActiveFocus();
+        Qt.callLater(() => presence = open ? 1 : 0);
+    }
+    onOpenChanged: presence = open ? 1 : 0
+
+    Behavior on presence {
+        NumberAnimation {
+            duration: rootPowerPanel.open ? rootPowerPanel.pt.enterDuration : rootPowerPanel.pt.exitDuration
+        }
+    }
+
+    // Slots, earliest first. Sidebar: the five rows. Full screen: the time, five cards,
+    // the footer.
+    readonly property Components.QreepEntrance entrance: Components.QreepEntrance {
+        presence: rootPowerPanel.presence
+        leaving: !rootPowerPanel.open
+        slots: rootPowerPanel.fullscreen ? 7 : 5
+    }
+
+    // --- what the keys and clicks do -----------------------------------------------------
     function requestAction(action) {
         if (!action.destructive) {
-            rootPowerPanel.actionRequested(action.action);
-            rootPowerPanel.closeRequested();
+            actionRequested(action.action);
+            closeRequested();
             return;
         }
         pendingAction = action;
@@ -72,11 +119,10 @@ PanelWindow {
     }
 
     function confirmPendingAction() {
-        if (pendingAction == null)
+        if (pendingAction === null)
             return;
-        rootPowerPanel.actionRequested(pendingAction.action);
-        rootPowerPanel.closeRequested();
-        pendingAction = null;
+        actionRequested(pendingAction.action);
+        closeRequested();
     }
 
     function cancelPendingAction() {
@@ -84,544 +130,463 @@ PanelWindow {
         selectedConfirmIndex = 0;
     }
 
-    function clampSelection() {
-        if (selectedActionIndex < 0)
-            selectedActionIndex = 0;
-        if (selectedActionIndex >= actions.length)
-            selectedActionIndex = actions.length - 1;
-        if (selectedConfirmIndex < 0)
-            selectedConfirmIndex = 0;
-        if (selectedConfirmIndex > 1)
-            selectedConfirmIndex = 1;
+    function choose(index) {
+        if (pendingAction === null)
+            selectedActionIndex = index;
     }
 
     function moveActionSelection(step) {
-        if (actions.length === 0)
-            return;
         selectedActionIndex = (selectedActionIndex + step + actions.length) % actions.length;
     }
 
-    function moveConfirmSelection(step) {
-        selectedConfirmIndex = (selectedConfirmIndex + step + 2) % 2;
-    }
-
     function activateSelection() {
-        clampSelection();
-
-        if (pendingAction !== null) {
-            if (selectedConfirmIndex === 0)
-                cancelPendingAction();
-            else
-                confirmPendingAction();
-            return;
+        if (pendingAction === null) {
+            requestAction(actions[selectedActionIndex]);
+        } else if (selectedConfirmIndex === 0) {
+            cancelPendingAction();
+        } else {
+            confirmPendingAction();
         }
-
-        requestAction(actions[selectedActionIndex]);
     }
 
     function handlePanelKey(event) {
+        const asking = pendingAction !== null;
+
         switch (event.key) {
         case Qt.Key_Up:
-            if (pendingAction === null)
-                moveActionSelection(-1);
-            else
-                moveConfirmSelection(-1);
-            event.accepted = true;
-            break;
         case Qt.Key_Down:
-            if (pendingAction === null)
-                moveActionSelection(1);
+            if (asking)
+                selectedConfirmIndex = 1 - selectedConfirmIndex;
             else
-                moveConfirmSelection(1);
-            event.accepted = true;
+                moveActionSelection(event.key === Qt.Key_Up ? -1 : 1);
             break;
         case Qt.Key_Left:
-            if (pendingAction === null && fullscreen) {
-                moveActionSelection(-1);
-                event.accepted = true;
-            } else if (pendingAction !== null) {
-                moveConfirmSelection(-1);
-                event.accepted = true;
-            }
-            break;
         case Qt.Key_Right:
         case Qt.Key_Tab:
-            if (pendingAction === null && fullscreen) {
-                moveActionSelection(1);
-                event.accepted = true;
-            } else if (pendingAction !== null) {
-                moveConfirmSelection(1);
-                event.accepted = true;
-            }
+            if (asking)
+                selectedConfirmIndex = 1 - selectedConfirmIndex;
+            else if (fullscreen)
+                moveActionSelection(event.key === Qt.Key_Left ? -1 : 1);
+            else
+                return;
             break;
         case Qt.Key_Return:
         case Qt.Key_Enter:
         case Qt.Key_Space:
             activateSelection();
-            event.accepted = true;
             break;
+        case Qt.Key_Escape:
+            if (asking)
+                cancelPendingAction();
+            else
+                closeRequested();
+            break;
+        default:
+            return;
         }
+        event.accepted = true;
     }
 
-    function cardWidth() {
-        if (fullscreen) {
-            const availableWidth = Math.max(rootPowerPanel.theme.modules.bar.power.cardWidth, rootPowerPanel.width - rootPowerPanel.theme.modules.bar.power.fullscreenCardPadding * 2);
-            return Math.min(rootPowerPanel.theme.modules.bar.power.fullscreenCardWidth, availableWidth);
-        }
+    Item {
+        id: keys
 
-        return rootPowerPanel.theme.modules.bar.power.cardWidth;
+        focus: true
+        Keys.onPressed: event => rootPowerPanel.handlePanelKey(event)
     }
 
-    function cardPadding() {
-        return fullscreen ? rootPowerPanel.theme.modules.bar.power.fullscreenCardPadding : rootPowerPanel.theme.modules.bar.power.cardPadding;
+    // --- pieces both shapes use ----------------------------------------------------------
+
+    // --- full screen: the backdrop --------------------------------------------------------
+    FileView {
+        id: wallpaperFile
+
+        path: rootPowerPanel.fullscreen ? rootPowerPanel.theme.modules.wallpaper.currentWallpaperFile : ""
+        blockLoading: true
+        printErrors: false
     }
 
-    function actionHeight() {
-        return fullscreen ? rootPowerPanel.theme.modules.bar.power.fullscreenActionHeight : rootPowerPanel.theme.modules.bar.power.actionHeight;
+    Image {
+        id: wallpaper
+
+        anchors.fill: parent
+        source: rootPowerPanel.fullscreen && wallpaperFile.text().trim().length > 0 ? "file://" + wallpaperFile.text().trim() : ""
+        cache: false
+        sourceSize.width: 480
+        fillMode: Image.PreserveAspectCrop
+        visible: false
     }
 
-    function actionIconSize() {
-        return fullscreen ? rootPowerPanel.theme.modules.bar.power.fullscreenActionIconSize : rootPowerPanel.theme.modules.bar.power.actionIconSize;
-    }
-
-    // Icons are rasterized at their selected size and shrunk at rest, so the
-    // button scale shows real pixels instead of stretching a small texture.
-    function actionIconRenderSize() {
-        return actionIconSize() * theme.modules.bar.power.actionSelectedScale;
-    }
-
-    function actionLabelWidth() {
-        return fullscreen ? rootPowerPanel.theme.modules.bar.power.fullscreenActionLabelWidth : rootPowerPanel.theme.modules.bar.power.actionLabelWidth;
-    }
-
-    function activeContentHeight() {
-        if (pendingAction !== null)
-            return confirmActionList.implicitHeight;
-
-        return fullscreen ? fullscreenActionList.implicitHeight : actionList.implicitHeight;
-    }
-
-    implicitWidth: screen.width
-    implicitHeight: screen.height
-
-    visible: rootPowerPanel.panelOpen
-    color: rootPowerPanel.fullscreen ? rootPowerPanel.theme.modules.bar.power.backgroundColor : "transparent"
-    exclusionMode: ExclusionMode.Ignore
-    exclusiveZone: 0
-
-    WlrLayershell.namespace: "qreep-popup-power"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-
-    onVisibleChanged: {
-        if (visible) {
-            selectedActionIndex = 0;
-            selectedConfirmIndex = 0;
-            background.forceActiveFocus();
-        } else {
-            pendingAction = null;
-            selectedActionIndex = 0;
-            selectedConfirmIndex = 0;
-        }
-    }
-
-    Shortcut {
-        sequence: "Escape"
-        context: Qt.WindowShortcut
-        enabled: rootPowerPanel.visible
-        onActivated: {
-            if (rootPowerPanel.pendingAction !== null) {
-                rootPowerPanel.cancelPendingAction();
-                return;
-            }
-
-            rootPowerPanel.closeRequested();
-        }
+    MultiEffect {
+        visible: rootPowerPanel.fullscreen
+        anchors.fill: parent
+        source: wallpaper
+        opacity: rootPowerPanel.entrance.backdrop()
+        blurEnabled: true
+        blur: 1
+        blurMax: 48
+        autoPaddingEnabled: false
     }
 
     Rectangle {
-        id: background
-
+        visible: rootPowerPanel.fullscreen
         anchors.fill: parent
-        color: "transparent"
-        focus: true
+        color: rootPowerPanel.pt.scrimColor
+        opacity: rootPowerPanel.entrance.backdrop()
+    }
 
-        Keys.onPressed: event => rootPowerPanel.handlePanelKey(event)
+    // A click beside the menu closes it.
+    MouseArea {
+        anchors.fill: parent
+        onClicked: rootPowerPanel.closeRequested()
+    }
+
+    // --- sidebar ---------------------------------------------------------------------------
+    Rectangle {
+        id: sidebar
+
+        visible: !rootPowerPanel.fullscreen
+        // Hangs from the bar, on whichever edge the bar sits.
+        readonly property QtObject bar: rootPowerPanel.theme.modules.bar
+        readonly property real fromBar: bar.height + bar.topPadding + rootPowerPanel.pt.sidebarMargin
+
+        anchors.right: parent.right
+        anchors.rightMargin: rootPowerPanel.pt.sidebarMargin
+        anchors.top: bar.atBottom ? undefined : parent.top
+        anchors.topMargin: fromBar
+        anchors.bottom: bar.atBottom ? parent.bottom : undefined
+        anchors.bottomMargin: fromBar
+        width: rootPowerPanel.pt.sidebarWidth
+        height: rows.implicitHeight + rootPowerPanel.pt.sidebarPadding * 2
+        radius: rootPowerPanel.pt.sidebarRadius
+        color: rootPowerPanel.pt.sidebarColor
+        border.width: 1
+        border.color: rootPowerPanel.pt.borderColor
+        opacity: rootPowerPanel.entrance.backdrop()
+        // Drops out of the bar, and goes back into it.
+        transform: Translate {
+            y: (1 - rootPowerPanel.entrance.backdrop()) * rootPowerPanel.pt.sidebarTravel * (sidebar.bar.atBottom ? 1 : -1)
+        }
+
+        Behavior on height {
+            NumberAnimation {
+                duration: 240
+                easing.type: Easing.OutCubic
+            }
+        }
 
         MouseArea {
             anchors.fill: parent
-            onClicked: rootPowerPanel.closeRequested()
+            onClicked: mouse => mouse.accepted = true
         }
 
+        // The highlight: one shape that glides to the chosen row and grows with it.
         Rectangle {
-            id: sidebar
+            id: glide
 
-            anchors {
-                top: parent.top
-                right: parent.right
-                bottom: parent.bottom
-                topMargin: rootPowerPanel.fullscreen ? 0 : rootPowerPanel.theme.modules.bar.power.sidebarMargin
-                rightMargin: rootPowerPanel.fullscreen ? 0 : rootPowerPanel.theme.modules.bar.power.sidebarMargin
-                bottomMargin: rootPowerPanel.fullscreen ? 0 : rootPowerPanel.theme.modules.bar.power.sidebarMargin
-            }
-            anchors.left: rootPowerPanel.fullscreen ? parent.left : undefined
-            width: rootPowerPanel.fullscreen ? parent.width : rootPowerPanel.theme.modules.bar.power.sidebarWidth
-            radius: rootPowerPanel.fullscreen ? 0 : rootPowerPanel.theme.modules.bar.power.sidebarRadius
-            color: rootPowerPanel.theme.modules.bar.power.backgroundColor
-            border.width: rootPowerPanel.fullscreen ? 0 : rootPowerPanel.theme.modules.bar.power.sidebarBorderWidth
-            border.color: rootPowerPanel.theme.modules.bar.power.borderColor
+            readonly property Item target: rowRepeater.count > rootPowerPanel.selectedActionIndex ? rowRepeater.itemAt(rootPowerPanel.selectedActionIndex) : null
 
-            MouseArea {
-                anchors.fill: parent
-                onClicked: mouse => mouse.accepted = true
+            x: rows.x
+            width: rows.width
+            y: target ? rows.y + target.y : 0
+            height: target ? target.height : 0
+            radius: rootPowerPanel.pt.rowRadius
+            color: rootPowerPanel.pendingAction ? Qt.alpha(rootPowerPanel.pt.askColor, 0.14) : rootPowerPanel.pt.glideColor
+            opacity: rootPowerPanel.entrance.shown(rootPowerPanel.selectedActionIndex)
+
+            Behavior on y {
+                SpringAnimation {
+                    spring: rootPowerPanel.pt.glideSpring
+                    damping: rootPowerPanel.pt.glideDamping
+                }
             }
 
-            Rectangle {
-                id: actionCard
+            Behavior on height {
+                NumberAnimation {
+                    duration: 240
+                    easing.type: Easing.OutCubic
+                }
+            }
 
-                anchors.centerIn: parent
-                width: rootPowerPanel.cardWidth()
-                height: rootPowerPanel.activeContentHeight() + rootPowerPanel.cardPadding() * 2
-                radius: rootPowerPanel.theme.modules.bar.power.cardRadius
-                color: rootPowerPanel.theme.modules.bar.moduleHoverBackgroundColor
+            Behavior on color {
+                ColorAnimation {
+                    duration: 200
+                }
+            }
+        }
 
-                Column {
-                    id: actionList
-                    visible: rootPowerPanel.pendingAction === null && !rootPowerPanel.fullscreen
+        Column {
+            id: rows
 
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: parent.top
-                        margins: rootPowerPanel.cardPadding()
+            anchors.fill: parent
+            anchors.margins: rootPowerPanel.pt.sidebarPadding
+            spacing: rootPowerPanel.pt.rowSpacing
+
+            Repeater {
+                id: rowRepeater
+
+                model: rootPowerPanel.actions
+
+                Item {
+                    id: row
+
+                    required property var modelData
+                    required property int index
+
+                    readonly property bool chosen: rootPowerPanel.selectedActionIndex === index
+                    readonly property bool asking: rootPowerPanel.pendingAction !== null && rootPowerPanel.pendingAction.action === modelData.action
+
+                    width: rows.width
+                    height: rootPowerPanel.pt.rowHeight + (asking ? 48 : 0)
+                    clip: true
+                    opacity: rootPowerPanel.entrance.shown(index) * (rootPowerPanel.pendingAction && !asking ? 0.4 : 1)
+                    transform: Translate {
+                        x: rootPowerPanel.entrance.rise(row.index)
                     }
-                    spacing: rootPowerPanel.theme.modules.bar.power.actionSpacing
 
-                    Repeater {
-                        model: rootPowerPanel.actions
+                    Behavior on height {
+                        NumberAnimation {
+                            duration: 240
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
-                        delegate: Rectangle {
-                            id: actionButton
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: rootPowerPanel.choose(row.index)
+                        onClicked: if (!row.asking)
+                            rootPowerPanel.requestAction(row.modelData)
+                    }
 
-                            required property var modelData
-                            required property int index
+                    PowerIconRing {
+                        pt: rootPowerPanel.pt
+                        id: rowRing
 
+                        x: 12
+                        y: (rootPowerPanel.pt.rowHeight - height) / 2
+                        width: rootPowerPanel.pt.rowIconRing
+                        icon: row.modelData.icon
+                        iconSize: rootPowerPanel.pt.rowIconSize
+                        chosen: row.chosen
+                        tone: row.asking ? rootPowerPanel.pt.askColor : rootPowerPanel.pt.accentColor
+                    }
+
+                    Column {
+                        anchors.left: rowRing.right
+                        anchors.leftMargin: 14
+                        anchors.right: parent.right
+                        anchors.rightMargin: 12
+                        y: (rootPowerPanel.pt.rowHeight - height) / 2
+                        spacing: 2
+
+                        Text {
+                            text: row.asking ? row.modelData.label + " now?" : row.modelData.label
+                            color: rootPowerPanel.pt.textColor
+                            font.pixelSize: rootPowerPanel.pt.labelPixelSize
+                            font.weight: Font.DemiBold
+                        }
+
+                        Text {
                             width: parent.width
-                            height: rootPowerPanel.actionHeight()
-                            radius: rootPowerPanel.theme.modules.bar.power.actionRadius
-                            color: actionHover.hovered || rootPowerPanel.selectedActionIndex === actionButton.index ? rootPowerPanel.theme.modules.bar.power.actionHoverBackgroundColor : rootPowerPanel.theme.modules.bar.power.actionBackgroundColor
-                            border.width: rootPowerPanel.selectedActionIndex === actionButton.index ? rootPowerPanel.theme.modules.bar.power.actionSelectedBorderWidth : 0
-                            border.color: rootPowerPanel.theme.modules.bar.power.actionSelectedBorderColor
-                            scale: (actionHover.hovered || rootPowerPanel.selectedActionIndex === actionButton.index) ? rootPowerPanel.theme.modules.bar.power.actionSelectedScale : 1.0
-                            z: scale > 1.0 ? 1 : 0
-
-                            Row {
-                                anchors.centerIn: parent
-                                spacing: rootPowerPanel.theme.modules.bar.power.actionContentSpacing
-
-                                Item {
-                                    width: rootPowerPanel.actionIconSize()
-                                    height: rootPowerPanel.actionIconSize()
-                                    anchors.verticalCenter: parent.verticalCenter
-
-                                    IconImage {
-                                        id: icon
-
-                                        anchors.centerIn: parent
-                                        width: rootPowerPanel.actionIconRenderSize()
-                                        height: rootPowerPanel.actionIconRenderSize()
-                                        source: Quickshell.iconPath(actionButton.modelData.icon, "application-x-executable-symbolic")
-                                        visible: false
-                                    }
-
-                                    MultiEffect {
-                                        anchors.centerIn: parent
-                                        width: rootPowerPanel.actionIconRenderSize()
-                                        height: rootPowerPanel.actionIconRenderSize()
-                                        scale: 1 / rootPowerPanel.theme.modules.bar.power.actionSelectedScale
-                                        source: icon
-                                        colorization: rootPowerPanel.theme.modules.bar.power.actionIconColorization
-                                        brightness: rootPowerPanel.theme.modules.bar.power.actionIconBrightness
-                                        colorizationColor: rootPowerPanel.theme.modules.bar.power.actionIconColor
-                                    }
-                                }
-
-                                Text {
-                                    width: rootPowerPanel.actionLabelWidth()
-                                    text: actionButton.modelData.label
-                                    color: rootPowerPanel.theme.modules.bar.power.actionTextColor
-                                    font.pixelSize: rootPowerPanel.theme.modules.bar.power.actionTextPixelSize
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                            }
-
-                            HoverHandler {
-                                id: actionHover
-
-                                cursorShape: Qt.PointingHandCursor
-                                onHoveredChanged: {
-                                    if (hovered)
-                                        rootPowerPanel.selectedActionIndex = actionButton.index;
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: {
-                                    rootPowerPanel.requestAction(actionButton.modelData);
-                                }
-                            }
-
-                            Behavior on scale {
-                                NumberAnimation {
-                                    duration: rootPowerPanel.theme.modules.bar.power.buttonScaleDuration
-                                    easing.type: rootPowerPanel.theme.modules.bar.power.buttonScaleEasing
-                                }
-                            }
-
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: rootPowerPanel.theme.modules.bar.power.buttonColorDuration
-                                }
-                            }
+                            text: row.modelData.does
+                            color: rootPowerPanel.pt.dimColor
+                            font.pixelSize: rootPowerPanel.pt.smallPixelSize
+                            elide: Text.ElideRight
                         }
+                    }
+
+                    PowerChoices {
+                        panel: rootPowerPanel
+                        visible: row.asking
+                        x: rowRing.x + rowRing.width + 14
+                        y: rootPowerPanel.pt.rowHeight - 4
                     }
                 }
+            }
+        }
+    }
 
-                Row {
-                    id: fullscreenActionList
-                    visible: rootPowerPanel.pendingAction === null && rootPowerPanel.fullscreen
+    // --- full screen: the page -----------------------------------------------------------
+    SystemClock {
+        id: clock
 
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: parent.top
-                        margins: rootPowerPanel.cardPadding()
-                    }
-                    spacing: rootPowerPanel.theme.modules.bar.power.fullscreenActionSpacing
+        enabled: rootPowerPanel.fullscreen
+        precision: SystemClock.Minutes
+    }
 
-                    Repeater {
-                        model: rootPowerPanel.actions
+    FileView {
+        id: uptimeFile
 
-                        delegate: Rectangle {
-                            id: fullscreenActionButton
+        path: rootPowerPanel.fullscreen ? "/proc/uptime" : ""
+        blockLoading: true
+        printErrors: false
+    }
 
-                            required property var modelData
-                            required property int index
+    Column {
+        id: page
 
-                            width: (parent.width - parent.spacing * (rootPowerPanel.actions.length - 1)) / rootPowerPanel.actions.length
-                            height: rootPowerPanel.actionHeight()
-                            radius: rootPowerPanel.theme.modules.bar.power.actionRadius
-                            color: fullscreenActionHover.hovered || rootPowerPanel.selectedActionIndex === fullscreenActionButton.index ? rootPowerPanel.theme.modules.bar.power.actionHoverBackgroundColor : rootPowerPanel.theme.modules.bar.power.actionBackgroundColor
-                            border.width: rootPowerPanel.selectedActionIndex === fullscreenActionButton.index ? rootPowerPanel.theme.modules.bar.power.actionSelectedBorderWidth : 0
-                            border.color: rootPowerPanel.theme.modules.bar.power.actionSelectedBorderColor
-                            scale: (fullscreenActionHover.hovered || rootPowerPanel.selectedActionIndex === fullscreenActionButton.index) ? rootPowerPanel.theme.modules.bar.power.actionSelectedScale : 1.0
-                            z: scale > 1.0 ? 1 : 0
+        visible: rootPowerPanel.fullscreen
+        anchors.centerIn: parent
+        spacing: 56
+        scale: Math.min(1, (rootPowerPanel.width - rootPowerPanel.pt.pageMargin * 2) / Math.max(1, implicitWidth))
 
-                            Column {
-                                anchors.centerIn: parent
-                                spacing: rootPowerPanel.theme.modules.bar.power.actionContentSpacing
+        // The time, and how long the machine has been up.
+        Column {
+            anchors.horizontalCenter: parent.horizontalCenter
+            opacity: rootPowerPanel.entrance.shown(0)
+            transform: Translate {
+                y: -rootPowerPanel.entrance.rise(0) / 2
+            }
 
-                                Item {
-                                    width: rootPowerPanel.actionIconSize()
-                                    height: rootPowerPanel.actionIconSize()
-                                    anchors.horizontalCenter: parent.horizontalCenter
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: Qt.formatTime(clock.date, "HH:mm")
+                color: rootPowerPanel.pt.accentColor
+                font.pixelSize: rootPowerPanel.pt.clockPixelSize
+                font.weight: Font.Light
+            }
 
-                                    IconImage {
-                                        id: fullscreenIcon
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: rootPowerPanel.uptimeText()
+                color: rootPowerPanel.pt.dimColor
+                font.pixelSize: rootPowerPanel.pt.captionPixelSize
+            }
+        }
 
-                                        anchors.centerIn: parent
-                                        width: rootPowerPanel.actionIconRenderSize()
-                                        height: rootPowerPanel.actionIconRenderSize()
-                                        source: Quickshell.iconPath(fullscreenActionButton.modelData.icon, "application-x-executable-symbolic")
-                                        visible: false
-                                    }
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: rootPowerPanel.pt.cardGap
 
-                                    MultiEffect {
-                                        anchors.centerIn: parent
-                                        width: rootPowerPanel.actionIconRenderSize()
-                                        height: rootPowerPanel.actionIconRenderSize()
-                                        scale: 1 / rootPowerPanel.theme.modules.bar.power.actionSelectedScale
-                                        source: fullscreenIcon
-                                        colorization: rootPowerPanel.theme.modules.bar.power.actionIconColorization
-                                        brightness: rootPowerPanel.theme.modules.bar.power.actionIconBrightness
-                                        colorizationColor: rootPowerPanel.theme.modules.bar.power.actionIconColor
-                                    }
-                                }
+            Repeater {
+                model: rootPowerPanel.actions
 
-                                Text {
-                                    width: rootPowerPanel.actionLabelWidth()
-                                    text: fullscreenActionButton.modelData.label
-                                    color: rootPowerPanel.theme.modules.bar.power.actionTextColor
-                                    font.pixelSize: rootPowerPanel.theme.modules.bar.power.actionTextPixelSize
-                                    horizontalAlignment: Text.AlignHCenter
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                }
-                            }
+                Item {
+                    id: card
 
-                            HoverHandler {
-                                id: fullscreenActionHover
+                    required property var modelData
+                    required property int index
 
-                                cursorShape: Qt.PointingHandCursor
-                                onHoveredChanged: {
-                                    if (hovered)
-                                        rootPowerPanel.selectedActionIndex = fullscreenActionButton.index;
-                                }
-                            }
+                    readonly property bool chosen: rootPowerPanel.selectedActionIndex === index
+                    readonly property bool asking: rootPowerPanel.pendingAction !== null && rootPowerPanel.pendingAction.action === modelData.action
 
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: rootPowerPanel.requestAction(fullscreenActionButton.modelData)
-                            }
-
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: rootPowerPanel.theme.modules.bar.power.buttonColorDuration
-                                }
-                            }
-
-                            Behavior on scale {
-                                NumberAnimation {
-                                    duration: rootPowerPanel.theme.modules.bar.power.buttonScaleDuration
-                                    easing.type: rootPowerPanel.theme.modules.bar.power.buttonScaleEasing
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Column {
-                    id: confirmActionList
-                    visible: rootPowerPanel.pendingAction !== null
-
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: parent.top
-                        margins: rootPowerPanel.cardPadding()
-                    }
-                    spacing: rootPowerPanel.theme.modules.bar.power.actionSpacing
-
-                    Text {
-                        width: parent.width
-                        text: rootPowerPanel.pendingAction !== null ? rootPowerPanel.pendingAction.confirmTitle : ""
-                        color: rootPowerPanel.theme.modules.bar.power.confirmTextColor
-                        font.pixelSize: rootPowerPanel.theme.modules.bar.power.confirmTitlePixelSize
-                        font.bold: true
-                        wrapMode: Text.Wrap
+                    width: rootPowerPanel.pt.cardWidth
+                    height: rootPowerPanel.pt.cardHeight
+                    opacity: rootPowerPanel.entrance.shown(1 + index)
+                    scale: rootPowerPanel.entrance.scale(1 + index)
+                    transform: Translate {
+                        y: rootPowerPanel.entrance.rise(1 + card.index)
                     }
 
-                    Text {
-                        width: parent.width
-                        text: rootPowerPanel.pendingAction !== null ? rootPowerPanel.pendingAction.confirmContent : ""
-                        color: rootPowerPanel.theme.modules.bar.power.confirmTextColor
-                        font.pixelSize: rootPowerPanel.theme.modules.bar.power.confirmContentPixelSize
-                        wrapMode: Text.Wrap
-                        bottomPadding: rootPowerPanel.theme.modules.bar.power.confirmContentBottomPadding
-                    }
+                    // The entrance drives the outer item every frame; being chosen animates
+                    // this one, so the two never fight over one property.
+                    Rectangle {
+                        id: face
 
-                    Row {
-                        width: parent.width
-                        spacing: rootPowerPanel.theme.modules.bar.power.confirmButtonSpacing
+                        anchors.fill: parent
+                        radius: rootPowerPanel.pt.cardRadius
+                        color: rootPowerPanel.pt.cardColor
+                        border.width: card.chosen ? 1.5 : 1
+                        border.color: card.asking ? rootPowerPanel.pt.askColor : card.chosen ? Qt.alpha(rootPowerPanel.pt.accentColor, 0.7) : rootPowerPanel.pt.borderColor
+                        scale: card.chosen ? rootPowerPanel.pt.cardChosenScale : 1
+                        opacity: rootPowerPanel.pendingAction && !card.asking ? 0.4 : 1
 
-                        Rectangle {
-                            id: cancelButton
-
-                            width: (parent.width - parent.spacing) / 2
-                            height: rootPowerPanel.actionHeight()
-                            radius: rootPowerPanel.theme.modules.bar.power.actionRadius
-                            color: cancelHover.hovered || rootPowerPanel.selectedConfirmIndex === 0 ? rootPowerPanel.theme.modules.bar.power.actionHoverBackgroundColor : rootPowerPanel.theme.modules.bar.power.actionBackgroundColor
-                            border.width: rootPowerPanel.selectedConfirmIndex === 0 ? rootPowerPanel.theme.modules.bar.power.actionSelectedBorderWidth : 0
-                            border.color: rootPowerPanel.theme.modules.bar.power.actionSelectedBorderColor
-                            scale: (cancelHover.hovered || rootPowerPanel.selectedConfirmIndex === 0) ? rootPowerPanel.theme.modules.bar.power.confirmSelectedScale : 1.0
-                            z: scale > 1.0 ? 1 : 0
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Cancel"
-                                color: rootPowerPanel.theme.modules.bar.power.actionTextColor
-                                font.pixelSize: rootPowerPanel.theme.modules.bar.power.actionTextPixelSize
-                            }
-
-                            HoverHandler {
-                                id: cancelHover
-
-                                cursorShape: Qt.PointingHandCursor
-                                onHoveredChanged: {
-                                    if (hovered)
-                                        rootPowerPanel.selectedConfirmIndex = 0;
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: rootPowerPanel.cancelPendingAction()
-                            }
-
-                            Behavior on scale {
-                                NumberAnimation {
-                                    duration: rootPowerPanel.theme.modules.bar.power.buttonScaleDuration
-                                    easing.type: rootPowerPanel.theme.modules.bar.power.buttonScaleEasing
-                                }
-                            }
-
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: rootPowerPanel.theme.modules.bar.power.buttonColorDuration
-                                }
+                        Behavior on scale {
+                            SpringAnimation {
+                                spring: rootPowerPanel.pt.glideSpring
+                                damping: rootPowerPanel.pt.glideDamping
                             }
                         }
 
-                        Rectangle {
-                            id: confirmButton
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: 200
+                            }
+                        }
 
-                            width: (parent.width - parent.spacing) / 2
-                            height: rootPowerPanel.actionHeight()
-                            radius: rootPowerPanel.theme.modules.bar.power.actionRadius
-                            color: confirmHover.hovered || rootPowerPanel.selectedConfirmIndex === 1 ? rootPowerPanel.theme.modules.bar.power.actionHoverBackgroundColor : rootPowerPanel.theme.modules.bar.power.actionBackgroundColor
-                            border.width: rootPowerPanel.selectedConfirmIndex === 1 ? rootPowerPanel.theme.modules.bar.power.actionSelectedBorderWidth : 0
-                            border.color: rootPowerPanel.theme.modules.bar.power.actionSelectedBorderColor
-                            scale: (confirmHover.hovered || rootPowerPanel.selectedConfirmIndex === 1) ? rootPowerPanel.theme.modules.bar.power.confirmSelectedScale : 1.0
-                            z: scale > 1.0 ? 1 : 0
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: rootPowerPanel.choose(card.index)
+                            onClicked: if (!card.asking)
+                                rootPowerPanel.requestAction(card.modelData)
+                        }
+
+                        Column {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.top
+                            anchors.topMargin: 34
+                            width: parent.width - 36
+                            spacing: 10
+
+                            PowerIconRing {
+                                pt: rootPowerPanel.pt
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: rootPowerPanel.pt.cardIconRing
+                                icon: card.modelData.icon
+                                iconSize: rootPowerPanel.pt.cardIconSize
+                                chosen: card.chosen
+                                tone: card.asking ? rootPowerPanel.pt.askColor : rootPowerPanel.pt.accentColor
+                            }
+
+                            Item {
+                                width: 1
+                                height: 6
+                            }
 
                             Text {
-                                anchors.centerIn: parent
-                                text: "Confirm"
-                                color: rootPowerPanel.theme.modules.bar.power.actionTextColor
-                                font.pixelSize: rootPowerPanel.theme.modules.bar.power.actionTextPixelSize
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: card.asking ? card.modelData.label + " now?" : card.modelData.label
+                                color: rootPowerPanel.pt.textColor
+                                font.pixelSize: rootPowerPanel.pt.namePixelSize
+                                font.weight: Font.DemiBold
                             }
 
-                            HoverHandler {
-                                id: confirmHover
-
-                                cursorShape: Qt.PointingHandCursor
-                                onHoveredChanged: {
-                                    if (hovered)
-                                        rootPowerPanel.selectedConfirmIndex = 1;
-                                }
+                            Text {
+                                visible: !card.asking
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: card.modelData.does
+                                color: rootPowerPanel.pt.dimColor
+                                font.pixelSize: rootPowerPanel.pt.smallPixelSize + 1
+                                wrapMode: Text.Wrap
                             }
 
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: rootPowerPanel.confirmPendingAction()
-                            }
-
-                            Behavior on scale {
-                                NumberAnimation {
-                                    duration: rootPowerPanel.theme.modules.bar.power.buttonScaleDuration
-                                    easing.type: rootPowerPanel.theme.modules.bar.power.buttonScaleEasing
-                                }
-                            }
-
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: rootPowerPanel.theme.modules.bar.power.buttonColorDuration
-                                }
+                            PowerChoices {
+                        panel: rootPowerPanel
+                                visible: card.asking
+                                anchors.horizontalCenter: parent.horizontalCenter
                             }
                         }
                     }
                 }
             }
         }
+
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            opacity: rootPowerPanel.entrance.shown(6)
+            text: rootPowerPanel.pendingAction ? "←→ choose   Enter answer   Esc back" : "←→ choose   Enter do it   Esc close"
+            color: rootPowerPanel.pt.dimColor
+            font.pixelSize: rootPowerPanel.pt.footerPixelSize
+        }
+    }
+
+    // "up 5 h 12 min · since Monday 08:12"
+    function uptimeText() {
+        const seconds = Number(String(uptimeFile.text()).split(" ")[0]);
+
+        if (!(seconds > 0))
+            return "";
+        const minutes = Math.floor(seconds / 60);
+        const days = Math.floor(minutes / 1440);
+        const hours = Math.floor(minutes % 1440 / 60);
+        const parts = days > 0 ? [days + (days === 1 ? " day" : " days"), hours + " h"] : hours > 0 ? [hours + " h", minutes % 60 + " min"] : [minutes % 60 + " min"];
+        const booted = new Date(clock.date.getTime() - seconds * 1000);
+        const sameDay = booted.toDateString() === clock.date.toDateString();
+
+        return "up " + parts.join(" ") + "  ·  since " + (sameDay ? "" : Qt.formatDate(booted, "dddd") + " ") + Qt.formatTime(booted, "HH:mm");
     }
 }

@@ -204,7 +204,7 @@ What Adam's config currently does:
 | Namespace | Blur | `ignore_alpha` | Notes |
 | --- | --- | --- | --- |
 | `qreep-bar` | no | — | do not blur this; transparent edges get halos |
-| `qreep-popup-power` | yes | 0.5 | |
+| `qreep-blurred-power` | yes (shared `qreep-blurred-.*` rule) | 0.5 | power sidebar; the full-screen page `qreep-power` blurs itself |
 | `qreep-popup-workspace-clients` | yes | 0.5 | |
 | `qreep-popup-upchecker` | yes | 0.1 | `blur_popups` |
 | `qreep-popup-osd` | yes | 0.1 | `blur_popups` |
