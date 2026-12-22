@@ -7,6 +7,7 @@ import "bloom" as BloomModule
 import "clipboard" as ClipboardModule
 import "dashboard" as DashboardModule
 import "dashboard/features/aegis" as AegisFeature
+import "dashboard/features/weather" as WeatherFeature
 import "displays" as DisplaysModule
 import "doctor" as DoctorModule
 import "expose" as ExposeModule
@@ -128,6 +129,10 @@ QtObject {
     }
 
     readonly property QtObject questlog: QuestLogModule.QuestLogTheme {
+        qreep: rootModulesTheme.qreep
+    }
+
+    readonly property QtObject weather: WeatherFeature.WeatherTheme {
         qreep: rootModulesTheme.qreep
     }
 
