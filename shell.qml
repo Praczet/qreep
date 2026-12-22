@@ -3,6 +3,7 @@ import Quickshell
 import "core" as Core
 import "modules/aegis" as AegisModule
 import "modules/awake" as AwakeModule
+import "modules/backup" as BackupModule
 import "modules/notification" as NotificationModule
 import "modules/clipboard" as ClipboardModule
 import "modules/dashboard" as DashboardModule
@@ -48,6 +49,13 @@ ShellRoot {
     // Checks the machine now and then, and shows up in the bar only when something is wrong.
     DoctorModule.Doctor {
         id: doctor
+
+        theme: qreepTheme
+    }
+
+    // The backup page: last run, four weeks, targets, rules, how to restore.
+    BackupModule.Backup {
+        id: backup
 
         theme: qreepTheme
     }

@@ -1,6 +1,7 @@
 import QtQuick
 
 import "awake" as AwakeModule
+import "backup" as BackupModule
 import "bar" as BarModule
 import "bloom" as BloomModule
 import "clipboard" as ClipboardModule
@@ -115,6 +116,10 @@ QtObject {
     }
 
     readonly property QtObject qyui: QyuiModule.QyuiTheme {
+        qreep: rootModulesTheme.qreep
+    }
+
+    readonly property QtObject backup: BackupModule.BackupTheme {
         qreep: rootModulesTheme.qreep
     }
 
