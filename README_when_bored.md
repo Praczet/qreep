@@ -211,7 +211,8 @@ What Adam's config currently does:
 | `qreep-kip` | yes | 0.1 | backdrop above the threshold on purpose |
 | `qreep-orbit` | yes | 0.1 | |
 | `qreep-aegis`, `qreep-dashboard`, `qreep-expose` | yes | 0.1 | |
-| `qreep-clipboard`, `qreep-timer`, `qreep-triage` | yes | 0.1 | |
+| `qreep-clipboard`, `qreep-timer` | yes | 0.1 | |
+| `qreep-triage` | no | — | full-screen page; blurs the wallpaper itself |
 | `qreep-notification`, `qreep-notification-center` | yes | 0.1 | surfaces are input-masked too |
 | `qreep-polkit`, `qreep-fast-password` | yes | 0.1 | |
 | `qreep-blurred-*` | yes | 0.5 | one regex rule; today sound, record, screenshot, places, bloom |
@@ -241,7 +242,7 @@ hl.layer_rule({
 
 ## Hyprland window rules
 
-Not everything is a layer. Triage, Prism, and Wallpaper are `FloatingWindow`s:
+Not everything is a layer. Prism and Wallpaper are `FloatingWindow`s:
 normal Hyprland windows you can move, resize, and send to another workspace.
 Hyprland tiles them by default, which is a choice it makes without asking.
 
@@ -253,7 +254,6 @@ loads works). The match is the window title, which each panel sets:
 | --- | --- |
 | `Qreep Prism` | Prism |
 | `Qreep Wallpaper` | Wallpaper |
-| `Qreep Triage` | Triage (not in Adam's rule; it still tiles) |
 
 ```lua
 hl.window_rule({

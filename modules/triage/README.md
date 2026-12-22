@@ -90,11 +90,13 @@ Current structure:
 
 ```text
 modules/triage/
-|-- Triage.qml          # Scope/controller: IPC, open state, lazy window
-|-- TriagePanel.qml     # FloatingWindow package triage surface
-|-- TriageService.qml   # helper calls, JSON parsing, filtering, selection
-|-- TriageCard.qml      # one package/review row or card
-|-- TriageTheme.qml     # sizes, spacing, colors, animation timing
+|-- Triage.qml               # Scope/controller: IPC, open state, lazy page, exit delay
+|-- TriagePanel.qml          # the full-screen page (layer qreep-triage)
+|-- TriageService.qml        # helper calls, JSON parsing, filtering, selection
+|-- TriageCard.qml           # one package row in the list
+|-- TriageNeighbourhood.qml  # a package and its direct neighbours, drawn as curves
+|-- TriagePill.qml           # the rounded buttons: filters, decisions, footer
+|-- TriageTheme.qml          # sizes, type, colours, decision colours, timing
 `-- README.md           # this file
 ```
 
@@ -218,22 +220,35 @@ state if they are explicit.
 
 ## UI Direction
 
-This is a normal Hyprland-managed window, not a tooltip.
+A full-screen page in the journal's family (Backup, Doctor, QuestLog): the
+wallpaper blurred under a scrim, the pieces arriving one after another through
+`QreepEntrance`, and a 0.9 s way out. It used to be a `FloatingWindow`; it is a
+layer now (`qreep-triage`, no Hyprland rule: the page blurs the wallpaper
+itself), so Hyprland no longer tiles it.
 
-Suggested layout:
+Layout, top to bottom:
 
-- header with package summary: total, explicit, dependencies, orphans, outdated;
-- left review list with package name, source, and latest decision;
-- details pane for selected package metadata;
-- direct dependency and reverse-dependency sections;
-- notes/decision area;
-- filter/search input;
-- bottom action strip;
-- status or history strip showing the latest command event.
+- five big light counts: updates, orphans, dependencies, explicit, installed.
+  Each is a category: click it to list those packages. The active one is in the
+  accent colour with a small mark under it; they count up as the page arrives;
+- the status line (or the error, in red);
+- left card: the category, decision pills with their counts, the filter field,
+  and the list. A row is a decision dot (a ring while undecided), the name, its
+  decision, and the versions for an update. One highlight glides between rows;
+- right card: the chosen package's name in large light type, version and install
+  reason, description and URL; then its direct neighbours, "needed by" on the
+  left and "needs" on the right, each joined to it by a curve. Click a name to
+  go there. Past seven names a side ends in "and N more": click it to open that
+  side's whole list in columns (glibc has 971); "‹ back" or Escape returns. A
+  dependency that nothing needs says so in amber;
+- under that: the decision line (kind, date, note), History, the note field, and
+  Keep / Investigate / Plan remove / Skip;
+- footer: Refresh, Update (in the updates category), Command events, Export JSON,
+  Export Markdown, the last command (click to copy), and the key hints.
 
-The surface should be dense enough for repeated use, but not cramped. It should
-feel like a Qreep work panel: quiet, themed, keyboard-friendly, and explicit
-about failure.
+Looking closer is a button (or Enter), not automatic on selection. Each look runs
+`triagectl why`, which records three command events, so walking the list with the
+arrow keys would fill the history with noise.
 
 Useful panel actions:
 
@@ -275,24 +290,25 @@ Current panel behavior:
   package's append-only decision history;
 - clears package metadata and dependency details when selection moves to another
   package;
-- shows a large clickable inspect hint overlay, inset inside the package detail
-  box, that loads metadata through the same path as Enter and double-click;
+- until the package has been looked at, shows a "Look closer" button in its
+  place, which runs the same path as Enter and double-click;
 - makes direct dependency and direct reverse dependency rows clickable:
   selecting one switches to Total, All decisions, filters by that package name,
   selects it, and loads its package details;
 - shows the latest command event in the bottom strip, including the exact argv
   that was executed, and copies that command to the clipboard with a notification
   when clicked;
-- opens a compact Events overlay for recent command events, newest first, with
-  click-to-copy command rows;
+- shows recent command events in place of the package card (Command events in
+  the footer; Back or Escape returns), newest first, with click-to-copy rows;
 - exports JSON and Markdown history from `triagectl`.
 
 Keyboard behavior:
 
-- `Escape` closes;
+- `Escape` leaves the command events first, then closes;
 - arrow keys move selection;
 - typing filters;
-- `Enter` opens or refreshes selected package details;
+- `Enter` looks closer at the selected package (`triagectl why`);
+- `Ctrl+R` refreshes;
 - decision keys are acceptable if the visible UI names them;
 - destructive system actions do not exist in v1.
 

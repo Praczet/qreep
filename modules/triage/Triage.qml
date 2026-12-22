@@ -67,7 +67,7 @@ Scope {
     Timer {
         id: closeTimer
 
-        interval: rootTriage.theme.modules.triage.animationDuration + 40
+        interval: rootTriage.theme.modules.triage.exitDuration + 40
         repeat: false
     }
 

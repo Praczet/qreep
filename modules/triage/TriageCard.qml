@@ -1,29 +1,26 @@
 import QtQuick
 
-Rectangle {
+// One package in the list: its name, its decision as a small badge, and the versions
+// when it is an update (or where it came from otherwise).
+Item {
     id: rootTriageCard
 
-    required property QtObject theme
+    required property QtObject tt
     required property var itemData
     property bool selected: false
 
     signal clicked
     signal inspectRequested
 
-    width: ListView.view ? ListView.view.width - rootTriageCard.theme.modules.triage.rowGap : 320
-    height: rootTriageCard.theme.modules.triage.rowHeight
-    radius: rootTriageCard.theme.modules.triage.rowRadius
-    color: selected ? rootTriageCard.theme.modules.triage.selectedRowColor : rowHover.hovered ? rootTriageCard.theme.modules.triage.hoveredRowColor : rootTriageCard.theme.modules.triage.sectionColor
-    border.width: selected ? 1 : 0
-    border.color: rootTriageCard.theme.modules.triage.focusBorderColor
+    readonly property string decision: itemData.latestDecision ? String(itemData.latestDecision.kind || "") : ""
+    readonly property bool hasVersions: String(itemData.oldVersion || "").length > 0 || String(itemData.newVersion || "").length > 0
 
-    HoverHandler {
-        id: rowHover
-    }
+    width: ListView.view ? ListView.view.width : 320
+    height: tt.rowHeight
 
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.PointingHandCursor
         onClicked: mouse => {
             rootTriageCard.clicked();
             if (mouse.modifiers & Qt.ControlModifier)
@@ -32,139 +29,55 @@ Rectangle {
         onDoubleClicked: rootTriageCard.inspectRequested()
     }
 
-    Text {
-        id: packageName
+    // The decision, as a dot: filled when decided, a ring when not.
+    Rectangle {
+        id: dot
 
-        anchors {
-            left: parent.left
-            right: versionsVisible() ? oldVersionText.left : parent.right
-            top: parent.top
-            leftMargin: 10
-            rightMargin: 8
-            topMargin: 8
-        }
-        height: 18
+        anchors.verticalCenter: parent.verticalCenter
+        x: 14
+        width: 9
+        height: 9
+        radius: 4.5
+        color: rootTriageCard.decision.length > 0 ? rootTriageCard.tt.decisionColor(rootTriageCard.decision) : "transparent"
+        border.width: 1.5
+        border.color: rootTriageCard.tt.decisionColor(rootTriageCard.decision)
+    }
+
+    Text {
+        id: name
+
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.left: dot.right
+        anchors.leftMargin: 12
+        width: Math.min(implicitWidth, parent.width - side.width - 60)
         text: rootTriageCard.itemData.package || ""
-        color: rootTriageCard.theme.modules.triage.primaryTextColor
-        font.pixelSize: rootTriageCard.theme.modules.triage.bodyPixelSize
-        font.bold: true
-        elide: Text.ElideRight
-        verticalAlignment: Text.AlignVCenter
-    }
-
-    Text {
-        id: oldVersionText
-
-        anchors {
-            right: newVersionText.left
-            top: parent.top
-            rightMargin: 10
-            topMargin: 8
-        }
-        visible: versionsVisible()
-        width: 84
-        height: 18
-        text: oldVersion()
-        color: rootTriageCard.theme.modules.triage.secondaryTextColor
-        font.pixelSize: rootTriageCard.theme.modules.triage.metaPixelSize
-        horizontalAlignment: Text.AlignRight
-        verticalAlignment: Text.AlignVCenter
+        textFormat: Text.PlainText
+        color: rootTriageCard.tt.textColor
+        font.pixelSize: rootTriageCard.tt.bodyPixelSize
+        font.weight: rootTriageCard.selected ? Font.DemiBold : Font.Normal
         elide: Text.ElideRight
     }
 
     Text {
-        id: newVersionText
-
-        anchors {
-            right: parent.right
-            top: parent.top
-            rightMargin: 10
-            topMargin: 8
-        }
-        visible: versionsVisible()
-        width: 94
-        height: 18
-        text: newVersion()
-        color: rootTriageCard.theme.modules.triage.primaryTextColor
-        font.pixelSize: rootTriageCard.theme.modules.triage.metaPixelSize
-        horizontalAlignment: Text.AlignRight
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.left: name.right
+        anchors.leftMargin: 10
+        visible: rootTriageCard.decision.length > 0
+        text: rootTriageCard.tt.decisionLabel(rootTriageCard.decision)
+        color: rootTriageCard.tt.decisionColor(rootTriageCard.decision)
+        font.pixelSize: rootTriageCard.tt.smallPixelSize - 1
     }
 
     Text {
-        anchors {
-            left: parent.left
-            right: decisionText.left
-            bottom: parent.bottom
-            leftMargin: 10
-            rightMargin: 8
-            bottomMargin: 8
-        }
-        height: 16
-        text: notePreview().length > 0 ? (rootTriageCard.itemData.source || "") + " | " + notePreview() : rootTriageCard.itemData.source || ""
-        color: rootTriageCard.theme.modules.triage.secondaryTextColor
-        font.pixelSize: rootTriageCard.theme.modules.triage.metaPixelSize
-        elide: Text.ElideRight
-        verticalAlignment: Text.AlignVCenter
-    }
+        id: side
 
-    Text {
-        id: decisionText
-
-        anchors {
-            right: parent.right
-            bottom: parent.bottom
-            rightMargin: 10
-            bottomMargin: 8
-        }
-        width: 92
-        height: 16
-        text: latestDecision()
-        color: decisionColor()
-        font.pixelSize: rootTriageCard.theme.modules.triage.metaPixelSize
-        horizontalAlignment: Text.AlignRight
-        verticalAlignment: Text.AlignVCenter
-        elide: Text.ElideRight
-    }
-
-    function versionsVisible() {
-        return itemData && itemData.source === "updates" && (oldVersion().length > 0 || newVersion().length > 0);
-    }
-
-    function oldVersion() {
-        return itemData && itemData.oldVersion ? String(itemData.oldVersion) : "";
-    }
-
-    function newVersion() {
-        return itemData && itemData.newVersion ? String(itemData.newVersion) : "";
-    }
-
-    function latestDecision() {
-        if (!itemData || !itemData.latestDecision)
-            return "none";
-
-        return itemData.latestDecision.kind || "none";
-    }
-
-    function notePreview() {
-        if (!itemData || !itemData.latestDecision || !itemData.latestDecision.note)
-            return "";
-
-        return String(itemData.latestDecision.note);
-    }
-
-    function decisionColor() {
-        const decision = latestDecision();
-        if (decision === "keep")
-            return rootTriageCard.theme.modules.triage.successColor;
-        if (decision === "investigate")
-            return rootTriageCard.theme.modules.triage.warningColor;
-        if (decision === "plan-remove")
-            return rootTriageCard.theme.modules.triage.errorColor;
-        if (decision === "skip")
-            return rootTriageCard.theme.modules.triage.secondaryTextColor;
-
-        return rootTriageCard.theme.modules.triage.secondaryTextColor;
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.right: parent.right
+        anchors.rightMargin: 14
+        text: rootTriageCard.hasVersions ? String(rootTriageCard.itemData.oldVersion || "") + "  →  " + String(rootTriageCard.itemData.newVersion || "") : ""
+        textFormat: Text.PlainText
+        color: rootTriageCard.tt.faintColor
+        font.pixelSize: rootTriageCard.tt.smallPixelSize - 1
+        font.family: "monospace"
     }
 }
