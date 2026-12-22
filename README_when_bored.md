@@ -242,7 +242,8 @@ hl.layer_rule({
 
 ## Hyprland window rules
 
-Not everything is a layer. Prism and Wallpaper are `FloatingWindow`s:
+Not everything is a layer. Prism and Wallpaper are `FloatingWindow`s, and so is
+Triage in window mode (`Ctrl+Enter`):
 normal Hyprland windows you can move, resize, and send to another workspace.
 Hyprland tiles them by default, which is a choice it makes without asking.
 
@@ -254,6 +255,7 @@ loads works). The match is the window title, which each panel sets:
 | --- | --- |
 | `Qreep Prism` | Prism |
 | `Qreep Wallpaper` | Wallpaper |
+| `Qreep Triage` | Triage, in window mode |
 
 ```lua
 hl.window_rule({

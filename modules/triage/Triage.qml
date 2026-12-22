@@ -8,7 +8,9 @@ Scope {
     required property QtObject theme
     property bool open: false
     property var updaterService: null
-    readonly property bool panelLoaded: open || closeTimer.running
+    // "page" (full screen, the default) or "window"; Ctrl+Enter swaps and remembers.
+    readonly property string mode: theme.config.choice("triage.mode", "page", ["page", "window"])
+    readonly property bool panelLoaded: mode === "page" && (open || closeTimer.running)
     readonly property alias service: triageService
 
     TriageService {
@@ -47,6 +49,24 @@ Scope {
         function update() {
             rootTriage.startUpdates();
         }
+
+        function toggleMode() {
+            rootTriage.toggleMode();
+        }
+    }
+
+    LazyLoader {
+        active: rootTriage.open && rootTriage.mode === "window"
+
+        TriageWindow {
+            theme: rootTriage.theme
+            service: triageService
+            canUpdate: rootTriage.updaterService !== null
+
+            onUpdateRequested: rootTriage.startUpdates()
+            onModeToggleRequested: rootTriage.toggleMode()
+            onCloseRequested: rootTriage.hide()
+        }
     }
 
     LazyLoader {
@@ -59,7 +79,7 @@ Scope {
             canUpdate: rootTriage.updaterService !== null
 
             onUpdateRequested: rootTriage.startUpdates()
-
+            onModeToggleRequested: rootTriage.toggleMode()
             onCloseRequested: rootTriage.hide()
         }
     }
@@ -119,6 +139,13 @@ Scope {
             hide();
         else
             show();
+    }
+
+    // The service keeps the category, filter, selection and note across the swap;
+    // the frame (and what it had opened, like the command events) starts fresh.
+    function toggleMode() {
+        closeTimer.stop();
+        theme.config.set("triage.mode", mode === "page" ? "window" : "page");
     }
 
     function refresh() {

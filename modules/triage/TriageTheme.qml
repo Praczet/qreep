@@ -25,6 +25,14 @@ QtObject {
     readonly property int neighbourhoodHeight: 250
     readonly property int neighbourhoodShown: 7
 
+    // --- the window (Ctrl+Enter) --------------------------------------------------------
+    readonly property int windowWidth: 1400
+    readonly property int windowHeight: 900
+    readonly property int windowMargin: 22
+    readonly property int windowNumberGap: 48
+    readonly property int windowNumberPixelSize: 42
+    readonly property color windowColor: qreep.surface
+
     // --- type ------------------------------------------------------------------------
     readonly property int numberPixelSize: 64
     readonly property int captionPixelSize: 16

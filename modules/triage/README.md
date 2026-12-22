@@ -90,8 +90,10 @@ Current structure:
 
 ```text
 modules/triage/
-|-- Triage.qml               # Scope/controller: IPC, open state, lazy page, exit delay
-|-- TriagePanel.qml          # the full-screen page (layer qreep-triage)
+|-- Triage.qml               # Scope/controller: IPC, open state, mode, lazy frames, exit delay
+|-- TriagePanel.qml          # frame: the full-screen page (layer qreep-triage)
+|-- TriageWindow.qml         # frame: a normal window titled "Qreep Triage"
+|-- TriageBody.qml           # what both frames show: counts, cards, footer, keys
 |-- TriageService.qml        # helper calls, JSON parsing, filtering, selection
 |-- TriageCard.qml           # one package row in the list
 |-- TriageNeighbourhood.qml  # a package and its direct neighbours, drawn as curves
@@ -116,6 +118,7 @@ quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-triage 
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-triage showUpdates
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-triage showPackage luajit
 quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-triage update
+quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc call qreep-triage toggleMode   # page <-> window, remembered
 ```
 
 ## Helper Contract
@@ -246,6 +249,16 @@ Layout, top to bottom:
 - footer: Refresh, Update (in the updates category), Command events, Export JSON,
   Export Markdown, the last command (click to copy), and the key hints.
 
+Two frames, one body. `Ctrl+Enter` (or the ⤡ Window / ⤢ Full screen button in the
+footer, or `qreep-triage toggleMode`) swaps the full-screen page for a normal
+window titled "Qreep Triage" and back. The window has no wallpaper blur and no
+Qreep entrances (Hyprland animates windows), and its cards fill it instead of the
+page scaling to fit. The choice is remembered as `triage.mode` (`page` or
+`window`) in `~/.config/qreep/settings.json`, so `toggle` opens whichever you used
+last. The service keeps the category, filter, selection and note across a swap;
+what the frame had opened (command events, a whole neighbour list, History)
+starts closed. Adam's `windowrule-qreep-floating` already floats the title.
+
 Looking closer is a button (or Enter), not automatic on selection. Each look runs
 `triagectl why`, which records three command events, so walking the list with the
 arrow keys would fill the history with noise.
@@ -309,6 +322,7 @@ Keyboard behavior:
 - typing filters;
 - `Enter` looks closer at the selected package (`triagectl why`);
 - `Ctrl+R` refreshes;
+- `Ctrl+Enter` swaps the full-screen page and the window;
 - decision keys are acceptable if the visible UI names them;
 - destructive system actions do not exist in v1.
 
