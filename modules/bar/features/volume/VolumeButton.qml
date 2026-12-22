@@ -14,6 +14,12 @@ Components.QreepModule {
     tooltipContent: service.sinkTooltip
     tooltipStyle: service.sinkMuted ? "warning" : "normal"
 
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: VolumeTooltip {
+        vt: rootVolumeButton.theme.modules.bar.volume
+        service: rootVolumeButton.service
+    }
+
     Row {
         id: volumeContent
 

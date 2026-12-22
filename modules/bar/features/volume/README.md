@@ -13,6 +13,7 @@ slightly different question.
 ## Files
 
 * `VolumeButton.qml` - bar pill, click/scroll handling, tooltip wiring.
+* `VolumeTooltip.qml` and `VolumeTooltipBar.qml` - the hover card: the output level large (struck through and amber "muted" when muted), a bar to the service's maximum with a mark at 100% and the part past it in amber, the output's name and how many others exist, then the microphone the same way, smaller.
 * `VolumeTheme.qml` - icon sizing and spacing.
 * `core/SoundService.qml` - shared PipeWire sink/source state and controls.
 
