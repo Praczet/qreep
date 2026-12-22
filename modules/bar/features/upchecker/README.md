@@ -15,6 +15,11 @@ package's latest triage decision, timestamp, and note when one exists.
 ## Files
 
 * `UpcheckerButton.qml` - bar button.
+* `UpcheckerTooltip.qml` - the hover body: how many wait, biggest changes first
+  (amber: the first number moved; accent: a new release; hollow: a rebuild of the
+  same version), the part of the version that moved lit up, and whether the update
+  will want a reboot or a new session afterwards (same package lists as
+  `restart-check`).
 * `Upchecker.qml` - feature controller, service owner, and lazy panel host.
 * `UpcheckerPanel.qml` - standalone layer panel.
 * `UpcheckerService.qml` - update/restart checks, package details, commands.

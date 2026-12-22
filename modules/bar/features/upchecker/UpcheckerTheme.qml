@@ -8,6 +8,19 @@ QtObject {
     readonly property int buttonIconPixelSize: 24
     readonly property int buttonTextPixelSize: 14
     readonly property int buttonContentSpacing: 8
+
+    // Tooltip: how many wait, the biggest changes first, what comes afterwards.
+    readonly property int tooltipNumberPixelSize: 30
+    readonly property int tooltipBodyPixelSize: 13
+    readonly property int tooltipSmallPixelSize: 12
+    readonly property int tooltipNameWidth: 170
+    readonly property int tooltipWidth: 360
+    readonly property int tooltipMaxRows: 8
+    readonly property color accentColor: qreep.primary
+    readonly property color goodColor: qreep.successColor
+    readonly property color warningColor: qreep.warningColor
+    readonly property color textColor: qreep.on_surface
+    readonly property color dimColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.62)
     readonly property var updateTerminalCommand: qreep.terminalCommand([])
     readonly property string updateCommand: "update-btw"
     readonly property string restartCheckCommand: "restart-check"

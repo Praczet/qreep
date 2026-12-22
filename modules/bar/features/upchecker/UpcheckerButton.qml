@@ -11,6 +11,12 @@ Components.QreepModule {
     tooltipTitle: "Upchecker"
     tooltipContent: restartOnly ? service.restartSummary : service.updates.length + " package updates available"
     tooltipStyle: "warning"
+
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: UpcheckerTooltip {
+        ut: rootUpcheckerButton.theme.modules.bar.upchecker
+        service: rootUpcheckerButton.service
+    }
     function pulse() {
         pulseAnimation.restart();
     }
