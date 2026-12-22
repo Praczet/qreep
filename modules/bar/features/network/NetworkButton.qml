@@ -12,6 +12,22 @@ Components.QreepModule {
     tooltipContent: rootNetworkButton.service.tooltipContent
     tooltipStyle: rootNetworkButton.service.wifiConnected || rootNetworkButton.service.wiredActive ? "normal" : "warning"
 
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: NetworkTooltip {
+        nt: rootNetworkButton.theme.modules.bar.network
+        service: rootNetworkButton.service
+        iconFont: rootNetworkButton.theme.iconFontFamily
+    }
+
+    // The cable's address comes from nmcli, not from Quickshell; read it on hover.
+    Connections {
+        target: rootNetworkButton
+
+        function onTooltipShowRequested() {
+            rootNetworkButton.service.refreshWiredDetails();
+        }
+    }
+
     Row {
         id: networkContent
 

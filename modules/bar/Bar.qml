@@ -886,7 +886,7 @@ PanelWindow {
                     networkPanel.visible = !networkPanel.visible;
                     sharedTooltip.hideLater();
                 }
-                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style, [], networkButton.tooltipBody)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
 

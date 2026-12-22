@@ -14,6 +14,7 @@ has not been promoted into a municipal networking department.
 ## Files
 
 * `NetworkButton.qml` - compact bar pill with wired/Wi-Fi/Bluetooth icons.
+* `NetworkTooltip.qml` and `NetworkTooltipLine.qml` - the hover card: what carries the traffic (cable speed and address, or the Wi-Fi name and signal, amber behind a captive portal), then one line each for the cable, Wi-Fi with signal bars, and Bluetooth with each device's battery. The cable's address is read from nmcli on hover.
 * `NetworkPanel.qml` - anchored popup panel for network actions.
 * `WifiManagerPanel.qml` - dedicated floating Wi-Fi discovery and connection surface.
 * `WifiEnterpriseForm.qml` - username/password login for 802.1X networks.
