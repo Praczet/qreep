@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "../../../../components" as Components
+import "../../../dashboard/features/weather" as Weather
 
 // The calendar, on a page of its own: the chosen day as a heading, the month on the
 // left, the day on the right, and when the calendars were last pulled. Opens on today.
@@ -13,6 +14,7 @@ PanelWindow {
     required property QtObject theme
     required property QtObject events
     required property bool open
+    property var weatherSource: null
 
     readonly property QtObject ct: theme.modules.bar.calendar
     property date now: new Date()
@@ -47,7 +49,11 @@ PanelWindow {
         id: passThrough
     }
 
-    onOpenChanged: presence = open ? 1 : 0
+    onOpenChanged: {
+        presence = open ? 1 : 0;
+        if (open && weatherSource)
+            weatherSource.refreshIfStale();
+    }
     // The first frame is empty on purpose, or there is nothing to fade from.
     Component.onCompleted: Qt.callLater(() => presence = open ? 1 : 0)
 
@@ -58,11 +64,11 @@ PanelWindow {
         }
     }
 
-    // Slots: the heading, the month, the day, the footer.
+    // Slots: the heading, the month, the day, the weather, the footer.
     readonly property Components.QreepEntrance entrance: Components.QreepEntrance {
         presence: rootCalendarPage.presence
         leaving: !rootCalendarPage.open
-        slots: 4
+        slots: 5
     }
 
     Timer {
@@ -197,11 +203,47 @@ PanelWindow {
                     z: -1
                 }
             }
+
+            // The weather, with the chosen day marked when it is in the coming week.
+            Rectangle {
+                visible: rootCalendarPage.weatherSource !== null
+                width: rootCalendarPage.ct.pageWeatherWidth
+                height: rootCalendarPage.ct.pageCardHeight
+                radius: rootCalendarPage.ct.pageRadius
+                color: rootCalendarPage.ct.pageCardColor
+                border.width: 1
+                border.color: rootCalendarPage.ct.pageBorderColor
+                clip: true
+                opacity: rootCalendarPage.entrance.shown(3)
+                scale: rootCalendarPage.entrance.scale(3)
+                transform: Translate {
+                    y: rootCalendarPage.entrance.rise(3)
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                }
+
+                Weather.WeatherCard {
+                    x: rootCalendarPage.ct.pagePadding
+                    y: rootCalendarPage.ct.pagePadding
+                    width: parent.width - rootCalendarPage.ct.pagePadding * 2
+                    wt: rootCalendarPage.theme.modules.weather
+                    payload: rootCalendarPage.weatherSource ? rootCalendarPage.weatherSource.payload : null
+                    error: rootCalendarPage.weatherSource ? rootCalendarPage.weatherSource.lastError : ""
+                    location: "Weather"
+                    latitude: rootCalendarPage.weatherSource ? rootCalendarPage.weatherSource.latitude : 49.61
+                    longitude: rootCalendarPage.weatherSource ? rootCalendarPage.weatherSource.longitude : 6.13
+                    now: rootCalendarPage.now
+                    selectedDate: rootCalendarPage.selectedDate
+                    iconSource: name => Quickshell.iconPath(name, "weather-overcast-symbolic")
+                }
+            }
         }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            opacity: rootCalendarPage.entrance.shown(3)
+            opacity: rootCalendarPage.entrance.shown(4)
             text: rootCalendarPage.syncText()
             textFormat: Text.PlainText
             color: rootCalendarPage.syncTrouble() ? rootCalendarPage.ct.pageWarningColor : rootCalendarPage.ct.pageDimColor
@@ -210,7 +252,7 @@ PanelWindow {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            opacity: rootCalendarPage.entrance.shown(3)
+            opacity: rootCalendarPage.entrance.shown(4)
             text: "←→ day   ↑↓ week   PgUp PgDn month   T today   Esc"
             color: rootCalendarPage.ct.pageFaintColor
             font.pixelSize: rootCalendarPage.ct.pageBodyPixelSize - 1

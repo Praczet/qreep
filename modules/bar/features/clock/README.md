@@ -16,7 +16,9 @@ ring on today, the chosen day filled, and a dot per event; the day card on the
 right draws the day as a line of hours, then lists every event of it, with the
 ones already over faded, the one happening now lit ("now, 18 min left") and the
 next few hours counted down ("in 48 min"). On today, the personal events coming
-up follow. Under the cards: when Google and Microsoft were last pulled, in
+up follow. A third card is the weather (`WeatherCard` from the dashboard's weather
+feature, fed by `core/WeatherService` through `shell.qml` → `Bar` → `Calendar`),
+with the chosen day marked in its week. Under the cards: when Google and Microsoft were last pulled, in
 amber if a pull did not end `ok`.
 
 Keys: ←→ day, ↑↓ week, PgUp/PgDn month, T or Home today, Esc or a click on the

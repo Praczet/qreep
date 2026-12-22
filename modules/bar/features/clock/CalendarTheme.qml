@@ -36,6 +36,7 @@ QtObject {
     readonly property int pageExitDuration: 900
     readonly property int pageMonthWidth: 520
     readonly property int pageDayWidth: 680
+    readonly property int pageWeatherWidth: 480
     readonly property int pageCardHeight: 600
     readonly property int pageGap: 28
     readonly property int pagePadding: 40

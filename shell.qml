@@ -115,6 +115,7 @@ ShellRoot {
             doctorController: doctor
             backupController: backup
             questLogController: questLog
+            weatherSource: weather
             sensorsService: systemSensors
             shellFullscreenSurfaceOpen: dashboard.open || expose.open || kip.open || orbit.open
 

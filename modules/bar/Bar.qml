@@ -82,6 +82,8 @@ PanelWindow {
     property var doctorController: null
     property var backupController: null
     property var questLogController: null
+    // core/WeatherService, for the calendar page's weather card.
+    property var weatherSource: null
     property var sensorsService: null
     property bool shellFullscreenSurfaceOpen: false
     readonly property bool collapsed: barModeService.collapsed
@@ -1062,6 +1064,7 @@ PanelWindow {
             theme: rootBar.theme
             events: eventStore
             screen: rootBar.screen
+            weatherSource: rootBar.weatherSource
         }
 
         ClockFeature.CalendarPullConfirmPopup {

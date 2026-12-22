@@ -10,6 +10,7 @@ Scope {
     required property QtObject theme
     required property QtObject events
     property var screen: null
+    property var weatherSource: null
     property bool open: false
 
     onOpenChanged: {
@@ -50,6 +51,7 @@ Scope {
             theme: rootCalendar.theme
             events: rootCalendar.events
             screen: rootCalendar.screen
+            weatherSource: rootCalendar.weatherSource
             open: rootCalendar.open
 
             onCloseRequested: rootCalendar.open = false
