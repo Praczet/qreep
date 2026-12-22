@@ -10,6 +10,12 @@ Components.QreepModule {
     tooltipTitle: "Monitor Profile"
     tooltipContent: service.tooltipContent
     tooltipStyle: "warning"
+
+    // Shown instead of the text above when the bar passes it on: a map of the screens.
+    readonly property Component tooltipBody: MonitorProfileTooltip {
+        mt: rootMonitorProfileButton.theme.modules.bar.monitorProfile
+        service: rootMonitorProfileButton.service
+    }
     function pulse() {
         pulseAnimation.restart();
     }

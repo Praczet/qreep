@@ -69,7 +69,9 @@ QtObject {
     readonly property QtObject language: LanguageFeature.LanguageTheme {
         qreep: rootBarTheme.qreep
     }
-    readonly property QtObject monitorProfile: MonitorProfileFeature.MonitorProfileTheme {}
+    readonly property QtObject monitorProfile: MonitorProfileFeature.MonitorProfileTheme {
+        qreep: rootBarTheme.qreep
+    }
     readonly property QtObject mpris: MprisFeature.MprisTheme {}
     readonly property QtObject network: NetworkFeature.NetworkTheme {
         qreep: rootBarTheme.qreep

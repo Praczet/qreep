@@ -9,11 +9,18 @@ before rendering, because unordered monitor icons are a small crime.
 Left click toggles the Displays window (`modules/displays/`). Right click opens
 `MonitorProfilePopup.qml`, a list of the profiles for the connected screens.
 
+Hover shows the profile's name, why it was chosen (the reason `monitors.lua`
+passed: config load, a screen plugged in or out, the lid), and a small map of
+the screens drawn to scale where they are. Outputs the profile turned off
+(`eDP-1 off` in its detail) are dashed outlines beside them. Sizes and places
+come from Quickshell's screen list, names from the profile file.
+
 ## Files
 
 * `MonitorProfileButton.qml` - bar pill.
 * `MonitorProfileService.qml` - watches runtime JSON and derives display text.
-* `MonitorProfileTheme.qml` - icon size and pulse animation tokens.
+* `MonitorProfileTooltip.qml` - the hover body: name, reason, the map.
+* `MonitorProfileTheme.qml` - icon size, pulse animation, tooltip sizes and colours.
 
 ## Where To Change Things
 

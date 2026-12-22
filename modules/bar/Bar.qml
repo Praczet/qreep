@@ -780,7 +780,7 @@ PanelWindow {
                     sharedTooltip.hideLater();
                     monitorProfilePopup.visible = !monitorProfilePopup.visible;
                 }
-                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style, [], monitorProfileButton.tooltipBody)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
 
