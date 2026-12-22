@@ -1,6 +1,8 @@
 import QtQuick
 
-// App launcher body: a toolbar (group by / view) over sectioned tiles.
+// App launcher body: a toolbar (group by / view) over sectioned tiles. The selection
+// is a plate gliding on a spring, its neighbours step aside, and typing shrinks away
+// what stops matching while the rest slide together.
 // Tiles are positioned by hand from one layout pass, so section headers,
 // arrow keys and scroll-into-view all read the same geometry instead of
 // asking nested GridViews where things ended up.
@@ -24,10 +26,12 @@ Column {
     readonly property real cellHeight: gridMode ? kipTheme.appGridCellHeight : kipTheme.appListRowHeight
     readonly property real headerHeight: kipTheme.appSectionHeaderHeight
 
-    // { headers: [{ title, y }], tiles: [{ entry, x, y, row, col }], height }
+    // { headers: [{ title, y }], tiles: [{ entry, x, y, row, col, index, usual }],
+    //   spots: { app id: its tile outside the usual row }, height }
     readonly property var layout: {
         const headers = [];
         const tiles = [];
+        const spots = {};
         let y = 0;
         let row = 0;
 
@@ -45,13 +49,21 @@ Column {
                     y += cellHeight;
                     row++;
                 }
-                tiles.push({
+                const tile = {
                     entry: section.apps[index],
                     x: col * cellWidth,
                     y: y,
                     row: row,
-                    col: col
-                });
+                    col: col,
+                    index: tiles.length,
+                    usual: section.usual === true
+                };
+
+                tiles.push(tile);
+                // The usual row draws its own tiles; everywhere else an app has one
+                // tile for the whole session, found here by id.
+                if (!tile.usual && spots[tile.entry.id] === undefined)
+                    spots[tile.entry.id] = tile;
             }
             y += cellHeight;
             row++;
@@ -60,6 +72,7 @@ Column {
         return {
             headers: headers,
             tiles: tiles,
+            spots: spots,
             height: y
         };
     }
@@ -217,6 +230,15 @@ Column {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
+        Behavior on contentY {
+            enabled: !tileFlick.moving
+
+            NumberAnimation {
+                duration: rootKipAppView.kipTheme.appMoveDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+
         Repeater {
             model: rootKipAppView.layout.headers
 
@@ -236,97 +258,67 @@ Column {
             }
         }
 
+        // The selection: a soft plate that glides from tile to tile on a spring.
+        Rectangle {
+            id: glider
+
+            readonly property var target: rootKipAppView.count > 0 ? rootKipAppView.layout.tiles[Math.min(rootKipAppView.selectedIndex, rootKipAppView.count - 1)] : null
+
+            visible: target !== null
+            x: target ? target.x + 3 : 0
+            y: target ? target.y + 3 : 0
+            width: rootKipAppView.cellWidth - 6
+            height: rootKipAppView.cellHeight - 6
+            radius: rootKipAppView.kipTheme.rowRadius + 4
+            color: rootKipAppView.kipTheme.selectedRowColor
+            border.width: 1
+            border.color: rootKipAppView.kipTheme.focusBorderColor
+
+            Behavior on x {
+                SpringAnimation {
+                    spring: rootKipAppView.kipTheme.appGlideSpring
+                    damping: rootKipAppView.kipTheme.appGlideDamping
+                    epsilon: 0.3
+                }
+            }
+
+            Behavior on y {
+                SpringAnimation {
+                    spring: rootKipAppView.kipTheme.appGlideSpring
+                    damping: rootKipAppView.kipTheme.appGlideDamping
+                    epsilon: 0.3
+                }
+            }
+        }
+
+        // Your usual: rebuilt with the list, sized by use.
         Repeater {
-            model: rootKipAppView.layout.tiles
+            model: rootKipAppView.layout.tiles.filter(tile => tile.usual)
 
-            Rectangle {
-                id: tile
-
+            KipAppTile {
                 required property var modelData
-                required property int index
 
-                readonly property bool selected: index === rootKipAppView.selectedIndex
+                view: rootKipAppView
 
-                x: modelData.x + 3
-                y: modelData.y + 3
-                width: rootKipAppView.cellWidth - 6
-                height: rootKipAppView.cellHeight - 6
-                radius: rootKipAppView.kipTheme.rowRadius
-                color: selected ? rootKipAppView.kipTheme.selectedRowColor : (tileMouse.containsMouse ? rootKipAppView.kipTheme.hoveredRowColor : "transparent")
-                border.width: selected ? 1 : 0
-                border.color: rootKipAppView.kipTheme.focusBorderColor
+                entry: modelData.entry
+                spot: modelData
+                usual: true
+            }
+        }
 
-                Image {
-                    id: tileIcon
+        // Every app once, for the whole session: when a search or Ctrl+G moves it,
+        // it slides there; when it stops matching, it shrinks away where it stood.
+        Repeater {
+            model: rootKipAppView.apps.apps
 
-                    x: rootKipAppView.gridMode ? (parent.width - width) / 2 : 10
-                    y: rootKipAppView.gridMode ? 10 : (parent.height - height) / 2
-                    width: rootKipAppView.gridMode ? rootKipAppView.kipTheme.appGridIconSize : rootKipAppView.kipTheme.appListIconSize
-                    height: width
-                    source: rootKipAppView.apps.iconSource(tile.modelData.entry)
-                    sourceSize.width: width * 2
-                    sourceSize.height: height * 2
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    smooth: true
-                }
+            KipAppTile {
+                required property var modelData
 
-                Text {
-                    visible: rootKipAppView.gridMode
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: tileIcon.bottom
-                        topMargin: 6
-                        leftMargin: 6
-                        rightMargin: 6
-                    }
-                    text: tile.modelData.entry.name
-                    color: rootKipAppView.kipTheme.primaryTextColor
-                    font.pixelSize: rootKipAppView.kipTheme.bodyPixelSize - 1
-                    font.bold: tile.selected
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
-                }
+                view: rootKipAppView
 
-                Column {
-                    visible: !rootKipAppView.gridMode
-                    anchors {
-                        left: tileIcon.right
-                        leftMargin: 10
-                        right: parent.right
-                        rightMargin: 8
-                        verticalCenter: parent.verticalCenter
-                    }
-
-                    Text {
-                        width: parent.width
-                        text: tile.modelData.entry.name
-                        color: rootKipAppView.kipTheme.primaryTextColor
-                        font.pixelSize: rootKipAppView.kipTheme.bodyPixelSize
-                        font.bold: tile.selected
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        width: parent.width
-                        visible: text.length > 0
-                        text: tile.modelData.entry.genericName || tile.modelData.entry.comment || ""
-                        color: rootKipAppView.kipTheme.secondaryTextColor
-                        font.pixelSize: rootKipAppView.kipTheme.metaPixelSize
-                        elide: Text.ElideRight
-                    }
-                }
-
-                MouseArea {
-                    id: tileMouse
-
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: rootKipAppView.activated(tile.index)
-                }
+                entry: modelData
+                spot: rootKipAppView.layout.spots[modelData.id] || null
+                usual: false
             }
         }
     }

@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 
 // App launcher data: desktop entries from Quickshell, grouped or searched,
-// plus a tiny launch log so "Most used" and "Recent" have something to say.
+// plus a tiny launch log so "Your usual" has something to say.
 // The log is one SQLite table written through the sqlite3 CLI; it records
 // which desktop entry id KIP launched and when. Nothing else.
 Item {
@@ -196,23 +196,42 @@ Item {
         ]);
     }
 
+    // One row of what you reach for: the most used, plus anything recent that is not
+    // among them, most used first. Each app once. The view sizes them by use and
+    // lights the recent ones, so the old Most used / Recent split is not needed.
     function usageSections() {
         const used = apps.filter(entry => usage[entry.id] !== undefined);
-        const result = [];
         const mostUsed = used.slice().sort((left, right) => usage[right.id].count - usage[left.id].count || usage[right.id].last - usage[left.id].last).slice(0, kt.appMostUsedCount);
         const recent = used.slice().sort((left, right) => usage[right.id].last - usage[left.id].last).slice(0, kt.appRecentCount);
+        const usual = mostUsed.concat(recent.filter(entry => mostUsed.indexOf(entry) < 0));
 
-        if (mostUsed.length > 0)
-            result.push({
-                title: "Most used",
-                apps: mostUsed
-            });
-        if (recent.length > 0)
-            result.push({
-                title: "Recent",
-                apps: recent
-            });
-        return result;
+        if (usual.length === 0)
+            return [];
+        return [
+            {
+                title: "Your usual",
+                usual: true,
+                apps: usual.sort((left, right) => usage[right.id].count - usage[left.id].count || usage[right.id].last - usage[left.id].last)
+            }
+        ];
+    }
+
+    // 0..1: how much you use it next to your most used app.
+    function weightOf(entry) {
+        const counts = Object.keys(usage).map(id => usage[id].count);
+        const top = counts.length > 0 ? Math.max(...counts) : 0;
+
+        return top > 0 && usage[entry.id] ? usage[entry.id].count / top : 0;
+    }
+
+    // 1 for the last hour, a little for today, 0 before.
+    function recencyOf(entry) {
+        if (!usage[entry.id])
+            return 0;
+
+        const age = Date.now() - usage[entry.id].last;
+
+        return age < 3600000 ? 1 : age < 86400000 ? 0.4 : 0;
     }
 
     function byCategory() {

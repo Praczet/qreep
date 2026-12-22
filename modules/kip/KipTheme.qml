@@ -119,6 +119,15 @@ QtObject {
     readonly property int windowCaptionHeight: 44
     readonly property int appMostUsedCount: 10
     readonly property int appRecentCount: 5
+    // Motion in the app view: tiles slide this long, shrink and fade this long, and
+    // the selection glides on a spring (lower damping, more sway).
+    readonly property int appMoveDuration: 320
+    readonly property int appFadeDuration: 200
+    readonly property real appGlideSpring: 4.5
+    readonly property real appGlideDamping: 0.34
+    // How far the selected tile's neighbours step aside, and how much its icon grows.
+    readonly property real appNudge: 6
+    readonly property real appSelectedIconScale: 1.14
     // On a fresh open, this often KIP comments on your habits instead of a
     // generic line: top app, the app you open around this hour, or the one
     // you just used. It shows the app's icon and preselects it. Needs at
@@ -494,6 +503,8 @@ QtObject {
     readonly property color chipColor: withAlpha(qreep.surfaceContainerHigh, 0.85)
     readonly property color hoveredRowColor: withAlpha(qreep.surfaceContainerHigh, 0.5)
     readonly property color selectedRowColor: withAlpha(qreep.primary, 0.16)
+    // The glow behind an app in Your usual that you used lately.
+    readonly property color appRecentGlowColor: withAlpha(qreep.primary, 0.55)
     // KIP's own voice under the input: brighter than secondary text on purpose.
     readonly property color messageColor: qreep.on_surface
     readonly property int messagePixelSize: 15

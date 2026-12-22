@@ -53,7 +53,8 @@ modules/kip/
 ├── KipBrowsePreview.qml # /browse: Alt+P preview pane
 ├── KipBrowseCommand.qml # /browse in the panel: input-as-path, Tab/Alt keys
 ├── KipAppService.qml  # launcher: desktop entries, grouping, search, launch log
-├── KipAppView.qml     # launcher: toolbar + sectioned grid/list, spatial keys
+├── KipAppView.qml     # launcher: toolbar + sectioned grid/list, spatial keys, gliding selection
+├── KipAppTile.qml     # launcher: one app; slides, shrinks away, sized by use in Your usual
 ├── KipNotesCommand.qml # /kip: what the input means, preview, list page
 ├── KipNotesService.qml # /kip: runs the kip command
 ├── KipTimerCommand.qml # /timer: plan + preview against the Qreep timer
@@ -239,7 +240,7 @@ The size survives closing KIP but not a Quickshell restart.
 
 | Input | Mode |
 | --- | --- |
-| empty input | app launcher: Most used, Recent, then groups |
+| empty input | app launcher: Your usual, then groups |
 | `/` | command palette |
 | `/as` | candidate, `/ask` highlighted |
 | `/ask ` + question (alias `/a`) | general question, no notes context (mock) |
@@ -345,13 +346,21 @@ KIP opens as an app launcher: empty input, plain text and `/app [name]` all
 show it. Typing `/` hands the body to the command palette as before.
 
 - Apps come from Quickshell's `DesktopEntries` (`NoDisplay=true` skipped).
-- Without a query: **Most used** (top `appMostUsedCount`, default 10),
-  **Recent** (last `appRecentCount`, default 5), then the grouping:
+- Without a query: **Your usual**, one row: the top `appMostUsedCount` (default
+  10) plus any of the last `appRecentCount` (default 5) not already in it, each
+  app once, most used first. An icon's size says how much you use it next to
+  your top app; a glow behind it says you used it in the last hour (fainter:
+  today). Then the grouping:
   category (freedesktop main categories, folded: Audio/Video → Multimedia,
   Network → Internet, Utility → Utilities, the rest → Other), name, or A–Z.
 - With a query: one ranked section. Every word must match; name prefix beats
   word start beats substring beats generic name / keywords / comment / id.
-  Ties go to whatever you launch more.
+  Ties go to whatever you launch more. Every app keeps one tile for the session,
+  so typing slides the matches together and shrinks away the rest where they
+  stood; `Ctrl+G` slides everything to its new group.
+- The selection is a plate that glides on a spring (`appGlideSpring`,
+  `appGlideDamping`); the selected icon grows (`appSelectedIconScale`), its row
+  neighbours step aside (`appNudge`), and a small `↵` sits on it.
 - `Ctrl+G` cycles grouping, `Ctrl+L` toggles grid/list; the toolbar chips do
   the same. Defaults are `appDefaultGrouping` / `appDefaultView`. The choice
   lives in `KipAppService` for the session; a Quickshell restart forgets it.
@@ -371,8 +380,8 @@ needs `appNudgeMinLaunches` (3) launches before KIP gets smug about it.
 Launch log: `~/Data/sqlite/qreep/kip/apps.db`, one table,
 `launches(app_id, launched_at)`, written through the `sqlite3` CLI (path and
 SQL passed as arguments, ids quote-escaped). It records desktop entry id and
-time of launches *from KIP*, nothing else. Deleting the file resets Most used
-and Recent; KIP recreates it.
+time of launches *from KIP*, nothing else. Deleting the file resets Your usual;
+KIP recreates it.
 
 ```bash
 sqlite3 ~/Data/sqlite/qreep/kip/apps.db \
