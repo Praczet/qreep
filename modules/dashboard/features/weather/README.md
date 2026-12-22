@@ -45,7 +45,7 @@ the week). From the top:
 * condition, "feels like", and the wind in words, with where it comes from;
 * the moon through its month: fifteen moons two days apart, faint, with today's
   in the middle drawn in full and named;
-* the next 24 hours: temperature as a line, rain chance as bars, night shaded;
+* the next 24 hours: temperature as a line, rain chance as bars, each night a dark band (☾) that fades out at dawn;
 * the week: low to high as bars on one shared scale, the rain chance when it is
   30% or more, a dot for now on today;
 * how long the day is, and how that changes tomorrow.
