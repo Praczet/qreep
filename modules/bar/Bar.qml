@@ -870,7 +870,7 @@ PanelWindow {
                 onClicked: {
                     sharedTooltip.hideLater();
                 }
-                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style, [], battery.tooltipBody)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
 

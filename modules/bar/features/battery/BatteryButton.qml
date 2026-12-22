@@ -9,6 +9,12 @@ Components.QreepModule {
     tooltipTitle: "Battery"
     tooltipContent: service.tooltipContent
     tooltipStyle: "warning"
+
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: BatteryTooltip {
+        bt: rootBatteryButton.theme.modules.bar.battery
+        service: rootBatteryButton.service
+    }
     readonly property int iconSize: theme.modules.bar.battery.buttonIconPixelSize
 
     readonly property color statusColor: getColorForStatus()

@@ -10,7 +10,10 @@ because subtle warnings are cute right up until the laptop becomes furniture.
 
 * `BatteryButton.qml` - bar pill, icon, critical percent text, tooltip wiring.
 * `BatteryService.qml` - `UPower.displayDevice` state and icon/tooltip helpers.
-* `BatteryTheme.qml` - icon sizing, spacing, and status colors.
+* `BatteryTooltip.qml` - the hover body: percentage, a capsule that fills (a light
+  runs along it while charging), when it will be full or empty as a time of day,
+  and the draw in watts and the health when UPower knows them.
+* `BatteryTheme.qml` - icon sizing, spacing, status colors, tooltip sizes.
 
 ## Wiring
 
