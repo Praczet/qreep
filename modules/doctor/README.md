@@ -60,6 +60,7 @@ Pieces are born one after another (rise, grow with a small overshoot, numbers co
 * `tools/doctor/test_doctor.py` - its tests, part of `scripts/check`.
 * `Doctor.qml` - IPC, the timer, the notification.
 * `DoctorButton.qml` - the pill, hosted by `Bar.qml` as `doctor`.
+* `DoctorTooltip.qml` - the pill's hover card: the count, then up to four problems with their level down the side, when each was noticed, what it means and the command to look closer.
 * `DoctorPanel.qml`, `DoctorAction.qml` - the page and its put-off buttons.
 * `DoctorPulse.qml` - the heartbeat line.
 * `DoctorTheme.qml` - sizes, colours, the interval.

@@ -14,6 +14,14 @@ QtObject {
     readonly property string icon: "󰓙"
     readonly property int iconPixelSize: 24
     readonly property int countPixelSize: 14
+
+    // Hover card on the pill: the count, then each problem with its level down the side.
+    readonly property int tooltipWidth: 380
+    readonly property int tooltipShown: 4
+    readonly property int tooltipNumberPixelSize: 26
+    readonly property int tooltipBodyPixelSize: 13
+    readonly property int tooltipSmallPixelSize: 11
+    readonly property color tooltipFaintColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.4)
     readonly property int contentSpacing: 6
 
     // The page.

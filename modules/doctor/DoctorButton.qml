@@ -13,6 +13,12 @@ Components.QreepModule {
     tooltipTitle: controller.problems.length === 1 ? "Something is wrong" : controller.problems.length + " things are wrong"
     tooltipContent: controller.problems.map(problem => problem.title).concat(["Click: what to do"]).join("\n")
     tooltipStyle: controller.level === "urgent" ? "error" : "warning"
+
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: DoctorTooltip {
+        dt: rootDoctorButton.dt
+        controller: rootDoctorButton.controller
+    }
     border.width: 1
     border.color: Qt.rgba(tone.r, tone.g, tone.b, 0.6)
 

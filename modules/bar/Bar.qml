@@ -664,7 +664,7 @@ PanelWindow {
                     rootBar.doctorController.show();
                     sharedTooltip.hideLater();
                 }
-                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style, [], doctorButton.tooltipBody)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
 
