@@ -241,7 +241,7 @@ PanelWindow {
                         width: parent.width
                         text: rootBackupPanel.warningText()
                         textFormat: Text.PlainText
-                        color: text.startsWith("Full") ? rootBackupPanel.bt.dimColor : rootBackupPanel.bt.warningColor
+                        color: text.startsWith("Blue") ? rootBackupPanel.bt.dimColor : rootBackupPanel.bt.warningColor
                         font.pixelSize: rootBackupPanel.bt.smallPixelSize
                         elide: Text.ElideRight
                     }
@@ -256,14 +256,15 @@ PanelWindow {
 
                     required property var modelData
 
-                    readonly property color tone: modelData.active ? rootBackupPanel.bt.accentColor : modelData.reachable ? rootBackupPanel.bt.goodColor : rootBackupPanel.bt.faintColor
+                    // The target's own colour, the same as its beads on the wave.
+                    readonly property color tone: modelData.id === "home" ? rootBackupPanel.bt.homeColor : rootBackupPanel.bt.workColor
 
                     width: rootBackupPanel.bt.narrowCard
                     height: rootBackupPanel.bt.topRowHeight
                     radius: rootBackupPanel.bt.radius
                     color: rootBackupPanel.bt.cardColor
                     border.width: 1
-                    border.color: modelData.active ? Qt.alpha(rootBackupPanel.bt.accentColor, 0.5) : rootBackupPanel.bt.borderColor
+                    border.color: modelData.active ? Qt.alpha(tone, 0.5) : rootBackupPanel.bt.borderColor
 
                     MouseArea {
                         anchors.fill: parent
@@ -334,7 +335,7 @@ PanelWindow {
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
                                 text: target.modelData.last ? "last backup " + wording.age(target.modelData.last, rootBackupPanel.facts.now) : target.modelData.reachable ? "no backup on record" : target.modelData.how
-                                color: target.modelData.last ? rootBackupPanel.bt.goodColor : rootBackupPanel.bt.dimColor
+                                color: target.modelData.last ? target.tone : rootBackupPanel.bt.dimColor
                                 font.pixelSize: rootBackupPanel.bt.smallPixelSize
                             }
                         }
@@ -630,7 +631,7 @@ PanelWindow {
 
         if (warnings > 0)
             return warnings + (warnings === 1 ? " file was" : " files were") + " skipped. The doctor names them; the list is in ~/.cache/qreep/borg/warnings.json.";
-        return "Full: backed up  ·  hollow: skipped, no target in reach  ·  red: failed  ·  dot: did not run";
+        return "Blue: home NAS  ·  green: Atlas share  ·  hollow: skipped, no target in reach  ·  red: failed  ·  dot: did not run";
     }
 
     function dayText(day) {
@@ -642,7 +643,10 @@ PanelWindow {
             none: "the timer did not run (machine off?)"
         };
 
-        return Qt.formatDate(new Date(day.day + "T12:00:00"), "dddd d MMMM") + "  ·  " + names[day.result];
+        const where = day.result === "done" && (day.profile === "home" || day.profile === "work") ? " to the " + profileName(day.profile) : "";
+        const added = day.added ? ", " + wording.bytes(day.added) + " new" : "";
+
+        return Qt.formatDate(new Date(day.day + "T12:00:00"), "dddd d MMMM") + "  ·  " + names[day.result] + where + added;
     }
 
     function ruleRows() {

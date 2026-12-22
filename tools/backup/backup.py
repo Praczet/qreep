@@ -30,6 +30,11 @@ BIN = HOME / ".local/bin"
 EXCLUDES = HOME / ".config/borg/excludes.txt"
 MOUNT_POINT = "/tmp/borg-last"
 HISTORY_DAYS = 28
+# Far enough back to find the last run to each target, not only the last four weeks.
+# Warm it reads in a tenth of a second; the first read after boot can take seconds.
+LOOKBACK_DAYS = 100
+HISTORY_FILE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "borg/history.jsonl"
+ARCHIVE_LINE = re.compile(r"^(Keeping|Pruning) archive.*?:\s+(\S+)\s+\w{3}, \d{4}-")
 GVFS = Path(f"/run/user/{os.getuid()}/gvfs")
 
 
@@ -123,12 +128,21 @@ def journal(unit, pattern, days):
 
 
 def runs(entries, name):
-    """Starting/Finished/Failed lines into runs: [{start, result}], result done|failed|skipped."""
+    """Journal lines into runs: [{start, result, profile, archives}], result done|failed|skipped|running.
+
+    profile comes from the script's "Borg target:" line (since 2026-12-22), archives from
+    the prune list that follows each backup: every archive in the repository it used."""
     found = []
     for stamp, message in entries:
         if message.startswith(f"Starting {name}"):
-            found.append({"start": stamp, "result": "running"})
-        elif not found or found[-1]["result"] not in ("running", "skipped"):
+            found.append({"start": stamp, "result": "running", "profile": "", "archives": []})
+        elif not found:
+            continue
+        elif message.startswith("Borg target: "):
+            found[-1]["profile"] = message.split(": ", 1)[1].strip()
+        elif ARCHIVE_LINE.match(message):
+            found[-1]["archives"].append(ARCHIVE_LINE.match(message).group(2))
+        elif found[-1]["result"] not in ("running", "skipped"):
             continue
         elif message.startswith("Skipping"):
             found[-1]["result"] = "skipped"
@@ -141,17 +155,112 @@ def runs(entries, name):
     return found
 
 
+def read_history(path=HISTORY_FILE):
+    """borg-to-borg-backup's one line per finished backup, by archive name."""
+    found = {}
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return found
+    except OSError as error:
+        raise Skipped(f"cannot read {path}") from error
+    for line in lines:
+        try:
+            entry = json.loads(line)
+            found[entry["archive"]] = entry
+        except (ValueError, KeyError, TypeError):
+            continue
+    return found
+
+
+def label_targets(found, known):
+    """Which repository each run went to, also for runs from before anyone wrote it down.
+
+    Archive names are unique, so two prune lists that share a name come from the same
+    repository. Runs are grouped that way, and a group takes its name from what is known:
+    a "Borg target:" line, or an archive in `known` ({archive: profile}, from final.json
+    and the history file). An unnamed group used in the same weeks as a named one, in
+    turns with it, is the other target: there are exactly two. A group from before the
+    named one (an old repository) stays "unknown", as does anything less certain."""
+    parent = list(range(len(found)))
+
+    def root(index):
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    owner = {}
+    for index, one in enumerate(found):
+        for archive in one["archives"]:
+            if archive in owner:
+                parent[root(index)] = root(owner[archive])
+            else:
+                owner[archive] = index
+
+    names = {}
+    spans = {}
+    for index, one in enumerate(found):
+        if not one["archives"]:
+            continue
+        group = root(index)
+        first, last = spans.get(group, (one["start"], one["start"]))
+        spans[group] = (min(first, one["start"]), max(last, one["start"]))
+        seen = names.setdefault(group, set())
+        if one["profile"] in ("home", "work"):
+            seen.add(one["profile"])
+        seen.update(known[archive] for archive in one["archives"] if known.get(archive) in ("home", "work"))
+
+    named = {group: next(iter(seen)) for group, seen in names.items() if len(seen) == 1}
+    kinds = set(named.values())
+    if len(kinds) == 1:
+        other = "work" if kinds == {"home"} else "home"
+        for group, seen in names.items():
+            overlaps = any(spans[group][0] < spans[peer][1] and spans[peer][0] < spans[group][1] for peer in named)
+            if not seen and overlaps:
+                named[group] = other
+
+    for index, one in enumerate(found):
+        if not one["profile"]:
+            one["profile"] = named.get(root(index), "unknown") if one["archives"] else "unknown"
+        # The archive this run made: the newest in its list.
+        one["archive"] = max(one["archives"]) if one["archives"] else ""
+    return found
+
+
 RANK = {"done": 3, "failed": 2, "running": 1, "skipped": 0}
 
 
-def days(backups, today, count=HISTORY_DAYS):
-    """One entry per day, oldest first: the best thing that happened that day, or none."""
+def days(backups, today, history=None, count=HISTORY_DAYS):
+    """One entry per day, oldest first: the best thing that happened that day, or none,
+    where it went, and what it added (known only from the history file)."""
+    history = history or {}
     best = {}
     for one in backups:
         day = datetime.fromtimestamp(one["start"]).date().isoformat()
-        if day not in best or RANK[one["result"]] > RANK[best[day]]:
-            best[day] = one["result"]
-    return [{"day": (today - timedelta(days=back)).isoformat(), "result": best.get((today - timedelta(days=back)).isoformat(), "none")} for back in range(count - 1, -1, -1)]
+        if day not in best or RANK[one["result"]] > RANK[best[day]["result"]]:
+            best[day] = one
+    found = []
+    for back in range(count - 1, -1, -1):
+        day = (today - timedelta(days=back)).isoformat()
+        one = best.get(day)
+        added = [entry["added"] for entry in history.values() if str(entry.get("end", "")).startswith(day) and isinstance(entry.get("added"), (int, float))]
+        found.append({
+            "day": day,
+            "result": one["result"] if one else "none",
+            "profile": one.get("profile", "unknown") if one else "",
+            "added": sum(added) if added else None,
+        })
+    return found
+
+
+def last_per_target(backups, known_ends):
+    """{profile: epoch} of the newest finished backup to each target."""
+    found = dict(known_ends)
+    for one in backups:
+        if one["result"] == "done" and one.get("profile") in ("home", "work"):
+            found[one["profile"]] = max(found.get(one["profile"]) or 0, one["start"])
+    return found
 
 
 # --- where it goes -----------------------------------------------------------------
@@ -162,7 +271,7 @@ def assignments(text):
     return dict(re.findall(r'^\s*([A-Z_]+)="([^"$]*)"\s*$', text, re.M))
 
 
-def profiles(env, final_profile, last_end, home_here, work_mounted, work_known):
+def profiles(env, lasts, home_here, work_mounted, work_known):
     home = {
         "id": "home",
         "name": "Home NAS",
@@ -181,7 +290,7 @@ def profiles(env, final_profile, last_end, home_here, work_mounted, work_known):
     active = "home" if home_here else "work" if work["reachable"] else ""
     for one in (home, work):
         one["active"] = one["id"] == active
-        one["last"] = last_end if one["id"] == final_profile else None
+        one["last"] = lasts.get(one["id"])
     return [home, work]
 
 
@@ -280,7 +389,18 @@ def overview():
     warnings = attempt("warnings", lambda: read_json(CACHE / "warnings.json"))
     last, now = last_run(final, state, warnings)
 
-    backups = attempt("backup history", lambda: runs(journal("borg-backup.service", "Borg backup|Skipping Borg backup", HISTORY_DAYS + 1), "Borg backup"), [])
+    history = attempt("size history", read_history, {})
+    known = {name: entry.get("profile", "") for name, entry in history.items()}
+    known_ends = {}
+    for entry in history.values():
+        end = local_epoch(entry.get("end"))
+        if entry.get("profile") in ("home", "work") and end:
+            known_ends[entry["profile"]] = max(known_ends.get(entry["profile"], 0), end)
+    if last and last["profile"] in ("home", "work"):
+        known[last["archive"]] = last["profile"]
+        if last["end"]:
+            known_ends[last["profile"]] = max(known_ends.get(last["profile"], 0), last["end"])
+    backups = attempt("backup history", lambda: label_targets(runs(journal("borg-backup.service", "Borg backup|Skipping Borg backup|Borg target: |Keeping archive|Pruning archive", LOOKBACK_DAYS), "Borg backup"), known), [])
     checks = attempt("check history", lambda: runs(journal("borg-check.service", "Borg repository check|Skipping Borg check", 60), "Borg repository check"), [])
     finished_checks = [one for one in checks if one["result"] == "done"]
 
@@ -297,8 +417,8 @@ def overview():
         "now": time.time(),
         "last": last,
         "running": now,
-        "history": days(backups, datetime.now().date()),
-        "profiles": profiles(env, last["profile"] if last else "", last["end"] if last else None, home_reachable(env), work_mounted, work_known),
+        "history": days(backups, datetime.now().date(), history),
+        "profiles": profiles(env, last_per_target(backups, known_ends), home_reachable(env), work_mounted, work_known),
         "schedule": {
             "backup": attempt("backup timer", lambda: timer("borg-backup.timer")),
             "check": attempt("check timer", lambda: timer("borg-check.timer")),

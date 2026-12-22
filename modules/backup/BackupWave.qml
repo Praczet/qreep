@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Shapes
 
 // Four weeks of backups as beads on a wave, oldest on the left, today on the right.
-// Full: a backup. Hollow: a skipped run (no target in reach). Red: a failure.
-// A small faint dot: the timer never ran that day (machine off).
+// Full: a backup, blue to the home NAS, green to the Atlas share. Hollow: a skipped
+// run (no target in reach). Red: a failure. A small faint dot: the timer never ran
+// (machine off). A day whose size is known grows with what it added.
 Item {
     id: rootBackupWave
 
@@ -14,6 +15,15 @@ Item {
     property var hovered: null
 
     implicitHeight: bt.waveHeight
+
+    // The biggest known day in view sets the scale; square root, so a big day does not drown the rest.
+    readonly property real biggest: days.reduce((most, day) => Math.max(most, Number(day.added || 0)), 0)
+
+    function growth(added) {
+        if (!(added > 0) || !(biggest > 0))
+            return 1;
+        return 1 + (bt.beadGrowth - 1) * Math.sqrt(added / biggest);
+    }
 
     function pointAt(position) {
         const count = Math.max(1, days.length - 1);
@@ -60,8 +70,9 @@ Item {
             readonly property bool none: modelData.result === "none"
             readonly property bool hollow: modelData.result === "skipped"
             readonly property point at: rootBackupWave.pointAt(index)
-            readonly property real size: none ? rootBackupWave.bt.beadSize / 2.5 : today ? rootBackupWave.bt.beadTodaySize : rootBackupWave.bt.beadSize
-            readonly property color tone: rootBackupWave.bt.resultColor(modelData.result)
+            readonly property real base: none ? rootBackupWave.bt.beadSize / 2.5 : today ? rootBackupWave.bt.beadTodaySize : rootBackupWave.bt.beadSize
+            readonly property real size: base * rootBackupWave.growth(modelData.added)
+            readonly property color tone: rootBackupWave.bt.dayColor(modelData)
 
             x: at.x - width / 2
             y: at.y - height / 2

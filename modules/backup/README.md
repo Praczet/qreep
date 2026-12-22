@@ -21,13 +21,20 @@ quickshell -c qreep ipc call qreep-backup toggle    # also: Details in the Borg 
 
 * **Three numbers:** age of the last backup, days backed up out of the last 28,
   and how much all archives take on the target.
-* **Four weeks:** a bead per day. Full means backed up, hollow means skipped
+* **Four weeks:** a bead per day. Blue went to the home NAS, green to the Atlas share, hollow means skipped
   (no target in reach), red means failed, a small dot means the timer never ran.
   Hover a bead for the day.
-* **Targets:** Home NAS and Atlas share, which one is in reach and which one
-  `borg-env` would pick (home first). Only the newest run records where it
-  went, so the other target says "no backup on record". That is not news about
-  the target; nobody wrote it down.
+* **Targets:** Home NAS and Atlas share, which one is in reach, which one
+  `borg-env` would pick (home first), and when each last got a backup.
+
+  Since 22 Dec 2026 the backup script logs `Borg target: home|work` and appends
+  each run's sizes to `~/.local/state/borg/history.jsonl`. Older runs never
+  said where they went, so `backup.py` works it out: archive names are unique,
+  so prune lists that share a name come from the same repository. A group named
+  by a known run (the history file, `final.json`) and a group used in turns
+  with it in the same weeks are the two targets. A repository from before that
+  (the old Atlas one, replaced on 19 Aug) stays "unknown". Bead sizes come only
+  from the history file, so they start with the first run after that change.
 * **The rules:** schedule and next run, the weekly check (and whether the last one
   finished), retention, sources, excludes, compression.
 * **Getting things back:** four recipes with the real commands.
@@ -36,9 +43,10 @@ quickshell -c qreep ipc call qreep-backup toggle    # also: Details in the Borg 
 
 `tools/backup/backup.py overview` prints JSON. It reads, and only reads:
 
-* `~/.cache/qreep/borg/final.json`, `state.json`, `warnings.json`, written by
-  `borg-to-borg-backup`;
-* the journal of `borg-backup.service` and `borg-check.service`;
+* `~/.cache/qreep/borg/final.json`, `state.json`, `warnings.json` and
+  `~/.local/state/borg/history.jsonl`, written by `borg-to-borg-backup`;
+* the journal of `borg-backup.service` (100 days, with prune's archive lists)
+  and `borg-check.service`;
 * `systemctl --user show` for the two timers;
 * the flags in `~/.local/bin/borg-to-borg-backup`, `borg-prune` and `borg-env`,
   so the card shows the rules that run, not a copy that drifts.

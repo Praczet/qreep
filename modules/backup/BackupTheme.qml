@@ -37,6 +37,8 @@ QtObject {
     readonly property real waveTurns: 1.25
     readonly property int beadSize: 15
     readonly property int beadTodaySize: 22
+    // A day whose size is known (history file) grows with what it added, up to this.
+    readonly property real beadGrowth: 1.7
     readonly property int ringSize: 150
 
     readonly property color scrimColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, 0.62)
@@ -53,6 +55,16 @@ QtObject {
     readonly property color goodColor: qreep.successColor
     readonly property color warningColor: qreep.warningColor
     readonly property color badColor: qreep.error
+
+    // A finished backup takes its target's colour; trouble keeps its own.
+    function dayColor(day) {
+        if (day.result === "done")
+            return day.profile === "home" ? homeColor : day.profile === "work" ? workColor : goodColor;
+        return resultColor(day.result);
+    }
+
+    readonly property color homeColor: qreep.primary
+    readonly property color workColor: qreep.successColor
 
     function resultColor(result) {
         switch (result) {
