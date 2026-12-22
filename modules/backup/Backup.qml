@@ -127,8 +127,9 @@ Scope {
     function hide(): void {
         if (!open)
             return;
-        open = false;
+        // Timer first: the loader stays active on it, or the page dies before it can leave.
         closeTimer.restart();
+        open = false;
     }
 
     function refresh(): void {
