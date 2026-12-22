@@ -17,8 +17,11 @@ quickshell -c qreep ipc call qreep-doctor state
 quickshell -c qreep ipc call qreep-doctor later disk 1d
 ```
 
-In the card: ↑↓ or Tab choose, C or Enter copies the command, D hides the problem until
-tomorrow, W until next week, Esc closes. KIP has it as **Doctor: what is wrong**.
+The page, in the QuestLog journal's family: a heartbeat line (calm when all is well, one
+beat per warning, taller red ones for urgent), one number, and a card per problem. The
+chosen problem is wide; click the command line to copy it. ←→, ↑↓ or Tab choose, C or
+Enter copies the command, D hides the problem until tomorrow, W until next week, Esc
+closes. It blurs the wallpaper itself (layer `qreep-doctor`), like the journal. KIP has it as **Doctor: what is wrong**.
 
 One notification per problem, when it starts. Another only if it goes from warning to
 urgent, or comes back after it was fixed.
@@ -53,7 +56,8 @@ sudo snapper -c home set-config ALLOW_USERS=adam
 * `tools/doctor/test_doctor.py` - its tests, part of `scripts/check`.
 * `Doctor.qml` - IPC, the timer, the notification.
 * `DoctorButton.qml` - the pill, hosted by `Bar.qml` as `doctor`.
-* `DoctorPanel.qml`, `DoctorAction.qml` - the card.
+* `DoctorPanel.qml`, `DoctorAction.qml` - the page and its put-off buttons.
+* `DoctorPulse.qml` - the heartbeat line.
 * `DoctorTheme.qml` - sizes, colours, the interval.
 
 Notes on since-when and put-off problems: `~/.local/state/qreep/doctor.json`. Delete it
