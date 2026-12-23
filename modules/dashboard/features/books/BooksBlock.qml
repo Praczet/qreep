@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "BooksMedia.js" as Media
 
 // Books from the Logseq book pages (`type:: book`): what is in progress, what is
 // next, what was finished lately, and reading stats by medium (audio, ebook,
@@ -16,7 +17,6 @@ Item {
     readonly property string pagesDir: expandHome(String(config.pagesDir || "~/Notes/Logseq/pages"))
     readonly property int nextLimit: Number(config.nextLimit ?? 3)
     readonly property int finishedLimit: Number(config.finishedLimit ?? 3)
-    readonly property int yearCount: Number(config.years ?? 3)
     readonly property bool showStats: config.showStats !== false
     readonly property real statsHeight: showStats ? 300 : 0
     readonly property string iconFont: theme.iconFontFamily
@@ -26,12 +26,7 @@ Item {
             book: theme.successColor,
             other: dt.secondaryTextColor
         })
-    readonly property var mediumIcons: ({
-            audio: String.fromCodePoint(0xf02cb),
-            ebook: String.fromCodePoint(0xf04f6),
-            book: String.fromCodePoint(0xf00ba),
-            other: String.fromCodePoint(0xf00ba)
-        })
+    readonly property var mediumIcons: Media.icons
 
     property var books: []
     property string error: ""
@@ -39,50 +34,6 @@ Item {
     readonly property var current: books.filter(book => book.status === "in-progress" || book.status === "reading")
     readonly property var upNext: books.filter(book => book.status === "to-read").sort(bySeries).slice(0, nextLimit)
     readonly property var finished: books.filter(book => book.status === "finished" && book.finished.length > 0).sort((left, right) => left.finished < right.finished ? 1 : left.finished > right.finished ? -1 : 0)
-    readonly property date today: new Date()
-    readonly property string year: Qt.formatDate(today, "yyyy")
-    readonly property string month: Qt.formatDate(today, "yyyy-MM")
-    readonly property var thisYear: finished.filter(book => book.finished.indexOf(year) === 0)
-    readonly property var thisYearCounts: countByMedium(thisYear)
-    // The last few years that have any finished book, oldest first.
-    readonly property var years: {
-        const found = {};
-
-        finished.forEach(book => found[book.finished.slice(0, 4)] = true);
-        return Object.keys(found).sort().slice(-yearCount).map(key => ({
-                    year: key,
-                    counts: countByMedium(finished.filter(book => book.finished.indexOf(key) === 0))
-                }));
-    }
-    readonly property var months: {
-        const result = [];
-
-        for (let index = 1; index <= 12; index++) {
-            const key = year + "-" + String(index).padStart(2, "0");
-
-            result.push({
-                key: key,
-                name: Qt.formatDate(new Date(Number(year), index - 1, 1), "MMM"),
-                future: key > month,
-                counts: countByMedium(finished.filter(book => book.finished.indexOf(key) === 0))
-            });
-        }
-        return result;
-    }
-    readonly property int daysInMonth: new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
-    readonly property var monthDays: {
-        const result = {};
-
-        finished.filter(book => book.finished.indexOf(month) === 0).forEach(book => {
-            const day = Number(book.finished.slice(8, 10));
-
-            (result[day] = result[day] || []).push(book.medium);
-        });
-        return Object.keys(result).map(day => ({
-                    day: Number(day),
-                    media: result[day]
-                }));
-    }
 
     clip: true
 
@@ -138,37 +89,13 @@ Item {
             else if (match[2] === "status")
                 book.status = value.toLowerCase();
             else if (match[2] === "medium")
-                book.medium = mediumOf(value);
+                book.medium = Media.mediumOf(value);
             else if (value.length > 0)
                 book[match[2]] = value;
         });
 
         books = Object.keys(byFile).map(key => byFile[key]);
         error = books.length === 0 ? "No book pages found in " + pagesDir : "";
-    }
-
-    function mediumOf(value) {
-        const text = String(value || "").toLowerCase().replace(/[^a-z]/g, "");
-
-        if (text.indexOf("audio") === 0)
-            return "audio";
-        if (text === "ebook" || text === "kindle" || text === "epub")
-            return "ebook";
-        if (["book", "paper", "physical", "print", "paperback", "hardcover"].indexOf(text) >= 0)
-            return "book";
-        return "other";
-    }
-
-    function countByMedium(list) {
-        const counts = {
-            audio: 0,
-            ebook: 0,
-            book: 0,
-            other: 0
-        };
-
-        list.forEach(book => counts[book.medium] = (counts[book.medium] || 0) + 1);
-        return counts;
     }
 
     function bySeries(left, right) {
@@ -315,236 +242,14 @@ Item {
         }
     }
 
-    // Stats: years, this year's months, this month's days; one colour per medium.
-    Column {
+    BooksStats {
         visible: rootBooksBlock.showStats && rootBooksBlock.books.length > 0
         anchors.bottom: parent.bottom
         width: parent.width
         height: rootBooksBlock.statsHeight
-        spacing: 8
-
-        Rectangle {
-            width: parent.width
-            height: 1
-            color: rootBooksBlock.dt.borderColor
-            opacity: 0.6
-        }
-
-        Row {
-            width: parent.width
-            spacing: 14
-
-            Repeater {
-                model: rootBooksBlock.years
-
-                Column {
-                    required property var modelData
-
-                    spacing: 2
-
-                    BooksDonut {
-                        theme: rootBooksBlock.theme
-                        size: 58
-                        counts: modelData.counts
-                        colors: rootBooksBlock.mediumColors
-                        label: String(rootBooksBlock.countByMediumTotal(modelData.counts))
-                    }
-
-                    Text {
-                        width: 58
-                        horizontalAlignment: Text.AlignHCenter
-                        text: modelData.year
-                        color: rootBooksBlock.dt.secondaryTextColor
-                        font.pixelSize: rootBooksBlock.dt.metaPixelSize
-                    }
-                }
-            }
-
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - rootBooksBlock.years.length * 72
-
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignRight
-                    text: rootBooksBlock.thisYear.length + " books"
-                    color: rootBooksBlock.dt.primaryTextColor
-                    font.pixelSize: 22
-                    font.bold: true
-                }
-
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignRight
-                    text: "finished in " + rootBooksBlock.year
-                    color: rootBooksBlock.dt.secondaryTextColor
-                    font.pixelSize: rootBooksBlock.dt.metaPixelSize
-                }
-
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignRight
-                    textFormat: Text.StyledText
-                    text: ["audio", "ebook", "book"].filter(key => rootBooksBlock.thisYearCounts[key] > 0).map(key => rootBooksBlock.thisYearCounts[key] + " <font face=\"" + rootBooksBlock.iconFont + "\" color=\"" + rootBooksBlock.mediumColor(key) + "\">" + rootBooksBlock.mediumIcons[key] + "</font>").join("   ")
-                    color: rootBooksBlock.dt.secondaryTextColor
-                    font.pixelSize: rootBooksBlock.dt.metaPixelSize
-                }
-            }
-        }
-
-        Text {
-            text: rootBooksBlock.year + " · monthly"
-            color: rootBooksBlock.dt.secondaryTextColor
-            font.pixelSize: rootBooksBlock.dt.metaPixelSize
-        }
-
-        Grid {
-            columns: 6
-            columnSpacing: (parent.width - 6 * 36) / 5
-            rowSpacing: 4
-
-            Repeater {
-                model: rootBooksBlock.months
-
-                Column {
-                    required property var modelData
-
-                    spacing: 1
-
-                    BooksDonut {
-                        theme: rootBooksBlock.theme
-                        size: 36
-                        counts: modelData.counts
-                        colors: rootBooksBlock.mediumColors
-                        label: modelData.future ? "" : String(rootBooksBlock.countByMediumTotal(modelData.counts))
-                        dim: modelData.future
-                    }
-
-                    Text {
-                        width: 36
-                        horizontalAlignment: Text.AlignHCenter
-                        text: modelData.name
-                        color: modelData.key === rootBooksBlock.month ? rootBooksBlock.dt.accentColor : rootBooksBlock.dt.secondaryTextColor
-                        font.pixelSize: 10
-                    }
-                }
-            }
-        }
-
-        Text {
-            text: Qt.formatDate(rootBooksBlock.today, "MMMM") + " · by day"
-            color: rootBooksBlock.dt.secondaryTextColor
-            font.pixelSize: rootBooksBlock.dt.metaPixelSize
-        }
-
-        // One tick per day, a dot per finishing day (bigger when more than one book).
-        Item {
-            id: dayLine
-
-            width: parent.width
-            height: 30
-
-            readonly property real lineY: 8
-            readonly property real step: (width - 12) / Math.max(1, rootBooksBlock.daysInMonth - 1)
-
-            Rectangle {
-                x: 6
-                y: dayLine.lineY
-                width: parent.width - 12
-                height: 1
-                color: rootBooksBlock.dt.borderColor
-            }
-
-            Repeater {
-                model: rootBooksBlock.daysInMonth
-
-                Rectangle {
-                    required property int index
-
-                    x: 6 + index * dayLine.step - 1
-                    y: dayLine.lineY - 1
-                    width: 3
-                    height: 3
-                    radius: 1.5
-                    color: index + 1 === rootBooksBlock.today.getDate() ? rootBooksBlock.dt.accentColor : rootBooksBlock.dt.borderColor
-                }
-            }
-
-            Repeater {
-                model: rootBooksBlock.monthDays
-
-                Rectangle {
-                    required property var modelData
-
-                    readonly property real dotSize: 10 + Math.min(3, modelData.media.length - 1) * 3
-
-                    x: 6 + (modelData.day - 1) * dayLine.step - dotSize / 2
-                    y: dayLine.lineY - dotSize / 2
-                    width: dotSize
-                    height: dotSize
-                    radius: dotSize / 2
-                    color: rootBooksBlock.mediumColor(modelData.media[0])
-                }
-            }
-
-            Repeater {
-                model: [1, 5, 10, 15, 20, 25, rootBooksBlock.daysInMonth]
-
-                Text {
-                    required property var modelData
-
-                    x: 6 + (modelData - 1) * dayLine.step - width / 2
-                    anchors.bottom: parent.bottom
-                    text: modelData
-                    color: rootBooksBlock.dt.secondaryTextColor
-                    font.pixelSize: 10
-                }
-            }
-        }
-
-        // Legend.
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 18
-
-            Repeater {
-                model: [
-                    {
-                        key: "audio",
-                        name: "Audiobook"
-                    },
-                    {
-                        key: "ebook",
-                        name: "E-book"
-                    },
-                    {
-                        key: "book",
-                        name: "Book"
-                    }
-                ]
-
-                Row {
-                    required property var modelData
-
-                    spacing: 5
-
-                    BooksMediumIcon {
-                        block: rootBooksBlock
-                        width: 16
-                        medium: modelData.key
-                    }
-
-                    Text {
-                        text: modelData.name
-                        color: rootBooksBlock.dt.secondaryTextColor
-                        font.pixelSize: rootBooksBlock.dt.metaPixelSize
-                    }
-                }
-            }
-        }
-    }
-
-    function countByMediumTotal(counts) {
-        return Number(counts.audio || 0) + Number(counts.ebook || 0) + Number(counts.book || 0) + Number(counts.other || 0);
+        theme: rootBooksBlock.theme
+        books: rootBooksBlock.books
+        yearCount: Number(rootBooksBlock.config.years ?? 3)
+        mediumColors: rootBooksBlock.mediumColors
     }
 }

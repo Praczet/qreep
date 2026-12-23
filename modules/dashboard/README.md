@@ -76,7 +76,7 @@ Notes that save a trip into the QML:
   is `audio`, `ebook` (also `kindle`, `epub`) or `book` (also `paper`,
   `physical`, `print`, `paperback`, `hardcover`); anything else counts as
   other. Stats: a donut per recent year, this year's months, this month's
-  finishing days.
+  finishing days (`BooksStats.qml`, which Platen's full-screen shelf shows too).
 - `commits` counts only commits by each repo's own `user.name`, so forks
   such as superfile do not drown your work. A repo path under a `workPaths`
   prefix counts as work. The streak ends today, or yesterday if today has no

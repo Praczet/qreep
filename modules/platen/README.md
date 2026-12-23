@@ -131,6 +131,7 @@ changed in Logseq. Its file is set aside in `~/Data/qreep/platen/moved`.
 - `PlatenSounds.qml` finds the packs, `PlatenSpeaker.qml` plays one.
 - `PlatenTemplates.qml` reads `templates/*.json` and yours from `~/.config/qreep/platen/`.
 - `PlatenTheme.qml` every number; the `platen.*` ones can be set in `settings.json`.
+  The page shows the dashboard's `BooksStats.qml` under the shelves when it is tall enough.
 
 `qs -p platen-preview.qml` from the Qreep folder runs it alone, saving into a scratch folder.
 Tests: `python3 tools/platen/test_platen.py`.

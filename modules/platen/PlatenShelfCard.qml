@@ -1,6 +1,6 @@
 import QtQuick
 
-// One of the two cards of the full-screen shelf. Quickshell does not find this as an inline
+// One of the cards of the full-screen shelf. Quickshell does not find this as an inline
 // component of PlatenShelf, so it is a file.
 Rectangle {
     id: rootPlatenShelfCard
@@ -8,7 +8,9 @@ Rectangle {
     required property var shelf
     required property int slot
 
-    y: shelf.cardsY + shelf.riseAt(slot)
+    property real startY: shelf.cardsY
+
+    y: startY + shelf.riseAt(slot)
     height: shelf.cardsHeight
     visible: shelf.paged
     opacity: shelf.shownAt(slot)

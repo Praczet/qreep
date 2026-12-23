@@ -1,4 +1,5 @@
 import QtQuick
+import "../dashboard/features/books" as Books
 
 // The book browser: covers standing on shelves, and the chosen one beside them. Type to
 // search, Enter opens its page on the paper.
@@ -20,6 +21,9 @@ Rectangle {
     readonly property int cardsHeight: height - cardsY - (paged ? 62 : 0)
     readonly property int sideCardWidth: 380
     property int selected: 0
+    // The year in numbers, under the shelves of the page when two boards still fit above it.
+    readonly property int statsHeight: paged && cardsHeight > 860 ? 156 : 0
+    readonly property int shelvesHeight: cardsHeight - (statsHeight ? statsHeight + 20 : 0)
     // Kept while the list changes under it.
     property string selectedPage: ""
     property int filterAt: 0
@@ -429,6 +433,34 @@ Rectangle {
         selectionColor: rootPlatenShelf.pt.selectionColor
         font.family: rootPlatenShelf.pt.fontFamily
         font.pixelSize: rootPlatenShelf.paged ? 22 : 28
+        height: rootPlatenShelf.shelvesHeight
+    }
+    PlatenShelfCard {
+        id: stats
+
+        shelf: rootPlatenShelf
+        slot: 1
+        startY: rootPlatenShelf.cardsY + rootPlatenShelf.shelvesHeight + 20
+        width: parent.width - rootPlatenShelf.sideCardWidth - 28
+        height: rootPlatenShelf.statsHeight
+        visible: height > 0
+
+        Loader {
+            anchors.fill: parent
+            anchors.margins: 24
+            anchors.leftMargin: 30
+            anchors.rightMargin: 30
+            active: stats.visible
+
+            sourceComponent: Books.BooksStats {
+                theme: rootPlatenShelf.pt.qreep
+                books: rootPlatenShelf.library.books
+                wide: true
+                yearCount: 2
+                // The colours of the labels on the shelf.
+                mediumColors: ({ audio: "#e0a13c", ebook: "#7fb2c9", book: "#a9b97c", other: "#b9b0a0" })
+            }
+        }
         clip: true
 
         Keys.onPressed: event => {
@@ -602,7 +634,7 @@ Rectangle {
         x: rootPlatenShelf.paged ? 30 : 32
         y: rootPlatenShelf.paged ? rootPlatenShelf.cardsY + 88 + rootPlatenShelf.riseAt(1) : 124
         width: rootPlatenShelf.perRow * rootPlatenShelf.cellWidth
-        height: rootPlatenShelf.paged ? rootPlatenShelf.cardsHeight - 88 - 20 : parent.height - y - 56
+        height: rootPlatenShelf.paged ? rootPlatenShelf.shelvesHeight - 88 - 20 : parent.height - y - 56
         opacity: rootPlatenShelf.shownAt(1)
         clip: true
         model: rootPlatenShelf.visible ? rootPlatenShelf.boards : []
