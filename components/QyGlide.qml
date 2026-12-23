@@ -3,7 +3,7 @@ import QtQuick
 // The one highlight of a list. It glides to the chosen row like a drop: the front
 // edge leaves first, the back edge follows, so a long way stretches it.
 Rectangle {
-    id: rootQyuiGlide
+    id: rootQyGlide
 
     required property QtObject tokens
     property real targetX: 0
@@ -24,35 +24,35 @@ Rectangle {
     Timer {
         interval: 80
         running: true
-        onTriggered: rootQyuiGlide.settled = true
+        onTriggered: rootQyGlide.settled = true
     }
 
     Behavior on x {
-        enabled: rootQyuiGlide.settled
+        enabled: rootQyGlide.settled
 
         SpringAnimation {
-            spring: rootQyuiGlide.tokens.glideSpring
-            damping: rootQyuiGlide.tokens.glideDamping
+            spring: rootQyGlide.tokens.glideSpring
+            damping: rootQyGlide.tokens.glideDamping
             epsilon: 0.25
         }
     }
 
     Behavior on front {
-        enabled: rootQyuiGlide.settled
+        enabled: rootQyGlide.settled
 
         SpringAnimation {
-            spring: rootQyuiGlide.tokens.glideSpring
-            damping: rootQyuiGlide.tokens.glideDamping
+            spring: rootQyGlide.tokens.glideSpring
+            damping: rootQyGlide.tokens.glideDamping
             epsilon: 0.25
         }
     }
 
     Behavior on back {
-        enabled: rootQyuiGlide.settled
+        enabled: rootQyGlide.settled
 
         SpringAnimation {
-            spring: rootQyuiGlide.tokens.glideTailSpring
-            damping: rootQyuiGlide.tokens.glideDamping
+            spring: rootQyGlide.tokens.glideTailSpring
+            damping: rootQyGlide.tokens.glideDamping
             epsilon: 0.25
         }
     }

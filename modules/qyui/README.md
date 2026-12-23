@@ -49,7 +49,7 @@ The bar is the preview: changes land on it immediately, with no Apply button.
   for its moment (a timer pill with no timer), and a ring when it is hidden. The card
   at the bottom says which, in words, for the selected pill.
 - **Vitals** indicators are in that card when Vitals is selected.
-- **The highlight** is one shape (`QyuiGlide.qml`) that glides to the selected row and
+- **The highlight** is one shape (`components/QyGlide.qml`) that glides to the selected row and
   stretches on the way. The menu and the settings pages use the same one.
 
 If `settings.json` stops being valid JSON, a banner says so and nothing saves until

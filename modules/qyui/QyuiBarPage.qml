@@ -289,7 +289,7 @@ Item {
         }
     }
 
-    QyuiGlide {
+    Components.QyGlide {
         readonly property var column: columns.count > 0 ? columns.itemAt(rootQyuiBarPage.selectedSlot) : null
         readonly property real rowY: column ? column.rowTop(rootQyuiBarPage.slots[column.slot].indexOf(rootQyuiBarPage.selectedId)) : 0
 

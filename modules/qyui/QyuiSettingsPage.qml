@@ -1,4 +1,5 @@
 import QtQuick
+import "../../components" as Components
 
 // A page of plain settings. Up and Down select, Space flips, Left and Right
 // adjust, R resets. All of it goes to settings.json; the theme picks it up from there.
@@ -78,7 +79,7 @@ Item {
         contentHeight: rowColumn.height
         boundsBehavior: Flickable.StopAtBounds
 
-        QyuiGlide {
+        Components.QyGlide {
             tokens: rootQyuiSettingsPage.t
             width: rowColumn.width
             rowHeight: rootQyuiSettingsPage.t.settingRowHeight

@@ -191,7 +191,7 @@ Item {
                 font.weight: Font.DemiBold
             }
 
-            QyuiGlide {
+            Components.QyGlide {
                 tokens: rootQyuiBody.t
                 width: rail.width
                 rowHeight: rootQyuiBody.t.railItemHeight
