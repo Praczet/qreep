@@ -1,0 +1,22 @@
+#compdef qreep
+# Description: zsh completion for the qreep command. scripts/install puts it in ~/.config/zsh/completions.
+#
+# The answers come from the running Qreep, through `qreep --complete`, as
+# "value<Tab>description" lines. Nothing to update here when Qreep changes.
+
+_qreep() {
+  local line value about
+  local -a found
+
+  for line in "${(@f)$(qreep --complete "${(@)words[2,CURRENT-1]}" 2>/dev/null)}"; do
+    value="${line%%$'\t'*}" about="${line#*$'\t'}"
+    [[ -n "$value" ]] && found+=("${value//:/\\:}${about:+:$about}")
+  done
+  if (( $#found )); then
+    _describe -V 'qreep' found
+  else
+    _message 'your own text here'
+  fi
+}
+
+_qreep "$@"

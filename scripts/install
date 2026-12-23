@@ -63,6 +63,8 @@ install_rust_helper() {
 }
 
 install_script "scripts/qreep_v0.0.1" "qreep"
+install -Dm644 "${repo_dir}/scripts/completions/_qreep" "${HOME}/.config/zsh/completions/_qreep"
+printf 'installed %s\n' "${HOME}/.config/zsh/completions/_qreep"
 install_script "scripts/qreep-attention_v0.0.1" "qreep-attention"
 install_script "scripts/qreep-bloom-notify" "qreep-bloom-notify"
 install_script "scripts/qreep-calendar-sync_v0.0.1" "qreep-calendar-sync"

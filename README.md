@@ -297,6 +297,9 @@ qreep doctor                       # a name alone opens or closes it
 qreep timer startCountdown 5m tea  # a name, a command, its arguments
 ```
 
+Tab completes all of it in zsh, pill names included. That needs
+`~/.config/zsh/completions` in `fpath` before `compinit`.
+
 ## A few useful IPC calls
 
 The long form of the same thing, for keybinds and scripts:

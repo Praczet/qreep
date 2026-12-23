@@ -348,6 +348,8 @@ qreep-notification-test-batch
 qreep-region-screenshot-delay
 ```
 
+and the zsh completion for `qreep` to `~/.config/zsh/completions/_qreep`.
+
 It also builds and installs `triagectl` with cargo (skipped with a message if
 cargo is missing), and installs the calendar user units:
 

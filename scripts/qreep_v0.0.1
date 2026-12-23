@@ -94,9 +94,12 @@ def live_parts():
 
 
 def catalog():
-    """{(short name, function): (label, [known values])}"""
+    """{(short name, function): (label, [known values], command that lists the values)}"""
     try:
         text = CATALOG.read_text()
+        # KIP's effects are named once, in its film script.
+        for name, values in re.findall(r"const (OPEN|CLOSE) = (\[.*?\]);", CATALOG.with_name("KipFilm.js").read_text()):
+            text = text.replace(f"choices: Film.{name}", f"choices: {values}")
     except OSError:
         return {}
     found = {}
@@ -104,7 +107,8 @@ def catalog():
         match = re.search(r'\{ key: "([^".]+)\.(\w+)", .*?label: "([^"]*)"', line)
         if match:
             choices = re.search(r"choices: \[([^\]]*)\]", line)
-            found[short(match[1]), match[2]] = (match[3], re.findall(r'"([^"]*)"', choices[1]) if choices else [])
+            source = re.search(r'stateFrom: "([^".]+)\.(\w+)"', line)
+            found[short(match[1]), match[2]] = (match[3], re.findall(r'"([^"]*)"', choices[1]) if choices else [], source and source.groups())
     return found
 
 
@@ -139,7 +143,7 @@ def list_all(parts):
 
 def list_one(name, part, out=sys.stdout):
     labels = catalog()
-    rows = [(f"qreep {name} {usage(*item)}", *labels.get((name, item[0]), ("", []))) for item in sorted(part["functions"].items())]
+    rows = [(f"qreep {name} {usage(*item)}", *labels.get((name, item[0]), ("", []))[:2]) for item in sorted(part["functions"].items())]
     column = max(len(row[0]) for row in rows) + 2
     for command, label, choices in rows:
         extra = f"{label}{': ' if label and choices else ''}{', '.join(choices)}"
@@ -156,7 +160,47 @@ def find_part(parts, wanted):
     fail(f"there is no \"{wanted}\"." + (f" Did you mean: {', '.join(near)}?" if near else "") + " See them all with: qreep list")
 
 
+def complete(words):
+    """What can come after these words, as (value, description). For the zsh completion."""
+    parts = live_parts()
+    labels = catalog()
+    if not words or words == ["list"]:
+        first = [] if words else [("list", "Every command Qreep has")]
+        return first + [(name, about(name, parts[name], labels)) for name in sorted(parts)]
+
+    name = next((known for known in parts if key(known) == key(short(words[0]))), None)
+    if not name:
+        return []
+    functions = parts[name]["functions"]
+    if len(words) == 1:
+        rows = []
+        for function, arguments in sorted(functions.items()):
+            label = labels.get((name, function), ("",))[0]
+            rows.append((function, "  ".join(filter(None, [label, " ".join(f"<{argument}>" for argument in arguments)]))))
+        return rows
+
+    function = next((known for known in functions if key(known) == key(words[1])), None)
+    if not function or len(words) - 2 >= len(functions[function]):
+        return []
+    if len(words) > 2:  # the catalog only knows first arguments
+        return []
+    _, choices, source = labels.get((name, function), ("", [], None))
+    if functions[function] == ["id"] and not source:  # the pill commands all take the same ids
+        source = next((value[2] for (owner, _), value in labels.items() if owner == name and value[2]), None)
+    if not source:
+        return [(choice, "") for choice in choices]
+    # One item per line: "on  id", "off id" or "id key=true key2=false".
+    rows = []
+    for line in ask(["call", *source], capture_output=True).stdout.splitlines():
+        first, _, rest = line.strip().partition(" ")
+        rows.append((rest.strip(), first) if first in ("on", "off") else (first, rest.strip()))
+    return [row for row in rows if row[0]]
+
+
 def main(argv):
+    if argv and argv[0] == "--complete":
+        print("\n".join(f"{value}\t{label}" for value, label in complete(argv[1:])))
+        return 0
     if not argv or argv[0] in ("-h", "--help", "help"):
         print("\n".join(line.removeprefix("# ") for line in Path(__file__).read_text().splitlines()[1:5]))
         return 0

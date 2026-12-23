@@ -62,6 +62,16 @@ class QreepTests(unittest.TestCase):
         for part in ("doctor", "later <id> <time>", "togglePanel", "stop", "showMessage <message> <durationMs>"):
             self.assertIn(part, text)
 
+    def test_completion(self):
+        def values(*words):
+            return [line.split("\t")[0] for line in self.qreep("--complete", *words).stdout.splitlines()]
+
+        self.assertEqual(values(), ["list", "borg", "doctor", "focus", "osd"])
+        self.assertEqual(values("list"), ["borg", "doctor", "focus", "osd"])
+        self.assertEqual(values("doctor"), ["later", "toggle"])
+        self.assertEqual("".join(values("doctor", "toggle")), "")
+        self.assertEqual("".join(values("nope")), "")
+
     def test_exit_codes(self):
         self.assertEqual(self.qreep("doctor", CODE="7").returncode, 7)
         dead = self.qreep("list", DEAD="1")
