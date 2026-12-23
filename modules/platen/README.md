@@ -21,7 +21,8 @@ The same call closes it again.
 | `Ctrl+Enter` | files the note in the Logseq journal and closes |
 | `Ctrl+/` | the command palette: type what you want, Enter does it |
 | `F1` | shows every key |
-| `Esc` | closes; the text stays as a draft |
+| `Esc`, or the shortcut that opened it | saves like `Ctrl+Enter` when you changed something, then closes |
+| `Shift+Esc` | closes; the text stays as a draft, only in Platen |
 | `Ctrl+J` | goes to the journal page, and back to the note |
 | `Ctrl+Shift+J` | puts the note's text on today's journal page, below what is there |
 | `Alt+PageUp`, `Alt+PageDown` | older, newer note; says which are drafts |
@@ -130,9 +131,9 @@ changed in Logseq. Its file is set aside in `~/Data/qreep/platen/moved`.
   draws it.
 - `PlatenShelf.qml` is the book shelf. `PlatenBookshelf.qml` opens it on its own, in
   `PlatenShelfWindow.qml` or `PlatenShelfPage.qml`, in the colours of `PlatenShelfTheme.qml`.
-- `PlatenSounds.qml` finds the packs, `PlatenSpeaker.qml` plays one.
   The page shows the dashboard's `BooksStats.qml` under the shelves when it is tall enough.
   `PlatenWords.js` is how the search reads text.
+- `PlatenSounds.qml` finds the packs, `PlatenSpeaker.qml` plays one.
 - `PlatenTemplates.qml` reads `templates/*.json` and yours from `~/.config/qreep/platen/`.
 - `PlatenTheme.qml` every number; the `platen.*` ones can be set in `settings.json`.
 

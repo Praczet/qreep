@@ -120,7 +120,7 @@ Scope {
         // A new note, starting with the choice of its project.
         function project() {
             if (rootPlaten.open && rootPlaten.entry === "project") {
-                rootPlaten.hide();
+                rootPlaten.finish();
                 return;
             }
             rootPlaten.show("new", "plain");
@@ -151,7 +151,7 @@ Scope {
         }
 
         function hideMe() {
-            rootPlaten.hide();
+            rootPlaten.finish();
         }
     }
 
@@ -186,9 +186,17 @@ Scope {
         interval: rootPlaten.pt.fadeDuration + 40
     }
 
+    // Puts the paper away like Esc: what you typed is saved first.
+    function finish() {
+        if (open && desk)
+            desk.close();
+        else
+            hide();
+    }
+
     function toggle(which, template) {
         if (open && entry === which)
-            hide();
+            finish();
         else
             show(which, template);
     }
@@ -247,7 +255,7 @@ Scope {
 
     function findBook(title) {
         if (open && entry === "book" && title.length === 0) {
-            hide();
+            finish();
             return;
         }
         // An open sheet stays under the finder.
@@ -261,11 +269,11 @@ Scope {
     // then Platen goes back to that window, or shows its own shelf over the paper.
     function showBooks(query, as) {
         if (open && platenBookshelf.open) {
-            hide();
+            finish();
             if (query.length > 0)
                 platenBookshelf.show(query);
         } else if (open && desk.shelf.shown && query.length === 0) {
-            hide();
+            finish();
         } else if (open) {
             desk.showShelf(query);
         } else if (platenBookshelf.open && query.length === 0) {

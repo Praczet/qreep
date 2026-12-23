@@ -74,6 +74,19 @@ Item {
         view.editor.forceActiveFocus();
     }
 
+    // The text when this sheet came up, or was last saved. Anything else is yours and not in
+    // Logseq yet.
+    property string settledText: ""
+
+    // Every way of putting the paper away goes through here. What you typed is saved to Logseq
+    // first; if that fails the sheet stays up and says why, and the next Esc keeps a draft.
+    function close() {
+        if (saving || changing || view.text === settledText || view.text.trim().length === 0)
+            closeRequested();
+        else
+            save();
+    }
+
     // Keeps the draft and lets the sheet down. arrive() brings the next one.
     function leave() {
         if (changing)
@@ -122,6 +135,10 @@ Item {
         arriving();
         arriving = null;
         changing = false;
+        // Only now: a text that can be edited again starts with the cursor at its end.
+        if (service.landing.length > 0)
+            view.goTo(service.landing);
+        service.landing = "";
         upAnimation.restart();
         if (pendingPick.length > 0) {
             const name = pendingPick;
@@ -135,10 +152,6 @@ Item {
         id: downAnimation
 
         target: view
-        // Only now: a text that can be edited again starts with the cursor at its end.
-        if (service.landing.length > 0)
-            view.goTo(service.landing);
-        service.landing = "";
         property: "away"
         to: 1
         duration: rootPlatenDesk.pt.sheetDownDuration
@@ -169,6 +182,8 @@ Item {
         view.load(answer.fresh ? String(template.text || "") : answer.text);
         // The template's own words are not a draft yet.
         service.keptText = view.text;
+        // Text that was just moved here still has to be saved.
+        settledText = answer.moved ? "" : view.text;
         takeKeys();
         say(answer.message || pendingMessage, false);
         pendingMessage = "";
@@ -382,6 +397,8 @@ Item {
                 view.load(String(template.text || ""));
             service.useTemplate(name, untouched ? "" : view.text);
             service.keptText = view.text;
+            if (untouched)
+                settledText = view.text;
             if (isJournal)
                 set("journalTemplate", name, "Journal page");
             say("Sheet: " + (template.title || name), false);
@@ -404,7 +421,11 @@ Item {
         }
 
         if (event.key === Qt.Key_Escape) {
-            closeRequested();
+            // With Shift only a draft, for what should not be in Logseq.
+            if (event.modifiers & Qt.ShiftModifier)
+                closeRequested();
+            else
+                close();
             return true;
         }
         if (enter && (event.modifiers & Qt.ControlModifier)) {
@@ -453,14 +474,15 @@ Item {
             if (note.isError)
                 rootPlatenDesk.say("", false);
             if (rootPlatenDesk.shown && !rootPlatenDesk.saving && !rootPlatenDesk.changing)
-                keepTimer.restart();
+                keepTimer.start();
         }
     }
 
+    // Not started again by every letter: someone who types without a pause needs it most.
     Timer {
         id: keepTimer
 
-        interval: 1200
+        interval: 1500
         onTriggered: rootPlatenDesk.keep()
     }
 
@@ -478,15 +500,20 @@ Item {
 
         function onSaved(message, attention) {
             rootPlatenDesk.saving = false;
+            rootPlatenDesk.settledText = view.text;
             if (attention) {
                 rootPlatenDesk.say(message, true);
                 return;
             }
+            rootPlatenDesk.say(message, false);
             view.eject();
             ejectTimer.start();
         }
 
         function onFailed(message) {
+            // Do not hold anyone here: the next Esc closes, and keeps the draft.
+            if (rootPlatenDesk.saving)
+                rootPlatenDesk.settledText = view.text;
             rootPlatenDesk.saving = false;
             // The next note did not open: the old sheet comes back as it was.
             if (rootPlatenDesk.changing && view.away === 0 && !downAnimation.running)

@@ -311,14 +311,14 @@ def new_note(note_id, template, date):
     return {"id": note_id, "template": template, "date": date, "text": "", "saved": None, "block": None}
 
 
-def answer(note, message="", fresh=False, attention=False):
+def answer(note, message="", fresh=False, attention=False, moved=False):
     dirty = clean(note["text"]) != (note["saved"] or "")
     text = note["text"]
     if note.get("page"):
         # An empty entry is ready to be typed into.
         text = re.sub(r"^( *)-$", r"\1- ", text, flags=re.M)
     print(json.dumps({"id": note["id"], "template": note["template"], "date": note["date"], "text": text,
-                      "dirty": dirty, "fresh": fresh, "message": message, "attention": attention,
+                      "dirty": dirty, "fresh": fresh, "message": message, "attention": attention, "moved": moved,
                       "book": page_facts(note["page"]) if note.get("page") else None}, ensure_ascii=False))
 
 
@@ -402,7 +402,7 @@ def command_move(args):
         aside = old.parent.parent / "moved"
         aside.mkdir(exist_ok=True)
         os.replace(old, aside / old.name)
-    answer(page, message)
+    answer(page, message, moved=True)
 
 
 def remove_absorbed(note):
