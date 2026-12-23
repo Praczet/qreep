@@ -5,8 +5,12 @@ QtObject {
 
     required property QtObject qreep
 
-    // aged: old cream paper. bloom: the same paper tinted by the palette. night: dark paper, pale ink.
-    property string paper: qreep.config.choice("platen.paper", "aged", ["aged", "bloom", "night"])
+    // aged: old cream paper. bloom: the same paper tinted by the palette.
+    // graphite, midnight, sepia: dark paper, pale ink.
+    // "night" is what graphite was called before.
+    property string paper: qreep.config.get("platen.paper", "") === "night" ? "graphite" : qreep.config.choice("platen.paper", "aged", papers)
+    readonly property var papers: ["aged", "bloom", "graphite", "midnight", "sepia"]
+    readonly property bool isDark: papers.indexOf(paper) > 1
     property bool lampOn: qreep.config.bool("platen.lamp", true)
 
     // The sheet. Fixed width: on an ultrawide, a share of the screen is a tablecloth.
@@ -48,8 +52,8 @@ QtObject {
     }
     readonly property string calendarNumberFamily: calendarNumberFace.name
     readonly property string calendarCapsFamily: calendarCapsFace.name
-    readonly property color printColor: paper === "night" ? "#e8dcc4" : "#211c1e"
-    readonly property color printSpotColor: paper === "night" ? "#d8452c" : "#c4361f"
+    readonly property color printColor: isDark ? "#e8dcc4" : "#211c1e"
+    readonly property color printSpotColor: isDark ? "#d8452c" : "#c4361f"
     // How far the colour pass missed the black one, in pixels.
     readonly property point misprint: Qt.point(4, -3)
 
@@ -82,10 +86,12 @@ QtObject {
     readonly property real inkWear: 0.22
 
     readonly property color agedColor: "#e8d9b8"
-    readonly property color paperColor: paper === "night" ? Qt.tint("#5a4e43", alpha(qreep.primary, 0.08)) : paper === "bloom" ? Qt.tint(agedColor, alpha(qreep.primary, 0.3)) : agedColor
-    readonly property color stainColor: paper === "night" ? "#1c1511" : "#8a5a26"
-    readonly property color inkColor: paper === "night" ? "#f6ead2" : "#1d1a20"
-    readonly property color caretColor: paper === "night" ? "#ffc777" : "#8c2f1d"
+    // In full light. Outside the lamp they end near #302e2f, #242d3b and #312d27.
+    readonly property var darkColors: ({ graphite: "#5a4e43", midnight: "#414c58", sepia: "#5e4b35" })
+    readonly property color paperColor: isDark ? Qt.tint(darkColors[paper], alpha(qreep.primary, 0.08)) : paper === "bloom" ? Qt.tint(agedColor, alpha(qreep.primary, 0.3)) : agedColor
+    readonly property color stainColor: paper === "midnight" ? "#10151c" : isDark ? "#1c1511" : "#8a5a26"
+    readonly property color inkColor: isDark ? "#f6ead2" : "#1d1a20"
+    readonly property color caretColor: isDark ? "#ffc777" : "#8c2f1d"
 
     // typewriter: a sound pack of wayvibes, and wayvibes is quiet meanwhile. wayvibes: only what
     // it plays anyway. off: neither, while you type on the paper.
@@ -129,7 +135,10 @@ QtObject {
     readonly property real lampStrength: 1.0
     // How bright the paper is outside the cone, in percent. 100 is as bright as with the lamp off.
     property int unlitBrightness: qreep.config.int("platen.unlitBrightness", 56, 10, 100)
-    readonly property real lampAmbient: unlitBrightness / 100
+    // Dark paper has its own: what is a soft shadow on cream paper is black there.
+    property int darkBrightness: qreep.config.int("platen.darkBrightness", 60, 10, 100)
+    readonly property int shadeBrightness: isDark ? darkBrightness : unlitBrightness
+    readonly property real lampAmbient: shadeBrightness / 100
     readonly property int lampFadeDuration: 350
 
     readonly property color scrimColor: alpha(Qt.darker(qreep.background, 1.6), 0.5)

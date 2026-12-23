@@ -395,6 +395,8 @@ Item {
     }
 
     ShaderEffect {
+        id: sheet
+
         readonly property var blackInk: blackPass
         readonly property var spotInk: spotPass
         readonly property size printSize: Qt.size(rootPlatenView.sheetWidth, rootPlatenView.printHeight)
@@ -480,6 +482,17 @@ Item {
             readonly property vector4d strike1: rootPlatenView.strikes[1].uniform
             readonly property vector4d strike2: rootPlatenView.strikes[2].uniform
             readonly property vector4d strike3: rootPlatenView.strikes[3].uniform
+
+            // The paper's lamp. That item starts further left, by the room for its shadow.
+            readonly property point lamp: Qt.point(sheet.lamp.x - sheet.pad, sheet.lamp.y)
+            readonly property point aim: sheet.aim
+            readonly property real light: sheet.light
+            readonly property real ambient: sheet.ambient
+            readonly property real spread: sheet.spread
+            readonly property real reach: sheet.reach
+            readonly property real drop: sheet.drop
+            readonly property vector3d band: sheet.band
+            readonly property color lampColor: sheet.lampColor
 
             fragmentShader: "PlatenInk.frag.qsb"
         }

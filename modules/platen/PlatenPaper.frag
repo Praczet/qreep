@@ -1,4 +1,5 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 
 // One sheet of old paper and the lamp that shines on it. Everything on the paper is
 // computed in paper coordinates, so grain and stains travel with the sheet.
@@ -37,6 +38,8 @@ layout(std140, binding = 0) uniform buf {
 
 layout(binding = 1) uniform sampler2D blackInk;
 layout(binding = 2) uniform sampler2D spotInk;
+
+#include "PlatenLight.glsl"
 
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -154,20 +157,14 @@ void main() {
     vec2 slope = vec2(relief(q + vec2(2.0, 0.0)) - h, relief(q + vec2(0.0, 2.0)) - h) * 0.5;
     color *= 1.0 - dot(slope, from) * 0.42 * age;
 
-    float len = length(toLamp);
-    float angle = acos(clamp(dot(-toLamp / max(len, 0.001), aim), -1.0, 1.0));
-    // It fades in over the first stretch: a beam that starts as a needle point looks drawn.
-    float cone = smoothstep(spread * 1.35, spread * 0.4, angle) * smoothstep(0.0, 80.0, len) * smoothstep(reach, reach * 0.3, len);
-    // Light bounces off the paper around the lamp, so the line being typed is never dark.
-    float pool = 0.55 * exp(-pow(toLamp.x / 250.0, 2.0) - pow((toLamp.y - drop - 8.0) / 85.0, 2.0));
-    // Long soft edges and dimmer sides, or it looks like selected text.
-    float side = smoothstep(0.0, width * 0.3, min(q.x, width - q.x));
-    float lines = band.z * smoothstep(band.x - 75.0, band.x + 12.0, p.y) * smoothstep(band.y + 60.0, band.y - 8.0, p.y) * mix(0.62, 1.0, side);
-    float lit = 1.0 - (1.0 - cone) * (1.0 - pool) * (1.0 - lines);
+    float lit = lampLit(toLamp, aim, spread, reach, drop, band, min(q.x, width - q.x) / width, p.y);
     // Shadow is bluish, but bright paper is not in shadow: the tint goes as ambient rises.
     vec3 shade = 0.94 * ambient * mix(vec3(0.915, 0.98, 1.15), vec3(1.0), smoothstep(0.56, 1.0, ambient));
     vec3 lamplight = mix(shade, lampColor.rgb * 1.12, lit);
 
     color *= mix(vec3(0.94), lamplight, light);
+    // Dark paper on a dark desktop: its torn edge catches a little of the room, or it gets lost.
+    float darkPaper = smoothstep(0.6, 0.35, dot(paperColor.rgb, vec3(0.3, 0.59, 0.11)));
+    color += darkPaper * vec3(0.2, 0.19, 0.175) * exp(-max(d, 0.0) / 1.4) * (0.6 + 0.4 * noise(q * 0.12 + seed));
     fragColor = vec4(clamp(color, 0.0, 1.0) * inside, max(inside, shadow)) * qt_Opacity;
 }

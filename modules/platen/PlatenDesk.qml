@@ -252,12 +252,15 @@ Item {
         const knob = knobs.find(entry => entry[0] === event.key && entry[1] === modifiers);
 
         if (knob) {
-            set(knob[2], Math.max(knob[4], Math.min(knob[5], pt[knob[2]] + knob[3])), ({
+            const name = knob[2] === "unlitBrightness" && pt.isDark ? "darkBrightness" : knob[2];
+
+            set(name, Math.max(knob[4], Math.min(knob[5], pt[name] + knob[3])), ({
                 unlitBrightness: "Paper outside the light (%)",
+                darkBrightness: "Dark paper outside the light (%)",
                 litLines: "Lit lines",
                 coneWidth: "Cone width (degrees)",
                 coneLength: "Cone length (pixels)"
-            })[knob[2]]);
+            })[name]);
             return true;
         }
         if (modifiers !== Qt.NoModifier)
@@ -267,7 +270,7 @@ Item {
             set("lamp", !pt.lampOn, "Lamp");
             return true;
         case Qt.Key_F3:
-            set("paper", after(pt.paper, ["aged", "bloom", "night"]), "Paper");
+            set("paper", after(pt.paper, pt.papers), "Paper");
             return true;
         case Qt.Key_F4:
             nextMark();

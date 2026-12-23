@@ -1,4 +1,5 @@
 #version 440
+#extension GL_GOOGLE_include_directive : require
 
 // A tired machine: every letter lands a little off, always the same way in the same place.
 // And a tired ribbon: takes ink out of the letters where the paper is rough.
@@ -24,9 +25,21 @@ layout(std140, binding = 0) uniform buf {
     vec4 strike1;
     vec4 strike2;
     vec4 strike3;
+    // The lamp, as in PlatenPaper.frag.
+    vec2 lamp;
+    vec2 aim;
+    float light;
+    float ambient;
+    float spread;
+    float reach;
+    float drop;
+    vec3 band;
+    vec4 lampColor;
 };
 
 layout(binding = 1) uniform sampler2D source;
+
+#include "PlatenLight.glsl"
 
 float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -81,5 +94,11 @@ void main() {
 
     ink = max(ink, max(max(struck(strike0, grid, q), struck(strike1, grid, q)),
                        max(struck(strike2, grid, q), struck(strike3, grid, q))));
+
+    // Pale ink in the shade would glow. It never gets darker than you can read.
+    vec2 p = qt_TexCoord0 * size;
+    float lit = lampLit(lamp - p, aim, spread, reach, drop, band, min(p.x, size.x - p.x) / size.x, p.y);
+    vec3 lamplight = mix(vec3(max(ambient * 0.94, 0.42)), mix(lampColor.rgb, vec3(1.0), 0.6), lit);
+    ink.rgb *= mix(vec3(1.0), lamplight, light);
     fragColor = ink * qt_Opacity;
 }

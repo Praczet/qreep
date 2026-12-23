@@ -39,6 +39,9 @@ The same call closes it again.
 | lit lines, fewer or more | `Ctrl+PageDown`, `Ctrl+PageUp` |
 | cone width, cone length | `Alt+Left/Right`, `Alt+Down/Up` |
 
+Papers (`platen.paper`): `aged`, `bloom`, and the dark `graphite`, `midnight` and `sepia`, which keep
+their own brightness outside the light (`platen.darkBrightness`).
+
 They save to `settings.json`, except the template, which belongs to the note. On the journal
 page a calendar sets `platen.journalTemplate`; any other template opens a new note.
 
@@ -119,7 +122,7 @@ changed in Logseq. Its file is set aside in `~/Data/qreep/platen/moved`.
 ## Files
 
 - `PlatenView.qml` draws the scene and holds the text. `PlatenPaper.frag` is paper, print and
-  light, `PlatenInk.frag` the letters, `PlatenGuide.frag` the metal. Each says how to compile it.
+  light, `PlatenInk.frag` the letters, `PlatenLight.glsl` the lamp both share, `PlatenGuide.frag` the metal. Each says how to compile it.
 - `PlatenDesk.qml` keys, drafts, messages. `PlatenPanel.qml` the window. `Platen.qml` the IPC.
 - `PlatenCommands.qml` is the list behind `Ctrl+/`; a new command goes there. `PlatenPalette.qml`
   draws it.
