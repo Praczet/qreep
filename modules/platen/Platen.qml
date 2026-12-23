@@ -2,14 +2,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Fast notes on an old typewriter. Three ways in: an empty sheet, the last note, and
-// today's calendar page. See README.md.
+// Fast notes on an old typewriter. Four ways in: an empty sheet, a project's sheet, the last
+// note, and today's calendar page. See README.md.
 Scope {
     id: rootPlaten
 
     required property QtObject theme
     property bool open: false
-    // new | last | journal: which way it was opened, so the same shortcut closes it.
+    // new | project | last | journal: which way it was opened, so the same shortcut closes it.
     property string entry: ""
     // The note Ctrl+J left for the journal page: { id, template }.
     property var cameFrom: null
@@ -26,6 +26,8 @@ Scope {
 
     PlatenService {
         id: platenService
+
+        templates: platenTemplates
     }
 
     Connections {
@@ -76,6 +78,17 @@ Scope {
             rootPlaten.toggle("journal", rootPlaten.pt.journalTemplate);
         }
 
+        // A new note, starting with the choice of its project.
+        function project() {
+            if (rootPlaten.open && rootPlaten.entry === "project") {
+                rootPlaten.hide();
+                return;
+            }
+            rootPlaten.show("new", "plain");
+            rootPlaten.entry = "project";
+            rootPlaten.desk.browse(true);
+        }
+
         function template(name: string): string {
             if (!platenTemplates.all[name])
                 return "No template called '" + name + "'. There are: " + platenTemplates.names.join(", ") + ".";
@@ -104,6 +117,7 @@ Scope {
             onCloseRequested: rootPlaten.hide()
             onJournalRequested: rootPlaten.switchJournal()
             onMoveRequested: rootPlaten.moveToJournal()
+            onNewNoteRequested: template => rootPlaten.show("new", template)
             onStepRequested: direction => rootPlaten.step(direction)
         }
     }

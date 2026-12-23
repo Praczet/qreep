@@ -7,7 +7,7 @@ import QtQuick
 //   Ctrl+Shift+J  puts this note's text on the journal page
 //   Alt+PageUp, Alt+PageDown  older, newer note
 //   F1          every key on one card; any other key puts it away
-//   F2 lamp, F3 paper, F4 cursor marks, F7 next template, F8 calendar language; the light: see knobs
+//   F2 lamp, F3 paper, F4 cursor marks, F7 template browser, F8 calendar language; the light: see knobs
 Item {
     id: rootPlatenDesk
 
@@ -33,13 +33,17 @@ Item {
     // note in the service may belong to different notes then, so nothing is kept or saved.
     property bool changing: true
     property var arriving: null
+    // Chosen in the browser while a sheet was still on its way.
+    property string pendingPick: ""
     readonly property alias view: view
     readonly property alias help: help
+    readonly property alias browser: browser
     readonly property string message: note.text
 
     signal closeRequested
     signal journalRequested
     signal moveRequested
+    signal newNoteRequested(string template)
     // older | newer
     signal stepRequested(string direction)
 
@@ -76,7 +80,12 @@ Item {
 
     function release() {
         changing = false;
-        view.editor.forceActiveFocus();
+        takeKeys();
+    }
+
+    function takeKeys() {
+        if (!browser.shown)
+            view.editor.forceActiveFocus();
     }
 
     // prepare() puts the new sheet in while nobody can see it.
@@ -100,6 +109,12 @@ Item {
         arriving = null;
         changing = false;
         upAnimation.restart();
+        if (pendingPick.length > 0) {
+            const name = pendingPick;
+
+            pendingPick = "";
+            pick(name);
+        }
     }
 
     NumberAnimation {
@@ -135,7 +150,7 @@ Item {
         view.load(answer.fresh ? String(template.text || "") : answer.text);
         // The template's own words are not a draft yet.
         service.keptText = view.text;
-        view.editor.forceActiveFocus();
+        takeKeys();
         say(answer.message, false);
     }
 
@@ -203,7 +218,7 @@ Item {
             nextMark();
             return true;
         case Qt.Key_F7:
-            nextTemplate();
+            browse();
             return true;
         case Qt.Key_F8:
             set("calendarLanguage", after(pt.calendarLanguage, ["en", "pl", "fr"]), "Calendar language");
@@ -222,21 +237,42 @@ Item {
             say("Cursor: " + (next[0] && next[1] ? "red mark and metal" : next[0] ? "red mark" : next[1] ? "metal" : "nothing"), false);
     }
 
-    // A note remembers its sheet. For the journal page it is a setting: every day gets it.
-    function nextTemplate() {
-        if (changing || saving || !service.note)
+    function browse(projectsOnly) {
+        help.shown = false;
+        browser.open(service.note ? service.note.template : "plain", projectsOnly === true);
+    }
+
+    // A note remembers its sheet. The journal page only takes calendars, and then every day
+    // gets it; any other template opens a new note next to it.
+    function pick(name) {
+        if (changing || saving || !service.note) {
+            pendingPick = name;
+            return;
+        }
+        if (name === service.note.template)
             return;
 
-        const name = after(service.note.template, templates.names);
-        const title = templates.named(name).title || name;
+        const template = templates.named(name);
+        const isJournal = service.note.id.startsWith("journal-");
+        const type = template.header ? template.header.type : "";
+
+        if (isJournal && type !== "calendar" && type !== "month") {
+            newNoteRequested(name);
+            return;
+        }
+
+        const untouched = view.text.trim().length === 0 || view.text === String(view.template.text || "");
 
         leave();
         arrive(() => {
-            view.template = templates.named(name);
-            service.useTemplate(name, view.text);
-            if (service.note.id.startsWith("journal-"))
+            view.template = template;
+            if (untouched)
+                view.load(String(template.text || ""));
+            service.useTemplate(name, untouched ? "" : view.text);
+            service.keptText = view.text;
+            if (isJournal)
                 set("journalTemplate", name, "Journal page");
-            say("Sheet: " + title, false);
+            say("Sheet: " + (template.title || name), false);
         });
     }
 
@@ -397,6 +433,20 @@ Item {
             anchors.fill: parent
             onClicked: help.shown = false
         }
+    }
+
+    PlatenBrowser {
+        id: browser
+
+        // Beside the sheet; over its edge when the screen is too narrow for both.
+        x: rootPlatenDesk.pt.browserSide === "left" ? Math.max(20, view.sheetX - 50 - width) : Math.min(parent.width - width - 20, view.sheetX + view.sheetWidth + 50)
+        y: Math.max(20, (parent.height - height) / 2)
+        maxHeight: parent.height - 80
+        pt: rootPlatenDesk.pt
+        templates: rootPlatenDesk.templates
+
+        onChosen: name => rootPlatenDesk.pick(name)
+        onClosed: view.editor.forceActiveFocus()
     }
 
     Timer {

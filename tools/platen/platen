@@ -25,6 +25,7 @@ from pathlib import Path
 
 # Logseq's own block properties. They stay in the journal and off the paper.
 HIDDEN = re.compile(r"^(id|collapsed):: ?(.*)$")
+TAG = re.compile(r"#(?:\[\[[^\]\n]+\]\]|[^\s#,\[\]]+)")
 NOTE_ID = re.compile(r"^[A-Za-z0-9-]{1,80}$")
 # Opening lines that must stay first in their paragraph, so the id goes above them.
 SPECIAL_START = ("```", "~~~", ">", "|", "#+")
@@ -124,6 +125,27 @@ def parse_block(block):
     return clean("\n".join(lines)), properties
 
 
+def with_tags(text, tags):
+    """The text with the template's tags on its first line, and exactly what was added."""
+    present = {tag.lower() for tag in TAG.findall(text)}
+    added = " ".join(tag for tag in tags if tag.lower() not in present)
+    if not added:
+        return text, ""
+    first, line, rest = text.partition("\n")
+    if first.startswith(SPECIAL_START):
+        return added + "\n" + text, added
+    return first + " " + added + line + rest, added
+
+
+def without_tags(text, added):
+    first, _line, rest = text.partition("\n")
+    if added and first == added:
+        return clean(rest)
+    if added and first.endswith(" " + added):
+        return clean(first[:-len(added) - 1] + _line + rest)
+    return text
+
+
 def find_block(page, block_id):
     """(start, end) offsets of the top-level block with this id, without trailing blank lines."""
     start = end = position = 0
@@ -149,7 +171,7 @@ def journal_text(note):
         return None
     page = read_file(journal_file(note["date"])).replace("\r\n", "\n")
     place = find_block(page, note["block"])
-    return parse_block(page[place[0]:place[1]])[0] if place else None
+    return without_tags(parse_block(page[place[0]:place[1]])[0], note.get("added", "")) if place else None
 
 
 # --- Platen's own copies ----------------------------------------------------
@@ -253,11 +275,14 @@ def command_move(args):
     if not text:
         raise PlatenError("The page is empty, so there is nothing to move to the journal page.")
     page, _message, _fresh = open_journal(datetime.date.today().isoformat(), args.template)
+    # The journal page has no project tags of its own, so they come along with the text.
+    text, _added = with_tags(text, note["tags"])
     page["text"] = "\n\n".join(part for part in (clean(page["text"]), text) if part)
     message = "Your note is on the journal page now. Ctrl+Enter saves it."
     if note["block"]:
         # Its own block goes when the journal page is saved, not before.
-        page.setdefault("absorbed", []).append({"block": note["block"], "date": note["date"], "saved": note["saved"]})
+        page.setdefault("absorbed", []).append({"block": note["block"], "date": note["date"], "saved": note["saved"],
+                                               "added": note.get("added", "")})
         message = f"Your note is on the journal page now. Ctrl+Enter saves it and removes the note's old entry of {note['date']}."
     store_note(page)
     # Set aside, not deleted.
@@ -284,7 +309,7 @@ def remove_absorbed(note):
         place = find_block(page, old["block"])
         if not place:
             continue
-        if parse_block(page[place[0]:place[1]])[0] != old["saved"]:
+        if without_tags(parse_block(page[place[0]:place[1]])[0], old.get("added", "")) != old["saved"]:
             kept.append(old["date"])
             continue
         page = page[:place[0]] + page[place[1]:].removeprefix("\n")
@@ -328,9 +353,13 @@ def read_input():
         template, date = given["template"], datetime.date.fromisoformat(given["date"]).isoformat()
         if not all(isinstance(value, str) for value in (note_id, text, template)):
             raise ValueError("id, text and template must be text")
+        tags = given.get("tags") or []
+        if not isinstance(tags, list) or not all(isinstance(tag, str) and TAG.fullmatch(tag) for tag in tags):
+            raise ValueError('the tags of its template must look like ["#eos", "#[[two words]]"]')
     except (ValueError, KeyError, TypeError) as problem:
         raise PlatenError(f"Platen got a note it cannot read ({problem}). Nothing was saved.") from None
     note = load_note(note_id) or new_note(note_id, template, date)
+    note["tags"] = tags
     note["text"], note["template"] = text, template
     return note
 
@@ -362,19 +391,21 @@ def command_save(_args):
     properties = None
     if place:
         now, properties = parse_block(page[place[0]:place[1]])
+        now = without_tags(now, note.get("added", ""))
         if now not in (note["saved"], text):
             place = properties = None
             note["block"] = None
             attention = True
             message = (f"This note was changed in Logseq while it was open here. Both versions are now in the journal of "
                        f"{note['date']}, yours is the last block. Delete the one you do not need.")
+    tagged, note["added"] = with_tags(text, note["tags"])
     if place:
-        page = page[:place[0]] + render_block(text, properties) + page[place[1]:]
+        page = page[:place[0]] + render_block(tagged, properties) + page[place[1]:]
     else:
         note["block"] = note["block"] or str(uuid.uuid4())
         if page and not page.endswith("\n"):
             page += "\n"
-        page += render_block(text, [f"id:: {note['block']}"]) + "\n"
+        page += render_block(tagged, [f"id:: {note['block']}"]) + "\n"
     # Remember the block before it exists: a crash in between must not file the note twice.
     store_note(note)
     write_whole(path, page.replace("\n", ending))

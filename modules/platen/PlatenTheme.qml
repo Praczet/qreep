@@ -18,6 +18,10 @@ QtObject {
     readonly property int marginRight: qreep.config.int("platen.marginRight", 84, 0, 400)
 
     // The calendar page: a date printed in two inks above the text.
+    // Where F7 shows the sheets: beside the page, right or left.
+    readonly property string browserSide: qreep.config.choice("platen.browserSide", "right", ["right", "left"])
+    readonly property int thumbWidth: 300
+    readonly property int thumbHeight: 226
     // The template of the journal page: calendar, month, or one of yours.
     readonly property string journalTemplate: String(qreep.config.get("platen.journalTemplate", "calendar"))
     property string calendarLanguage: qreep.config.choice("platen.calendarLanguage", "en", ["en", "pl", "fr"])

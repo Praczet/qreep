@@ -12,6 +12,8 @@ Item {
     readonly property alias editor: editor
     // function(event): bool. Sees every key first; true means it was used.
     property var keyHandler: null
+    // A small page in the browser: the sheet alone, from its top edge, in plain daylight.
+    property bool thumbnail: false
     property real seed: 1
     // One of templates/*.json. What it leaves out comes from the theme and settings.json.
     property var template: ({})
@@ -21,11 +23,11 @@ Item {
     readonly property int marginTop: number(area.top, pt.marginTop, 0, 2000)
     readonly property int marginLeft: number(area.left, pt.marginLeft, 0, sheetWidth * 0.45)
     readonly property int marginRight: number(area.right, pt.marginRight, 0, sheetWidth * 0.45)
-    readonly property int printHeight: ["calendar", "month"].indexOf(header.type) >= 0 ? number(header.height, 490, 100, 2000) : 0
+    readonly property int printHeight: ["calendar", "month", "project"].indexOf(header.type) >= 0 ? number(header.height, 490, 100, 2000) : 0
 
     readonly property real sheetWidth: Math.min(number(template.paperWidth, pt.paperWidth, 400, 2400), width - 40)
     readonly property real sheetX: Math.round((width - sheetWidth) / 2)
-    readonly property real typingY: height - pt.bottomGap
+    readonly property real typingY: thumbnail ? 24 + fontMetrics.ascent + marginTop + printHeight : height - pt.bottomGap
     // Width of one letter. Set by metrics below: bound to it, the late font load is a binding loop.
     property real advance: pt.fontPixelSize * 0.55
     readonly property int columns: Math.max(8, Math.floor((sheetWidth - marginLeft - marginRight) / advance))
@@ -48,7 +50,7 @@ Item {
     readonly property real paperTop: typingY - fontMetrics.ascent - marginTop - printHeight - feed * pt.lineHeight
     // From wherever its top edge is to below the screen, with room for the shadow.
     readonly property real drop: away * (height - Math.max(0, paperTop) + 40)
-    property real lampLevel: pt.lampOn ? pt.lampStrength : 0
+    property real lampLevel: pt.lampOn && !thumbnail ? pt.lampStrength : 0
 
     property string struckText: ""
     property int nextStrike: 0
@@ -241,7 +243,8 @@ Item {
 
         width: rootPlatenView.sheetWidth
         opacity: 0
-        focus: true
+        focus: !rootPlatenView.thumbnail
+        enabled: !rootPlatenView.thumbnail
         textFormat: TextEdit.PlainText
         persistentSelection: true
 
@@ -270,6 +273,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
+        visible: !rootPlatenView.thumbnail
         gradient: Gradient {
             orientation: Gradient.Horizontal
 
@@ -288,6 +292,7 @@ Item {
         width: rootPlatenView.sheetWidth
         height: Math.max(1, rootPlatenView.printHeight)
         visible: false
+        mipmap: rootPlatenView.thumbnail
         live: rootPlatenView.printHeight > 0
         sourceItem: Item {
             width: pass.width
@@ -296,7 +301,7 @@ Item {
             Loader {
                 anchors.fill: parent
                 active: rootPlatenView.printHeight > 0
-                sourceComponent: rootPlatenView.header.type === "month" ? pass.monthPrint : pass.dayPrint
+                sourceComponent: ({ month: pass.monthPrint, project: pass.projectPrint })[rootPlatenView.header.type] || pass.dayPrint
             }
         }
 
@@ -307,6 +312,15 @@ Item {
                 day: rootPlatenView.day
                 spot: pass.spot
                 side: pass.side
+            }
+        }
+        readonly property Component projectPrint: Component {
+            PlatenProjectPrint {
+                pt: rootPlatenView.pt
+                day: rootPlatenView.day
+                spot: pass.spot
+                side: pass.side
+                template: rootPlatenView.template
             }
         }
         readonly property Component monthPrint: Component {
@@ -336,7 +350,7 @@ Item {
         readonly property size printSize: Qt.size(rootPlatenView.sheetWidth, rootPlatenView.printHeight)
         readonly property point misprint: rootPlatenView.pt.misprint
         readonly property color printColor: rootPlatenView.pt.printColor
-        readonly property color spotColor: rootPlatenView.pt.printSpotColor
+        readonly property color spotColor: /^#[0-9a-fA-F]{6}$/.test(rootPlatenView.header.color) ? rootPlatenView.header.color : rootPlatenView.pt.printSpotColor
         readonly property real pad: 90
         readonly property size size: Qt.size(width, height)
         readonly property point lamp: Qt.point(rootPlatenView.carriage - x, rootPlatenView.typingY + rootPlatenView.pt.lampDrop)
@@ -400,6 +414,7 @@ Item {
         width: rootPlatenView.sheetWidth
         height: rootPlatenView.height
         layer.enabled: true
+        layer.mipmap: rootPlatenView.thumbnail
         layer.effect: ShaderEffect {
             readonly property real wear: rootPlatenView.pt.inkWear
             readonly property size size: Qt.size(width, height)
@@ -425,7 +440,7 @@ Item {
             // Rolled back, the sheet shows lines under the typing line too.
             // Let down, it shows earlier lines at the top of the screen.
             readonly property int bottomLine: rootPlatenView.caretLine + below - Math.floor(rootPlatenView.drop / rootPlatenView.pt.lineHeight)
-            readonly property int below: Math.ceil(rootPlatenView.pt.bottomGap / rootPlatenView.pt.lineHeight) + 1
+            readonly property int below: Math.ceil((rootPlatenView.height - rootPlatenView.typingY) / rootPlatenView.pt.lineHeight) + 1
 
             model: Math.max(0, Math.ceil(rootPlatenView.typingY / rootPlatenView.pt.lineHeight) + 1 + below)
 
@@ -458,7 +473,7 @@ Item {
         y: rootPlatenView.typingY
         width: 420 * unit
         height: rootPlatenView.height - y
-        visible: rootPlatenView.pt.guide
+        visible: rootPlatenView.pt.guide && !rootPlatenView.thumbnail
         opacity: rootPlatenView.pt.guideOpacity / 100
         fragmentShader: "PlatenGuide.frag.qsb"
     }
@@ -472,11 +487,12 @@ Item {
         height: 3
         radius: 1
         color: rootPlatenView.pt.caretColor
-        visible: rootPlatenView.pt.caret
+        visible: rootPlatenView.pt.caret && !rootPlatenView.thumbnail
     }
 
     MouseArea {
         anchors.fill: parent
+        enabled: !rootPlatenView.thumbnail
         cursorShape: Qt.IBeamCursor
 
         onPressed: mouse => {

@@ -10,6 +10,7 @@ Scope {
     // For the preview and tests: { PLATEN_DATA_DIR, PLATEN_LOGSEQ_DIR }
     property var environment: ({})
     readonly property string tool: decodeURIComponent(String(Qt.resolvedUrl("../../tools/platen/platen")).replace("file://", ""))
+    property QtObject templates: null
     // { id, template, date }, or null before the first one.
     property var note: null
     // The text as the tool last had it.
@@ -67,7 +68,9 @@ Scope {
     }
 
     function noteWith(text): string {
-        return JSON.stringify({ id: note.id, template: note.template, date: note.date, text: text });
+        const tags = templates ? templates.named(note.template).tags : null;
+
+        return JSON.stringify({ id: note.id, template: note.template, date: note.date, text: text, tags: Array.isArray(tags) ? tags : [] });
     }
 
     function enqueue(job) {

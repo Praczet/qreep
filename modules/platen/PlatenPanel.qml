@@ -17,6 +17,7 @@ PanelWindow {
     signal closeRequested
     signal journalRequested
     signal moveRequested
+    signal newNoteRequested(string template)
     signal stepRequested(string direction)
 
     anchors {
@@ -46,6 +47,7 @@ PanelWindow {
         onCloseRequested: rootPlatenPanel.closeRequested()
         onJournalRequested: rootPlatenPanel.journalRequested()
         onMoveRequested: rootPlatenPanel.moveRequested()
+        onNewNoteRequested: template => rootPlatenPanel.newNoteRequested(template)
         onStepRequested: direction => rootPlatenPanel.stepRequested(direction)
     }
 }

@@ -8,6 +8,7 @@ The typing line stays at the bottom of the screen and the sheet rolls to the cur
 | `toggle` | an empty sheet |
 | `last` | the note you touched last, saved or not |
 | `journal` | today's calendar page, with what you already typed on it (`platen.journalTemplate`: `calendar` or `month`) |
+| `project` | an empty sheet with the project templates beside it |
 | `template <name>` | an empty sheet of that template |
 
 The same call closes it again.
@@ -29,12 +30,26 @@ The same call closes it again.
 | --- | --- |
 | lamp, paper, cursor marks | `F2`, `F3`, `F4` |
 | paper outside the light, darker or brighter | `F5`, `F6` |
-| next template, calendar language | `F7`, `F8` |
+| find a template (pages beside the sheet; `platen.browserSide`), calendar language | `F7`, `F8` |
 | lit lines, fewer or more | `Ctrl+PageDown`, `Ctrl+PageUp` |
 | cone width, cone length | `Alt+Left/Right`, `Alt+Down/Up` |
 
-They save to `settings.json`. `F7` belongs to the note; on the journal page it sets
-`platen.journalTemplate`.
+They save to `settings.json`, except the template, which belongs to the note. On the journal
+page a calendar sets `platen.journalTemplate`; any other template opens a new note.
+
+## Templates
+
+One JSON file each, in `templates/` or your own in `~/.config/qreep/platen/`.
+
+| Key | Meaning |
+| --- | --- |
+| `title`, `search` | what `F7` finds it by, with the file name and the tags |
+| `tags` | added to the first line of the note's block, `["#eos", "#[[two words]]"]`; never shown in the text |
+| `header.type` | `calendar`, `month` or `project`; none is plain paper |
+| `header.title`, `subtitle`, `emblem`, `color` | for `project`; emblem `sunrise`, `dots` or `none`, color `"#rrggbb"` |
+| `header.height`, `header.margin`, `paperWidth` | sizes in pixels |
+| `area.top`, `left`, `right` | where you type |
+| `text` | what is on the page already |
 
 ## Where notes go
 

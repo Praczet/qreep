@@ -1,0 +1,19 @@
+{
+  "title": "Project",
+  "search": ["work", "notes"],
+  "tags": ["#project", "#note"],
+  "header": {
+    "type": "project",
+    "title": "Project",
+    "subtitle": "Project notes",
+    "emblem": "dots",
+    "height": 350,
+    "margin": 104
+  },
+  "area": {
+    "top": 48,
+    "left": 104,
+    "right": 104
+  },
+  "text": ""
+}

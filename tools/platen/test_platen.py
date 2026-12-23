@@ -190,6 +190,40 @@ class PlatenTests(unittest.TestCase):
         self.assertIn("already", self.run_platen("move", note={**self.journal(), "text": "x"}, fails=True))
         self.assertIn("empty", self.run_platen("move", note=self.run_platen("open", "new"), fails=True))
 
+    def test_template_tags(self):
+        tags = ["#eos", "#project", "#note"]
+        note = {**self.run_platen("open", "new", "--template", "eos"), "date": DAY, "tags": tags}
+        note = {**self.save(note, "Login fails\n- check WARD"), "tags": tags}
+        self.assertTrue(self.page.read_text().startswith("- Login fails #eos #project #note\n  id:: "))
+        again = self.run_platen("open", "last")
+        self.assertEqual((again["text"], again["dirty"]), ("Login fails\n- check WARD", False))
+        # A tag typed by hand is not added twice; the block stays one.
+        self.save(note, "Login fails #EOS again")
+        self.assertTrue(self.page.read_text().startswith("- Login fails #EOS again #project #note\n"))
+        self.page.write_text(self.page.read_text().replace("Login", "Sign-in"))
+        self.assertEqual(self.run_platen("open", "last")["text"], "Sign-in fails #EOS again")
+        self.save({**note, "tags": []}, "Sign-in fails")
+        self.assertEqual(self.page.read_text().split("\n")[0], "- Sign-in fails")
+        self.assertEqual(self.page.read_text().count("id::"), 1)
+
+    def test_tags_before_code(self):
+        note = {**self.run_platen("open", "new"), "date": DAY, "tags": ["#eos"]}
+        self.save(note, "```\ncode\n```")
+        self.assertRegex(self.page.read_text(), r"^- #eos\n  id:: \S+\n  ```\n  code\n  ```\n$")
+        self.assertEqual(self.run_platen("open", "last")["text"], "```\ncode\n```")
+
+    def test_tags_move_along(self):
+        note = {**self.run_platen("open", "new"), "tags": ["#eos"]}
+        note = {**self.save(note, "bug"), "tags": ["#eos"]}
+        page = self.run_platen("move", note=note)
+        self.assertEqual(page["text"], "bug #eos")
+        self.assertFalse(self.save(page, page["text"])["attention"])
+        self.assertEqual(self.today().read_text().count("bug"), 1)
+
+    def test_bad_tags(self):
+        self.assertIn("tags", self.run_platen("save", note={**self.journal(), "text": "x", "tags": ["eos"]}, fails=True))
+        self.assertFalse(self.page.exists())
+
     def test_empty_draft_leaves_nothing(self):
         self.run_platen("keep", note={**self.run_platen("open", "new"), "text": "  \n"})
         self.assertTrue(self.run_platen("open", "last")["fresh"])
