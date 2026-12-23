@@ -160,6 +160,15 @@ Item {
         }
     }
 
+    // In an interview the machine's questions are on the red half of the ribbon.
+    property string questionMark: ""
+
+    function isQuestion(line): bool {
+        const row = questionMark.length > 0 ? lines[line] : undefined;
+
+        return row !== undefined && text.startsWith(questionMark, text.lastIndexOf("\n", row.start - 1) + 1);
+    }
+
     function eject() {
         ejectAnimation.start();
     }
@@ -534,7 +543,7 @@ Item {
                 text: rootPlatenView.lines[line] ? rootPlatenView.lines[line].text.replace(/\t/g, " ") : ""
                 textFormat: Text.PlainText
                 renderType: Text.CurveRendering
-                color: rootPlatenView.pt.inkColor
+                color: rootPlatenView.isQuestion(line) ? rootPlatenView.pt.questionColor : rootPlatenView.pt.inkColor
                 font: metrics.font
             }
         }

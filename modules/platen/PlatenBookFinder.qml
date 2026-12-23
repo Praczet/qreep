@@ -142,6 +142,8 @@ Rectangle {
         }
 
         function onFailed(job, text) {
+            if (job !== "search" && job !== "write")
+                return;
             rootPlatenBookFinder.phase = rootPlatenBookFinder.rows.length > 0 ? "results" : "idle";
             if (job === "search")
                 rootPlatenBookFinder.searched = "";

@@ -5,9 +5,11 @@
   book shelf           all your book pages, for the browser
   book covers          fetches missing covers into Platen's data folder, one JSON line each
   book finish          marks --page NAME as finished on --date, or with --undo as being read again
+  book interview       --page NAME and the talk so far as {"text"} on stdin; the next question
+  book compose         the same; makes a draft of the page in Platen from your answers
   book write           a match from `search` as JSON on stdin; creates the page
 
-Options for search and write: --provider claude|codex|vibe|ollama, --model NAME.
+Options for search, write, interview and compose: --provider claude|codex|vibe|ollama, --model NAME.
 For write: --status, --medium, --no-ai.
 
 Facts come only from Open Library, Wikidata and (with GOOGLE_BOOKS_KEY) Google Books. The AI
@@ -28,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 
-from platen_books import BookError, covers, metadata, page, search, shelf, writer  # noqa: E402
+from platen_books import BookError, covers, interview, metadata, page, search, shelf, writer  # noqa: E402
 from platen_books.web import fetch_json  # noqa: E402
 
 
@@ -107,6 +109,41 @@ def command_finish(args):
     print(json.dumps({"page": args.page, "message": f"Back to {args.status}." if args.undo else f"Finished on {day}."}, ensure_ascii=False))
 
 
+def read_talk(args):
+    path = graph() / "pages" / f"{args.page}.md"
+    if "/" in args.page or not path.is_file():
+        raise BookError(f"There is no page {path}.")
+    try:
+        text = json.load(sys.stdin)["text"]
+        if not isinstance(text, str):
+            raise ValueError("text must be text")
+    except (ValueError, KeyError, TypeError) as problem:
+        raise BookError(f"This is not an interview ({problem}). Nothing was changed.") from None
+    facts = page.header(path.read_text(encoding="utf-8"))[0]
+    if facts.get("type", "").lower() != "book":
+        raise BookError(f"The page {args.page} is not a book page.")
+    return {**facts, "title": facts.get("title") or args.page}, text
+
+
+def command_interview(args):
+    facts, text = read_talk(args)
+    notes = platen()
+    question, enough = interview.next_question(facts, text, notes.open_page(args.page)[0]["text"], args.provider, args.model)
+    print(json.dumps({"question": interview.MARK + question, "enough": enough}, ensure_ascii=False))
+
+
+def command_compose(args):
+    facts, text = read_talk(args)
+    notes, headings = platen(), page.headings(graph())
+    written = interview.write_note(facts, text, notes.open_page(args.page)[0]["text"], headings, args.provider, args.model)
+    # Read again: that took a while, and the page may have changed in Logseq meanwhile.
+    note = notes.open_page(args.page)[0]
+    note["text"] = interview.merge(note["text"], written, headings)
+    notes.store_note(note)
+    notes.set_interview_aside(args.page)
+    print(json.dumps({"page": args.page, "message": "Your note, from your answers. Change what does not sound like you, then Esc saves it."}, ensure_ascii=False))
+
+
 def read_book():
     try:
         book = json.load(sys.stdin)
@@ -170,7 +207,7 @@ def command_write(args):
 def main():
     parser = argparse.ArgumentParser(prog="book", description="Finds a book and starts its Logseq page.")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, action in (("search", command_search), ("write", command_write)):
+    for name, action in (("search", command_search), ("write", command_write), ("interview", command_interview), ("compose", command_compose)):
         command = commands.add_parser(name)
         command.add_argument("--provider", default="claude")
         command.add_argument("--model", default="")
@@ -178,6 +215,8 @@ def main():
         if name == "search":
             command.add_argument("--enough", type=float, default=0.85, help="Below this score the AI is asked what was meant.")
             command.add_argument("query")
+        elif name != "write":
+            command.add_argument("--page", required=True)
         else:
             command.add_argument("--status", default="in-progress")
             command.add_argument("--medium", default="Kindle")
@@ -201,6 +240,12 @@ def main():
         return 1
     except (OSError, UnicodeDecodeError) as problem:
         print(f"A file could not be read or written ({problem}).", file=sys.stderr)
+        return 1
+    except Exception as problem:
+        # Platen's own errors: its module is loaded by path, so its class has no name here.
+        if type(problem).__name__ != "PlatenError":
+            raise
+        print(problem, file=sys.stderr)
         return 1
     return 0
 

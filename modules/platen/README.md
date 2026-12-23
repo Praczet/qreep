@@ -50,6 +50,17 @@ their own brightness outside the light (`platen.darkBrightness`).
 They save to `settings.json`, except the template, which belongs to the note. On the journal
 page a calendar sets `platen.journalTemplate`; any other template opens a new note.
 
+## Interview about a book
+
+`Ctrl+T` on a book in the shelf, or "Interview me about this book" in `Ctrl+/` on its page. The machine
+asks one question at a time (in red), Enter sends your answer, `Shift+Enter` is a new line. `Ctrl+Enter`
+has the note written from your answers only, sorted into the sections of your book template. It opens as
+a draft of the page: nothing is in Logseq before you save it, and no line that was there is changed.
+Esc keeps the talk for another day. A finished one is set aside in `~/Data/qreep/platen/interviews`,
+and `Ctrl+T` opens it again.
+
+Your answers and that one page go to `platen.bookAi`; with `ollama` they stay on this machine.
+
 ## Sound
 
 `platen.sound`: `typewriter` plays a keyboard pack of wayvibes from `~/.wayvibes/keyboard`

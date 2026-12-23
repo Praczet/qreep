@@ -15,7 +15,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
-from platen_books import BookError, covers, metadata, page, search, shelf, writer  # noqa: E402
+from platen_books import BookError, covers, interview, metadata, page, search, shelf, writer  # noqa: E402
 
 loader = importlib.machinery.SourceFileLoader("book_tool", str(HERE / "book"))
 tool = importlib.util.module_from_spec(importlib.util.spec_from_loader("book_tool", loader))
@@ -163,6 +163,55 @@ cover-source:: https://openlibrary.org/works/OL1W
         (self.graph / "pages/A.md").write_text("type:: book\ntitle:: A\n\n- loose\n- ## Main characters\n\t- **Sevro** f**k \u2014 in [[Red Rising]]\n\t  id:: 6512-ab\n\t-\n")
         self.assertEqual(self.run_tool("shelf")["books"][0]["notes"],
                          [{"heading": "", "text": "loose"}, {"heading": "Main characters", "text": "Sevro f**k \u2014 in Red Rising"}])
+
+    def talk(self, *args, text, fails=False):
+        return self.run_tool(*args, "--page", "A", book={"text": text}, fails=fails)
+
+    def test_interview(self):
+        path = self.graph / "pages/A.md"
+        path.write_text("type:: book\ntitle:: A\nmedium:: audio\n\n- ## One-line takeaway\n\t- Made by a machine.\n")
+        before, notes = path.read_text(), self.graph / "data/notes"
+        platen = tool.platen()
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            platen.answer(*platen.open_interview("A"))
+        opened = json.loads(out.getvalue())
+        self.assertEqual((opened["text"], opened["interview"]), ("» What stayed with you most from A?\n", "A"))
+        self.assertEqual(platen.all_notes(), [])  # A question alone is no draft.
+        self.assertIn("no answer yet", self.talk("interview", text=opened["text"], fails=True))
+        self.content.assert_not_called()
+
+        talk = opened["text"] + "Sevro.\nMaybe the end:: too."
+        self.content.return_value = {"heard": "Sevro, then.", "question": "Why\nhim?", "enough": False}
+        self.assertEqual(self.talk("interview", text=talk), {"question": "» Sevro, then. Why him?", "enough": False})
+        self.assertIn('"answer": "Sevro.\\nMaybe the end:: too."', self.content.call_args[0][0])
+        self.assertEqual(path.read_text(), before)
+
+        self.content.return_value = {"sections": [{"heading": "Mine", "entries": ["- I liked:: him.", " "]}, {"heading": "One-line takeaway", "entries": ["Sevro."]},
+                                                  {"heading": "Main characters", "entries": ["Sevro — maybe."]}, {"heading": "What it’s about", "entries": []}]}
+        self.assertEqual(self.talk("compose", text=talk)["page"], "A")
+        self.assertEqual(path.read_text(), before)  # Only a draft, until it is saved.
+        draft = platen.open_page("A")[0]
+        self.assertEqual(draft["text"], "## One-line takeaway\n- Sevro.\n- Made by a machine.\n\n## Main characters\n- Sevro — maybe.\n\n## Mine\n- I liked: him.")
+        self.assertTrue(platen.is_draft(draft))
+        self.assertEqual([entry.name[:5] for entry in notes.iterdir()], ["page-"])
+        self.assertIn("Sevro", json.loads(next((self.graph / "data/interviews").iterdir()).read_text())["text"] + "Sevro")
+        platen.file_note(draft)
+        self.assertEqual(path.read_text(), "type:: book\ntitle:: A\nmedium:: audio\n\n- ## One-line takeaway\n\t- Sevro.\n\t- Made by a machine.\n"
+                                           "- ## Main characters\n\t- Sevro — maybe.\n- ## Mine\n\t- I liked: him.\n")
+        self.content.return_value = {"sections": [{"heading": "Invented", "entries": ["x"]}]}
+        self.talk("compose", text=talk, fails=True)
+
+    def test_interview_keeps_every_line_of_the_page(self):
+        headings = ["One-line takeaway", "Main characters", "Personal note"]
+        note = {"One-line takeaway": ["new"], "Main characters": ["who"], "Personal note": ["me"]}
+        for text in ("", "loose", "## Personal note\n- old\n  - kid\n\n## Links\n- x", "- # A\n\t- deep\n- ## Main characters\n\t-\n- ## Links\n\t- x"):
+            merged = interview.merge(text, note, headings).split("\n")
+            for line in text.split("\n"):
+                self.assertTrue(not line.strip(" \t-") or line in merged, (line, merged))
+            for entry in ("new", "who", "me"):
+                self.assertEqual(sum(line.strip() == "- " + entry for line in merged), 1, merged)
+        self.assertEqual(interview.merge("## Personal note\n- old\n\n## Links\n- x", note, headings),
+                         "## One-line takeaway\n- new\n\n## Main characters\n- who\n\n## Personal note\n- old\n- me\n\n## Links\n- x")
 
     def test_covers_only_for_the_right_book(self):
         for name, author in (("The Curse of Chalion", "Lois McMaster Bujold"), ("Other", "Nobody")):

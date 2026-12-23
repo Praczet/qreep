@@ -22,6 +22,7 @@ QtObject {
         { group: "Note", icon: "󰈙", title: "Your drafts", keys: "Ctrl+D", words: "unsaved lost file throw away delete logseq", run: () => desk.showDrafts() },
         { group: "Note", icon: "󰅖", title: "Close, keep as a draft", keys: "Shift+Esc", words: "quit exit hide", run: () => desk.dismiss() },
         { group: "Books", icon: "󰂺", title: "Open your books", keys: "Ctrl+B", words: "shelf library covers reading finished", run: () => desk.showShelf("") },
+        { group: "Books", icon: "󰗊", title: "Interview me about this book", keys: "", words: "ask questions note personal talk ai", needsSheet: true, hidden: !desk.pageName, run: () => desk.interviewRequested(desk.pageName) },
         { group: "Books", icon: "󰍉", title: "Find a book and start its page", keys: "", words: "new add search author", run: () => desk.findBook("") },
         { group: "Look", icon: "󰌵", title: "Lamp", keys: "F2", words: "light on off", detail: pt.lampOn ? "on" : "off", stays: true, run: () => desk.press(Qt.Key_F2) },
         { group: "Look", icon: "󰏘", title: "Paper", keys: "F3", words: "theme dark night graphite midnight blue sepia aged bloom colour color", detail: pt.paper, stays: true, run: () => desk.press(Qt.Key_F3) },
@@ -94,9 +95,9 @@ QtObject {
         if (level === "templates")
             return rank(sheets(""), query);
         if (!query)
-            return all.filter(command => !command.searchOnly);
+            return all.filter(command => !command.searchOnly && !command.hidden);
         // Whatever it is, it may be a book.
-        return rank(all.concat(sheets("New note: ")), query).concat([
+        return rank(all.filter(command => !command.hidden).concat(sheets("New note: ")), query).concat([
             { group: "Books", icon: "󰂺", title: "Look for “" + words + "” in your books", keys: "", run: () => desk.showShelf(words) },
             { group: "Books", icon: "󰍉", title: "Start a page for the book “" + words + "”", keys: "", run: () => desk.findBook(words) }
         ]);

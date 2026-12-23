@@ -55,6 +55,8 @@ QtObject {
     readonly property string calendarCapsFamily: calendarCapsFace.name
     readonly property color printColor: isDark ? "#e8dcc4" : "#211c1e"
     readonly property color printSpotColor: isDark ? "#d8452c" : "#c4361f"
+    // The machine's questions in an interview. They must be readable outside the light too.
+    readonly property color questionColor: isDark ? "#ff8f70" : printSpotColor
     // How far the colour pass missed the black one, in pixels.
     readonly property point misprint: Qt.point(4, -3)
 

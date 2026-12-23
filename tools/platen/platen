@@ -6,6 +6,7 @@
   platen open journal [--date YYYY-MM-DD] [--template NAME]
   platen open note --id ID
   platen open page --page NAME   a page of the graph, for example a book
+  platen open interview --page NAME   the talk about that book, new or where it stopped
   platen open older --id ID
   platen open newer --id ID
   platen move     note JSON on stdin; puts its text on today's journal page, as a draft
@@ -282,6 +283,57 @@ def page_facts(name):
             "title": facts.get("title") or name, "cover": next((path for path in [cover, *fetched] if path and os.path.exists(path)), "")}
 
 
+# --- an interview about a book ----------------------------------------------
+# A note of its own, with "interview" naming the page. It is never saved to Logseq: `book compose`
+# makes a draft of the page from it, and then it goes to the folder "interviews".
+
+QUESTION = "» "
+
+
+def answered(text):
+    return any(line.strip() and not line.startswith(QUESTION) for line in text.split("\n"))
+
+
+def page_note_id(name, kind="page"):
+    return f"{kind}-" + hashlib.sha1(name.encode()).hexdigest()[:20]
+
+
+def finished_interview(note_id):
+    return notes_dir().parent / "interviews" / note_path(note_id).name
+
+
+def open_interview(name):
+    if not page_file(name).is_file():
+        raise PlatenError(f"There is no page {page_file(name)}.")
+    note_id = page_note_id(name, "interview")
+    note, aside = load_note(note_id), finished_interview(note_id)
+    if note is None and aside.is_file():
+        note = json.loads(aside.read_text(encoding="utf-8"))
+    if note is None:
+        note = {**new_note(note_id, "book", datetime.date.today().isoformat()), "interview": name,
+                "text": f"{QUESTION}What stayed with you most from {page_facts(name)['title']}?\n"}
+    store_note(note)
+    return note, "Your interview so far." if answered(note["text"]) else ""
+
+
+def open_page(name, template=None):
+    path = page_file(name)
+    if not path.is_file():
+        raise PlatenError(f"There is no page {path}.")
+    note = load_note(page_note_id(name))
+    if note is None:
+        text = paper_of(split_page(read_file(path))[1])[0]
+        note = {**new_note(page_note_id(name), template or "book", datetime.date.today().isoformat()), "page": name, "text": text, "saved": text}
+    return catch_up(note)
+
+
+def set_interview_aside(name):
+    note_id = page_note_id(name, "interview")
+    if note_path(note_id).exists():
+        finished_interview(note_id).parent.mkdir(exist_ok=True)
+        os.replace(note_path(note_id), finished_interview(note_id))
+
+
 # --- Platen's own copies ----------------------------------------------------
 
 def note_path(note_id):
@@ -327,11 +379,14 @@ def answer(note, message="", fresh=False, attention=False, moved=False):
         text = re.sub(r"^( *)-$", r"\1- ", text, flags=re.M)
     print(json.dumps({"id": note["id"], "template": note["template"], "date": note["date"], "text": text,
                       "dirty": dirty, "fresh": fresh, "message": message, "attention": attention, "moved": moved,
-                      "book": page_facts(note["page"]) if note.get("page") else None}, ensure_ascii=False))
+                      "page": note.get("page") or "", "interview": note.get("interview") or "",
+                      "book": page_facts(note.get("page") or note["interview"]) if note.get("page") or note.get("interview") else None}, ensure_ascii=False))
 
 
 def catch_up(note):
     """Logseq may have a newer version. It wins, unless there is an unsaved draft here."""
+    if note.get("interview"):
+        return note, ""
     if is_draft(note):
         return note, f"This is your unsaved draft. Ctrl+Enter files it {'on its page' if note.get('page') else 'in the journal'}." if note["text"].strip() else ""
     now = journal_text(note)
@@ -357,6 +412,8 @@ def all_notes():
     for path in notes_dir().glob("*.json"):
         try:
             note = json.loads(path.read_text(encoding="utf-8"))
+            if note.get("interview") and not answered(note["text"]):
+                continue  # Only the first question.
             if note["text"].strip() and note["updated"] and note["id"] == path.stem:
                 notes.append(note)
         except (ValueError, KeyError, TypeError, AttributeError, OSError):
@@ -388,6 +445,8 @@ def command_move(args):
     note = read_input()
     if note["id"].startswith("journal-"):
         raise PlatenError("This is a journal page already. Nothing was moved.")
+    if note.get("interview"):
+        raise PlatenError("This is an interview. It stays with its book; nothing was moved.")
     if note.get("page"):
         raise PlatenError(f"This note is the page {note['page']} in Logseq. It stays there; nothing was moved.")
     text = clean(note["text"])
@@ -448,17 +507,11 @@ def command_open(args):
     if args.which == "new":
         return answer(new_note(str(uuid.uuid4()), args.template or "plain", today), fresh=True)
     if args.which == "page":
-        path = page_file(args.page)
-        if not path.is_file():
-            raise PlatenError(f"There is no page {path}.")
-        note_id = "page-" + hashlib.sha1(args.page.encode()).hexdigest()[:20]
-        note = load_note(note_id)
-        if note is None:
-            text = paper_of(split_page(read_file(path))[1])[0]
-            note = {**new_note(note_id, args.template or "book", today), "page": args.page, "text": text, "saved": text}
-        note, news = catch_up(note)
+        note, news = open_page(args.page, args.template)
         store_note(note)  # So that the last note is this one.
         return answer(note, news)
+    if args.which == "interview":
+        return answer(*open_interview(args.page))
     if args.which == "note":
         note = load_note(args.id)
         if note is None:
@@ -511,9 +564,9 @@ def command_save(_args):
 def answer_drafts(message="", attention=False):
     drafts = sorted(filter(is_draft, all_notes()), key=lambda note: note["updated"], reverse=True)
     print(json.dumps({"message": message, "attention": attention, "drafts": [
-        {"id": note["id"], "template": note["template"], "date": note["date"], "updated": note["updated"], "page": note.get("page", ""),
+        {"id": note["id"], "template": note["template"], "date": note["date"], "updated": note["updated"], "page": f"Interview: {note['interview']}" if note.get("interview") else note.get("page", ""),
          # Changed after it was saved: Logseq has an older version.
-         "changed": note["saved"] is not None, "text": clean(note["text"])[:600]} for note in drafts]}, ensure_ascii=False))
+         "changed": note["saved"] is not None, "text": "\n".join(line for line in clean(note["text"]).split("\n") if not (note.get("interview") and line.startswith(QUESTION)))[:600]} for note in drafts]}, ensure_ascii=False))
 
 
 def draft_of(note_id):
@@ -564,6 +617,8 @@ def command_restore(args):
 def file_note(note):
     """Writes the note to its page or the journal. Returns what to say, and if it needs a look."""
     text = clean(note["text"])
+    if note.get("interview"):
+        raise PlatenError("This is an interview, not a note yet. Open it and press Ctrl+Enter: that writes the note from your answers.")
     if not text:
         raise PlatenError("The page is empty, so nothing was saved. The journal is unchanged.")
     # First here: whatever goes wrong with the journal, the text is safe.
@@ -617,7 +672,7 @@ def main():
     parser = argparse.ArgumentParser(prog="platen", description="Opens, keeps and files Platen's notes.")
     commands = parser.add_subparsers(dest="command", required=True)
     opener = commands.add_parser("open", help="Print a note as JSON.")
-    opener.add_argument("which", choices=["new", "last", "journal", "note", "page", "older", "newer"])
+    opener.add_argument("which", choices=["new", "last", "journal", "note", "page", "interview", "older", "newer"])
     opener.add_argument("--page", default="")
     opener.add_argument("--template")
     opener.add_argument("--date")

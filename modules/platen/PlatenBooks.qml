@@ -18,6 +18,9 @@ Scope {
 
     signal found(var answer)
     signal written(var answer)
+    // The next question of an interview, and the note made from one.
+    signal asked(var answer)
+    signal composed(var answer)
     signal failed(string job, string message)
 
     function search(query) {
@@ -26,6 +29,11 @@ Scope {
 
     function write(book, status, medium, useAi) {
         start("write", ["--status", status, "--medium", medium].concat(useAi ? [] : ["--no-ai"]), JSON.stringify(book));
+    }
+
+    // interview | compose. The talk goes to the AI of platen.bookAi, with that book's page.
+    function talk(name, page, text) {
+        start(name, ["--page", page], JSON.stringify({ text: text }));
     }
 
     function start(name, args, input) {
@@ -71,6 +79,10 @@ Scope {
             failed(job, errorOutput.trim() || tool + " stopped with exit status " + exitCode + " and no explanation.");
         else if (job === "search")
             found(answer);
+        else if (job === "interview")
+            asked(answer);
+        else if (job === "compose")
+            composed(answer);
         else
             written(answer);
     }

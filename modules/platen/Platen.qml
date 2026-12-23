@@ -87,6 +87,7 @@ Scope {
 
         onPageRequested: (page, line) => rootPlaten.openPage(page, line)
         onBookWanted: title => rootPlaten.findBook(title)
+        onInterviewWanted: page => rootPlaten.interview(page)
         onOpenChanged: {
             if (!open && !rootPlaten.open)
                 platenLibrary.stop();
@@ -174,6 +175,7 @@ Scope {
             sounds: platenSounds
 
             onCloseRequested: rootPlaten.hide()
+            onInterviewRequested: page => rootPlaten.interview(page)
             onAnnounced: (title, message) => rootPlaten.announce(title, message)
             onDraftRequested: (id, template) => rootPlaten.openDraft(id, template)
             onJournalRequested: rootPlaten.switchJournal()
@@ -304,13 +306,23 @@ Scope {
     }
 
     function openPage(page, line) {
+        makeRoom();
+        platenService.openPage(page, line);
+    }
+
+    // The talk about a book, new or where it stopped.
+    function interview(page) {
+        makeRoom();
+        platenService.openInterview(page);
+    }
+
+    function makeRoom() {
         if (open && desk)
             desk.leave();
         closeTimer.stop();
         cameFrom = null;
         entry = "";
         open = true;
-        platenService.openPage(page, line);
     }
 
     function hide() {

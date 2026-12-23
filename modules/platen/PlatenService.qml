@@ -54,6 +54,10 @@ Scope {
         enqueue({ kind: "drafts", args: id ? [what, "--id", id] : [what], input: "" });
     }
 
+    function openInterview(page) {
+        enqueue({ kind: "open", args: ["open", "interview", "--page", page], input: "" });
+    }
+
     // The line the page opens at; the desk goes there and clears it.
     property string landing: ""
 

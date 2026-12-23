@@ -93,6 +93,7 @@ Rectangle {
     // For the settings, so the shelf looks the same next time.
     signal looked(string key, var value)
     signal wanted(string title)
+    signal interviewWanted(string page)
     signal closed
     signal modeToggleRequested
 
@@ -192,6 +193,18 @@ Rectangle {
             return;
         picker.open(current.finished);
         isPicking = true;
+    }
+
+    // A talk about the chosen book, for the notes you did not write.
+    function interview() {
+        if (!current || current.stack)
+            return;
+        if (current.status === "to-read") {
+            tell("You have not read this one yet.", false);
+            return;
+        }
+        putAway();
+        interviewWanted(current.page);
     }
 
     function mark(date) {
@@ -512,6 +525,8 @@ Rectangle {
             }
             if (event.key === Qt.Key_F && isCtrl)
                 shelf.pick();
+            else if (event.key === Qt.Key_T && isCtrl)
+                shelf.interview();
             else if (event.key === Qt.Key_Escape && shelf.isInStack)
                 shelf.leaveStack();
             else if (event.key === Qt.Key_Escape || (event.key === Qt.Key_B && isCtrl))
@@ -931,7 +946,7 @@ Rectangle {
             Small {
                 width: parent.width
                 visible: side.book.stub && side.book.status === "finished" && rootPlatenShelf.hits.length === 0
-                text: "No words of your own yet."
+                text: "No words of your own yet. Ctrl+T asks you for them."
             }
             Small {
                 width: parent.width
@@ -1032,7 +1047,7 @@ Rectangle {
                 visible: !side.book.stack
                 wrapMode: Text.Wrap
                 elide: Text.ElideNone
-                text: !rootPlatenShelf.isPicking ? side.book.status === "finished" ? "Ctrl+F: change the date" : "Ctrl+F: finished it"
+                text: !rootPlatenShelf.isPicking ? (side.book.status === "finished" ? "Ctrl+F: change the date" : "Ctrl+F: finished it") + (side.book.status === "to-read" ? "" : "  ·  Ctrl+T: interview")
                     : "Enter saves  ·  arrows, PgUp PgDn  ·  Home: today  ·  Esc" + (side.book.status === "finished" ? "  ·  Backspace: not finished" : "")
             }
         }

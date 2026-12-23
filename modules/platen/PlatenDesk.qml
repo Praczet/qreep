@@ -55,6 +55,7 @@ Item {
     readonly property string message: note.text
 
     signal closeRequested
+    signal interviewRequested(string page)
     // For a message that outlives the paper.
     signal announced(string title, string message)
     signal draftRequested(string id, string template)
@@ -87,10 +88,113 @@ Item {
     // An empty sheet, which is where the drafts are mentioned.
     property bool isFresh: false
 
+    // The page in Logseq this sheet is, and the one it is an interview about. Often neither.
+    property string pageName: ""
+    property string interview: ""
+    readonly property bool asking: books.busy && (books.job === "interview" || books.job === "compose")
+    // The question the machine is typing, and how much of it is on the paper.
+    property string question: ""
+    property int typedLetters: 0
+    // The next sheet has a note that was just written for you: Esc saves it.
+    property bool pendingUnsettled: false
+    readonly property string mark: "» "
+
+    // Everything on the paper goes along, so what you changed further up counts too.
+    function answerQuestion() {
+        if (asking || changing)
+            return;
+        typeAll();
+        if (view.text.slice(view.text.lastIndexOf(mark)).split("\n").slice(1).join("").trim().length === 0) {
+            say("Type your answer first. Or press Ctrl+Enter to write the note from what is here.", false);
+            return;
+        }
+        keep();
+        say("", false);
+        books.talk("interview", interview, view.text);
+    }
+
+    function writeNote() {
+        if (asking || changing)
+            return;
+        keep();
+        say("", false);
+        books.talk("compose", interview, view.text);
+    }
+
+    // The rest of the question at once.
+    function typeAll() {
+        const rest = question.slice(typedLetters);
+
+        question = "";
+        typedLetters = 0;
+        if (rest.length > 0)
+            view.editor.insert(view.editor.length, rest);
+    }
+
+    Timer {
+        interval: 22
+        repeat: true
+        running: rootPlatenDesk.question.length > 0
+        onTriggered: {
+            const desk = rootPlatenDesk;
+            const letter = desk.question.charAt(desk.typedLetters);
+
+            view.editor.insert(view.editor.length, letter);
+            desk.typedLetters++;
+            // Not for every letter: it types faster than anyone can hear.
+            if (desk.typedLetters % 4 === 0 && desk.sounds)
+                desk.sounds.play(desk.sounds.letterKey, 0.4);
+            if (desk.typedLetters >= desk.question.length)
+                desk.typeAll();
+        }
+    }
+
+    Timer {
+        id: askTimer
+
+        property int seconds: 0
+
+        interval: 1000
+        repeat: true
+        running: rootPlatenDesk.asking
+        onRunningChanged: seconds = 0
+        onTriggered: seconds++
+    }
+
+    Connections {
+        target: rootPlatenDesk.books
+
+        function onAsked(answer) {
+            if (!rootPlatenDesk.interview)
+                return;
+            const added = (view.text.endsWith("\n") ? "\n" : "\n\n") + answer.question + "\n";
+
+            // Kept whole at once: the typing is only for show.
+            rootPlatenDesk.service.keep(view.text + added);
+            rootPlatenDesk.typedLetters = 0;
+            rootPlatenDesk.question = added;
+            if (answer.enough)
+                rootPlatenDesk.say("That is enough for a note. Ctrl+Enter writes it, or answer one more.", false);
+        }
+
+        function onComposed(answer) {
+            if (rootPlatenDesk.interview !== answer.page)
+                return;
+            rootPlatenDesk.pendingMessage = answer.message;
+            rootPlatenDesk.pendingUnsettled = true;
+            rootPlatenDesk.pageRequested(answer.page, "");
+        }
+
+        function onFailed(job, message) {
+            if (job === "interview" || job === "compose")
+                rootPlatenDesk.say(message.replace(/[.\s]*$/, ". ") + "Your answers are kept. " + (job === "compose" ? "Ctrl+Enter" : "Enter") + " tries again.", true);
+        }
+    }
+
     // Every way of putting the paper away goes through here. What you typed is saved to Logseq
     // first; if that fails the sheet stays up and says why, and the next Esc keeps a draft.
     function close() {
-        if (saving || changing || view.text === settledText || view.text.trim().length === 0)
+        if (interview || saving || changing || view.text === settledText || view.text.trim().length === 0)
             dismiss();
         else
             save();
@@ -98,9 +202,17 @@ Item {
 
     // Closes without saving, and says so when that leaves a draft.
     function dismiss() {
-        if (!changing && !saving && view.text.trim().length > 0 && (isDraft || view.text !== settledText))
+        typeAll();
+        if (interview && isTalked())
+            announced("Interview kept", "Ctrl+T on the book in your shelf goes on with it.");
+        else if (!interview && !changing && !saving && view.text.trim().length > 0 && (isDraft || view.text !== settledText))
             announced("Kept as a draft", "Not in Logseq yet. Ctrl+D in Platen lists your drafts.");
         closeRequested();
+    }
+
+    // Anything of yours between the questions.
+    function isTalked(): bool {
+        return view.text.split("\n").some(line => line.trim().length > 0 && !line.startsWith(mark));
     }
 
     // Keeps the draft and lets the sheet down. arrive() brings the next one.
@@ -189,7 +301,13 @@ Item {
         const parts = answer.date.split("-").map(Number);
         const template = templates.named(answer.template);
 
+        // Another sheet: nobody waits for that answer any more.
+        if (asking)
+            books.stop();
+        question = "";
         saving = false;
+        pageName = answer.page || "";
+        interview = answer.interview || "";
         view.template = template;
         view.book = answer.book || null;
         view.day = new Date(parts[0], parts[1] - 1, parts[2]);
@@ -199,22 +317,28 @@ Item {
         // The template's own words are not a draft yet.
         service.keptText = view.text;
         // Text that was just moved here still has to be saved.
-        settledText = answer.moved ? "" : view.text;
+        settledText = answer.moved || pendingUnsettled ? "" : view.text;
+        pendingUnsettled = false;
         isDraft = answer.dirty;
         isFresh = answer.fresh;
         if (isFresh)
             service.askDrafts("drafts", "");
         takeKeys();
-        say(answer.message || pendingMessage, false);
+        say(pendingMessage || answer.message, false);
         pendingMessage = "";
     }
 
     function keep() {
+        typeAll();
         if (!changing)
             service.keep(view.text);
     }
 
     function save() {
+        if (interview) {
+            writeNote();
+            return;
+        }
         if (saving || changing)
             return;
         saving = true;
@@ -415,6 +539,10 @@ Item {
             pendingPick = name;
             return;
         }
+        if (interview) {
+            newNoteRequested(name);
+            return;
+        }
         if (name === service.note.template)
             return;
 
@@ -467,8 +595,18 @@ Item {
                 close();
             return true;
         }
+        // Do not make anyone wait for the typing.
+        if (question.length > 0 && !modifierOnly)
+            typeAll();
         if (enter && (event.modifiers & Qt.ControlModifier)) {
             save();
+            return true;
+        }
+        if (enter && interview) {
+            if (event.modifiers & Qt.ShiftModifier)
+                view.editor.insert(view.cursorPosition, "\n");
+            else
+                answerQuestion();
             return true;
         }
         if (event.key === Qt.Key_J && event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier)) {
@@ -506,7 +644,8 @@ Item {
 
         anchors.fill: parent
         pt: rootPlatenDesk.pt
-        readOnly: rootPlatenDesk.saving || rootPlatenDesk.changing || !rootPlatenDesk.shown
+        questionMark: rootPlatenDesk.interview ? rootPlatenDesk.mark : ""
+        readOnly: rootPlatenDesk.asking || rootPlatenDesk.question.length > 0 || rootPlatenDesk.saving || rootPlatenDesk.changing || !rootPlatenDesk.shown
         keyHandler: event => rootPlatenDesk.handleKey(event)
 
         onSounded: (code, loudness) => {
@@ -517,7 +656,7 @@ Item {
         onTextChanged: {
             if (note.isError)
                 rootPlatenDesk.say("", false);
-            if (rootPlatenDesk.shown && !rootPlatenDesk.saving && !rootPlatenDesk.changing)
+            if (rootPlatenDesk.shown && !rootPlatenDesk.saving && !rootPlatenDesk.changing && rootPlatenDesk.question.length === 0)
                 keepTimer.start();
         }
     }
@@ -645,6 +784,7 @@ Item {
 
         onChosen: (page, line) => rootPlatenDesk.pageRequested(page, line)
         onWanted: title => rootPlatenDesk.findBook(title)
+        onInterviewWanted: page => rootPlatenDesk.interviewRequested(page)
         onLooked: (key, value) => rootPlatenDesk.set(key, value, "Shelf")
         onClosed: view.editor.forceActiveFocus()
     }
@@ -679,16 +819,21 @@ Item {
         onClosed: view.editor.forceActiveFocus()
     }
 
-    // On an empty sheet only, and gone with the first letter.
+    // How an interview works, for as long as there is one. On an empty sheet the drafts, gone with
+    // the first letter.
     Text {
         readonly property int count: drafts.rows.length
+        readonly property string wait: askTimer.seconds > 1 ? "  " + askTimer.seconds + " s" : ""
+        readonly property bool isDraftHint: rootPlatenDesk.isFresh && count > 0 && view.text === rootPlatenDesk.settledText
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: 48
-        opacity: rootPlatenDesk.isFresh && count > 0 && !rootPlatenDesk.changing && view.text === rootPlatenDesk.settledText && note.opacity === 0 && !drafts.shown && !shelf.shown ? 0.75 : 0
+        opacity: (rootPlatenDesk.interview || isDraftHint) && !rootPlatenDesk.changing && note.opacity === 0 && !drafts.shown && !shelf.shown ? 0.75 : 0
         color: rootPlatenDesk.pt.messageColor
         font.pixelSize: 16
-        text: count === 1 ? "1 draft is not in Logseq  ·  Ctrl+D" : count + " drafts are not in Logseq  ·  Ctrl+D"
+        text: rootPlatenDesk.asking ? (rootPlatenDesk.books.job === "compose" ? "Writing the note from your answers…" : "Reading your answer…") + wait + "   Esc: later"
+            : rootPlatenDesk.interview ? "Enter: answer  ·  Shift+Enter: new line  ·  Ctrl+Enter: write the note  ·  Esc: later"
+            : count === 1 ? "1 draft is not in Logseq  ·  Ctrl+D" : count + " drafts are not in Logseq  ·  Ctrl+D"
 
         Behavior on opacity {
             NumberAnimation {

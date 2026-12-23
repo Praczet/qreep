@@ -20,6 +20,7 @@ Scope {
 
     signal pageRequested(string page, string line)
     signal bookWanted(string title)
+    signal interviewWanted(string page)
 
     onShelfChanged: settle()
 
@@ -76,6 +77,10 @@ Scope {
             Qt.callLater(rootPlatenBookshelf.leaveFor, "book", title, "");
         }
 
+        function onInterviewWanted(page) {
+            Qt.callLater(rootPlatenBookshelf.leaveFor, "interview", page, "");
+        }
+
         function onLooked(key, value) {
             if (!rootPlatenBookshelf.theme.config.set("platen." + key, value))
                 rootPlatenBookshelf.refuse();
@@ -115,6 +120,8 @@ Scope {
             hide();
         if (what === "page")
             pageRequested(name, line);
+        else if (what === "interview")
+            interviewWanted(name);
         else
             bookWanted(name);
     }

@@ -1,7 +1,8 @@
 """The AI part. It guesses which book was meant, and writes what a back cover would tell.
 
 Every provider gets one prompt and one JSON schema and returns an object, which is checked
-here again. None of them gets tools, and none gets anything from the notes.
+here again. None of them gets tools. Only interview.py sends anything from your notes: the answers you
+gave and that one book's page.
 """
 import json
 import os
