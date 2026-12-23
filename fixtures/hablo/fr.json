@@ -191,6 +191,10 @@
           "carte ratée : la jeter pour de bon"
         ],
         [
+          "Ctrl+Entrée",
+          "plein écran, ou fenêtre"
+        ],
+        [
           "Échap",
           "quitter"
         ]
@@ -364,6 +368,10 @@
         [
           "Ctrl+Del",
           "bad card: throw it away for good"
+        ],
+        [
+          "Ctrl+Enter",
+          "full screen, or window"
         ],
         [
           "Esc",

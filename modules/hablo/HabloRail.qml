@@ -6,18 +6,18 @@ import "../../components" as Components
 Item {
     id: rootHabloRail
 
-    required property QtObject window
-    readonly property QtObject st: window.st
-    readonly property QtObject look: window.theme.modules.qyuiLook
+    required property QtObject body
+    readonly property QtObject st: body.st
+    readonly property QtObject look: body.theme.modules.qyuiLook
     readonly property var icons: ({ hangman: "󰚌", puzzle: "󰐱", cover: "󰈈", definition: "󰉾", cards: "󰘸", ladder: "󰓍", understand: "󰗚", carnet: "󰠮" })
     readonly property int carnetGap: st.sectionSpacing
 
     function t(key) {
-        return window.service.ui(window.interfaceLanguage, key);
+        return body.service.ui(body.interfaceLanguage, key);
     }
 
     function itemY(index) {
-        return index * st.railItemHeight + (window.tabs[index] === "carnet" ? carnetGap : 0);
+        return index * st.railItemHeight + (body.tabs[index] === "carnet" ? carnetGap : 0);
     }
 
     Item {
@@ -79,24 +79,24 @@ Item {
         anchors.top: slogan.bottom
         anchors.topMargin: rootHabloRail.st.sectionSpacing
         width: parent.width
-        height: rootHabloRail.itemY(rootHabloRail.window.tabs.length)
+        height: rootHabloRail.itemY(rootHabloRail.body.tabs.length)
 
         Components.QyGlide {
             tokens: rootHabloRail.look
             width: parent.width
             rowHeight: rootHabloRail.st.railItemHeight
-            targetY: rootHabloRail.itemY(rootHabloRail.window.tabs.indexOf(rootHabloRail.window.task))
+            targetY: rootHabloRail.itemY(rootHabloRail.body.tabs.indexOf(rootHabloRail.body.task))
         }
 
         Repeater {
-            model: rootHabloRail.window.tabs
+            model: rootHabloRail.body.tabs
 
             Item {
                 id: entry
 
                 required property string modelData
                 required property int index
-                readonly property bool active: rootHabloRail.window.task === modelData
+                readonly property bool active: rootHabloRail.body.task === modelData
                 readonly property bool showsRungs: modelData === "ladder" && active
 
                 y: rootHabloRail.itemY(index)
@@ -133,7 +133,7 @@ Item {
                     spacing: rootHabloRail.st.carnetDotSpacing
 
                     Repeater {
-                        model: entry.showsRungs ? rootHabloRail.window.service.rungTasks.length : 0
+                        model: entry.showsRungs ? rootHabloRail.body.service.rungTasks.length : 0
 
                         Rectangle {
                             required property int index
@@ -141,9 +141,9 @@ Item {
                             width: rootHabloRail.st.rungDotSize
                             height: rootHabloRail.st.rungDotSize
                             radius: width / 2
-                            color: index < rootHabloRail.window.currentRung ? rootHabloRail.st.accentColor : "transparent"
+                            color: index < rootHabloRail.body.currentRung ? rootHabloRail.st.accentColor : "transparent"
                             border.width: 1
-                            border.color: index <= rootHabloRail.window.currentRung ? rootHabloRail.st.accentColor : rootHabloRail.st.secondaryTextColor
+                            border.color: index <= rootHabloRail.body.currentRung ? rootHabloRail.st.accentColor : rootHabloRail.st.secondaryTextColor
                         }
                     }
                 }
@@ -154,7 +154,7 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: rootHabloRail.window.taskRequested(entry.modelData)
+                    onClicked: rootHabloRail.body.taskRequested(entry.modelData)
                 }
             }
         }
@@ -167,8 +167,8 @@ Item {
         anchors.bottomMargin: rootHabloRail.st.sectionSpacing
 
         Text {
-            text: rootHabloRail.window.service.streak
-            color: rootHabloRail.window.service.streak > 0 ? rootHabloRail.st.accentColor : rootHabloRail.st.faintTextColor
+            text: rootHabloRail.body.service.streak
+            color: rootHabloRail.body.service.streak > 0 ? rootHabloRail.st.accentColor : rootHabloRail.st.faintTextColor
             font.pixelSize: rootHabloRail.st.railStreakPixelSize
             font.weight: Font.DemiBold
         }
@@ -180,8 +180,8 @@ Item {
         }
     }
 
-    // The interface language (the word being learned stays what it is), and the
-    // way into F1 for anyone who has not met F1 yet.
+    // The interface language (the word being learned stays what it is), the way
+    // into F1 for anyone who has not met F1 yet, and window or full screen.
     Row {
         id: chips
 
@@ -190,14 +190,14 @@ Item {
         spacing: 8
 
         Repeater {
-            model: [rootHabloRail.window.interfaceLanguage.toUpperCase(), "?"]
+            model: [rootHabloRail.body.interfaceLanguage.toUpperCase(), "?", rootHabloRail.st.mode === "page" ? "⤡" : "⤢"]
 
             Rectangle {
                 id: chip
 
                 required property string modelData
                 required property int index
-                readonly property bool active: index === 1 && rootHabloRail.window.helpOpen
+                readonly property bool active: index === 1 && rootHabloRail.body.helpOpen
 
                 width: rootHabloRail.st.languageBadgeSize
                 height: width
@@ -220,9 +220,11 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         if (chip.index === 0)
-                            rootHabloRail.window.interfaceToggled();
+                            rootHabloRail.body.interfaceToggled();
+                        else if (chip.index === 1)
+                            rootHabloRail.body.helpOpen = !rootHabloRail.body.helpOpen;
                         else
-                            rootHabloRail.window.helpOpen = !rootHabloRail.window.helpOpen;
+                            rootHabloRail.body.modeToggleRequested();
                     }
                 }
             }

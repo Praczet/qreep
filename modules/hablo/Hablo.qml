@@ -15,6 +15,7 @@ Scope {
     // hangman | puzzle | cover | definition | cards | ladder | understand | carnet
     property string task: "hangman"
     readonly property alias service: habloService
+    readonly property string mode: theme.modules.hablo.mode
 
     HabloAudio {
         id: habloAudio
@@ -44,6 +45,10 @@ Scope {
 
         function hideMe() {
             rootHablo.hide();
+        }
+
+        function toggleMode() {
+            rootHablo.toggleMode();
         }
 
         function play(task: string): string {
@@ -98,31 +103,84 @@ Scope {
         }
     }
 
+    // The game itself. The frames below only hold it, so it outlives a swap.
     LazyLoader {
-        active: rootHablo.open
+        id: bodyLoader
 
-        HabloWindow {
+        active: rootHablo.open || closeTimer.running
+
+        HabloBody {
+            parent: windowLoader.item ? windowLoader.item.slot : pageLoader.item ? pageLoader.item.slot : null
+            anchors.fill: parent
             theme: rootHablo.theme
             service: habloService
-            panelOpen: rootHablo.open
             task: rootHablo.task
             interfaceLanguage: rootHablo.interfaceLanguage
 
             onCloseRequested: rootHablo.hide()
+            onModeToggleRequested: rootHablo.toggleMode()
             onInterfaceToggled: rootHablo.interfaceLanguage = rootHablo.interfaceLanguage === "fr" ? "en" : "fr"
             onTaskRequested: task => rootHablo.task = task
         }
     }
 
+    LazyLoader {
+        id: windowLoader
+
+        active: rootHablo.open && rootHablo.mode === "window"
+
+        HabloWindow {
+            theme: rootHablo.theme
+
+            onCloseRequested: rootHablo.hide()
+        }
+    }
+
+    LazyLoader {
+        id: pageLoader
+
+        active: rootHablo.mode === "page" && (rootHablo.open || closeTimer.running)
+
+        HabloPage {
+            theme: rootHablo.theme
+            panelOpen: rootHablo.open
+        }
+    }
+
+    // Keeps the full-screen page alive while it leaves.
+    Timer {
+        id: closeTimer
+
+        interval: rootHablo.theme.modules.qyuiLook.exitDuration + 40
+    }
+
     function show() {
+        closeTimer.stop();
         open = true;
     }
 
     function hide() {
+        if (!open)
+            return;
+
+        if (mode === "page")
+            closeTimer.restart();
         open = false;
     }
 
     function toggle() {
-        open = !open;
+        if (open)
+            hide();
+        else
+            show();
+    }
+
+    // Window is the default, so going back to it drops the key.
+    function toggleMode() {
+        closeTimer.stop();
+        if (mode === "window")
+            theme.config.set("hablo.mode", "page");
+        else
+            theme.config.unset("hablo.mode");
     }
 }

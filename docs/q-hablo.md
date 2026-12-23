@@ -13,6 +13,11 @@ IPC. Each answer is logged to `data/hablo.db` through the `sqlite3` CLI, and Mox
 comments through Fovara. No Mox offer yet, no Vibe, no helper, no charts. The rest
 of this page is still a plan, including the parts that sound confident.
 
+`Ctrl+Enter` swaps the window for a full-screen page and back, and Qreep remembers
+which (`hablo.mode` in `settings.json`). The round survives the swap: `HabloBody.qml`
+is the game, `HabloWindow.qml` and `HabloPage.qml` only hold it. While you write
+about a story, `Ctrl+Enter` sends the text instead.
+
 ## Starting Point
 
 First learner, because the design leans on these facts:

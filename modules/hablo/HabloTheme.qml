@@ -40,6 +40,10 @@ QtObject {
     readonly property int letterCellSpacing: 6
     readonly property real usedKeyOpacity: 0.3
 
+    // "window" (the default) or "page" (full screen); Ctrl+Enter swaps and remembers.
+    readonly property string mode: qreep.config.choice("hablo.mode", "window", ["window", "page"])
+    readonly property int pageWidth: 1440
+    readonly property int pageHeight: 1000
     readonly property int windowWidth: 1240
     readonly property int windowHeight: 860
     // The menu on the left: badge, games, the Carnet, days in a row.
@@ -240,7 +244,8 @@ QtObject {
     readonly property color guideColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.5)
     // A quiet surface behind a block that belongs together: the word and its clues,
     // or the scene. Lighter than the panel, never a heavy box.
-    readonly property color cardColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.045)
+    // On the page a card lies on the wallpaper and needs a body of its own.
+    readonly property color cardColor: mode === "page" ? Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.62) : Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.045)
     readonly property color cardBorderColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.08)
     readonly property int cardRadius: 24
     readonly property int cardPadding: 20
