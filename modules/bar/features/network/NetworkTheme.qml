@@ -25,41 +25,51 @@ QtObject {
     readonly property color tooltipAccentColor: qreep.primary
     readonly property color tooltipWarningColor: qreep.warningColor
 
-    readonly property int panelWidth: 560
-    readonly property int panelMaxHeight: 680
+    // --- the popup under the pill ---------------------------------------------------------
+    readonly property int panelWidth: 400
     readonly property int panelTopOffset: 8
-    readonly property int panelPadding: 14
-    readonly property int panelRadius: 10
-    readonly property int sectionSpacing: 10
-    readonly property int rowSpacing: 7
-    readonly property int sectionPadding: 10
-    readonly property int sectionRadius: 8
-    readonly property int titlePixelSize: 15
-    readonly property int bodyPixelSize: 12
-    readonly property int iconPixelSize: 18
-    readonly property int actionHeight: 28
-    readonly property int actionPadding: 10
-    readonly property int actionRadius: 6
-    readonly property int inputHeight: 30
-    readonly property int inputLabelWidth: 110
-    readonly property int managerWidth: 620
-    readonly property int managerHeight: 720
-    readonly property int managerPadding: 16
-    readonly property int managerRadius: 12
-    readonly property int managerTitlePixelSize: 20
-    readonly property int networkListHeight: 280
-    readonly property int networkRowHeight: 58
-    readonly property color panelBackgroundColor: qreep.surface
-    readonly property color sectionBackgroundColor: qreep.surfaceContainer
-    readonly property color rowBackgroundColor: qreep.surfaceContainerLow
-    readonly property color rowHoverBackgroundColor: qreep.surfaceContainerHigh
-    readonly property color borderColor: qreep.outlineVariant
+    readonly property int panelPadding: 22
+    readonly property int panelRadius: 24
+    readonly property int panelRowHeight: 36
+    readonly property int panelWifiShown: 4
+    readonly property int panelBluetoothShown: 5
+
+    // --- the window, or the full-screen page (Ctrl+Enter) -----------------------------------
+    readonly property string mode: qreep.config.choice("network.mode", "window", ["window", "page"])
+    // Arriving and leaving. Linear: QreepEntrance shapes each piece with its own curve.
+    readonly property int enterDuration: 680
+    readonly property int exitDuration: 700
+    readonly property int windowWidth: 1120
+    readonly property int windowHeight: 800
+    readonly property int windowRadius: 14
+    readonly property int pageWidth: 1360
+    readonly property int pageHeight: 920
+    readonly property int windowPadding: 24
+    readonly property int sectionSpacing: 20
+    readonly property int cardRadius: 28
+    readonly property int cardPadding: 26
+    readonly property int headlineGap: 64
+    readonly property int headlineWidth: 280
+    readonly property int listRowHeight: 48
+    readonly property int groupSpacing: 18
+    readonly property int fieldLabelWidth: 120
+
+    readonly property int headlinePixelSize: 34
+    readonly property int namePixelSize: 28
+    readonly property int bodyPixelSize: 14
+    readonly property int smallPixelSize: 13
+    readonly property int headingPixelSize: 12
+    readonly property int iconPixelSize: 19
+
+    readonly property color panelColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.96)
+    readonly property color scrimColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, 0.62)
+    // A touch lighter than the window, or see-through dark over the wallpaper.
+    readonly property color cardColor: mode === "page" ? Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.62) : Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.045)
+    readonly property color rowHoverColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.07)
+    readonly property color borderColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.1)
     readonly property color primaryTextColor: qreep.on_surface
-    readonly property color secondaryTextColor: qreep.on_surface_variant
-    readonly property color actionBackgroundColor: qreep.surfaceContainerHigh
-    readonly property color actionTextColor: qreep.primary
-    readonly property color errorBackgroundColor: Qt.alpha(qreep.error, 0.12)
+    readonly property color secondaryTextColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.66)
+    readonly property color faintTextColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.4)
     readonly property color errorTextColor: qreep.error
-    readonly property color successBackgroundColor: Qt.alpha(qreep.successColor, 0.14)
     readonly property color successTextColor: qreep.successColor
 }

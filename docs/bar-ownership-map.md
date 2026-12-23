@@ -59,7 +59,7 @@ popups, or panels:
 | `MprisService` | `MprisButton`, `MprisTooltip`, `MprisPanel` | Larger anchored feature with button, tooltip, and panel. Watch it. |
 | `LauncherService` | `LauncherButton` | Small command runner; the command is now `qreep-kip toggle`. Fine where it is. |
 | `BatteryService` | `BatteryButton` | Small status pill. Fine where it is. |
-| `NetworkService` | `NetworkButton`, `NetworkPanel`, `WifiManagerPanel` | Anchored button plus panel. Not as urgent as the full layer panels. |
+| `Network` | `NetworkButton`, `NetworkPanel`, `NetworkWindow`, `NetworkPage` | Controller: owns `NetworkService`, IPC, and the lazy window or page. The popup is hosted by the bar. |
 | `Vitals` | `VitalsButton` | Indicator controller over shell-hosted `core/SystemSensorsService`; only active while the pill is visible. |
 | `LanguageService` | `LanguageButton` | Small Hyprland keyboard-layout pill. Fine where it is. |
 | `Core.SoundService` | `VolumeButton`, OSD signal bridge | Shared audio service plus bar button and OSD signal. Keep the shell bridge explicit. |
@@ -167,7 +167,7 @@ The bar directly hosts these anchored or lightweight surfaces:
 | `ClockEventIndicators` | `Clock` | Popup-based event dots, suppressed while Dashboard, Expose, KIP, Orbit, or fullscreen Power is open (`shellFullscreenSurfaceOpen` comes from `shell.qml`). |
 | `MprisPanel` | `MprisButton` | Anchored player panel. Larger than a tooltip, but still button-owned for now. |
 | `NetworkPanel` | `NetworkButton` | Anchored network panel. |
-| `WifiManagerPanel` | `NetworkButton` | Wi-Fi network manager opened from the network panel. |
+| `NetworkWindow` / `NetworkPage` | `Network` | Every network and device; opened from the popup or `qreep-network`. |
 
 These can remain visible-toggled for now. Destroying and recreating them would
 mostly add ceremony and bugs, a classic two-for-one.

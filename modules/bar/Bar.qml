@@ -240,8 +240,10 @@ PanelWindow {
         log: qreepLog
     }
 
-    NetworkFeature.NetworkService {
-        id: networkService
+    NetworkFeature.Network {
+        id: network
+
+        theme: rootBar.theme
     }
 
     VitalsFeature.Vitals {
@@ -882,7 +884,7 @@ PanelWindow {
                 visible: rootBar.pillEnabled("network")
                 collapsedPill: rootBar.pillCollapsed("network")
                 theme: rootBar.theme
-                service: networkService
+                service: network.service
 
                 onClicked: {
                     networkPanel.visible = !networkPanel.visible;
@@ -1133,20 +1135,14 @@ PanelWindow {
             id: networkPanel
 
             theme: rootBar.theme
-            service: networkService
+            service: network.service
             anchorItem: networkButton
 
-            onWifiManagerRequested: {
+            onMoreRequested: section => {
                 visible = false;
-                wifiManagerPanel.visible = true;
+                network.section = section;
+                network.show();
             }
-        }
-
-        NetworkFeature.WifiManagerPanel {
-            id: wifiManagerPanel
-
-            theme: rootBar.theme
-            service: networkService
         }
 
         Connections {

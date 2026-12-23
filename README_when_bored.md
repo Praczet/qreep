@@ -105,7 +105,7 @@ Bar features under `modules/bar/features/`:
 | launcher | button that opens KIP | — | [README](modules/bar/features/launcher/README.md) |
 | monitorprofile | monitor layout icons; opens Displays | `qreep-monitor-profile` | [README](modules/bar/features/monitorprofile/README.md) |
 | mpris | media pill, preview tooltip, player popup | `qreep-mpris` | [README](modules/bar/features/mpris/README.md) |
-| network | wired, Wi-Fi, and Bluetooth pill and panel | — | [README](modules/bar/features/network/README.md) |
+| network | wired, Wi-Fi, and Bluetooth pill, popup and window or page | `qreep-network` | [README](modules/bar/features/network/README.md) |
 | nightlight | moon that warms with the screen | — | [module](modules/nightlight/README.md) |
 | potatofast | POTATO fasting progress pill | `qreep-potato-fast` | [README](modules/bar/features/potatofast/README.md) |
 | power | power panel, normal and fullscreen | `qreep-power` | [README](modules/bar/features/power/README.md) |
@@ -285,7 +285,7 @@ loads works). The match is the window title, which each panel sets:
 | `Qreep QyUI` | QyUI, in window mode |
 | `Qreep Wallpaper` | Wallpaper |
 | `Qreep Triage` | Triage, in window mode |
-| `Qreep Wi-Fi` | Wi-Fi manager, opened from the network panel |
+| `Qreep Wi-Fi` | Network: cable, Wi-Fi and Bluetooth, opened from the network popup |
 
 ```lua
 hl.window_rule({

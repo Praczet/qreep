@@ -227,7 +227,10 @@ QtObject {
             if (left.known !== right.known)
                 return left.known ? -1 : 1;
 
-            return normalizedPercent(right.signalStrength) - normalizedPercent(left.signalStrength);
+            // By bars, not percent, or the list reshuffles while you aim at it.
+            const bars = signalBars(right) - signalBars(left);
+
+            return bars !== 0 ? bars : String(left.name).localeCompare(String(right.name));
         });
     }
 
@@ -605,7 +608,7 @@ QtObject {
 
         for (let index = 0; index < connectedBluetoothDevices.length; index++) {
             const device = connectedBluetoothDevices[index];
-            let label = device.name || device.deviceName || device.address || "Unknown device";
+            let label = deviceName(device);
 
             if (device.batteryAvailable)
                 label += " " + normalizedPercent(device.battery) + "%";
@@ -634,6 +637,54 @@ QtObject {
             return "";
 
         return "";
+    }
+
+    // 0 to 3, one per quarter of the signal.
+    function signalBars(network) {
+        return network ? Math.min(3, Math.floor(normalizedPercent(network.signalStrength) / 25)) : 0;
+    }
+
+    function signalIcon(network) {
+        return ["󰤟", "󰤢", "󰤥", "󰤨"][signalBars(network)];
+    }
+
+    function deviceName(device) {
+        return device ? (device.name || device.deviceName || device.address || "Unknown device") : "Unknown device";
+    }
+
+    function findBluetoothDevice(address) {
+        return bluetoothDevices.find(device => device.address === address) || null;
+    }
+
+    // How each of the three is, in a word or two, for the popup and the window.
+    function wiredWord() {
+        if (!wiredAvailable)
+            return "no port";
+        if (!wiredActive)
+            return "unplugged";
+        return wiredDevice.linkSpeed > 0 ? speedText(wiredDevice.linkSpeed) : "connected";
+    }
+
+    function wifiWord() {
+        if (!wifiHardwareEnabled)
+            return "blocked";
+        if (!wifiEnabled)
+            return "off";
+        return wifiConnected ? activeWifi.name : "no network";
+    }
+
+    function bluetoothWord() {
+        if (!bluetoothAvailable)
+            return "no adapter";
+        if (!bluetoothEnabled)
+            return "off";
+        if (!bluetoothConnected)
+            return "no device";
+        return connectedBluetoothDevices.length === 1 ? deviceName(connectedBluetoothDevices[0]) : connectedBluetoothDevices.length + " devices";
+    }
+
+    function speedText(megabits) {
+        return megabits >= 1000 ? (megabits / 1000) + " Gb/s" : megabits + " Mb/s";
     }
 
     function normalizedPercent(value) {

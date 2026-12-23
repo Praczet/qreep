@@ -53,7 +53,7 @@ Column {
             icon: rootNetworkTooltip.service.wiredIcon
             active: rootNetworkTooltip.service.wiredActive
             label: "Cable"
-            value: rootNetworkTooltip.wiredValue()
+            value: rootNetworkTooltip.service.wiredWord()
         }
 
         NetworkTooltipLine {
@@ -93,7 +93,7 @@ Column {
                     x: rootNetworkTooltip.nt.tooltipIconColumn
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - x - batteryRow.width - 12
-                    text: device.modelData.name || device.modelData.deviceName || device.modelData.address || "Unknown device"
+                    text: rootNetworkTooltip.service.deviceName(device.modelData)
                     textFormat: Text.PlainText
                     color: rootNetworkTooltip.nt.tooltipDimColor
                     font.pixelSize: rootNetworkTooltip.nt.tooltipSmallPixelSize + 1
@@ -146,7 +146,7 @@ Column {
             const bits = [];
 
             if (service.wiredDevice.linkSpeed > 0)
-                bits.push(speedText(service.wiredDevice.linkSpeed));
+                bits.push(service.speedText(service.wiredDevice.linkSpeed));
             if (wiredAddress.length > 0)
                 bits.push(wiredAddress);
             if (service.wifiConnected)
@@ -163,17 +163,5 @@ Column {
         if (!online)
             return true;
         return !service.wiredActive && service.wifiStateText !== "connected";
-    }
-
-    function wiredValue() {
-        if (!service.wiredAvailable)
-            return "no port";
-        if (!service.wiredActive)
-            return "unplugged";
-        return service.wiredDevice.linkSpeed > 0 ? speedText(service.wiredDevice.linkSpeed) : "connected";
-    }
-
-    function speedText(megabits) {
-        return megabits >= 1000 ? (megabits / 1000) + " Gb/s" : megabits + " Mb/s";
     }
 }
