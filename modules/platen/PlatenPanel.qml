@@ -14,6 +14,7 @@ PanelWindow {
     required property bool panelOpen
     property string layerName: "qreep-platen"
     property var extraKeys: null
+    property QtObject sounds: null
     readonly property alias desk: desk
 
     signal closeRequested
@@ -47,6 +48,7 @@ PanelWindow {
         books: rootPlatenPanel.books
         library: rootPlatenPanel.library
         extraKeys: rootPlatenPanel.extraKeys
+        sounds: rootPlatenPanel.sounds
         shown: rootPlatenPanel.panelOpen
 
         onCloseRequested: rootPlatenPanel.closeRequested()

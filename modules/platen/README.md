@@ -35,11 +35,20 @@ The same call closes it again.
 | lamp, paper, cursor marks | `F2`, `F3`, `F4` |
 | paper outside the light, darker or brighter | `F5`, `F6` |
 | find a template (pages beside the sheet; `platen.browserSide`), calendar language | `F7`, `F8` |
+| sound: typewriter, wayvibes, off | `F9` |
 | lit lines, fewer or more | `Ctrl+PageDown`, `Ctrl+PageUp` |
 | cone width, cone length | `Alt+Left/Right`, `Alt+Down/Up` |
 
 They save to `settings.json`, except the template, which belongs to the note. On the journal
 page a calendar sets `platen.journalTemplate`; any other template opens a new note.
+
+## Sound
+
+`platen.sound`: `typewriter` plays a keyboard pack of wayvibes from `~/.wayvibes/keyboard`
+(`platen.soundPack`, the folder's name; only packs made of WAV files) at `platen.soundVolume`
+percent, each key with its own file. Enter returns the carriage, and so does a line that runs
+over the edge. `wayvibes` plays nothing of its own; `off` is silence. With `typewriter` and
+`off` the bar's wayvibes service holds its keyboard at volume 0 while the paper has the keys.
 
 ## Book notes
 
@@ -116,6 +125,7 @@ changed in Logseq. Its file is set aside in `~/Data/qreep/platen/moved`.
   draws it.
 - `PlatenShelf.qml` is the book shelf. `PlatenBookshelf.qml` opens it on its own, in
   `PlatenShelfWindow.qml` or `PlatenShelfPage.qml`, in the colours of `PlatenShelfTheme.qml`.
+- `PlatenSounds.qml` finds the packs, `PlatenSpeaker.qml` plays one.
 - `PlatenTemplates.qml` reads `templates/*.json` and yours from `~/.config/qreep/platen/`.
 - `PlatenTheme.qml` every number; the `platen.*` ones can be set in `settings.json`.
 

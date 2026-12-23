@@ -87,6 +87,13 @@ QtObject {
     readonly property color inkColor: paper === "night" ? "#f6ead2" : "#1d1a20"
     readonly property color caretColor: paper === "night" ? "#ffc777" : "#8c2f1d"
 
+    // typewriter: a sound pack of wayvibes, and wayvibes is quiet meanwhile. wayvibes: only what
+    // it plays anyway. off: neither, while you type on the paper.
+    property string sound: qreep.config.choice("platen.sound", "typewriter", ["typewriter", "wayvibes", "off"])
+    // A folder name in ~/.wayvibes/keyboard.
+    readonly property string soundPack: String(qreep.config.get("platen.soundPack", "Lincoln Typewriter"))
+    readonly property int soundVolume: qreep.config.int("platen.soundVolume", 60, 0, 100)
+
     // The machine below the line: card fingers, ribbon hooks, plate. 100 is the size a real one
     // has next to these letters.
     readonly property bool caret: qreep.config.bool("platen.caret", true)

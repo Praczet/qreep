@@ -9,7 +9,7 @@ import QtQuick
 //   F1          every key on one card; any other key puts it away
 //   Ctrl+B      the book browser
 //   Ctrl+/      the command palette, from anywhere in Platen
-//   F2 lamp, F3 paper, F4 cursor marks, F7 template browser, F8 calendar language; the light: see knobs
+//   F2 lamp, F3 paper, F4 cursor marks, F7 template browser, F8 calendar language, F9 sound; the light: see knobs
 Item {
     id: rootPlatenDesk
 
@@ -18,6 +18,8 @@ Item {
     required property QtObject templates
     required property QtObject books
     required property QtObject library
+    // PlatenSounds, or null for silence.
+    property QtObject sounds: null
     property bool shown: true
     // key, modifier, setting, step, lowest, highest. What they change stays in settings.json.
     readonly property var knobs: [
@@ -276,8 +278,33 @@ Item {
         case Qt.Key_F8:
             set("calendarLanguage", after(pt.calendarLanguage, ["en", "pl", "fr"]), "Calendar language");
             return true;
+        case Qt.Key_F9:
+            nextSound();
+            return true;
         }
         return false;
+    }
+
+    function nextSound() {
+        const next = after(pt.sound, ["typewriter", "wayvibes", "off"]);
+
+        set("sound", next, "Sound");
+        if (next === "typewriter" && !note.isError && sounds && sounds.pack.length === 0)
+            say("No typewriter to hear: put a sound pack of WAV files into ~/.wayvibes/keyboard. Until then you hear wayvibes as usual.", true);
+    }
+
+    // The next pack that Platen can play, heard at once.
+    function nextPack() {
+        if (!sounds || sounds.names.length === 0)
+            return;
+        set("soundPack", after(sounds.pack, sounds.names), "Typewriter");
+        Qt.callLater(() => sounds.play(sounds.letterKey, 1));
+    }
+
+    function turnSound(step) {
+        set("soundVolume", Math.max(0, Math.min(100, pt.soundVolume + step)), "Typewriter volume (%)");
+        if (sounds)
+            sounds.play(sounds.letterKey, 1);
     }
 
     // What shows where the next letter lands: both, only red, only metal, nothing.
@@ -409,6 +436,11 @@ Item {
         pt: rootPlatenDesk.pt
         readOnly: rootPlatenDesk.saving || rootPlatenDesk.changing || !rootPlatenDesk.shown
         keyHandler: event => rootPlatenDesk.handleKey(event)
+
+        onSounded: (code, loudness) => {
+            if (rootPlatenDesk.sounds)
+                rootPlatenDesk.sounds.play(code, loudness);
+        }
 
         onTextChanged: {
             if (note.isError)

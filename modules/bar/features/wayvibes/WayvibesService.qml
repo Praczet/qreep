@@ -35,6 +35,8 @@ QtObject {
     property QtObject config
     property int keyboardVolume: 100
     property int mouseVolume: 100
+    // Platen's typewriter is typing instead: the keyboard's stream goes to 0, nothing is saved.
+    property bool keyboardMuted: false
 
     // Each wayvibes process plays through its own PipeWire stream, tagged
     // with its pid. Both are called "wayvibes", so the pid is the only way
@@ -204,7 +206,7 @@ QtObject {
     }
 
     function applyVolume(role) {
-        previewVolume(role, savedVolume(role));
+        previewVolume(role, role === "keyboard" && keyboardMuted ? 0 : savedVolume(role));
     }
 
     // Saves the value; the theme binding brings it back here and applies it.
@@ -238,6 +240,7 @@ QtObject {
     onKeyboardNodeChanged: applyVolume("keyboard")
     onMouseNodeChanged: applyVolume("mouse")
     onKeyboardVolumeChanged: applyVolume("keyboard")
+    onKeyboardMutedChanged: applyVolume("keyboard")
     onMouseVolumeChanged: applyVolume("mouse")
 
     function toggle() {

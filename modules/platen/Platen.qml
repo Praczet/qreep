@@ -23,6 +23,10 @@ Scope {
     readonly property alias service: platenService
     readonly property alias templates: platenTemplates
     readonly property alias bookshelf: platenBookshelf
+    readonly property alias sounds: platenSounds
+    // The keyboard sound of wayvibes would play on top of the typewriter. Only while the paper
+    // has the keys; searching for a book sounds as usual.
+    readonly property bool quietsWayvibes: open && desk !== null && desk.view.editor.activeFocus && (pt.sound === "off" || platenSounds.ready)
     readonly property var desk: panelLoader.item ? panelLoader.item.desk : null
 
     PlatenService {
@@ -64,6 +68,13 @@ Scope {
         id: platenLibrary
 
         environment: platenService.environment
+    }
+
+    PlatenSounds {
+        id: platenSounds
+
+        pt: rootPlaten.pt
+        active: rootPlaten.open
     }
 
     PlatenBookshelf {
@@ -158,6 +169,7 @@ Scope {
             panelOpen: rootPlaten.open
             layerName: rootPlaten.layerName
             extraKeys: rootPlaten.extraKeys
+            sounds: platenSounds
 
             onCloseRequested: rootPlaten.hide()
             onJournalRequested: rootPlaten.switchJournal()

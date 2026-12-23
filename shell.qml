@@ -118,6 +118,7 @@ ShellRoot {
             questLogController: questLog
             weatherSource: weather
             sensorsService: systemSensors
+            keyboardSoundMuted: platen.quietsWayvibes
             shellFullscreenSurfaceOpen: dashboard.open || expose.open || kip.open || orbit.open
 
             onClosed: barLoader.active = false

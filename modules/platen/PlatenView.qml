@@ -54,6 +54,21 @@ Item {
     readonly property real drop: away * (height - Math.max(0, paperTop) + 40)
     property real lampLevel: pt.lampOn && !thumbnail ? pt.lampStrength : 0
 
+    // Something on the machine moved: a Linux key code, and how loud (0 to 1).
+    signal sounded(int code, real loudness)
+
+    // The last key that went down, for its sound once the text changes.
+    property int lastKey: 0
+    property int lastCode: 0
+
+    function pressed(event) {
+        lastKey = event.key;
+        // Wayland and X11 count from 8.
+        lastCode = event.nativeScanCode - 8;
+        if (event.key === Qt.Key_Shift && !event.isAutoRepeat && !readOnly)
+            sounded(42, 1);
+    }
+
     property string struckText: ""
     property int nextStrike: 0
     readonly property list<Strike> strikes: [Strike {}, Strike {}, Strike {}, Strike {}]
@@ -75,12 +90,34 @@ Item {
         }
     }
 
+    // What the machine does for this change. Pasting and undoing are not typing.
+    function noise(before, at, single) {
+        if (single && text.charAt(at) === "\n") {
+            sounded(28, 1);
+        } else if (single) {
+            sounded(text.charAt(at) === " " ? 57 : lastCode, 1);
+            // Over the edge: the carriage goes back by itself, a little further away.
+            if (at === text.length - 1 && wrap(text, columns).length > wrap(before, columns).length)
+                sounded(28, 0.5);
+        } else if (lastKey === Qt.Key_Tab && text.length > before.length) {
+            sounded(57, 1);
+        } else if ((lastKey === Qt.Key_Backspace || lastKey === Qt.Key_Delete) && text.length < before.length) {
+            sounded(14, 1);
+        }
+        // A key makes one noise; what changes the text next may not be a key.
+        lastKey = 0;
+    }
+
     // Only a single typed letter strikes: not a space, a deletion, a paste or a loaded note.
     function typed() {
+        if (text === struckText)
+            return;
+        const before = struckText;
         const at = editor.cursorPosition - 1;
         const single = text.length === struckText.length + 1 && at >= 0 && text.slice(0, at) + text.slice(at + 1) === struckText;
 
         struckText = text;
+        noise(before, at, single);
         if (single && pt.strike && text.charAt(at).trim().length > 0)
             hit(at);
     }
@@ -253,7 +290,10 @@ Item {
         onTextChanged: rootPlatenView.typed()
         onCursorPositionChanged: rootPlatenView.goalColumn = -1
         Keys.priority: Keys.BeforeItem
-        Keys.onPressed: event => event.accepted = (rootPlatenView.keyHandler && rootPlatenView.keyHandler(event)) || rootPlatenView.pageKey(event)
+        Keys.onPressed: event => {
+            rootPlatenView.pressed(event);
+            event.accepted = (rootPlatenView.keyHandler && rootPlatenView.keyHandler(event)) || rootPlatenView.pageKey(event);
+        }
     }
 
     TextMetrics {

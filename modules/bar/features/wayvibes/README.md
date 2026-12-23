@@ -40,6 +40,8 @@ live. The script's `-v` stays the base level; the slider scales on top of it.
 - A stream nobody can place (Wayvibes restarted outside Qreep) makes the service
   ask `status --json` again, even while the pill is hidden. Once per new stream,
   not on a timer.
+- While Platen's typewriter types, or its sound is off, the keyboard goes to 0
+  (`keyboardMuted`) and then back to the saved value. Nothing is written.
 - Saved as whole percent in `settings.json`: `bar.wayvibes.keyboardVolume` and
   `bar.wayvibes.mouseVolume`, default 100 (not written). The popup saves when you
   let go of the slider and only previews while dragging. QyUI's Wayvibes page

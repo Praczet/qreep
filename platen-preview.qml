@@ -7,7 +7,7 @@ import "modules/platen" as PlatenModule
 // folder (~/.cache/qreep/platen-preview), never into your notes or Logseq.
 //   qs -p platen-preview.qml
 // Every key of Platen works, and look changes go to settings.json as usual. Extra here:
-// Shift+F4 another sheet of the same paper, F9 next day, F10 new note, F11 last note, F12 journal page.
+// Shift+F4 another sheet of the same paper, Shift+F9 next day, F10 new note, F11 last note, F12 journal page.
 ShellRoot {
     id: rootPlatenPreview
 

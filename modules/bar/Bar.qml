@@ -39,6 +39,8 @@ PanelWindow {
     property var notificationService: null
     property var soundController: null
     property var nightLightController: null
+    // Platen plays its own keys; see WayvibesService.keyboardMuted.
+    property bool keyboardSoundMuted: false
 
     property alias leftSlotItems: leftSlot.data
     property alias centerSlotItems: centerSlot.data
@@ -277,6 +279,7 @@ PanelWindow {
         config: rootBar.theme.config
         keyboardVolume: rootBar.theme.modules.bar.wayvibes.keyboardVolume
         mouseVolume: rootBar.theme.modules.bar.wayvibes.mouseVolume
+        keyboardMuted: rootBar.keyboardSoundMuted
 
         onPopupToggleRequested: wayvibesPopup.visible = !wayvibesPopup.visible
     }
