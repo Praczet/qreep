@@ -180,8 +180,8 @@ How it opens and closes is set separately, in QyUI (KIP page), with `/qreep`
 
 | Setting | Values |
 | --- | --- |
-| Open | `unfold` (default) out of the input box, `honey` stuck to the screen edge, `drop` off the screen edge, `fade`, `none` |
-| Close | `fold` (default) into the input box, `honey` back over the edge, `oil`, `fade`, `none` |
+| Open | `honey` (default) stuck to the screen edge, `unfold` out of the input box, `drop` off the screen edge, `fade`, `none` |
+| Close | `honey` (default) back over the edge, `fold` into the input box, `oil`, `fade`, `none` |
 
 `KipFilm.js` turns `openProgress` into the position of every part. A film played
 backwards closes; all of them end in the same open card, so any close goes with

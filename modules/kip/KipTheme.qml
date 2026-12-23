@@ -35,8 +35,8 @@ QtObject {
     // Set in QyUI or with /qreep. Opening and closing are chosen separately.
     readonly property var openEffects: Film.OPEN
     readonly property var closeEffects: Film.CLOSE
-    readonly property string openEffect: qreep.config.choice("kip.openEffect", "unfold", openEffects)
-    readonly property string closeEffect: qreep.config.choice("kip.closeEffect", "fold", closeEffects)
+    readonly property string openEffect: qreep.config.choice("kip.openEffect", "honey", openEffects)
+    readonly property string closeEffect: qreep.config.choice("kip.closeEffect", "honey", closeEffects)
     readonly property bool movingWater: qreep.config.bool("kip.movingWater", true)
     // Per film (KipFilm.js), in ms. Closing uses "drop" only when it is interrupted.
     readonly property var openDurations: ({
