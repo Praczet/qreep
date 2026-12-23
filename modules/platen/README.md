@@ -18,6 +18,8 @@ The same call closes it again.
 | `F1` | shows every key |
 | `Esc` | closes; the text stays as a draft |
 | `Ctrl+J` | goes to the journal page, and back to the note |
+| `Ctrl+Shift+J` | puts the note's text on today's journal page, below what is there |
+| `Alt+PageUp`, `Alt+PageDown` | older, newer note; says which are drafts |
 | `Ctrl+Left/Right`, `Ctrl+Backspace/Delete` | move or delete by word |
 | `Up/Down`, `Home/End`, `PageUp/PageDown`, `Ctrl+Home/End` | move over the page |
 | `Shift` with any of those, `Ctrl+A` | select |
@@ -28,7 +30,7 @@ The same call closes it again.
 | lamp, paper | `F2`, `F3` |
 | paper outside the light, darker or brighter | `F5`, `F6` |
 | next template, calendar language | `F7`, `F8` |
-| lit lines, fewer or more | `Ctrl+PageDown`, `Ctrl+PageUp` (or `Alt`) |
+| lit lines, fewer or more | `Ctrl+PageDown`, `Ctrl+PageUp` |
 | cone width, cone length | `Alt+Left/Right`, `Alt+Down/Up` |
 
 They save to `settings.json`. `F7` belongs to the note; on the journal page it sets
@@ -40,6 +42,9 @@ They save to `settings.json`. `F7` belongs to the note; on the journal page it s
 kept while you type. `Ctrl+Enter` also writes one block into the journal of the note's date,
 marked with a Logseq `id::`. Saving again replaces that block and nothing else. Edited in
 Logseq meanwhile, the Logseq version is loaded; edited in both places, both stay in the journal.
+
+A moved note's old block leaves the journal when the journal page is saved, unless it was
+changed in Logseq. Its file is set aside in `~/Data/qreep/platen/moved`.
 
 ## Files
 

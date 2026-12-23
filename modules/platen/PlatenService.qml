@@ -19,6 +19,8 @@ Scope {
     property var current: null
 
     signal opened(var note)
+    // No note in that direction. The one on the paper stays.
+    signal stayed(string message)
     signal saved(string message, bool attention)
     signal failed(string message)
 
@@ -32,6 +34,16 @@ Scope {
 
     function openById(id, template) {
         enqueue({ kind: "open", args: ["open", "note", "--id", id, "--template", template], input: "" });
+    }
+
+    // older | newer
+    function step(direction) {
+        enqueue({ kind: "open", args: ["open", direction, "--id", note.id], input: "" });
+    }
+
+    // Its text goes to today's journal page, which opens.
+    function moveToJournal(text, template) {
+        enqueue({ kind: "open", args: ["move", "--template", template], input: noteWith(text) });
     }
 
     function useTemplate(name, text) {
@@ -89,6 +101,8 @@ Scope {
             if (job.kind !== "open")
                 keptText = "\u0000";
             failed(errorOutput.trim() || rootPlatenService.tool + " stopped with exit status " + exitCode + " and no explanation. Your text is still on the paper; copy it before you close.");
+        } else if (answer.end) {
+            stayed(answer.message);
         } else if (job.kind === "open") {
             note = { id: answer.id, template: answer.template, date: answer.date };
             keptText = answer.text;

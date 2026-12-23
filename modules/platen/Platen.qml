@@ -13,6 +13,9 @@ Scope {
     property string entry: ""
     // The note Ctrl+J left for the journal page: { id, template }.
     property var cameFrom: null
+    // What entry goes back to when a move or a step brings no other sheet.
+    property string heldEntry: ""
+    property bool moving: false
     property bool ipcEnabled: true
     property string layerName: "qreep-platen"
     property var extraKeys: null
@@ -23,6 +26,28 @@ Scope {
 
     PlatenService {
         id: platenService
+    }
+
+    Connections {
+        target: platenService
+
+        function onStayed() {
+            rootPlaten.entry = rootPlaten.heldEntry;
+        }
+
+        function onFailed() {
+            if (rootPlaten.heldEntry.length > 0)
+                rootPlaten.entry = rootPlaten.heldEntry;
+            rootPlaten.heldEntry = "";
+        }
+
+        function onOpened(answer) {
+            rootPlaten.heldEntry = "";
+            // The note it points to may just have moved to the journal page.
+            if (rootPlaten.cameFrom && rootPlaten.moving)
+                rootPlaten.cameFrom = null;
+            rootPlaten.moving = false;
+        }
     }
 
     PlatenTemplates {
@@ -78,6 +103,8 @@ Scope {
 
             onCloseRequested: rootPlaten.hide()
             onJournalRequested: rootPlaten.switchJournal()
+            onMoveRequested: rootPlaten.moveToJournal()
+            onStepRequested: direction => rootPlaten.step(direction)
         }
     }
 
@@ -100,7 +127,8 @@ Scope {
 
         if (!note)
             return;
-        if (!note.id.startsWith("journal-")) {
+        // An older day's page is a note like any other here.
+        if (note.id !== "journal-" + Qt.formatDate(new Date(), "yyyy-MM-dd")) {
             show("journal", pt.journalTemplate);
             cameFrom = { id: note.id, template: note.template };
         } else if (cameFrom) {
@@ -111,6 +139,28 @@ Scope {
         } else {
             show("new", "plain");
         }
+    }
+
+    function moveToJournal() {
+        const text = desk.view.text;
+
+        if (!platenService.note)
+            return;
+        desk.hold();
+        heldEntry = entry;
+        entry = "journal";
+        moving = true;
+        platenService.moveToJournal(text, pt.journalTemplate);
+    }
+
+    function step(direction) {
+        if (!platenService.note)
+            return;
+        desk.hold();
+        heldEntry = entry;
+        // No shortcut opened this one, so none of them should close it.
+        entry = "";
+        platenService.step(direction);
     }
 
     function show(which, template) {

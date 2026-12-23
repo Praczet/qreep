@@ -5,6 +5,9 @@
   platen open last
   platen open journal [--date YYYY-MM-DD] [--template NAME]
   platen open note --id ID
+  platen open older --id ID
+  platen open newer --id ID
+  platen move     note JSON on stdin; puts its text on today's journal page, as a draft
   platen keep     note JSON on stdin; keeps a draft, never touches Logseq
   platen save     note JSON on stdin; keeps it and writes its block into the journal
 
@@ -171,7 +174,9 @@ def load_note(note_id):
 def store_note(note):
     path = note_path(note["id"])
     path.parent.mkdir(parents=True, exist_ok=True)
-    note["updated"] = datetime.datetime.now().astimezone().isoformat(timespec="microseconds")
+    now = datetime.datetime.now().astimezone().isoformat(timespec="microseconds")
+    note.setdefault("created", note.get("updated", now))
+    note["updated"] = now
     write_whole(path, json.dumps(note, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -196,8 +201,103 @@ def catch_up(note):
     return note, ""
 
 
+def open_journal(date, template):
+    note = load_note(f"journal-{date}")
+    if note is None:
+        return new_note(f"journal-{date}", template or "calendar", date), "", True
+    # The journal page follows the setting, also for a day that was started on another sheet.
+    note["template"] = template or note["template"]
+    return *catch_up(note), False
+
+
+def all_notes():
+    notes = []
+    for path in notes_dir().glob("*.json"):
+        try:
+            note = json.loads(path.read_text(encoding="utf-8"))
+            if note["text"].strip() and note["updated"] and note["id"] == path.stem:
+                notes.append(note)
+        except (ValueError, KeyError, TypeError, AttributeError, OSError):
+            continue  # One damaged file must not hide the others.
+    return notes
+
+
+def command_step(args):
+    """The neighbour in the order the notes were started, so editing one does not shuffle them."""
+    ids = [note["id"] for note in sorted(all_notes(), key=lambda note: (note.get("created", note["updated"]), note["id"]))]
+    # An empty new sheet is not on disk. It stands after the newest note.
+    here = ids.index(args.id) if args.id in ids else len(ids)
+    there = here + (1 if args.which == "newer" else -1)
+    if not 0 <= there < len(ids):
+        if not ids:
+            message = "There are no notes yet."
+        else:
+            message = "This is the newest note." if args.which == "newer" else "This is the oldest note."
+        print(json.dumps({"end": True, "message": message}))
+        return
+    note, news = catch_up(load_note(ids[there]))
+    draft = clean(note["text"]) != (note["saved"] or "")
+    state = "draft, not in the journal yet" if draft and not note["block"] else "draft with unsaved changes" if draft else "saved"
+    message = f"Note {there + 1} of {len(ids)}, {note['date']}: {state}."
+    answer(note, message if draft or not news else f"{message} {news}")
+
+
+def command_move(args):
+    note = read_input()
+    if note["id"].startswith("journal-"):
+        raise PlatenError("This is a journal page already. Nothing was moved.")
+    text = clean(note["text"])
+    if not text:
+        raise PlatenError("The page is empty, so there is nothing to move to the journal page.")
+    page, _message, _fresh = open_journal(datetime.date.today().isoformat(), args.template)
+    page["text"] = "\n\n".join(part for part in (clean(page["text"]), text) if part)
+    message = "Your note is on the journal page now. Ctrl+Enter saves it."
+    if note["block"]:
+        # Its own block goes when the journal page is saved, not before.
+        page.setdefault("absorbed", []).append({"block": note["block"], "date": note["date"], "saved": note["saved"]})
+        message = f"Your note is on the journal page now. Ctrl+Enter saves it and removes the note's old entry of {note['date']}."
+    store_note(page)
+    # Set aside, not deleted.
+    old = note_path(note["id"])
+    if old.exists():
+        aside = old.parent.parent / "moved"
+        aside.mkdir(exist_ok=True)
+        os.replace(old, aside / old.name)
+    answer(page, message)
+
+
+def remove_absorbed(note):
+    """Takes out the old entries of moved notes. Returns the dates of those changed in Logseq."""
+    kept, retry = [], []
+    for old in note.get("absorbed", []):
+        path = journal_file(old["date"])
+        try:
+            page = read_file(path)
+        except (OSError, UnicodeDecodeError):
+            retry.append(old)
+            continue
+        ending = "\r\n" if "\r\n" in page else "\n"
+        page = page.replace("\r\n", "\n")
+        place = find_block(page, old["block"])
+        if not place:
+            continue
+        if parse_block(page[place[0]:place[1]])[0] != old["saved"]:
+            kept.append(old["date"])
+            continue
+        page = page[:place[0]] + page[place[1]:].removeprefix("\n")
+        try:
+            write_whole(path, page.replace("\n", ending))
+        except OSError:
+            retry.append(old)
+    # What could not be written now is tried again at the next save.
+    note["absorbed"] = retry
+    return kept
+
+
 def command_open(args):
     today = datetime.date.today().isoformat()
+    if args.which in ("older", "newer"):
+        return command_step(args)
     if args.which == "new":
         return answer(new_note(str(uuid.uuid4()), args.template or "plain", today), fresh=True)
     if args.which == "note":
@@ -211,23 +311,11 @@ def command_open(args):
             date = datetime.date.fromisoformat(args.date).isoformat() if args.date else today
         except ValueError:
             raise PlatenError(f"'{args.date}' is not a date. Write it as YYYY-MM-DD.") from None
-        note = load_note(f"journal-{date}")
-        if note is None:
-            return answer(new_note(f"journal-{date}", args.template or "calendar", date), fresh=True)
-        # The journal page follows the setting, also for a day that was started on another sheet.
-        note["template"] = args.template or note["template"]
-        return answer(*catch_up(note))
-    notes = []
-    for path in notes_dir().glob("*.json"):
-        try:
-            note = json.loads(path.read_text(encoding="utf-8"))
-            if note["text"].strip():
-                notes.append((note["updated"], path.stem))
-        except (ValueError, KeyError, TypeError, AttributeError, OSError):
-            continue  # One damaged file must not hide the others.
+        return answer(*open_journal(date, args.template))
+    notes = all_notes()
     if not notes:
         return answer(new_note(str(uuid.uuid4()), "plain", today), "There is no earlier note yet. This is an empty one.", True)
-    return answer(*catch_up(load_note(max(notes)[1])))
+    return answer(*catch_up(max(notes, key=lambda note: note["updated"])))
 
 
 def read_input():
@@ -289,6 +377,13 @@ def command_save(_args):
     write_whole(path, page.replace("\n", ending))
     note["saved"] = text
     store_note(note)
+    if note.get("absorbed"):
+        changed = remove_absorbed(note)
+        store_note(note)
+        if changed:
+            attention = True
+            message += (f" The moved note's old entry of {', '.join(changed)} was changed in Logseq, so it is still there. "
+                        "Delete it in Logseq if you do not need it.")
     answer(note, message, attention=attention)
 
 
@@ -296,12 +391,15 @@ def main():
     parser = argparse.ArgumentParser(prog="platen", description="Opens, keeps and files Platen's notes.")
     commands = parser.add_subparsers(dest="command", required=True)
     opener = commands.add_parser("open", help="Print a note as JSON.")
-    opener.add_argument("which", choices=["new", "last", "journal", "note"])
+    opener.add_argument("which", choices=["new", "last", "journal", "note", "older", "newer"])
     opener.add_argument("--template")
     opener.add_argument("--date")
     opener.add_argument("--id", default="")
     opener.set_defaults(run=command_open)
     commands.add_parser("keep", help="Keep a draft from stdin.").set_defaults(run=command_keep)
+    mover = commands.add_parser("move", help="Put a note from stdin on today's journal page.")
+    mover.add_argument("--template")
+    mover.set_defaults(run=command_move)
     commands.add_parser("save", help="File a note from stdin in the journal.").set_defaults(run=command_save)
     args = parser.parse_args()
     try:

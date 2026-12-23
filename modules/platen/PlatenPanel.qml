@@ -16,6 +16,8 @@ PanelWindow {
 
     signal closeRequested
     signal journalRequested
+    signal moveRequested
+    signal stepRequested(string direction)
 
     anchors {
         top: true
@@ -43,5 +45,7 @@ PanelWindow {
 
         onCloseRequested: rootPlatenPanel.closeRequested()
         onJournalRequested: rootPlatenPanel.journalRequested()
+        onMoveRequested: rootPlatenPanel.moveRequested()
+        onStepRequested: direction => rootPlatenPanel.stepRequested(direction)
     }
 }

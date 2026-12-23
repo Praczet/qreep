@@ -114,6 +114,81 @@ class PlatenTests(unittest.TestCase):
         self.assertEqual(self.run_platen("open", "note", "--id", a["id"])["text"], "a")
         self.assertIn("not a note id", self.run_platen("open", "note", "--id", "../x", fails=True))
 
+    def today(self):
+        return self.base / f"graph/journals/{datetime.date.today():%Y_%m_%d}.md"
+
+    def test_step_through_notes(self):
+        self.assertTrue(self.run_platen("open", "older", "--id", "nothing")["end"])
+        ids = []
+        for text in ("a", "b", "c"):
+            note = self.run_platen("open", "new")
+            ids.append(note["id"])
+            self.run_platen("keep", note={**note, "text": text})
+        self.save(self.run_platen("open", "note", "--id", ids[0]), "a")  # Saving does not reorder.
+        fresh = self.run_platen("open", "older", "--id", "fresh-one")
+        self.assertEqual((fresh["text"], fresh["message"][:11]), ("c", "Note 3 of 3"))
+        self.assertIn("draft", fresh["message"])
+        self.assertEqual(self.run_platen("open", "older", "--id", ids[2])["text"], "b")
+        first = self.run_platen("open", "older", "--id", ids[1])
+        self.assertEqual(first["text"], "a")
+        self.assertIn(": saved.", first["message"])
+        self.assertIn("oldest", self.run_platen("open", "older", "--id", ids[0])["message"])
+        self.assertIn("newest", self.run_platen("open", "newer", "--id", ids[2])["message"])
+        self.assertEqual(self.run_platen("open", "newer", "--id", ids[0])["text"], "b")
+
+    def test_move_a_draft(self):
+        self.today().write_text(OTHERS)
+        self.save(self.run_platen("open", "journal"), "Morning")
+        before = self.today().read_text()
+        note = {**self.run_platen("open", "new"), "text": "milk\n- eggs"}
+        self.run_platen("keep", note=note)
+        page = self.run_platen("move", "--template", "month", note=note)
+        self.assertEqual((page["text"], page["template"], page["dirty"]), ("Morning\n\nmilk\n- eggs", "month", True))
+        self.assertEqual(self.today().read_text(), before)
+        self.assertEqual(self.run_platen("open", "last")["id"], page["id"])
+        self.assertTrue((self.base / f"data/moved/{note['id']}.json").exists())
+        self.save(page, page["text"])
+        self.assertEqual(self.today().read_text(), before.rstrip("\n") + "\n\n  milk\n\t- eggs\n")
+
+    def test_move_a_saved_note(self):
+        self.today().write_text("- mine\n")
+        note = self.save(self.run_platen("open", "new"), "milk")
+        self.today().write_text(self.today().read_text() + "- also mine\n")
+        page = self.run_platen("move", note=note)
+        self.assertIn("removes", page["message"])
+        self.assertEqual(self.today().read_text().count("milk"), 1)
+        # Kept once more in between: the old entry must not be forgotten.
+        self.run_platen("keep", note={**page, "text": "milk, bread"})
+        result = self.save(page, "milk, bread")
+        self.assertFalse(result["attention"])
+        text = self.today().read_text()
+        self.assertTrue(text.startswith("- mine\n- also mine\n- milk, bread\n  id:: "), text)
+        self.assertEqual(text.count("id::"), 1)
+
+    def test_move_from_another_day(self):
+        self.page.write_text("- a\n")
+        note = self.save({**self.run_platen("open", "new"), "date": DAY}, "old")
+        self.page.write_text(self.page.read_text() + "- z\n")
+        page = self.run_platen("move", note=note)
+        self.save(page, page["text"])
+        if self.today() != self.page:
+            self.assertEqual(self.page.read_text(), "- a\n- z\n")
+        self.assertIn("- old\n", self.today().read_text())
+
+    def test_move_keeps_an_entry_changed_in_logseq(self):
+        note = self.save(self.run_platen("open", "new"), "milk")
+        page = self.run_platen("move", note=note)
+        self.today().write_text(self.today().read_text().replace("- milk", "- oat milk"))
+        result = self.save(page, page["text"])
+        self.assertTrue(result["attention"])
+        self.assertIn("changed in Logseq", result["message"])
+        self.assertIn("- oat milk\n", self.today().read_text())
+        self.assertIn("- milk\n", self.today().read_text())
+
+    def test_move_refusals(self):
+        self.assertIn("already", self.run_platen("move", note={**self.journal(), "text": "x"}, fails=True))
+        self.assertIn("empty", self.run_platen("move", note=self.run_platen("open", "new"), fails=True))
+
     def test_empty_draft_leaves_nothing(self):
         self.run_platen("keep", note={**self.run_platen("open", "new"), "text": "  \n"})
         self.assertTrue(self.run_platen("open", "last")["fresh"])

@@ -4,6 +4,8 @@ import QtQuick
 //   Ctrl+Enter  file it in the journal and close
 //   Esc         close; the text stays as a draft
 //   Ctrl+J      to the journal page, and back to the note
+//   Ctrl+Shift+J  puts this note's text on the journal page
+//   Alt+PageUp, Alt+PageDown  older, newer note
 //   F1          every key on one card; any other key puts it away
 //   F2 lamp, F3 paper, F7 next template, F8 calendar language; the light: see knobs
 Item {
@@ -19,8 +21,6 @@ Item {
         [Qt.Key_F6, Qt.NoModifier, "unlitBrightness", 5, 10, 100],
         [Qt.Key_PageDown, Qt.ControlModifier, "litLines", -1, 0, 40],
         [Qt.Key_PageUp, Qt.ControlModifier, "litLines", 1, 0, 40],
-        [Qt.Key_PageDown, Qt.AltModifier, "litLines", -1, 0, 40],
-        [Qt.Key_PageUp, Qt.AltModifier, "litLines", 1, 0, 40],
         [Qt.Key_Left, Qt.AltModifier, "coneWidth", -10, 10, 160],
         [Qt.Key_Right, Qt.AltModifier, "coneWidth", 10, 10, 160],
         [Qt.Key_Down, Qt.AltModifier, "coneLength", -40, 80, 3000],
@@ -39,6 +39,9 @@ Item {
 
     signal closeRequested
     signal journalRequested
+    signal moveRequested
+    // older | newer
+    signal stepRequested(string direction)
 
     opacity: shown ? 1 : 0
 
@@ -64,11 +67,29 @@ Item {
         downAnimation.start();
     }
 
+    // Like leave(), but the sheet stays until there is another one.
+    function hold() {
+        keep();
+        keepTimer.stop();
+        changing = true;
+    }
+
+    function release() {
+        changing = false;
+        view.editor.forceActiveFocus();
+    }
+
     // prepare() puts the new sheet in while nobody can see it.
     function arrive(prepare) {
         arriving = prepare;
-        if (!downAnimation.running)
+        if (downAnimation.running)
+            return;
+        if (view.away < 1) {
+            upAnimation.stop();
+            downAnimation.start();
+        } else {
             comeUp();
+        }
     }
 
     function comeUp() {
@@ -229,6 +250,16 @@ Item {
             save();
             return true;
         }
+        if (event.key === Qt.Key_J && event.modifiers === (Qt.ControlModifier | Qt.ShiftModifier)) {
+            if (!saving && !changing)
+                moveRequested();
+            return true;
+        }
+        if ((event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown) && (event.modifiers & ~Qt.KeypadModifier) === Qt.AltModifier) {
+            if (!saving && !changing)
+                stepRequested(event.key === Qt.Key_PageUp ? "older" : "newer");
+            return true;
+        }
         if (event.key === Qt.Key_J && event.modifiers === Qt.ControlModifier) {
             if (!saving && !changing)
                 journalRequested();
@@ -269,6 +300,11 @@ Item {
             rootPlatenDesk.arrive(() => rootPlatenDesk.put(answer));
         }
 
+        function onStayed(message) {
+            rootPlatenDesk.release();
+            rootPlatenDesk.say(message, false);
+        }
+
         function onSaved(message, attention) {
             rootPlatenDesk.saving = false;
             if (attention) {
@@ -282,7 +318,9 @@ Item {
         function onFailed(message) {
             rootPlatenDesk.saving = false;
             // The next note did not open: the old sheet comes back as it was.
-            if (rootPlatenDesk.changing)
+            if (rootPlatenDesk.changing && view.away === 0 && !downAnimation.running)
+                rootPlatenDesk.release();
+            else if (rootPlatenDesk.changing)
                 rootPlatenDesk.arrive(() => {});
             rootPlatenDesk.say(message, true);
         }
