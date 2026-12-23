@@ -171,12 +171,13 @@ def load_note(note_id):
     return note
 
 
-def store_note(note):
+def store_note(note, touched=True):
     path = note_path(note["id"])
     path.parent.mkdir(parents=True, exist_ok=True)
     now = datetime.datetime.now().astimezone().isoformat(timespec="microseconds")
     note.setdefault("created", note.get("updated", now))
-    note["updated"] = now
+    if touched:
+        note["updated"] = now
     write_whole(path, json.dumps(note, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -197,6 +198,8 @@ def catch_up(note):
     now = journal_text(note)
     if now is not None and now != note["saved"]:
         note["text"] = note["saved"] = now
+        # Remembered at once, or the next save takes the same change for a conflict.
+        store_note(note, touched=False)
         return note, "Loaded the version you changed in Logseq."
     return note, ""
 

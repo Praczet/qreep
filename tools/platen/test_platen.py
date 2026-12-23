@@ -71,6 +71,7 @@ class PlatenTests(unittest.TestCase):
         self.assertIn("Logseq", note["message"])
         self.save(note, "coffee!")
         self.assertIn("collapsed:: true", self.page.read_text())
+        self.assertEqual(self.page.read_text().count("coffee"), 1)
 
     def test_edit_on_both_sides_keeps_both(self):
         note = self.save(self.journal(), "tea")
