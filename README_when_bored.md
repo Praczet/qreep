@@ -25,24 +25,27 @@ quickshell -c qreep --no-duplicate
 That second command refuses to spawn another copy if one is already running.
 Useful if you do not want a bar colony.
 
-IPC examples below use the short `quickshell ipc call ...` form. Module READMEs
-often spell it `quickshell --path ~/Development/Hyprland/quickshell/Qreep ipc
-call ...`; both reach the same instance. Some Quickshell versions vary slightly
-in CLI syntax. If this bites, check `quickshell ipc --help`.
+IPC examples below use the `qreep` command, which `scripts/install` puts in
+`~/.local/bin`; `qreep list` shows every target and function. The long form is
+`quickshell -c qreep ipc call qreep-<name> <function>`, and module READMEs often
+spell it with `--path ~/Development/Hyprland/quickshell/Qreep`. All three reach the
+same instance. Plain `quickshell ipc call ...` does not: it looks for a config
+named `default`.
 
 ## Layout
 
 ```text
 shell.qml        hosts the bar and every top-level module
-core/            shared services (sound, system sensors)
+core/            shared services (config, sound, system sensors, weather)
 components/      reusable UI pieces
 modules/         top-level modules, one folder each
 modules/bar/features/   bar-owned pills, panels, services, and popups
 theme/           public theme entry point and generated colours
 scripts/         helper scripts, systemd units, Polkit policy, install
-tools/           jarvis (KIP backend), kip (Logseq one-liners), triagectl (Triage helper)
-fixtures/        test data, currently for q-hablo
-docs/            bar ownership map, mot-du-jour pipeline, archive
+tools/           jarvis, kip, triagectl, and the helpers behind doctor, backup, resume, attention
+fixtures/        q-hablo language packs
+tests/           QML unit tests, run by scripts/check
+docs/            module map, bar ownership map, design notes, q-hablo, QuestLog, archive
 ```
 
 Reusable wrappers stay in `components/`. Theme entry points stay in `theme/`.
@@ -57,47 +60,69 @@ Adam's Hyprland `binds.lua`, not something Qreep sets.
 | Module | What it is | IPC target | Keybind | Docs |
 | --- | --- | --- | --- | --- |
 | Aegis | system information overlay on the dashboard renderer | `qreep-aegis` | `SUPER+SHIFT+Escape` | [README](modules/aegis/README.md) |
+| Awake | keeps the screen awake while somebody asks | `qreep-awake` | — | [README](modules/awake/README.md) |
+| Backup | Borg backup page: age, four weeks, targets, restore | `qreep-backup` | — | [README](modules/backup/README.md) |
 | Bloom | Unclaimed Bloom progress card | `qreep-bloom` | — | [README](modules/bloom/README.md) |
-| Clipboard | clipvault history with search, pins, image previews | `qreep-clipboard` | `SUPER+SHIFT+V` | [README](modules/clipboard/README.md) |
+| Clipboard | clipvault history as a deck of cards, with search and pins | `qreep-clipboard` | `SUPER+SHIFT+V` | [README](modules/clipboard/README.md) |
 | Dashboard | main dashboard of JSON-configured blocks | `qreep-dashboard` | `SUPER+Escape` | [README](modules/dashboard/README.md) |
-| Expose | window overview with live previews and search | `qreep-expose` | `SUPER+Tab` | [README](modules/expose/README.md) |
+| Displays | monitors to scale, dragged into place, saved as profiles | `qreep-displays` | — | [README](modules/displays/README.md) |
+| Doctor | what is wrong with the machine, silent otherwise | `qreep-doctor` | — | [README](modules/doctor/README.md) |
+| Expose | map of all workspaces with real previews and search | `qreep-expose` | `SUPER+Tab` | [README](modules/expose/README.md) |
 | Fast Password | Polkit-gated, allowlisted KeePass entry copier | `qreep-fast-password` | `SUPER+SHIFT+L` | [README](modules/fastpassword/README.md) |
+| Focus | countdown that keeps popups quiet | `qreep-focus` | — | [README](modules/focus/README.md) |
+| Hablo | Q-Hablo, the French game | `qreep-hablo` | — | [design and docs](docs/q-hablo.md) |
 | KIP | launcher, slash commands, local-AI prompt | `qreep-kip` | `SUPER+Space`, `SUPER+/`, `SUPER+F1`, `SUPER+F2`, `SUPER+SHIFT+C` | [README](modules/kip/README.md) |
+| Night light | remote for `hyprsunset` | `qreep-nightlight` | — | [README](modules/nightlight/README.md) |
 | Notification | notification server, popups, centre | `qreep-notification` | `SUPER+N`, `SUPER+SHIFT+N` | [README](modules/notification/README.md) |
 | Orbit | keyboard-first radial launcher drawn from JSON | `qreep-orbit` | `SUPER+CTRL+Space` | [README](modules/orbit/README.md) |
 | OSD | on-screen messages, progress, volume, brightness | `osd` | — | [README](modules/osd/README.md) |
 | Places | project cockpit plus folders, drives, shares, hosts | `qreep-places` | `SUPER+grave` | [README](modules/places/README.md) |
 | Polkit | session auth agent, with a demo mode | `qreep-polkit` | — | [README](modules/polkit/README.md) |
 | Prism | colour history, favourites, palettes, harmonies | `qreep-prism` | `SUPER+P` (pick), `SUPER+SHIFT+P` | [README](modules/prism/README.md) |
-| QyUI | settings window: bar layout, pills, start mode | `qreep-qyui` | — | [README](modules/qyui/README.md) |
+| QuestLog | quest journal over the Places projects | `qreep-questlog` | — | [README](modules/questlog/README.md) |
+| QyUI | settings window: bar layout, pills, module settings | `qreep-qyui` | — | [README](modules/qyui/README.md) |
+| Record | screen recording through `wf-recorder` | `qreep-record` | — | [README](modules/record/README.md) |
+| Resume | "Where was I?", on request or after a break | `qreep-resume` | — | [README](modules/resume/README.md) |
+| Schedule | timed changes with a gate for others | `qreep-schedule` | — | [README](modules/schedule/README.md) |
 | Screenshot | delayed region screenshot panel | `qreep-screenshot` | `Ctrl+Print` | [README](modules/screenshot/README.md) |
+| Sound | default output and input picker | `qreep-sound` | — | [README](modules/sound/README.md) |
 | Timer | count-up and countdown panel | `qreep-timer` | `SUPER+Q` | [README](modules/timer/README.md) |
 | Triage | Arch package triage, read-only against the system | `qreep-triage` | — | [README](modules/triage/README.md) |
 | Wallpaper | wallpaper picker that hands off to `wallset` | `qreep-wallpaper` | `SUPER+T` | [README](modules/wallpaper/README.md) |
+
+KIP finds most of these by name, which is why so few have a keybind.
 
 Bar features under `modules/bar/features/`:
 
 | Feature | What it is | IPC target | Docs |
 | --- | --- | --- | --- |
+| awake | shown while something keeps the screen awake | — | [module](modules/awake/README.md) |
 | battery | UPower battery pill | — | [README](modules/bar/features/battery/README.md) |
-| borg | Borg backup state and progress popup | `qreep-borg` | [README](modules/bar/features/borg/README.md) |
+| borg | Borg backup state, tooltip card, panel with progress | `qreep-borg` | [README](modules/bar/features/borg/README.md) |
 | clock | clock, calendar page, calendar sync | `qreep-calendar`, `qreep-calendar-page` | [README](modules/bar/features/clock/README.md) |
+| dnd | shown while do not disturb is on | — | [module](modules/notification/README.md) |
 | language | keyboard layout pill | `qreep-language` | [README](modules/bar/features/language/README.md) |
 | launcher | button that opens KIP | — | [README](modules/bar/features/launcher/README.md) |
-| monitorprofile | monitor layout icons from runtime JSON | `qreep-monitor-profile` | [README](modules/bar/features/monitorprofile/README.md) |
+| monitorprofile | monitor layout icons; opens Displays | `qreep-monitor-profile` | [README](modules/bar/features/monitorprofile/README.md) |
 | mpris | media pill, preview tooltip, player popup | `qreep-mpris` | [README](modules/bar/features/mpris/README.md) |
 | network | wired, Wi-Fi, and Bluetooth pill and panel | — | [README](modules/bar/features/network/README.md) |
+| nightlight | moon that warms with the screen | — | [module](modules/nightlight/README.md) |
 | potatofast | POTATO fasting progress pill | `qreep-potato-fast` | [README](modules/bar/features/potatofast/README.md) |
 | power | power panel, normal and fullscreen | `qreep-power` | [README](modules/bar/features/power/README.md) |
+| record | red dot and time while recording | — | [module](modules/record/README.md) |
+| thememode | light/dark switch through `spore mode` | `qreep-thememode` | [README](modules/bar/features/thememode/README.md) |
 | timer | active timer pill | — | [README](modules/bar/features/timer/README.md) |
 | tray | StatusNotifier system tray | — | [README](modules/bar/features/tray/README.md) |
 | upchecker | update pill and panel, with Triage badges | `qreep-upchecker` | [README](modules/bar/features/upchecker/README.md) |
 | vitals | runtime-toggleable CPU, temp, fan, battery, disk gauges | `qreep-vitals` | [README](modules/bar/features/vitals/README.md) |
 | volume | volume pill with OSD feedback | — | [README](modules/bar/features/volume/README.md) |
+| wayvibes | key and click sounds | `qreep-wayvibes` | [README](modules/bar/features/wayvibes/README.md) |
 | workspaces | Hyprland workspaces and client popup | — | [README](modules/bar/features/workspaces/README.md) |
 
-Dashboard blocks have their own READMEs under `modules/dashboard/features/`
-(clock, image, weather, wotd). The word-of-the-day pipeline is in
+The `doctor` and `questlog` pills live with their modules.
+
+Some dashboard blocks have their own READMEs under `modules/dashboard/features/`
+(clock, image, weather, wotd); the rest are in the dashboard README. The word-of-the-day pipeline is in
 [`docs/mot-du-jour.md`](docs/mot-du-jour.md).
 
 ## Bar
@@ -119,11 +144,11 @@ popular but poorly reviewed debugging strategy.
 Bar mode and screen:
 
 ```bash
-quickshell ipc call qreep-bar getMode
-quickshell ipc call qreep-bar setMode reserved    # or overlay, collapsed
-quickshell ipc call qreep-bar toggleCollapsed
-quickshell ipc call qreep-bar moveToFocused       # bar follows you on request, not on every focus change
-quickshell ipc call qreep-bar getScreen
+qreep bar getMode
+qreep bar setMode reserved    # or overlay, collapsed
+qreep bar toggleCollapsed
+qreep bar moveToFocused       # bar follows you on request, not on every focus change
+qreep bar getScreen
 ```
 
 Settings live in `~/.config/qreep/settings.json`, which holds only what differs
@@ -159,28 +184,29 @@ forget returns to the end of its default slot instead of vanishing:
 ```
 
 ```bash
-quickshell ipc call qreep-bar-layout listSlots
-quickshell ipc call qreep-bar-layout movePill clock left 2   # slot, 0-based position
-quickshell ipc call qreep-bar-layout resetLayout
+qreep bar-layout listSlots
+qreep bar-layout movePill clock left 2   # slot, 0-based position
+qreep bar-layout resetLayout
 ```
 
 Pill state uses two separate ideas:
 
 ```bash
-quickshell ipc call qreep-bar-pill enablePill clock    # add pill to the bar
-quickshell ipc call qreep-bar-pill disablePill clock   # remove pill from the bar
-quickshell ipc call qreep-bar-pill expandPill clock    # full-size in collapsed mode
-quickshell ipc call qreep-bar-pill collapsePill clock  # collapsed strip in collapsed mode
-quickshell ipc call qreep-bar-pill listPills           # list known pill state
+qreep bar-pill enablePill clock    # add pill to the bar
+qreep bar-pill disablePill clock   # remove pill from the bar
+qreep bar-pill expandPill clock    # full-size in collapsed mode
+qreep bar-pill collapsePill clock  # collapsed strip in collapsed mode
+qreep bar-pill listPills           # list known pill state
 ```
 
 So in collapsed mode, `enablePill` makes the pill present, and `expandPill`
 makes it full-size. Separate switches. Fewer surprise side effects, which is a
 lifestyle choice.
 
-Current known runtime pills are `clock`, `workspaces`, `mpris`, `timer`,
-`upchecker`, `monitorprofile`, `borg`, `potato-fast`, `vitals`, `battery`,
-`network`, `language`, `volume`, and `tray`. Unknown pill IDs return
+Current known runtime pills are `clock`, `workspaces`, `mpris`, `timer`, `record`,
+`awake`, `dnd`, `doctor`, `questlog`, `upchecker`, `monitorprofile`, `nightlight`,
+`thememode`, `borg`, `potato-fast`, `vitals`, `battery`, `network`, `language`,
+`wayvibes`, `volume`, and `tray`. Unknown pill IDs return
 an error instead of inventing state for `banana`, which is growth.
 
 ## Hyprland layer rules
@@ -196,8 +222,8 @@ It is how a full-screen layer gets blur only where it should:
   its faint full-screen backdrop (alpha 0.18) sits just above it on purpose, so
   the whole desktop behind KIP blurs while the card stays sharp.
 - `0.5` sits between a dimmed backdrop (about 0.32) and a card (about 0.75), so
-  the backdrop dims without blurring and only the card blurs. Places uses
-  this.
+  the backdrop dims without blurring and only the card blurs. Every
+  `qreep-blurred-*` layer uses this.
 
 What Adam's config currently does:
 
@@ -211,11 +237,11 @@ What Adam's config currently does:
 | `qreep-kip` | yes | 0.1 | backdrop above the threshold on purpose |
 | `qreep-orbit` | yes | 0.1 | |
 | `qreep-aegis`, `qreep-dashboard`, `qreep-expose` | yes | 0.1 | |
-| `qreep-clipboard`, `qreep-timer` | yes | 0.1 | |
-| `qreep-triage` | no | — | full-screen page; blurs the wallpaper itself |
+| `qreep-timer` | yes | 0.1 | |
+| `qreep-triage`, `qreep-qyui`, `qreep-hablo`, `qreep-power`, `qreep-calendar`, `qreep-doctor`, `qreep-backup`, `qreep-questlog-journal` | no | — | full-screen pages; they blur the wallpaper themselves |
 | `qreep-notification`, `qreep-notification-center` | yes | 0.1 | surfaces are input-masked too |
 | `qreep-polkit`, `qreep-fast-password` | yes | 0.1 | |
-| `qreep-blurred-*` | yes | 0.5 | one regex rule; today sound, record, screenshot, places, bloom |
+| `qreep-blurred-*` | yes | 0.5 | one regex rule; today bloom, clipboard, power, record, resume, screenshot, sound, upchecker |
 
 New blurred panels: name the layer `qreep-blurred-<name>` and keep the card
 above 50% opacity, the rest at most ~40%. The one rule covers them:
@@ -242,8 +268,8 @@ hl.layer_rule({
 
 ## Hyprland window rules
 
-Not everything is a layer. Prism and Wallpaper are `FloatingWindow`s, and so is
-Triage in window mode (`Ctrl+Enter`):
+Not everything is a layer. Places, Prism, Wallpaper, Displays and the Wi-Fi manager are
+`FloatingWindow`s, and so are QyUI, Q-Hablo and Triage in window mode (`Ctrl+Enter`):
 normal Hyprland windows you can move, resize, and send to another workspace.
 Hyprland tiles them by default, which is a choice it makes without asking.
 
@@ -253,14 +279,19 @@ loads works). The match is the window title, which each panel sets:
 
 | Title | Module |
 | --- | --- |
+| `Qreep Displays` | Displays |
+| `Qreep Hablo` | Q-Hablo, in window mode |
+| `Qreep Places` | Places |
 | `Qreep Prism` | Prism |
+| `Qreep QyUI` | QyUI, in window mode |
 | `Qreep Wallpaper` | Wallpaper |
 | `Qreep Triage` | Triage, in window mode |
+| `Qreep Wi-Fi` | Wi-Fi manager, opened from the network panel |
 
 ```lua
 hl.window_rule({
     name = "windowrule-qreep-floating",
-    match = { title = "^Qreep (Prism|Wallpaper)$" },
+    match = { title = "^Qreep (Prism|Places|Wallpaper|QyUI|Triage|Wi-Fi|Displays|Hablo)$" },
     float = true,
     center = true,
 })
@@ -280,8 +311,8 @@ hyprctl clients -j | jq '.[] | select(.title | startswith("Qreep")) | {title, fl
 `center` centres on the usable area, so the bar's reserved space pushes the
 window down a little. That is arithmetic, not a bug.
 
-The old `qreep-prism` and `qreep-wallpaper` layer rules match nothing now and
-can be deleted.
+Layer rules for `qreep-clipboard`, `qreep-popup-upchecker`, `qreep-popup-power` and `qreep-questlog` match nothing now
+and can be deleted.
 
 ## Theme
 
@@ -338,6 +369,7 @@ Copies the versioned helper scripts to stable names in `~/.local/bin`:
 
 ```text
 qreep
+qreep-attention
 qreep-bloom-notify
 qreep-calendar-sync
 qreep-calendar-google-sync
@@ -370,23 +402,23 @@ Not installed by `scripts/install`, on purpose or out of laziness:
   [`modules/fastpassword/README.md`](modules/fastpassword/README.md), because
   installing a policy needs root and deserves a deliberate moment;
 - `jarvis` and its prompts; see [`tools/jarvis/README.md`](tools/jarvis/README.md);
+- `kip`; see [`tools/kip/README.md`](tools/kip/README.md);
+- the `q-hablo-*` scripts; see [`docs/q-hablo.md`](docs/q-hablo.md);
 - `wallpaper-thumbs`, which runs from the repo next to its QML.
 
 ## Validation
 
-Small useful checks:
-
 ```bash
-qmllint modules/bar/Bar.qml
-qmllint theme/QreepTheme.qml
-qmllint modules/<module>/*.qml
+scripts/check
 ```
 
-For broader changes:
+It takes about 12 seconds and is read-only: QML syntax and imports, script syntax, the
+tests in `tests/` and `tools/`, and whether the running shell loaded the last save and
+answers on every IPC target. For one file by hand, use Qt 6's linter; the `qmllint` on
+`PATH` may be the Qt 5 one, which fails on modern QML without saying why:
 
 ```bash
-qmllint modules/bar/Bar.qml theme/QreepTheme.qml modules/bar/features/*/*.qml
-git diff --check
+/usr/lib/qt6/bin/qmllint modules/bar/Bar.qml
 ```
 
 Runtime smoke test:

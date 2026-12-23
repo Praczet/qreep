@@ -36,15 +36,21 @@ The daily visible part of Qreep includes:
 - a system tray for the apps that insist on one;
 - a launcher button (it opens KIP) and monitor-profile controls;
 - update checking;
-- Borg backup state and progress.
+- Borg backup state and progress;
+- the current quest, drawn as a small path;
+- night light, light/dark mode, and keyboard click sounds;
+- pills that show up only when they have a reason: recording, stay awake, do not
+  disturb, and Doctor when something is wrong.
 
-The bar can run in `reserved`, `overlay`, or `collapsed` mode. Individual pills may also be enabled or expanded independently, because apparently even a bar can have moods.
+The bar sits on the top or bottom edge and can run in `reserved`, `overlay`, or `collapsed` mode. Individual pills may also be enabled or expanded independently, because apparently even a bar can have moods.
 
 #### Workspaces
 
 The workspace pill shows the active workspace, occupied workspaces, and the windows living inside them.
 
-![Qreep workspace menu](docs/assets/screenshots/qreep-workspace.png)
+Hover one for a small map of what is on it.
+
+![Qreep workspace tooltip](docs/assets/screenshots/qreep-workspace.png)
 
 #### MPRIS
 
@@ -66,7 +72,7 @@ Qreep keeps an eye on Borg backups and can show both the last known state and li
 
 #### Monitor profiles
 
-The monitor-profile pill shows the active Hyprland monitor profile and keeps the switcher close by.
+The monitor-profile pill shows the active Hyprland monitor profile. A click opens Displays, where the screens can be dragged around; a right click lists the profiles.
 
 ![Qreep monitor profile](docs/assets/screenshots/qreep-monitor.png)
 
@@ -94,22 +100,33 @@ the package triage window on the selected update.
 Some things are too large to pretend they are bar widgets:
 
 - **KIP** — the launcher, command line, and local-AI prompt in one box;
-- **Places** — a project cockpit: git state, questlog, recent files, then open it where you want;
+- **Places** — a project cockpit: where you left off, then open it where you want;
 - **Orbit** — a keyboard-first radial launcher for the few things I open all the time, drawn from JSON;
 - **Wallpaper** — the wallpaper picker for Unclaimed Bloom, with colour search;
 - **Prism** — colour history, favourites, and palettes, fed by a picker and the clipboard;
 - **Screenshot** — select a region, wait, then capture it;
-- **Expose** — a searchable, keyboard-friendly window overview;
-- **Clipboard** — clipboard history with search and selection;
+- **Expose** — a searchable map of every workspace;
+- **Clipboard** — clipboard history as a deck of cards;
 - **Fast Password** — a quick password entry picker that authenticates first and only shows allowlisted entries;
 - **Notifications** — transient popups and a grouped notification centre;
 - **OSD** — quiet on-screen feedback for volume and other shell messages;
 - **Polkit** — a Qreep-shaped authentication prompt, real when it owns the session and still demoable when it does not;
-- **Timer** — an IPC-opened count-up/countdown panel;
+- **Timer** — a count-up/countdown panel;
 - **Triage** — package inspection and decision notes for Arch maintenance;
 - **Dashboard** — a larger surface for useful blocks and experiments;
 - **Aegis** — system information and monitoring;
-- **Bloom** — progress feedback for my Unclaimed Bloom tooling.
+- **Bloom** — progress feedback for my Unclaimed Bloom tooling;
+- **QyUI** — the settings window;
+- **Displays** — monitors drawn to scale, dragged into place, saved as profiles;
+- **QuestLog** — the quest journal: every project with an active quest, on one page;
+- **Where was I?** — the last three projects and what each one waits for, shown after a break;
+- **Doctor** — speaks up when something is wrong with the machine, and only then;
+- **Backup** — how old the last Borg backup is, and how to get a file back;
+- **Q-Hablo** — a French spelling game with lives, cows, and no guilt;
+- **Record** — screen recording of a region or a whole output;
+- **Sound** — picks the default output and input;
+- **Focus**, **Awake**, **Night light**, and **Schedule** — small helpers that keep
+  popups quiet, the screen on, the evening amber, and all of it on time.
 
 They live as their own modules. The bar is allowed to open them, but it is not allowed to adopt all of them.
 
@@ -124,13 +141,14 @@ They are mostly correct.
 
 ![KIP command list](docs/assets/screenshots/qreep-kip.png)
 
-![KIP window switcher on a different Bloom theme](docs/assets/screenshots/qreep-kip-win.png)
+![KIP window switcher](docs/assets/screenshots/qreep-kip-win.png)
 
 #### Places
 
-Places shows a project's state before I jump into it — git status,
-uncommitted and recent files, questlog, pinned docs, a few numbers — and then
-opens it in an editor, the dev cockpit, superfile, or a terminal. Folders,
+Places shows where I was before I jump back in: what waits to be pushed, what the
+quest is waiting for, how the year went, and the files I touched last. The rest is
+one key away. Then it opens the project in an editor, the dev cockpit, superfile, or
+a terminal. Folders,
 USB drives, SMB shares, SSH hosts, calendar events, and Logseq TODOs can live
 there too, all from one `~/.config/qreep/places.json`.
 
@@ -170,19 +188,20 @@ combos sit next to it, plus a hue ring for building harmonies.
 Arch package state before anything destructive: updates, orphans, deps, and
 explicit installs, with each package's dependencies, what requires it, and a
 decision (`keep`, `investigate`, `plan-remove`, `skip`) plus a note. It reads
-the system and writes only its own notes; it removes nothing.
+the system and writes only its own notes; it removes nothing. It opens as a
+full-screen page or a window; `Ctrl+Enter` swaps them.
 
 ![Qreep Triage](docs/assets/screenshots/qreep-triage.png)
 
 #### Expose
 
-Expose groups windows by workspace, supports searching, and uses real per-window previews so floating windows stop appearing where they were not invited.
+Expose is a map: every workspace is a small copy of its screen, with each window in its real place and a real preview in it. Typing fades out what does not match, and nothing moves, so the map stays a map.
 
 ![Qreep Expose](docs/assets/screenshots/qreep-expose.png)
 
 #### Clipboard
 
-The clipboard picker supports text, images, colour values, searching, and keyboard navigation.
+The clipboard history is a deck of cards, each drawn as what it holds: text, code, a colour, or an image. Typing searches, the keyboard does the rest.
 
 ![Qreep clipboard picker](docs/assets/screenshots/qreep-clipboard.png)
 
@@ -216,9 +235,31 @@ Aegis collects system, hardware, storage, memory, network, Borg, and Bloom infor
 
 ![Qreep Aegis system surface](docs/assets/screenshots/qreep-aegis.png)
 
+#### QuestLog
+
+The quest journal: one page, a card per project, and as little text as it can get
+away with. The wave is the quest; the glowing dot is where it got stuck, or, on good
+days, where it is.
+
+![Qreep quest journal](docs/assets/screenshots/qreep-questlog.png)
+
+#### Q-Hablo
+
+A French game for someone who can read the word but not spell it: hangman, puzzles,
+flashcards, short stories. The cows are the lives. There is no timer and no guilt.
+
+![Q-Hablo hangman](docs/assets/screenshots/qreep-hablo.png)
+
+#### QyUI
+
+The settings window. It owns no settings, it only knows where they live:
+`~/.config/qreep/settings.json`.
+
+![Qreep settings window](docs/assets/screenshots/qreep-qyui.png)
+
 ### A clock that became a calendar
 
-The clock popup grew into a calendar with local events, Google Calendar and Outlook/Microsoft calendar pulls, reminders, event dots, next personal-event hints, and change feedback.
+The clock popup grew into a full-screen calendar page with the month, the chosen day as a line of hours, the weather, local events, Google Calendar and Outlook/Microsoft calendar pulls, reminders, event dots, next personal-event hints, and change feedback.
 
 This was not necessarily the plan. It is, however, useful.
 
@@ -253,8 +294,8 @@ That seems unfair to both of us.
 
 ## Start
 
-Qreep runs from the repository through a symlink, so edits are live after a
-restart:
+Qreep runs from the repository through a symlink, and Quickshell reloads it on every
+save, so edits are live at once. Including the broken ones:
 
 ```bash
 ln -s ~/Development/Hyprland/quickshell/Qreep ~/.config/quickshell/qreep
@@ -267,7 +308,8 @@ scripts/install
 ```
 
 That does not cover everything. The Fast Password helpers and their Polkit
-policy, and `jarvis`, are installed separately; their READMEs say how.
+policy, `jarvis`, `kip`, and the `q-hablo-*` scripts are installed separately; their
+docs say how.
 
 Run Qreep:
 
@@ -283,7 +325,7 @@ quickshell -c qreep --no-duplicate
 
 It leans on other tools, mostly the obvious ones: Hyprland, `clipvault`,
 `wl-clipboard`, `kitty`, `superfile`, `hyprpicker`, `grim` and `slurp`,
-`sqlite3`, `ripgrep` and `fd`, `udisks2` and `gvfs`, and Ollama for KIP's
+`wf-recorder`, `hyprsunset`, `borg`, `sqlite3`, `ripgrep` and `fd`, `udisks2` and `gvfs`, and Ollama for KIP's
 local-AI side. A missing one breaks its own feature, not the shell.
 
 ## The qreep command
@@ -300,39 +342,24 @@ qreep timer startCountdown 5m tea  # a name, a command, its arguments
 Tab completes all of it in zsh, pill names included. That needs
 `~/.config/zsh/completions` in `fpath` before `compinit`.
 
-## A few useful IPC calls
+## For keybinds and scripts
 
-The long form of the same thing, for keybinds and scripts:
+Everything `qreep` does is Quickshell IPC, and the short form works in a keybind too:
 
 ```bash
-quickshell ipc call qreep-bar setMode reserved
-quickshell ipc call qreep-bar setMode overlay
-quickshell ipc call qreep-bar setMode collapsed
-
-quickshell ipc call qreep-kip toggle
-quickshell ipc call qreep-places toggle
-quickshell ipc call qreep-orbit toggleWith app
-quickshell ipc call qreep-wallpaper toggle
-quickshell ipc call qreep-prism pick
-quickshell ipc call qreep-expose toggle
-quickshell ipc call qreep-clipboard toggle
-quickshell ipc call qreep-notification toggleCenter
-quickshell ipc call qreep-timer toggle
-quickshell ipc call qreep-dashboard toggle
-quickshell ipc call qreep-aegis toggle
-quickshell ipc call qreep-polkit demo
-quickshell ipc call qreep-polkit registrationState
-quickshell ipc call qreep-polkit showLog
-
-quickshell ipc call osd showMessage "Qreep lives, somehow" 3000
+qreep bar setMode collapsed        # or reserved, overlay
+qreep kip toggle
+qreep orbit toggleWith app
+qreep prism pick
+qreep focus start 50m "EOS"
+qreep osd showMessage "Qreep lives, somehow" 3000
 ```
 
-Some Quickshell versions vary slightly in CLI syntax.
-
-When IPC becomes philosophical:
+The long form needs `-c qreep`. Without it Quickshell looks for a config called
+`default`, finds nothing, and says so:
 
 ```bash
-quickshell ipc --help
+quickshell -c qreep ipc call qreep-kip toggle
 ```
 
 ## Where things live
@@ -344,19 +371,32 @@ modules/bar/               the bar
 modules/bar/features/      bar-owned pills, services, and popups
 
 modules/aegis/             system dashboard
+modules/awake/             keeps the screen awake on request
+modules/backup/            the Borg backup page
 modules/bloom/             Bloom progress surface
 modules/clipboard/         clipboard picker
 modules/dashboard/         dashboard engine and surface
-modules/expose/            window overview
+modules/displays/          monitor layout window
+modules/doctor/            says when something is wrong with the machine
+modules/expose/            map of all workspaces
 modules/fastpassword/      Polkit-gated password picker
+modules/focus/             a countdown that keeps popups quiet
+modules/hablo/             Q-Hablo, the French game
 modules/kip/               launcher, slash commands, local-AI prompt
+modules/nightlight/        remote for hyprsunset
 modules/notification/      notification server, popups, and centre
 modules/orbit/             radial launcher drawn from JSON
 modules/osd/               on-screen display
 modules/places/            project cockpit and other places
 modules/polkit/            Polkit auth prompt and demo surface
 modules/prism/             colour history, favourites, palettes
+modules/questlog/          quest journal
+modules/qyui/              settings window
+modules/record/            screen recording
+modules/resume/            "Where was I?"
+modules/schedule/          timed changes, such as the night light
 modules/screenshot/        delayed region screenshots
+modules/sound/             output and input picker
 modules/timer/             timer and countdown panel
 modules/triage/            Arch package triage
 modules/wallpaper/         wallpaper picker for Unclaimed Bloom
@@ -365,6 +405,8 @@ components/                shared UI pieces
 core/                      shared shell machinery
 theme/                     public theme entry point and tokens
 scripts/                   helpers and user services
+tools/backup/, tools/doctor/, tools/resume/   the checks behind those pages
+tools/attention/           lets a dev server put a dot on its workspace
 tools/jarvis/              KIP's local-AI backend
 tools/kip/                 `kip`: one-line memories into Logseq
 tools/triagectl/           Triage's Rust helper
