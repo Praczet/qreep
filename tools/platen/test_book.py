@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Offline: the book sources and the AI are stand-ins. Run: python3 tools/platen/test_book.py"""
+import contextlib
+import importlib.machinery
+import importlib.util
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.dont_write_bytecode = True
+from platen_books import BookError, covers, metadata, page, search, writer  # noqa: E402
+
+loader = importlib.machinery.SourceFileLoader("book_tool", str(HERE / "book"))
+tool = importlib.util.module_from_spec(importlib.util.spec_from_loader("book_tool", loader))
+loader.exec_module(tool)
+
+FOUND = {"title": "The Curse of Chalion", "authors": ["Lois McMaster Bujold"], "year": 1991, "isbn": "9780380818600", "series": "",
+         "volume": "", "subjects": [], "cover": "https://covers/1-L.jpg", "coverSource": "https://openlibrary.org/works/OL1W",
+         "work": "OL1W", "editions": 31}
+CONTENT = {"known": True, "premise": ["A soldier:: returns\nhome."], "themes": ["Duty"], "genres": ["Fantasy", "Political fantasy"],
+           "characters": [{"name": "Cazaril", "role": "tutor", "seen": "blurb"}, {"name": "X", "role": "SPOILER", "seen": "later"}],
+           "world": [{"name": "Chalion", "text": "a kingdom", "seen": "opening"}], "magic": []}
+TEMPLATE = "- template:: other\n\t- ## No\n- template:: book\n  type:: book\n\t- ## One-line takeaway\n\t\t-\n\t- ## What it’s about\n\t\t-\n\t- ## Main characters\n\t\t-\n\t- ## Mine\n- Daily\n\t- ## No\n"
+JPEG = b"\xff\xd8\xff" + b"x" * 2000
+
+
+class BookTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.graph = Path(self.folder.name)
+        (self.graph / "pages").mkdir()
+        (self.graph / "pages/Templates.md").write_text(TEMPLATE)
+        self.content = mock.Mock(return_value=json.loads(json.dumps(CONTENT)))
+        providers = {"claude": lambda prompt, schema, model, timeout: self.content(prompt)}
+        for patch in (mock.patch.dict(os.environ, {"PLATEN_LOGSEQ_DIR": str(self.graph)}), mock.patch.object(tool, "blurb_of", lambda work: ""),
+                      mock.patch.object(covers, "fetch", lambda url, timeout: JPEG), mock.patch.dict(writer.PROVIDERS, providers)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def run_tool(self, *args, book=None, fails=False):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(sys, "argv", ["book", *args]), mock.patch.object(sys, "stdin", io.StringIO(json.dumps(book))), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            self.assertEqual(tool.main(), 1 if fails else 0, err.getvalue())
+        return err.getvalue() if fails else json.loads(out.getvalue())
+
+    def test_page(self):
+        answer = self.run_tool("write", book={**FOUND, "year": 2001, "series": "World of the Five Gods", "volume": "1", "genres": ["fantasy"]})
+        text = (self.graph / f"pages/{answer['page']}.md").read_text()
+        self.assertEqual(text, """type:: book
+title:: The Curse of Chalion
+author:: [[Lois McMaster Bujold]]
+series:: [[World of the Five Gods]]
+volume:: 1
+published:: 2001
+isbn:: 9780380818600
+tags:: #Books #Fantasy #PoliticalFantasy
+status:: in-progress
+medium:: Kindle
+rating::
+finished:: 0000-00-00
+cover:: ![cover](../assets/books/curse-chalion.jpg)
+cover-source:: https://openlibrary.org/works/OL1W
+
+- ## One-line takeaway
+	-
+- ## What it’s about
+	- A soldier: returns home.
+- ## World and magic system
+	- **Chalion** — a kingdom
+- ## Themes
+	- Duty
+- ## Main characters
+	- Cazaril — tutor
+- ## Mine
+	-
+""")
+        self.assertEqual((self.graph / "assets/books/curse-chalion.jpg").read_bytes(), JPEG)
+
+    def test_an_existing_page_is_never_changed(self):
+        mine = self.graph / "pages/the curse of chalion.md"
+        mine.write_text("type:: book\ntitle:: The Curse of Chalion\nauthor:: [[L. M. Bujold]]\n\n- mine\n")
+        before = mine.read_text()
+        answer = self.run_tool("write", book=FOUND)
+        self.assertEqual((answer["created"], answer["page"]), (False, "the curse of chalion"))
+        self.content.assert_not_called()
+        self.assertEqual(mine.read_text(), before)
+
+    def test_another_page_with_that_name(self):
+        other = self.graph / "pages/The Curse of Chalion.md"
+        other.write_text("type:: series\n")
+        self.assertEqual(self.run_tool("write", "--no-ai", book=FOUND)["page"], "The Curse of Chalion (Lois McMaster Bujold)")
+        self.assertEqual(other.read_text(), "type:: series\n")
+        with self.assertRaises(FileExistsError):
+            page.create(other, b"x")
+
+    def test_unknown_facts_stay_out(self):
+        self.content.return_value = {**CONTENT, "known": False}
+        answer = self.run_tool("write", book={**FOUND, "year": None, "isbn": "", "cover": ""})
+        text = (self.graph / "pages/The Curse of Chalion.md").read_text()
+        for key in ("published::", "isbn::", "series::", "volume::", "cover::", "Cazaril"):
+            self.assertNotIn(key, text)
+        self.assertIn("does not know", answer["message"])
+        self.assertIn("No cover", answer["message"])
+
+    def test_no_page_when_the_ai_fails(self):
+        self.content.side_effect = BookError("limit reached")
+        self.assertIn("limit", self.run_tool("write", book=FOUND, fails=True))
+        self.content.side_effect = None
+        self.content.return_value = {"known": "yes"}
+        self.assertIn("cannot be used", self.run_tool("write", book=FOUND, fails=True))
+        self.assertFalse((self.graph / "pages/The Curse of Chalion.md").exists())
+
+    def test_search_corrects_and_checks(self):
+        self.content.return_value = {"books": [{"title": "The Curse of Chalion", "author": "Bujold"}]}
+
+        def look(query, title="", author=""):
+            return [json.loads(json.dumps(FOUND))] if title else [{**FOUND, "title": "Will Eisner's The Spirit", "authors": ["Will Eisner"]}]
+
+        entity = {"claims": {
+            "P648": [{"mainsnak": {"datavalue": {"value": "OL1W"}}}],
+            "P577": [{"mainsnak": {"datavalue": {"value": {"time": "+2001-08-00T00:00:00Z", "precision": 10}}}}],
+            "P179": [{"mainsnak": {"datavalue": {"value": {"id": "Q5"}}}, "qualifiers": {"P1545": [{"datavalue": {"value": "1"}}]}}]}}
+        answers = [{"query": {"search": [{"title": "Q1"}]}}, {"entities": {"Q1": entity}},
+                   {"entities": {"Q5": {"labels": {"en": {"value": "World of the Five Gods"}}}}}]
+        with mock.patch.object(search, "look", look), mock.patch.object(metadata, "ask", mock.Mock(side_effect=answers)):
+            answer = self.run_tool("search", "curs of chalon")
+        self.assertTrue(answer["corrected"])
+        book, = answer["matches"]
+        self.assertEqual((book["year"], book["series"], book["volume"], book["checked"]), (2001, "World of the Five Gods", "1", True))
+        with mock.patch.object(search, "look", look), mock.patch.object(metadata, "ask", mock.Mock(side_effect=BookError("busy"))):
+            self.assertFalse(self.run_tool("search", "curs of chalon")["matches"][0]["checked"])
+
+    def test_a_good_title_needs_no_ai(self):
+        with mock.patch.object(search, "look", lambda *args: [dict(FOUND)]), mock.patch.object(metadata, "ask", mock.Mock(side_effect=BookError("x"))):
+            self.assertFalse(self.run_tool("search", "the curse of chalion")["corrected"])
+        self.content.assert_not_called()
+
+    def test_series_keeps_its_name_here(self):
+        books = [{"title": "Red Rising", "author": "Pierce Brown", "series": "Red Rising Saga"}]
+        self.assertEqual(page.known_series({"series": "Red Rising", "authors": ["Pierce Brown"]}, books), "Red Rising Saga")
+        self.assertEqual(page.known_series({"series": "Red Rising", "authors": ["Someone Else"]}, books), "Red Rising")
+
+    def test_file_names(self):
+        self.assertEqual(page.file_name("Who? What/Where: 1"), "Who%3F What___Where%3A 1.md")
+
+
+if __name__ == "__main__":
+    unittest.main()

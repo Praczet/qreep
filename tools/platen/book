@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Book notes for Platen: finds a book from a rough title and starts its page in Logseq.
+
+  book search QUERY    your own pages that match, and books from the book sources
+  book write           a match from `search` as JSON on stdin; creates the page
+
+Options for both: --provider claude|codex|vibe|ollama, --model NAME.
+For write: --status, --medium, --no-ai.
+
+Facts come only from Open Library, Wikidata and (with GOOGLE_BOOKS_KEY) Google Books. The AI
+guesses which book a misspelled title means and writes the spoiler-free part. An existing
+page is never changed. Every answer is one JSON object; a failure goes to stderr, exit 1.
+"""
+import argparse
+import importlib.machinery
+import importlib.util
+import json
+import re
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.dont_write_bytecode = True
+
+from platen_books import BookError, covers, metadata, page, search, writer  # noqa: E402
+from platen_books.web import fetch_json  # noqa: E402
+
+
+def graph():
+    loader = importlib.machinery.SourceFileLoader("platen_tool", str(HERE / "platen"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("platen_tool", loader))
+    loader.exec_module(module)
+    folder = module.journals_dir().parent
+    if not (folder / "pages").is_dir():
+        raise BookError(f"The Logseq graph {folder} has no pages folder.")
+    return folder
+
+
+def command_search(args):
+    query = " ".join(args.query.split())[:200]
+    if len(query) < 2:
+        raise BookError("Type a title first.")
+    books = page.library(graph())
+    guessed, problem = [], ""
+    found = [book for book in search.rank(query, search.look(query)) if book["score"] >= 0.5]
+    if not found or found[0]["score"] < args.enough:
+        try:
+            guessed = writer.guess(query, args.provider, args.model)
+        except BookError as failure:
+            problem = f"The title could not be corrected: {failure}"
+        with ThreadPoolExecutor(3) as pool:
+            for title, author, more in pool.map(lambda pair: (*pair, search.look("", *pair)), guessed):
+                found += [book for book in search.rank(f"{title} {author}", more, 2) if book["score"] >= 0.8]
+        # What the reader typed still decides between them; a guess only helps.
+        wanted = [f"{title} {author}" for title, author in guessed]
+        for book in found:
+            fits = [search.fit(text, book["title"], book["authors"]) - 0.05 * place for place, text in enumerate(wanted)]
+            book["score"] = max([book["score"] * 0.8] + fits)
+        unique = {}
+        for book in sorted(found, key=lambda book: -book["score"]):
+            unique.setdefault((" ".join(search.words(book["title"])), search.words(book["authors"][0])[-1]), book)
+        found = [book for book in unique.values() if book["score"] >= 0.5][:5]
+    metadata.resolve(found)
+    for book in found:
+        have = page.same_book(book["title"], book["authors"], books)
+        book["page"] = have["page"] if have else ""
+    shown = {book["page"] for book in found}
+    mine = [book for book in page.owned(query, books) if book["page"] not in shown]
+    print(json.dumps({"query": query, "corrected": bool(guessed), "matches": found, "mine": mine, "problem": problem}, ensure_ascii=False))
+
+
+def read_book():
+    try:
+        book = json.load(sys.stdin)
+        if not (isinstance(book["title"], str) and book["title"].strip() and book["authors"] and all(isinstance(name, str) for name in book["authors"])):
+            raise ValueError("title and authors are needed")
+        for key in ("isbn", "series", "volume", "cover", "coverSource", "work"):
+            book[key] = str(book.get(key) or "")
+        book["year"] = book.get("year") or ""
+        return book
+    except (ValueError, KeyError, TypeError) as problem:
+        raise BookError(f"This is not a book from the search ({problem}). No page was made.") from None
+
+
+def blurb_of(work):
+    if not re.fullmatch(r"OL\d+W", work):
+        return ""
+    try:
+        text = fetch_json(f"https://openlibrary.org/works/{work}.json", timeout=8).get("description") or ""
+    except BookError:
+        return ""
+    return str(text.get("value", "") if isinstance(text, dict) else text)
+
+
+def command_write(args):
+    book, folder = read_book(), graph()
+    have = page.same_book(book["title"], book["authors"], page.library(folder))
+    if have:
+        print(json.dumps({"page": have["page"], "created": False, "message": "You have a page for this book already. Nothing was changed."}, ensure_ascii=False))
+        return
+    with ThreadPoolExecutor(1) as pool:
+        picture = pool.submit(covers.download, book["cover"])
+        content = None if args.no_ai else writer.content(book, blurb_of(book["work"]), args.provider, args.model)
+        picture = picture.result()
+
+    names = {path.name.lower() for path in (folder / "pages").glob("*.md")}
+    if page.file_name(book["title"]).lower() in names:
+        # Something else has this name, for example a series.
+        book["title"] = f"{book['title']} ({book['authors'][0]})"
+    path = folder / "pages" / page.file_name(book["title"])
+    if path.name.lower() in names:
+        raise BookError(f"There is already a page {path}, and it is not a book page. No page was made.")
+    cover = ""
+    if picture:
+        slug = "-".join(search.words(book["title"]))[:80]
+        cover = f"books/{slug}.{picture[1]}"
+        try:
+            page.create(folder / "assets" / cover, picture[0])
+        except FileExistsError:
+            pass  # The same book's cover, from a page that was deleted.
+    book["series"] = page.known_series(book, page.library(folder))
+    text = page.build(book, content, page.headings(folder), page.tag_names(book, content, page.library(folder)), args.status, args.medium, cover)
+    page.create(path, text.encode("utf-8"))
+    message = "New book page. The empty parts are yours."
+    if not args.no_ai and content is None:
+        message = f"New book page, with facts only: {args.provider} does not know this book well enough to describe it."
+    if not cover:
+        message += " No cover was found."
+    print(json.dumps({"page": path.stem, "created": True, "message": message}, ensure_ascii=False))
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="book", description="Finds a book and starts its Logseq page.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, action in (("search", command_search), ("write", command_write)):
+        command = commands.add_parser(name)
+        command.add_argument("--provider", default="claude")
+        command.add_argument("--model", default="")
+        command.set_defaults(run=action)
+        if name == "search":
+            command.add_argument("--enough", type=float, default=0.85, help="Below this score the AI is asked what was meant.")
+            command.add_argument("query")
+        else:
+            command.add_argument("--status", default="in-progress")
+            command.add_argument("--medium", default="Kindle")
+            command.add_argument("--no-ai", action="store_true")
+    args = parser.parse_args()
+    try:
+        args.run(args)
+    except BookError as problem:
+        print(problem, file=sys.stderr)
+        return 1
+    except FileExistsError as problem:
+        print(f"{problem.filename} appeared meanwhile, so no page was made.", file=sys.stderr)
+        return 1
+    except (OSError, UnicodeDecodeError) as problem:
+        print(f"A file could not be read or written ({problem}).", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
