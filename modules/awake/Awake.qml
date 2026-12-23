@@ -21,11 +21,14 @@ Scope {
     property bool manual: false
     // Epoch ms; 0 means "until turned off".
     property real manualUntil: 0
+    // How long a timed hold was asked for; the tooltip's line drains against it.
+    property int manualSeconds: 0
     property real now: Date.now()
 
     readonly property bool active: manual || recording
     readonly property var holders: (manual ? ["you"] : []).concat(recording ? ["record"] : [])
     readonly property int remainingSeconds: manual && manualUntil > 0 ? Math.max(0, Math.ceil((manualUntil - now) / 1000)) : 0
+    readonly property real remainingFraction: manualSeconds > 0 ? Math.min(1, remainingSeconds / manualSeconds) : 0
     readonly property string remainingText: remainingSeconds > 0 ? formatSeconds(remainingSeconds) : ""
 
     signal acknowledged
@@ -89,6 +92,7 @@ Scope {
 
         manual = true;
         now = Date.now();
+        manualSeconds = seconds;
         manualUntil = now + seconds * 1000;
         acknowledged();
         return "awake for " + formatSeconds(seconds);

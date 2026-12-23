@@ -37,8 +37,11 @@ KIP lists **Stay awake** and **Stay awake for** (30m / 1h / 2h) under System.
 
 `modules/bar/features/awake/AwakeButton.qml`, runtime pill `awake`, center
 slot. It exists only while something holds the screen awake: a cup, plus the
-time left when your hold has an end. The tooltip says who holds it. Left click
-drops your hold.
+time left when your hold has an end. Left click drops your hold.
+
+The tooltip (`AwakeTooltip.qml`) shows the time left with a line that drains, or
+"Awake" when the hold has no end. When you and a recording both hold it, it
+lists both.
 
 ## Files
 
