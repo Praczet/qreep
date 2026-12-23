@@ -18,6 +18,13 @@ QtObject {
     readonly property int marginRight: qreep.config.int("platen.marginRight", 84, 0, 400)
 
     // The calendar page: a date printed in two inks above the text.
+    // Book notes. Who writes the spoiler-free part: claude, codex, vibe or ollama, and which of
+    // its models; no model means the tool's own choice for that provider.
+    readonly property string bookAi: qreep.config.choice("platen.bookAi", "claude", ["claude", "codex", "vibe", "ollama"])
+    readonly property string bookModel: String(qreep.config.get("platen.bookModel", ""))
+    // What a new page starts with. Books.md in the graph lists "in-progress" as being read.
+    readonly property string bookStatus: String(qreep.config.get("platen.bookStatus", "in-progress"))
+    readonly property string bookMedium: String(qreep.config.get("platen.bookMedium", "Kindle"))
     // Where F7 shows the sheets: beside the page, right or left.
     readonly property string browserSide: qreep.config.choice("platen.browserSide", "right", ["right", "left"])
     readonly property int thumbWidth: 300

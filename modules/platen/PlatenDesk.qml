@@ -14,6 +14,7 @@ Item {
     required property QtObject pt
     required property QtObject service
     required property QtObject templates
+    required property QtObject books
     property bool shown: true
     // key, modifier, setting, step, lowest, highest. What they change stays in settings.json.
     readonly property var knobs: [
@@ -35,14 +36,18 @@ Item {
     property var arriving: null
     // Chosen in the browser while a sheet was still on its way.
     property string pendingPick: ""
+    // Said when the next sheet is up.
+    property string pendingMessage: ""
     readonly property alias view: view
     readonly property alias help: help
     readonly property alias browser: browser
+    readonly property alias finder: finder
     readonly property string message: note.text
 
     signal closeRequested
     signal journalRequested
     signal moveRequested
+    signal pageRequested(string page)
     signal newNoteRequested(string template)
     // older | newer
     signal stepRequested(string direction)
@@ -84,7 +89,7 @@ Item {
     }
 
     function takeKeys() {
-        if (!browser.shown)
+        if (!browser.shown && !finder.shown)
             view.editor.forceActiveFocus();
     }
 
@@ -144,6 +149,7 @@ Item {
 
         saving = false;
         view.template = template;
+        view.book = answer.book || null;
         view.day = new Date(parts[0], parts[1] - 1, parts[2]);
         // The same note always comes back on the same sheet.
         view.seed = Array.from(answer.id).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 8999, 7) / 100;
@@ -151,7 +157,8 @@ Item {
         // The template's own words are not a draft yet.
         service.keptText = view.text;
         takeKeys();
-        say(answer.message, false);
+        say(answer.message || pendingMessage, false);
+        pendingMessage = "";
     }
 
     function keep() {
@@ -237,6 +244,12 @@ Item {
             say("Cursor: " + (next[0] && next[1] ? "red mark and metal" : next[0] ? "red mark" : next[1] ? "metal" : "nothing"), false);
     }
 
+    function findBook(query) {
+        help.shown = false;
+        browser.shown = false;
+        finder.open(query);
+    }
+
     function browse(projectsOnly) {
         help.shown = false;
         browser.open(service.note ? service.note.template : "plain", projectsOnly === true);
@@ -245,6 +258,13 @@ Item {
     // A note remembers its sheet. The journal page only takes calendars, and then every day
     // gets it; any other template opens a new note next to it.
     function pick(name) {
+        // A book has a page of its own, so this sheet stays what it is.
+        const header = templates.named(name).header;
+
+        if (header && header.type === "book" && !(service.note && service.note.template === name)) {
+            findBook("");
+            return;
+        }
         if (changing || saving || !service.note) {
             pendingPick = name;
             return;
@@ -433,6 +453,22 @@ Item {
             anchors.fill: parent
             onClicked: help.shown = false
         }
+    }
+
+    PlatenBookFinder {
+        id: finder
+
+        x: browser.x + (rootPlatenDesk.pt.browserSide === "left" ? browser.width - width : 0)
+        y: Math.max(20, (parent.height - height) / 2)
+        maxHeight: parent.height - 80
+        pt: rootPlatenDesk.pt
+        books: rootPlatenDesk.books
+
+        onPageReady: (page, message) => {
+            rootPlatenDesk.pendingMessage = message;
+            rootPlatenDesk.pageRequested(page);
+        }
+        onClosed: view.editor.forceActiveFocus()
     }
 
     PlatenBrowser {

@@ -8,6 +8,7 @@ The typing line stays at the bottom of the screen and the sheet rolls to the cur
 | `toggle` | an empty sheet |
 | `last` | the note you touched last, saved or not |
 | `journal` | today's calendar page, with what you already typed on it (`platen.journalTemplate`: `calendar` or `month`) |
+| `book <title>` | finds a book, or opens the page you have; the title may be rough or empty |
 | `project` | an empty sheet with the project templates beside it |
 | `template <name>` | an empty sheet of that template |
 
@@ -37,6 +38,30 @@ The same call closes it again.
 They save to `settings.json`, except the template, which belongs to the note. On the journal
 page a calendar sets `platen.journalTemplate`; any other template opens a new note.
 
+## Book notes
+
+`/book <rough title>` in KIP, `Super+Ctrl+B`, or the Book sheet in `F7`. Enter searches and then
+takes the chosen book; `Tab` and `Shift+Tab` set the medium and the status, `Shift+Enter` makes
+the page without AI, Esc stops. The new page opens in Platen and is saved back to
+`pages/<Title>.md`; its properties are never touched.
+
+`tools/platen/book` does the work, in parts that do not know each other (`platen_books/`):
+
+| Part | Does |
+| --- | --- |
+| `search.py` | search providers: Open Library, and Google Books with a `GOOGLE_BOOKS_KEY` |
+| `metadata.py` | year, series, volume and genres from Wikidata; unknown stays empty |
+| `covers.py` | the cover, into `assets/books/` |
+| `writer.py` | the AI providers `claude`, `codex`, `vibe`, `ollama`, one prompt and one schema |
+| `page.py` | the graph's own `book` template, duplicates, the new file |
+
+The AI guesses what a misspelled title means and writes the premise, characters, world and
+themes as they are at the start of the book. It gets only the title you typed and public book
+facts, nothing from the notes. The other sections stay empty, and an existing page is never
+written by it.
+
+Settings: `platen.bookAi`, `bookModel`, `bookStatus` (`in-progress`), `bookMedium` (`Kindle`).
+
 ## Templates
 
 One JSON file each, in `templates/` or your own in `~/.config/qreep/platen/`.
@@ -45,7 +70,7 @@ One JSON file each, in `templates/` or your own in `~/.config/qreep/platen/`.
 | --- | --- |
 | `title`, `search` | what `F7` finds it by, with the file name and the tags |
 | `tags` | added to the first line of the note's block, `["#eos", "#[[two words]]"]`; never shown in the text |
-| `header.type` | `calendar`, `month` or `project`; none is plain paper |
+| `header.type` | `calendar`, `month`, `project` or `book`; none is plain paper |
 | `header.title`, `subtitle`, `emblem`, `color` | for `project`; emblem `sunrise`, `dots`, `clock`, `seal`, `balloon`, `tiles` or `none`, color `"#rrggbb"` |
 | `header.height`, `header.margin`, `paperWidth` | sizes in pixels |
 | `area.top`, `left`, `right` | where you type |

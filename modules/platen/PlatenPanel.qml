@@ -9,6 +9,7 @@ PanelWindow {
     required property QtObject pt
     required property QtObject service
     required property QtObject templates
+    required property QtObject books
     required property bool panelOpen
     property string layerName: "qreep-platen"
     property var extraKeys: null
@@ -17,6 +18,7 @@ PanelWindow {
     signal closeRequested
     signal journalRequested
     signal moveRequested
+    signal pageRequested(string page)
     signal newNoteRequested(string template)
     signal stepRequested(string direction)
 
@@ -41,12 +43,14 @@ PanelWindow {
         pt: rootPlatenPanel.pt
         service: rootPlatenPanel.service
         templates: rootPlatenPanel.templates
+        books: rootPlatenPanel.books
         extraKeys: rootPlatenPanel.extraKeys
         shown: rootPlatenPanel.panelOpen
 
         onCloseRequested: rootPlatenPanel.closeRequested()
         onJournalRequested: rootPlatenPanel.journalRequested()
         onMoveRequested: rootPlatenPanel.moveRequested()
+        onPageRequested: page => rootPlatenPanel.pageRequested(page)
         onNewNoteRequested: template => rootPlatenPanel.newNoteRequested(template)
         onStepRequested: direction => rootPlatenPanel.stepRequested(direction)
     }

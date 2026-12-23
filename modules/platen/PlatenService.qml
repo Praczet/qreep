@@ -37,6 +37,11 @@ Scope {
         enqueue({ kind: "open", args: ["open", "note", "--id", id, "--template", template], input: "" });
     }
 
+    // A page of the graph, by its file name without .md.
+    function openPage(page) {
+        enqueue({ kind: "open", args: ["open", "page", "--page", page], input: "" });
+    }
+
     // older | newer
     function step(direction) {
         enqueue({ kind: "open", args: ["open", direction, "--id", note.id], input: "" });

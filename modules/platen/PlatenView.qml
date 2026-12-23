@@ -17,13 +17,15 @@ Item {
     property real seed: 1
     // One of templates/*.json. What it leaves out comes from the theme and settings.json.
     property var template: ({})
+    // The facts of a book's page, for the head of its sheet.
+    property var book: null
     property date day: new Date()
     readonly property var area: template.area || {}
     readonly property var header: template.header || {}
     readonly property int marginTop: number(area.top, pt.marginTop, 0, 2000)
     readonly property int marginLeft: number(area.left, pt.marginLeft, 0, sheetWidth * 0.45)
     readonly property int marginRight: number(area.right, pt.marginRight, 0, sheetWidth * 0.45)
-    readonly property int printHeight: ["calendar", "month", "project"].indexOf(header.type) >= 0 ? number(header.height, 490, 100, 2000) : 0
+    readonly property int printHeight: ["calendar", "month", "project", "book"].indexOf(header.type) >= 0 ? number(header.height, 490, 100, 2000) : 0
 
     readonly property real sheetWidth: Math.min(number(template.paperWidth, pt.paperWidth, 400, 2400), width - 40)
     readonly property real sheetX: Math.round((width - sheetWidth) / 2)
@@ -301,7 +303,7 @@ Item {
             Loader {
                 anchors.fill: parent
                 active: rootPlatenView.printHeight > 0
-                sourceComponent: ({ month: pass.monthPrint, project: pass.projectPrint })[rootPlatenView.header.type] || pass.dayPrint
+                sourceComponent: ({ month: pass.monthPrint, project: pass.projectPrint, book: pass.bookPrint })[rootPlatenView.header.type] || pass.dayPrint
             }
         }
 
@@ -321,6 +323,14 @@ Item {
                 spot: pass.spot
                 side: pass.side
                 template: rootPlatenView.template
+            }
+        }
+        readonly property Component bookPrint: Component {
+            PlatenBookPrint {
+                pt: rootPlatenView.pt
+                spot: pass.spot
+                side: pass.side
+                book: rootPlatenView.book
             }
         }
         readonly property Component monthPrint: Component {

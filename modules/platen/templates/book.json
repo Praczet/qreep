@@ -1,0 +1,15 @@
+{
+  "title": "Book",
+  "search": ["reading", "novel", "author", "logseq"],
+  "header": {
+    "type": "book",
+    "height": 400,
+    "margin": 104
+  },
+  "area": {
+    "top": 48,
+    "left": 104,
+    "right": 104
+  },
+  "text": ""
+}

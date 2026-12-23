@@ -9,7 +9,7 @@ Scope {
 
     required property QtObject theme
     property bool open: false
-    // new | project | last | journal: which way it was opened, so the same shortcut closes it.
+    // new | project | book | last | journal: which way it was opened, so the same shortcut closes it.
     property string entry: ""
     // The note Ctrl+J left for the journal page: { id, template }.
     property var cameFrom: null
@@ -52,6 +52,13 @@ Scope {
         }
     }
 
+    PlatenBooks {
+        id: platenBooks
+
+        pt: rootPlaten.pt
+        environment: platenService.environment
+    }
+
     PlatenTemplates {
         id: platenTemplates
 
@@ -89,6 +96,11 @@ Scope {
             rootPlaten.desk.browse(true);
         }
 
+        // Finds a book, or opens the page you have. The title may be rough or empty.
+        function book(title: string) {
+            rootPlaten.findBook(title);
+        }
+
         function template(name: string): string {
             if (!platenTemplates.all[name])
                 return "No template called '" + name + "'. There are: " + platenTemplates.names.join(", ") + ".";
@@ -110,6 +122,7 @@ Scope {
             pt: rootPlaten.pt
             service: platenService
             templates: platenTemplates
+            books: platenBooks
             panelOpen: rootPlaten.open
             layerName: rootPlaten.layerName
             extraKeys: rootPlaten.extraKeys
@@ -117,6 +130,7 @@ Scope {
             onCloseRequested: rootPlaten.hide()
             onJournalRequested: rootPlaten.switchJournal()
             onMoveRequested: rootPlaten.moveToJournal()
+            onPageRequested: page => rootPlaten.openPage(page)
             onNewNoteRequested: template => rootPlaten.show("new", template)
             onStepRequested: direction => rootPlaten.step(direction)
         }
@@ -187,9 +201,29 @@ Scope {
         platenService.openNote(which, template);
     }
 
+    function findBook(title) {
+        if (open && entry === "book" && title.length === 0) {
+            hide();
+            return;
+        }
+        // An open sheet stays under the finder.
+        if (!open)
+            show("new", "plain");
+        entry = "book";
+        desk.findBook(title);
+    }
+
+    function openPage(page) {
+        desk.leave();
+        cameFrom = null;
+        entry = "";
+        platenService.openPage(page);
+    }
+
     function hide() {
         if (!open)
             return;
+        platenBooks.stop();
         if (desk)
             desk.keep();
         closeTimer.restart();
