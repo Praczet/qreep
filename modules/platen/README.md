@@ -83,7 +83,9 @@ Settings: `platen.bookAi`, `bookModel`, `bookStatus` (`in-progress`), `bookMediu
 you read pages in Platen, or a full-screen page. `Ctrl+Enter` swaps them (`platen.shelfMode`:
 `window` or `page`). `Ctrl+B` in Platen shows it over the paper.
 
-Every page with `type:: book`, as covers on shelves. Typing searches title, author, series, tags and takeaway; `Tab` changes
+Every page with `type:: book`, as covers on shelves. Typing searches title, author, series, tags,
+year and medium, and then your notes: words that are none of those must be in one line together. The
+lines show beside the shelf, `Ctrl+Up/Down` chooses one and Enter opens the page there. `Tab` changes
 which books, `Shift+Tab` their order (`platen.shelfOrder`) and `Ctrl+G` the groups: none, date,
 series, author (`platen.shelfGroup`). `Ctrl+S` piles every group into a stack (`platen.shelfStacks`);
 Enter opens a stack, Esc goes back. `Ctrl+F` marks a book as finished on the day chosen in a
@@ -129,9 +131,10 @@ changed in Logseq. Its file is set aside in `~/Data/qreep/platen/moved`.
 - `PlatenShelf.qml` is the book shelf. `PlatenBookshelf.qml` opens it on its own, in
   `PlatenShelfWindow.qml` or `PlatenShelfPage.qml`, in the colours of `PlatenShelfTheme.qml`.
 - `PlatenSounds.qml` finds the packs, `PlatenSpeaker.qml` plays one.
+  The page shows the dashboard's `BooksStats.qml` under the shelves when it is tall enough.
+  `PlatenWords.js` is how the search reads text.
 - `PlatenTemplates.qml` reads `templates/*.json` and yours from `~/.config/qreep/platen/`.
 - `PlatenTheme.qml` every number; the `platen.*` ones can be set in `settings.json`.
-  The page shows the dashboard's `BooksStats.qml` under the shelves when it is tall enough.
 
 `qs -p platen-preview.qml` from the Qreep folder runs it alone, saving into a scratch folder.
 Tests: `python3 tools/platen/test_platen.py`.

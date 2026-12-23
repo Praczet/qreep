@@ -83,7 +83,7 @@ Scope {
         theme: rootPlaten.theme
         library: platenLibrary
 
-        onPageRequested: page => rootPlaten.openPage(page)
+        onPageRequested: (page, line) => rootPlaten.openPage(page, line)
         onBookWanted: title => rootPlaten.findBook(title)
         onOpenChanged: {
             if (!open && !rootPlaten.open)
@@ -174,7 +174,7 @@ Scope {
             onCloseRequested: rootPlaten.hide()
             onJournalRequested: rootPlaten.switchJournal()
             onMoveRequested: rootPlaten.moveToJournal()
-            onPageRequested: page => rootPlaten.openPage(page)
+            onPageRequested: (page, line) => rootPlaten.openPage(page, line)
             onNewNoteRequested: template => rootPlaten.show("new", template)
             onStepRequested: direction => rootPlaten.step(direction)
         }
@@ -275,14 +275,14 @@ Scope {
         }
     }
 
-    function openPage(page) {
+    function openPage(page, line) {
         if (open && desk)
             desk.leave();
         closeTimer.stop();
         cameFrom = null;
         entry = "";
         open = true;
-        platenService.openPage(page);
+        platenService.openPage(page, line);
     }
 
     function hide() {

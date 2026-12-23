@@ -159,6 +159,11 @@ cover-source:: https://openlibrary.org/works/OL1W
                          ("B, C", "finished", 3.5, "2026-03-22", "Good.", True))
         self.assertEqual((two["finished"], two["rating"], two["stub"], two["cover"]), ("", 0, False, ""))
 
+    def test_shelf_notes(self):
+        (self.graph / "pages/A.md").write_text("type:: book\ntitle:: A\n\n- loose\n- ## Main characters\n\t- **Sevro** f**k \u2014 in [[Red Rising]]\n\t  id:: 6512-ab\n\t-\n")
+        self.assertEqual(self.run_tool("shelf")["books"][0]["notes"],
+                         [{"heading": "", "text": "loose"}, {"heading": "Main characters", "text": "Sevro f**k \u2014 in Red Rising"}])
+
     def test_covers_only_for_the_right_book(self):
         for name, author in (("The Curse of Chalion", "Lois McMaster Bujold"), ("Other", "Nobody")):
             (self.graph / f"pages/{name}.md").write_text(f"type:: book\ntitle:: {name}\nauthor:: [[{author}]]\n")

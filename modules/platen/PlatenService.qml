@@ -38,9 +38,13 @@ Scope {
     }
 
     // A page of the graph, by its file name without .md.
-    function openPage(page) {
+    function openPage(page, line) {
+        landing = line || "";
         enqueue({ kind: "open", args: ["open", "page", "--page", page], input: "" });
     }
+
+    // The line the page opens at; the desk goes there and clears it.
+    property string landing: ""
 
     // older | newer
     function step(direction) {

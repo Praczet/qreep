@@ -1,4 +1,5 @@
 import QtQuick
+import "PlatenWords.js" as Words
 
 // The scene: scrim, sheet, ink, lamp. Plain QtQuick, so it renders without Quickshell too.
 // The typing line stays put and the sheet rolls under it, to wherever the cursor is.
@@ -141,6 +142,22 @@ Item {
         goalColumn = -1;
         lift = 0;
         animated = true;
+    }
+
+    // To the end of the line that reads like this one, brackets and stars aside.
+    function goTo(line) {
+        const wanted = Words.fold(line);
+        let start = 0;
+
+        for (const own of text.split("\n")) {
+            if (Words.fold(own) === wanted) {
+                animated = false;
+                editor.cursorPosition = start + own.length;
+                animated = true;
+                return;
+            }
+            start += own.length + 1;
+        }
     }
 
     function eject() {

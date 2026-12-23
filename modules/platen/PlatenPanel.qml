@@ -20,7 +20,7 @@ PanelWindow {
     signal closeRequested
     signal journalRequested
     signal moveRequested
-    signal pageRequested(string page)
+    signal pageRequested(string page, string line)
     signal newNoteRequested(string template)
     signal stepRequested(string direction)
 
@@ -54,7 +54,7 @@ PanelWindow {
         onCloseRequested: rootPlatenPanel.closeRequested()
         onJournalRequested: rootPlatenPanel.journalRequested()
         onMoveRequested: rootPlatenPanel.moveRequested()
-        onPageRequested: page => rootPlatenPanel.pageRequested(page)
+        onPageRequested: (page, line) => rootPlatenPanel.pageRequested(page, line)
         onNewNoteRequested: template => rootPlatenPanel.newNoteRequested(template)
         onStepRequested: direction => rootPlatenPanel.stepRequested(direction)
     }

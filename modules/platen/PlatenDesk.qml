@@ -56,7 +56,7 @@ Item {
     signal closeRequested
     signal journalRequested
     signal moveRequested
-    signal pageRequested(string page)
+    signal pageRequested(string page, string line)
     signal newNoteRequested(string template)
     // older | newer
     signal stepRequested(string direction)
@@ -135,6 +135,10 @@ Item {
         id: downAnimation
 
         target: view
+        // Only now: a text that can be edited again starts with the cursor at its end.
+        if (service.landing.length > 0)
+            view.goTo(service.landing);
+        service.landing = "";
         property: "away"
         to: 1
         duration: rootPlatenDesk.pt.sheetDownDuration
@@ -563,7 +567,7 @@ Item {
         pt: rootPlatenDesk.pt
         library: rootPlatenDesk.library
 
-        onChosen: page => rootPlatenDesk.pageRequested(page)
+        onChosen: (page, line) => rootPlatenDesk.pageRequested(page, line)
         onWanted: title => rootPlatenDesk.findBook(title)
         onLooked: (key, value) => rootPlatenDesk.set(key, value, "Shelf")
         onClosed: view.editor.forceActiveFocus()
@@ -580,7 +584,7 @@ Item {
 
         onPageReady: (page, message) => {
             rootPlatenDesk.pendingMessage = message;
-            rootPlatenDesk.pageRequested(page);
+            rootPlatenDesk.pageRequested(page, "");
         }
         onClosed: view.editor.forceActiveFocus()
     }

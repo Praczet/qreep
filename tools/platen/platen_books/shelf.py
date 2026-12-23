@@ -33,16 +33,23 @@ def own_cover(folder, name, facts):
 
 
 def sections(body):
-    """Heading -> its entries, whatever the page is indented by."""
-    found, current = {}, None
+    """Heading -> its entries, whatever the page is indented by. What stands above them is under ""."""
+    found = {"": []}
+    current = found[""]
     for line in body.splitlines():
         text = line.strip()
         heading = re.match(r"- #{1,6} (.+)$", text)
         if heading:
             current = found.setdefault(heading[1].strip(), [])
-        elif current is not None and text.strip("- "):
+        elif text.strip("- "):
             current.append(re.sub(r"^- ", "", text))
     return found
+
+
+def notes(parts):
+    """Every line you can search, as you read it: no brackets, no stars, no block properties."""
+    return [{"heading": name, "text": re.sub(r"\*\*(\S(?:.*?\S)?)\*\*", r"\1", page.bare(entry))}
+            for name, entries in parts.items() for entry in entries if not re.match(r"[A-Za-z][\w-]*:: ?", entry)]
 
 
 def day(value):
@@ -74,7 +81,7 @@ def books(folder):
             "medium": (facts.get("medium") or facts.get("format", "")).lower(), "rating": float(rating[0]) if rating else 0,
             "finished": day(facts.get("finished", "")), "tags": page.bare(facts.get("tags", "")), "takeaway": takeaway, "about": " ".join(about)[:600],
             # Your own words are what makes it a note; facts and a takeaway alone are a stub.
-            "stub": not personal, "cover": own_cover(folder, path.stem, facts),
+            "stub": not personal, "notes": notes(parts), "cover": own_cover(folder, path.stem, facts),
         })
     return found
 

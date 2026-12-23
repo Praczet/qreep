@@ -18,7 +18,7 @@ Scope {
     // What the frame shows once it is there: { query, place }
     property var pending: null
 
-    signal pageRequested(string page)
+    signal pageRequested(string page, string line)
     signal bookWanted(string title)
 
     onShelfChanged: settle()
@@ -68,12 +68,12 @@ Scope {
         target: rootPlatenBookshelf.shelf
 
         // Later, all of these: they may destroy the window whose key press this still is.
-        function onChosen(page) {
-            Qt.callLater(rootPlatenBookshelf.leaveFor, "page", page);
+        function onChosen(page, line) {
+            Qt.callLater(rootPlatenBookshelf.leaveFor, "page", page, line);
         }
 
         function onWanted(title) {
-            Qt.callLater(rootPlatenBookshelf.leaveFor, "book", title);
+            Qt.callLater(rootPlatenBookshelf.leaveFor, "book", title, "");
         }
 
         function onLooked(key, value) {
@@ -110,11 +110,11 @@ Scope {
     }
 
     // The window stays, so several books can be read one after another.
-    function leaveFor(what, name) {
+    function leaveFor(what, name, line) {
         if (mode === "page")
             hide();
         if (what === "page")
-            pageRequested(name);
+            pageRequested(name, line);
         else
             bookWanted(name);
     }

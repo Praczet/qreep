@@ -1,4 +1,5 @@
 import QtQuick
+import "PlatenWords.js" as Words
 import "../dashboard/features/books" as Books
 
 // The book browser: covers standing on shelves, and the chosen one beside them. Type to
@@ -20,10 +21,10 @@ Rectangle {
     readonly property int cardsY: paged ? 150 : 0
     readonly property int cardsHeight: height - cardsY - (paged ? 62 : 0)
     readonly property int sideCardWidth: 380
-    property int selected: 0
     // The year in numbers, under the shelves of the page when two boards still fit above it.
     readonly property int statsHeight: paged && cardsHeight > 860 ? 156 : 0
     readonly property int shelvesHeight: cardsHeight - (statsHeight ? statsHeight + 20 : 0)
+    property int selected: 0
     // Kept while the list changes under it.
     property string selectedPage: ""
     property int filterAt: 0
@@ -52,7 +53,14 @@ Rectangle {
         { name: "series", of: book => ({ key: book.series, title: book.series || "On their own" }), compare: (a, b) => byText(a.key, b.key) },
         { name: "author", of: book => ({ key: surname(book), title: book.author.split(",")[0] || "Unknown author" }), compare: (a, b) => byText(a.key, b.key) || a.title.localeCompare(b.title) }
     ]
-    readonly property var matching: search(library.books, input.text)
+    // page -> { facts, lines }: what the search reads, folded once.
+    readonly property var folded: fold(library.books)
+    readonly property var typed: Words.fold(input.text).trim().split(" ").filter(word => word.length > 0)
+    readonly property var answer: search(library.books, typed)
+    readonly property var matching: answer.books
+    // The chosen book's lines with what you typed, and which of them Enter goes to.
+    readonly property var hits: current && answer.hits[current.page] || []
+    property int hitAt: 0
     readonly property var grouped: arrange(matching.filter(filters[filterAt].test))
     readonly property bool stacked: pt.shelfStacks && groups[groupAt].name !== "none"
     // The stack that was opened, by its id. It closes by itself when nothing of it is left.
@@ -80,7 +88,8 @@ Rectangle {
     property string message: ""
     property bool isError: false
 
-    signal chosen(string page)
+    // line: where in the page to go, or empty
+    signal chosen(string page, string line)
     // For the settings, so the shelf looks the same next time.
     signal looked(string key, var value)
     signal wanted(string title)
@@ -99,7 +108,11 @@ Rectangle {
         }
     }
 
-    onSelectedPageChanged: isPicking = false
+    onSelectedPageChanged: {
+        isPicking = false;
+        hitAt = 0;
+    }
+    onAnswerChanged: hitAt = 0
     onResultsChanged: {
         const at = results.findIndex(book => book.page === selectedPage);
 
@@ -254,19 +267,37 @@ Rectangle {
             list.positionViewAtIndex(at - 1, ListView.Contain);
     }
 
-    // Accents and apostrophes do not matter, and every word must be there.
-    function plain(text): string {
-        return String(text).normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase();
+    function fold(books): var {
+        const all = {};
+
+        for (const book of books)
+            all[book.page] = {
+                facts: Words.fold([book.title, book.author, book.series, book.tags, book.medium, book.year].join(" ")),
+                lines: (book.notes || []).map(note => Words.fold(note.text))
+            };
+        return all;
     }
 
-    function search(books, query): var {
-        const typed = plain(query).split(/\s+/).filter(word => word.length > 0);
+    // A word belongs to the book's facts, or else to its notes: all such words in one line.
+    // One or two letters are in every note, so those only look at the facts.
+    function search(books, words): var {
+        const hits = {};
+        const matching = books.filter(book => {
+            const own = folded[book.page];
+            const rest = words.filter(word => !own.facts.includes(word));
 
-        return books.filter(book => {
-            const all = plain([book.title, book.author, book.series, book.tags, book.medium, book.year, book.takeaway].join(" "));
+            if (rest.length === 0)
+                return true;
+            if (rest.some(word => word.length < 3))
+                return false;
+            const lines = book.notes.filter((note, at) => rest.every(word => own.lines[at].includes(" " + word)));
 
-            return typed.every(word => all.includes(word));
+            if (lines.length > 0)
+                hits[book.page] = lines;
+            return lines.length > 0;
         });
+
+        return { books: matching, hits: hits };
     }
 
     function select(index) {
@@ -323,7 +354,7 @@ Rectangle {
             select(0);
         } else if (current) {
             putAway();
-            chosen(current.page);
+            chosen(current.page, hits[hitAt] ? hits[hitAt].text : "");
         } else if (input.text.trim().length > 0) {
             putAway();
             wanted(input.text.trim());
@@ -402,6 +433,34 @@ Rectangle {
         shelf: rootPlatenShelf
         slot: 1
         width: parent.width - rootPlatenShelf.sideCardWidth - 28
+        height: rootPlatenShelf.shelvesHeight
+    }
+    PlatenShelfCard {
+        id: stats
+
+        shelf: rootPlatenShelf
+        slot: 1
+        startY: rootPlatenShelf.cardsY + rootPlatenShelf.shelvesHeight + 20
+        width: parent.width - rootPlatenShelf.sideCardWidth - 28
+        height: rootPlatenShelf.statsHeight
+        visible: height > 0
+
+        Loader {
+            anchors.fill: parent
+            anchors.margins: 24
+            anchors.leftMargin: 30
+            anchors.rightMargin: 30
+            active: stats.visible
+
+            sourceComponent: Books.BooksStats {
+                theme: rootPlatenShelf.pt.qreep
+                books: rootPlatenShelf.library.books
+                wide: true
+                yearCount: 2
+                // The colours of the labels on the shelf.
+                mediumColors: ({ audio: "#e0a13c", ebook: "#7fb2c9", book: "#a9b97c", other: "#b9b0a0" })
+            }
+        }
     }
     PlatenShelfCard {
         shelf: rootPlatenShelf
@@ -433,34 +492,6 @@ Rectangle {
         selectionColor: rootPlatenShelf.pt.selectionColor
         font.family: rootPlatenShelf.pt.fontFamily
         font.pixelSize: rootPlatenShelf.paged ? 22 : 28
-        height: rootPlatenShelf.shelvesHeight
-    }
-    PlatenShelfCard {
-        id: stats
-
-        shelf: rootPlatenShelf
-        slot: 1
-        startY: rootPlatenShelf.cardsY + rootPlatenShelf.shelvesHeight + 20
-        width: parent.width - rootPlatenShelf.sideCardWidth - 28
-        height: rootPlatenShelf.statsHeight
-        visible: height > 0
-
-        Loader {
-            anchors.fill: parent
-            anchors.margins: 24
-            anchors.leftMargin: 30
-            anchors.rightMargin: 30
-            active: stats.visible
-
-            sourceComponent: Books.BooksStats {
-                theme: rootPlatenShelf.pt.qreep
-                books: rootPlatenShelf.library.books
-                wide: true
-                yearCount: 2
-                // The colours of the labels on the shelf.
-                mediumColors: ({ audio: "#e0a13c", ebook: "#7fb2c9", book: "#a9b97c", other: "#b9b0a0" })
-            }
-        }
         clip: true
 
         Keys.onPressed: event => {
@@ -493,6 +524,10 @@ Rectangle {
                 shelf.select(shelf.selected + 1);
             else if (event.key === Qt.Key_Left && !isCtrl)
                 shelf.select(shelf.selected - 1);
+            else if (event.key === Qt.Key_Down && isCtrl)
+                shelf.hitAt = Math.min(shelf.hitAt + 1, Math.max(0, shelf.hits.length - 1));
+            else if (event.key === Qt.Key_Up && isCtrl)
+                shelf.hitAt = Math.max(0, shelf.hitAt - 1);
             else if (event.key === Qt.Key_Down)
                 shelf.climb(1);
             else if (event.key === Qt.Key_Up)
@@ -515,7 +550,7 @@ Rectangle {
 
         Text {
             visible: input.text.length === 0
-            text: "Your books"
+            text: "Your books and notes"
             color: rootPlatenShelf.pt.helpTextColor
             opacity: 0.55
             font: input.font
@@ -746,7 +781,10 @@ Rectangle {
                         width: 34
                         height: 34
                         radius: 17
-                        visible: !!cell.modelData.stack
+                        // A stack's books, or the lines found in one book.
+                        readonly property int count: (cell.modelData.stack ? cell.modelData.books : rootPlatenShelf.answer.hits[cell.modelData.page] || []).length
+
+                        visible: count > 0
                         color: rootPlatenShelf.pt.printSpotColor
 
                         Caps {
@@ -754,7 +792,7 @@ Rectangle {
                             font.pixelSize: 21
                             color: rootPlatenShelf.pt.onSpotColor
                             font.letterSpacing: 0
-                            text: cell.modelData.stack ? cell.modelData.books.length : ""
+                            text: parent.count
                         }
                     }
                     Caps {
@@ -793,7 +831,7 @@ Rectangle {
         color: rootPlatenShelf.library.error ? rootPlatenShelf.pt.messageErrorColor : rootPlatenShelf.pt.helpKeyColor
         text: rootPlatenShelf.library.error ? rootPlatenShelf.library.error + " Close and open the shelf to try again."
             : rootPlatenShelf.library.loading ? "Fetching the books…"
-            : input.text.trim() ? "Not on your shelf. Enter looks for it as a new book."
+            : input.text.trim() ? "Not on your shelf, and not in your notes. Enter looks for it as a new book."
             : "No books here."
     }
 
@@ -804,7 +842,7 @@ Rectangle {
         horizontalAlignment: rootPlatenShelf.paged ? Text.AlignHCenter : Text.AlignLeft
         opacity: rootPlatenShelf.shownAt(3)
         color: rootPlatenShelf.message ? rootPlatenShelf.isError ? rootPlatenShelf.pt.messageErrorColor : rootPlatenShelf.pt.helpKeyColor : rootPlatenShelf.pt.helpTextColor
-        text: rootPlatenShelf.message ? rootPlatenShelf.message : "Enter opens  ·  Tab: which books  ·  Shift+Tab: order (" + (rootPlatenShelf.groups[rootPlatenShelf.groupAt].name === "series" ? "as in the series" : rootPlatenShelf.orders[rootPlatenShelf.orderAt].name) + ")  ·  Ctrl+G: groups (" + rootPlatenShelf.groups[rootPlatenShelf.groupAt].name + ")" + (rootPlatenShelf.groupAt > 0 ? "  ·  Ctrl+S: stacks (" + (rootPlatenShelf.pt.shelfStacks ? "on" : "off") + ")" : "") + (rootPlatenShelf.isInStack ? "  ·  Esc: back to the stacks" : "  ·  Esc") + (rootPlatenShelf.paged ? "  ·  " + rootPlatenShelf.modeHint : "") + (rootPlatenShelf.library.fetching ? "  ·  looking for missing covers…" : "")
+        text: rootPlatenShelf.message ? rootPlatenShelf.message : (rootPlatenShelf.hits.length > 0 ? "Enter opens the line  ·  Ctrl+↑ ↓: lines" : "Enter opens") + "  ·  Tab: which books  ·  Shift+Tab: order (" + (rootPlatenShelf.groups[rootPlatenShelf.groupAt].name === "series" ? "as in the series" : rootPlatenShelf.orders[rootPlatenShelf.orderAt].name) + ")  ·  Ctrl+G: groups (" + rootPlatenShelf.groups[rootPlatenShelf.groupAt].name + ")" + (rootPlatenShelf.groupAt > 0 ? "  ·  Ctrl+S: stacks (" + (rootPlatenShelf.pt.shelfStacks ? "on" : "off") + ")" : "") + (rootPlatenShelf.isInStack ? "  ·  Esc: back to the stacks" : "  ·  Esc") + (rootPlatenShelf.paged ? "  ·  " + rootPlatenShelf.modeHint : "") + (rootPlatenShelf.library.fetching ? "  ·  looking for missing covers…" : "")
     }
 
     Item {
@@ -834,6 +872,8 @@ Rectangle {
             book: side.book.stack ? side.book.books[0] : side.book
         }
         Column {
+            id: facts
+
             y: big.height + 22
             width: parent.width
             height: finishing.y - y - 16
@@ -876,7 +916,7 @@ Rectangle {
             }
             Text {
                 width: parent.width
-                visible: text.length > 0
+                visible: text.length > 0 && rootPlatenShelf.hits.length === 0
                 topPadding: 8
                 wrapMode: Text.Wrap
                 textFormat: Text.PlainText
@@ -890,17 +930,77 @@ Rectangle {
             }
             Small {
                 width: parent.width
-                visible: side.book.stub && side.book.status === "finished"
+                visible: side.book.stub && side.book.status === "finished" && rootPlatenShelf.hits.length === 0
                 text: "No words of your own yet."
             }
             Small {
                 width: parent.width
-                visible: text.length > 0
+                visible: text.length > 0 && rootPlatenShelf.hits.length === 0
                 topPadding: 6
                 wrapMode: Text.Wrap
                 maximumLineCount: rootPlatenShelf.isPicking ? 3 : 9
                 lineHeight: 1.15
                 text: side.book.about || ""
+            }
+        }
+
+        // What you typed, found in the notes of this book.
+        ListView {
+            id: found
+
+            y: facts.y + facts.implicitHeight + 16
+            width: parent.width
+            height: Math.max(0, finishing.y - y - 16)
+            clip: true
+            spacing: 6
+            visible: !rootPlatenShelf.isPicking
+            boundsBehavior: Flickable.StopAtBounds
+            model: rootPlatenShelf.hits
+            currentIndex: rootPlatenShelf.hitAt
+            highlightMoveDuration: 90
+            onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+
+            delegate: Rectangle {
+                id: hit
+
+                required property var modelData
+                required property int index
+
+                width: found.width
+                height: words.y + words.height + 8
+                radius: 8
+                color: index === rootPlatenShelf.hitAt ? rootPlatenShelf.pt.selectionColor : "transparent"
+
+                Small {
+                    x: 10
+                    y: 6
+                    width: parent.width - 20
+                    font.pixelSize: 13
+                    text: hit.modelData.heading
+                }
+                Text {
+                    id: words
+
+                    x: 10
+                    y: hit.modelData.heading ? 25 : 8
+                    width: parent.width - 20
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 6
+                    elide: Text.ElideRight
+                    textFormat: Text.StyledText
+                    color: rootPlatenShelf.pt.helpKeyColor
+                    font.pixelSize: 15
+                    text: Words.marked(hit.modelData.text, rootPlatenShelf.typed, rootPlatenShelf.pt.lampColor)
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        if (hit.index === rootPlatenShelf.hitAt)
+                            rootPlatenShelf.take();
+                        else
+                            rootPlatenShelf.hitAt = hit.index;
+                    }
+                }
             }
         }
 
