@@ -23,6 +23,10 @@ QtObject {
     // How full the falling drop's tail is; lower is fatter.
     readonly property real tailSteep: 1.9
     readonly property int tipReach: 120
+    // Opened with honey (KipHoney.frag), the card hangs this close to the screen edge
+    // and sticks to it; honeyReach is how far it pulls.
+    readonly property int honeyGap: 6
+    readonly property int honeyReach: 110
     readonly property int panelWidth: 892
     readonly property int screenMargin: 24
 
@@ -36,11 +40,13 @@ QtObject {
     readonly property bool movingWater: qreep.config.bool("kip.movingWater", true)
     // Per film (KipFilm.js), in ms. Closing uses "drop" only when it is interrupted.
     readonly property var openDurations: ({
+            honey: 620,
             drop: 900,
             unfold: 280,
             fade: 140
         })
     readonly property var closeDurations: ({
+            honey: 380,
             drop: 520,
             unfold: 220,
             fade: 120
@@ -520,6 +526,7 @@ QtObject {
     readonly property color chooserShadowColor: Qt.rgba(0, 0, 0, 0.7)
     readonly property color borderColor: qreep.outline
     readonly property color cardEdgeColor: withAlpha(qreep.on_surface, 0.12)
+    readonly property color honeyNeckColor: withAlpha(qreep.primary, 0.45)
     readonly property color cardShadowColor: Qt.rgba(0, 0, 0, 0.5)
     readonly property real cardShadowBlur: 70
     readonly property real cardShadowOffset: 20

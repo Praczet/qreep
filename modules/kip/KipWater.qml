@@ -16,6 +16,8 @@ Item {
     property bool running: false
     // Where the card starts inside this item, and where the water rests.
     property real topInset: 0
+    // How much wider than the card this is on each side: spare picture for the honey.
+    property real sideInset: 0
     property real restLine: 0
     // The text cursor, in this item's coordinates.
     property real cursorX: 0
@@ -53,7 +55,7 @@ Item {
     // The card's top edge closed by the front wave. One polyline on purpose: a
     // PathPolyline starts a new shape, so it cannot continue another path.
     function aboveOutline(): list<point> {
-        const edge = Drop.topEdge(width, kipTheme.cardRadius, 0, 0).map(point => Qt.point(point.x, point.y + topInset));
+        const edge = Drop.topEdge(width - sideInset * 2, kipTheme.cardRadius, 0, 0).map(point => Qt.point(point.x + sideInset, point.y + topInset));
 
         return edge.concat(frontLine.slice().reverse(), [edge[0]]);
     }
@@ -137,7 +139,7 @@ Item {
         Text {
             id: robot
 
-            property real floatX: Math.max(40, Math.min(rootKipWater.width - 60, rootKipWater.cursorX + rootKipWater.kipTheme.robotLead))
+            property real floatX: Math.max(rootKipWater.sideInset + 40, Math.min(rootKipWater.width - rootKipWater.sideInset - 60, rootKipWater.cursorX + rootKipWater.kipTheme.robotLead))
 
             Behavior on floatX {
                 enabled: rootKipWater.running

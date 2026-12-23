@@ -23,6 +23,7 @@ modules/kip/
 ├── KipDrop.js         # outlines of the opening drop and the card, tested in tests/tst_kip_drop.qml
 ├── KipBlob.frag       # the closing melt; KipBlob.frag.qsb is its compiled form, rebuild it after edits
 ├── KipFilm.js         # the opening and closing effects, tested in tests/tst_kip_film.qml
+├── KipHoney.frag      # the card sticking to the screen edges; compiled like KipBlob.frag
 ├── KipAnswerView.qml  # answer/doc viewer: throttled render, follow, Copy links
 ├── KipCommands.qml    # command registry + parse(text)
 ├── KipMessages.qml    # event-keyed microcopy, picked on state entry
@@ -179,8 +180,8 @@ How it opens and closes is set separately, in QyUI (KIP page), with `/qreep`
 
 | Setting | Values |
 | --- | --- |
-| Open | `unfold` (default) out of the input box, `drop` off the screen edge, `fade`, `none` |
-| Close | `fold` (default) into the input box, `oil`, `fade`, `none` |
+| Open | `unfold` (default) out of the input box, `honey` stuck to the screen edge, `drop` off the screen edge, `fade`, `none` |
+| Close | `fold` (default) into the input box, `honey` back over the edge, `oil`, `fade`, `none` |
 
 `KipFilm.js` turns `openProgress` into the position of every part. A film played
 backwards closes; all of them end in the same open card, so any close goes with
@@ -188,6 +189,11 @@ any open. Turned around halfway, the film that is playing goes the other way.
 `drop` takes its outlines from `KipDrop.js`. `oil` is not a film: `melt` (0 → 1)
 drives `KipBlob.frag`, which blurs the finished picture into oil, gathers it into
 blobs and sinks them off the screen.
+
+`honey` also changes where KIP rests: close enough to the edge to stick to it.
+`KipHoney.frag` melts the card's distance field with those of all four screen
+edges, so the flares at the top, the neck when it is pulled away, and a tall body
+sticking to the bottom edge all come out of the same sum.
 
 Content state
 (`ready → processing → results/error`) is separate from motion.

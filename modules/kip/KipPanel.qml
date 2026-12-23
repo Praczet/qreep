@@ -167,6 +167,9 @@ PanelWindow {
     property string film: "fade"
     readonly property var frame: Film.at(film, openProgress, kt.snapAt)
     readonly property bool snapped: film !== "drop" || openProgress >= kt.snapAt
+    // The card hangs on the screen edge while it is open, or only while it leaves.
+    readonly property bool hanging: kt.openEffect === "honey" && !kt.reducedMotion
+    readonly property bool sticky: hanging || film === "honey"
     readonly property real headerT: frame.header
     readonly property real bodyT: frame.body
     readonly property real widenT: frame.widen
@@ -178,7 +181,9 @@ PanelWindow {
     readonly property real boxWidth: cardWidth - kt.cardPadding * 2
     readonly property real boxHeight: kt.inputHeight
     readonly property real boxX: (width - boxWidth) / 2
-    readonly property real boxY: kt.anchorY
+    // Honey starts so far above the edge that the edge does not feel it yet.
+    readonly property real restBoxY: kt.anchorY - (hanging ? kt.attachY - kt.honeyGap : 0)
+    readonly property real boxY: lerp(-boxHeight - kt.cardPadding - kt.honeyReach, restBoxY, frame.slide)
     // Height cap for the body: the theme default, or what the bottom edge was
     // dragged to (userBodyLimit > 0), never past the bottom of the screen.
     property real userBodyLimit: 0
@@ -533,6 +538,37 @@ PanelWindow {
             opacity: rootKipPanel.widenT
         }
 
+        // The card made of honey. It is bigger than the card, to have room for the
+        // flares, and as high as the screen, so its texture keeps one size.
+        Item {
+            id: honeyFace
+
+            x: (parent.width - width) / 2
+            width: Math.min(parent.width, card.finalWidth + rootKipPanel.kt.honeyReach * 2 + 20)
+            height: parent.height
+            visible: rootKipPanel.sticky && rootKipPanel.openProgress > 0
+            layer.enabled: visible
+            layer.effect: ShaderEffect {
+                readonly property size size: Qt.size(honeyFace.width, honeyFace.height)
+                readonly property point origin: Qt.point(honeyFace.x, 0)
+                readonly property size screen: Qt.size(surface.width, surface.height)
+                readonly property rect card: surface.cardRect
+                readonly property real corner: rootKipPanel.kt.cardRadius
+                readonly property color rimColor: rootKipPanel.kt.cardEdgeColor
+                readonly property color neckColor: rootKipPanel.kt.honeyNeckColor
+                readonly property real reach: rootKipPanel.kt.honeyReach
+                // A card that rests free of the edge only turns sticky on its way out.
+                readonly property real stick: rootKipPanel.hanging ? 1 : Math.min(1, (1 - rootKipPanel.openProgress) * 4)
+
+                fragmentShader: "KipHoney.frag.qsb"
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: rootKipPanel.kt.cardColor
+            }
+        }
+
         Item {
             id: card
 
@@ -556,6 +592,7 @@ PanelWindow {
 
             Shape {
                 anchors.fill: parent
+                visible: !rootKipPanel.sticky
                 preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {
@@ -570,6 +607,8 @@ PanelWindow {
 
             // Clipped, so the water never hangs out below a card that is still opening.
             Item {
+                id: cardFace
+
                 anchors.fill: parent
                 clip: true
 
@@ -579,18 +618,22 @@ PanelWindow {
                     // Spare picture above the card for the moment it overshoots.
                     readonly property real headroom: 40
 
-                    x: (card.width - width) / 2
-                    y: card.topExtent - card.finalTopExtent - headroom
-                    width: card.finalWidth
+                    parent: rootKipPanel.sticky ? honeyFace : cardFace
+                    x: (parent.width - width) / 2
+                    y: (rootKipPanel.sticky ? rootKipPanel.boxY : card.topExtent) - card.finalTopExtent - headroom
+                    // Always as wide as the flares need, so turning to honey does not
+                    // reload the picture.
+                    width: honeyFace.width
+                    sideInset: rootKipPanel.sticky ? 0 : (width - card.finalWidth) / 2
                     height: restLine + rootKipPanel.kt.waterDepth
-                    topInset: -y
+                    topInset: rootKipPanel.sticky ? -rootKipPanel.kt.cardRadius : -y
                     restLine: headroom + card.finalTopExtent - rootKipPanel.kt.waterGap
                     opacity: rootKipPanel.contentT
                     kipTheme: rootKipPanel.kt
                     iconFontFamily: rootKipPanel.theme.iconFontFamily
                     source: rootKipPanel.headerImageUrl
                     running: card.visible && rootKipPanel.kt.movingWater && !rootKipPanel.kt.reducedMotion
-                    cursorX: rootKipPanel.kt.cardPadding + rootKipPanel.promptInput.x + rootKipPanel.promptInput.cursorRectangle.x
+                    cursorX: (width - card.finalWidth) / 2 + rootKipPanel.kt.cardPadding + rootKipPanel.promptInput.x + rootKipPanel.promptInput.cursorRectangle.x
                 }
             }
 
@@ -598,6 +641,7 @@ PanelWindow {
             // 1px line shows its pixel steps on curves.
             Shape {
                 anchors.fill: parent
+                visible: !rootKipPanel.sticky
                 preferredRendererType: Shape.CurveRenderer
 
                 ShapePath {

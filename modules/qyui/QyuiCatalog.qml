@@ -60,8 +60,8 @@ QtObject {
             label: "KIP",
             icon: "󰚩",
             rows: [
-                { key: "kip.openEffect", target: kip, prop: "openEffect", type: "choice", options: kip.openEffects, label: "Opening", about: "A drop off the screen edge, unfolding from the input box, a fade, or nothing." },
-                { key: "kip.closeEffect", target: kip, prop: "closeEffect", type: "choice", options: kip.closeEffects, label: "Closing", about: "Melting into oil, folding into the input box, a fade, or nothing." },
+                { key: "kip.openEffect", target: kip, prop: "openEffect", type: "choice", options: kip.openEffects, label: "Opening", about: "Honey hanging from the top edge, a drop off it, unfolding from the input box, a fade, or nothing." },
+                { key: "kip.closeEffect", target: kip, prop: "closeEffect", type: "choice", options: kip.closeEffects, label: "Closing", about: "Pulled back over the top edge, melting into oil, folding into the input box, a fade, or nothing." },
                 { key: "kip.movingWater", target: kip, prop: "movingWater", type: "bool", label: "Moving water", about: "Waves and ripples under the picture. Off, the water stands still and costs no CPU." }
             ]
         },

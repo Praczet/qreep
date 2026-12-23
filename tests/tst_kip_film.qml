@@ -5,7 +5,7 @@ import "../modules/kip/KipFilm.js" as Film
 TestCase {
     name: "KipFilm"
 
-    readonly property var films: ["drop", "unfold", "fade"]
+    readonly property var films: ["honey", "drop", "unfold", "fade"]
 
     function test_every_film_ends_in_the_same_open_card() {
         for (const film of films) {
@@ -19,6 +19,7 @@ TestCase {
     function test_every_film_starts_out_of_sight() {
         compare(Film.at("drop", 0, 0.42).pull, 0);
         compare(Film.at("drop", 0, 0.42).content, 0);
+        compare(Film.at("honey", 0, 0.42).slide, 0);
         compare(Film.at("unfold", 0, 0.42).surface, 0);
         compare(Film.at("fade", 0, 0.42).surface, 0);
         for (const film of films)
