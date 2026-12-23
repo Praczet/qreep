@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+"""Platen's notes: opens, keeps and files what you type. The window only draws.
+
+  platen open new [--template NAME]
+  platen open last
+  platen open journal [--date YYYY-MM-DD] [--template NAME]
+  platen open note --id ID
+  platen keep     note JSON on stdin; keeps a draft, never touches Logseq
+  platen save     note JSON on stdin; keeps it and writes its block into the journal
+
+Every answer is one JSON object. A failure goes to stderr with exit status 1.
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+
+# Logseq's own block properties. They stay in the journal and off the paper.
+HIDDEN = re.compile(r"^(id|collapsed):: ?(.*)$")
+NOTE_ID = re.compile(r"^[A-Za-z0-9-]{1,80}$")
+# Opening lines that must stay first in their paragraph, so the id goes above them.
+SPECIAL_START = ("```", "~~~", ">", "|", "#+")
+
+
+class PlatenError(Exception):
+    pass
+
+
+def notes_dir():
+    configured = os.environ.get("PLATEN_DATA_DIR")
+    return Path(configured or "~/Data/qreep/platen").expanduser() / "notes"
+
+
+def journals_dir():
+    configured = os.environ.get("PLATEN_LOGSEQ_DIR")
+    if configured:
+        return Path(configured).expanduser() / "journals"
+    # lsq decides where kip's notes go, so its config decides for Platen too.
+    config = Path("~/.config/lsq/config.edn").expanduser()
+    try:
+        match = re.search(r'^\s*:directory\s+"([^"]+)"', config.read_text(encoding="utf-8"), re.M)
+    except OSError:
+        match = None
+    graph = os.path.expandvars(match.group(1)) if match else "~/Notes/Logseq"
+    return Path(graph).expanduser() / "journals"
+
+
+def journal_file(date):
+    return journals_dir() / f"{date.replace('-', '_')}.md"
+
+
+def write_whole(path, text):
+    """The whole new file or the old one, never half of either."""
+    path = Path(os.path.realpath(path))
+    handle, name = tempfile.mkstemp(prefix=".platen-", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="") as file:
+            file.write(text)
+            file.flush()
+            os.fsync(file.fileno())
+        os.chmod(name, path.stat().st_mode & 0o777 if path.exists() else 0o644)
+        os.replace(name, path)
+    except BaseException:
+        os.unlink(name)
+        raise
+
+
+def read_file(path):
+    try:
+        with open(path, encoding="utf-8", newline="") as file:
+            return file.read()
+    except FileNotFoundError:
+        return ""
+
+
+# --- one block of a Logseq page ---------------------------------------------
+
+def clean(text):
+    lines = [line.rstrip() for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+    while lines and not lines[0]:
+        lines.pop(0)
+    while lines and not lines[-1]:
+        lines.pop()
+    return "\n".join(lines)
+
+
+def is_bullet(line):
+    return line == "-" or line.startswith("- ")
+
+
+def render_block(text, properties):
+    lines = clean(text).split("\n")
+    if lines[0].startswith(SPECIAL_START):
+        lines = properties + lines
+    else:
+        lines = lines[:1] + properties + lines[1:]
+    # A typed "- " becomes a child block, which is what it means in Logseq.
+    rest = ["" if not line else ("\t" if is_bullet(line) else "  ") + line for line in lines[1:]]
+    return "\n".join(["- " + lines[0]] + rest)
+
+
+def parse_block(block):
+    """The text as typed, and the Logseq properties that were in it."""
+    raw = block.split("\n")
+    lines = [raw[0][2:]]
+    for line in raw[1:]:
+        if line.startswith("\t"):
+            line = line[1:]
+        elif line.startswith("  "):
+            line = line[2:]
+        lines.append(line)
+    properties = []
+    at = 0 if HIDDEN.match(lines[0]) else 1
+    while at < len(lines) and HIDDEN.match(lines[at]):
+        properties.append(lines.pop(at))
+    return clean("\n".join(lines)), properties
+
+
+def find_block(page, block_id):
+    """(start, end) offsets of the top-level block with this id, without trailing blank lines."""
+    start = end = position = 0
+    found = False
+    for line in page.splitlines(keepends=True):
+        bare = line.rstrip("\r\n")
+        if bare and not bare[0].isspace():
+            if found:
+                break
+            start = position if is_bullet(bare) else None
+        position += len(line)
+        if start is not None:
+            if bare.strip():
+                end = start + len(page[start:position].rstrip("\r\n"))
+            if re.fullmatch(r"(- |  )id:: " + re.escape(block_id), bare.rstrip()):
+                found = True
+    return (start, end) if found else None
+
+
+def journal_text(note):
+    """What the journal holds for this note now, or None."""
+    if not note.get("block"):
+        return None
+    page = read_file(journal_file(note["date"])).replace("\r\n", "\n")
+    place = find_block(page, note["block"])
+    return parse_block(page[place[0]:place[1]])[0] if place else None
+
+
+# --- Platen's own copies ----------------------------------------------------
+
+def note_path(note_id):
+    if not NOTE_ID.match(note_id):
+        raise PlatenError(f"'{note_id}' is not a note id. Nothing was changed.")
+    return notes_dir() / f"{note_id}.json"
+
+
+def load_note(note_id):
+    path = note_path(note_id)
+    try:
+        note = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (ValueError, UnicodeDecodeError) as problem:
+        raise PlatenError(f"The note file {path} is damaged ({problem}). Repair or move it, then open the note again.") from None
+    return note
+
+
+def store_note(note):
+    path = note_path(note["id"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    note["updated"] = datetime.datetime.now().astimezone().isoformat(timespec="microseconds")
+    write_whole(path, json.dumps(note, ensure_ascii=False, indent=2) + "\n")
+
+
+def new_note(note_id, template, date):
+    return {"id": note_id, "template": template, "date": date, "text": "", "saved": None, "block": None}
+
+
+def answer(note, message="", fresh=False, attention=False):
+    dirty = clean(note["text"]) != (note["saved"] or "")
+    print(json.dumps({"id": note["id"], "template": note["template"], "date": note["date"], "text": note["text"],
+                      "dirty": dirty, "fresh": fresh, "message": message, "attention": attention}, ensure_ascii=False))
+
+
+def catch_up(note):
+    """Logseq may have a newer version. It wins, unless there is an unsaved draft here."""
+    if clean(note["text"]) != (note["saved"] or ""):
+        return note, "This is your unsaved draft. Ctrl+Enter files it in the journal." if note["text"].strip() else ""
+    now = journal_text(note)
+    if now is not None and now != note["saved"]:
+        note["text"] = note["saved"] = now
+        return note, "Loaded the version you changed in Logseq."
+    return note, ""
+
+
+def command_open(args):
+    today = datetime.date.today().isoformat()
+    if args.which == "new":
+        return answer(new_note(str(uuid.uuid4()), args.template or "plain", today), fresh=True)
+    if args.which == "note":
+        note = load_note(args.id)
+        if note is None:
+            # Left empty, so it was never kept: the same empty sheet again.
+            return answer(new_note(args.id, args.template or "plain", today), fresh=True)
+        return answer(*catch_up(note))
+    if args.which == "journal":
+        try:
+            date = datetime.date.fromisoformat(args.date).isoformat() if args.date else today
+        except ValueError:
+            raise PlatenError(f"'{args.date}' is not a date. Write it as YYYY-MM-DD.") from None
+        note = load_note(f"journal-{date}")
+        if note is None:
+            return answer(new_note(f"journal-{date}", args.template or "calendar", date), fresh=True)
+        # The journal page follows the setting, also for a day that was started on another sheet.
+        note["template"] = args.template or note["template"]
+        return answer(*catch_up(note))
+    notes = []
+    for path in notes_dir().glob("*.json"):
+        try:
+            note = json.loads(path.read_text(encoding="utf-8"))
+            if note["text"].strip():
+                notes.append((note["updated"], path.stem))
+        except (ValueError, KeyError, TypeError, AttributeError, OSError):
+            continue  # One damaged file must not hide the others.
+    if not notes:
+        return answer(new_note(str(uuid.uuid4()), "plain", today), "There is no earlier note yet. This is an empty one.", True)
+    return answer(*catch_up(load_note(max(notes)[1])))
+
+
+def read_input():
+    try:
+        given = json.load(sys.stdin)
+        note_id, text = given["id"], given["text"]
+        template, date = given["template"], datetime.date.fromisoformat(given["date"]).isoformat()
+        if not all(isinstance(value, str) for value in (note_id, text, template)):
+            raise ValueError("id, text and template must be text")
+    except (ValueError, KeyError, TypeError) as problem:
+        raise PlatenError(f"Platen got a note it cannot read ({problem}). Nothing was saved.") from None
+    note = load_note(note_id) or new_note(note_id, template, date)
+    note["text"], note["template"] = text, template
+    return note
+
+
+def command_keep(_args):
+    note = read_input()
+    if note["text"].strip() or note_path(note["id"]).exists():
+        store_note(note)
+    answer(note)
+
+
+def command_save(_args):
+    note = read_input()
+    text = clean(note["text"])
+    if not text:
+        raise PlatenError("The page is empty, so nothing was saved. The journal is unchanged.")
+    # First here: whatever goes wrong with the journal, the text is safe.
+    store_note(note)
+
+    path = journal_file(note["date"])
+    if not path.parent.is_dir():
+        raise PlatenError(f"The journal folder {path.parent} does not exist. The text is kept as a draft; open the last note to get it back.")
+    page = read_file(path)
+    ending = "\r\n" if "\r\n" in page else "\n"
+    page = page.replace("\r\n", "\n")
+    place = find_block(page, note["block"]) if note["block"] else None
+    message = f"Saved to the journal of {note['date']}."
+    attention = False
+    properties = None
+    if place:
+        now, properties = parse_block(page[place[0]:place[1]])
+        if now not in (note["saved"], text):
+            place = properties = None
+            note["block"] = None
+            attention = True
+            message = (f"This note was changed in Logseq while it was open here. Both versions are now in the journal of "
+                       f"{note['date']}, yours is the last block. Delete the one you do not need.")
+    if place:
+        page = page[:place[0]] + render_block(text, properties) + page[place[1]:]
+    else:
+        note["block"] = note["block"] or str(uuid.uuid4())
+        if page and not page.endswith("\n"):
+            page += "\n"
+        page += render_block(text, [f"id:: {note['block']}"]) + "\n"
+    # Remember the block before it exists: a crash in between must not file the note twice.
+    store_note(note)
+    write_whole(path, page.replace("\n", ending))
+    note["saved"] = text
+    store_note(note)
+    answer(note, message, attention=attention)
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="platen", description="Opens, keeps and files Platen's notes.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    opener = commands.add_parser("open", help="Print a note as JSON.")
+    opener.add_argument("which", choices=["new", "last", "journal", "note"])
+    opener.add_argument("--template")
+    opener.add_argument("--date")
+    opener.add_argument("--id", default="")
+    opener.set_defaults(run=command_open)
+    commands.add_parser("keep", help="Keep a draft from stdin.").set_defaults(run=command_keep)
+    commands.add_parser("save", help="File a note from stdin in the journal.").set_defaults(run=command_save)
+    args = parser.parse_args()
+    try:
+        args.run(args)
+    except PlatenError as problem:
+        print(problem, file=sys.stderr)
+        return 1
+    except (OSError, UnicodeDecodeError) as problem:
+        print(f"Platen could not read or write a file ({problem}). The journal is unchanged.", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
