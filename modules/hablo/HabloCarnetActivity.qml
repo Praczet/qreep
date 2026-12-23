@@ -87,6 +87,7 @@ Item {
             text: parent.value
             color: rootHabloCarnetActivity.st.primaryTextColor
             font.pixelSize: rootHabloCarnetActivity.st.activityStatPixelSize
+            font.weight: Font.DemiBold
             horizontalAlignment: Text.AlignHCenter
         }
 
@@ -205,7 +206,8 @@ Item {
                         readonly property date monday: rootHabloCarnetActivity.dayAt(index * 7)
                         readonly property bool firstOfMonth: index === 0 || rootHabloCarnetActivity.dayAt((index - 1) * 7).getMonth() !== monday.getMonth()
 
-                        visible: firstOfMonth && index < rootHabloCarnetActivity.weeks - 1
+                        // The first week belongs to a month that is nearly over: no room for its name.
+                        visible: firstOfMonth && index < rootHabloCarnetActivity.weeks - 1 && !(index === 0 && rootHabloCarnetActivity.dayAt(14).getMonth() !== monday.getMonth())
                         x: rootHabloCarnetActivity.st.activityDayLabelWidth + index * gridArea.step
                         text: monday.toLocaleDateString(rootHabloCarnetActivity.locale, "MMM")
                         color: rootHabloCarnetActivity.st.secondaryTextColor

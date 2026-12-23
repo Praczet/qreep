@@ -238,7 +238,7 @@ FocusScope {
         }
     }
 
-    Item {
+    HabloHeader {
         id: header
 
         anchors {
@@ -249,29 +249,12 @@ FocusScope {
             rightMargin: rootHabloCarnetPanel.st.panelPadding
             topMargin: rootHabloCarnetPanel.st.sectionSpacing
         }
-        height: rootHabloCarnetPanel.st.languageButtonHeight
-
-        Text {
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            text: rootHabloCarnetPanel.service.languageName + " · " + rootHabloCarnetPanel.t("carnet")
-            color: rootHabloCarnetPanel.st.secondaryTextColor
-            font.pixelSize: rootHabloCarnetPanel.st.headerPixelSize
-            font.bold: true
-        }
-
-        Row {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: rootHabloCarnetPanel.st.sectionSpacing
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: rootHabloCarnetPanel.rows.length + " / " + rootHabloCarnetPanel.service.cards.length + " " + rootHabloCarnetPanel.t("words")
-                color: rootHabloCarnetPanel.st.secondaryTextColor
-                font.pixelSize: rootHabloCarnetPanel.st.headerPixelSize
-            }
-        }
+        theme: rootHabloCarnetPanel.theme
+        title: rootHabloCarnetPanel.t("carnet")
+        status: (rootHabloCarnetPanel.wordsShown ? rootHabloCarnetPanel.rows.length + " / " : "") + rootHabloCarnetPanel.service.cards.length + " " + rootHabloCarnetPanel.t("words")
+        levels: rootHabloCarnetPanel.viewLabels
+        currentLevel: rootHabloCarnetPanel.views.indexOf(rootHabloCarnetPanel.view)
+        onLevelPicked: index => rootHabloCarnetPanel.view = rootHabloCarnetPanel.views[index]
     }
 
     Item {
@@ -283,27 +266,17 @@ FocusScope {
             top: header.bottom
             leftMargin: rootHabloCarnetPanel.st.panelPadding
             rightMargin: rootHabloCarnetPanel.st.panelPadding
-            topMargin: rootHabloCarnetPanel.st.sectionSpacing
+            topMargin: rootHabloCarnetPanel.wordsShown ? rootHabloCarnetPanel.st.sectionSpacing : 0
         }
-        height: filterChoice.implicitHeight
-
-        Components.QySegmented {
-            id: viewChoice
-
-            anchors.left: parent.left
-            tokens: rootHabloCarnetPanel.theme.modules.qyui
-            options: rootHabloCarnetPanel.viewLabels
-            current: rootHabloCarnetPanel.viewLabels[rootHabloCarnetPanel.views.indexOf(rootHabloCarnetPanel.view)]
-            onPicked: option => rootHabloCarnetPanel.view = rootHabloCarnetPanel.views[rootHabloCarnetPanel.viewLabels.indexOf(option)]
-        }
+        // Only the word list has filters.
+        height: rootHabloCarnetPanel.wordsShown ? filterChoice.implicitHeight : 0
 
         Components.QySegmented {
             id: filterChoice
 
             visible: rootHabloCarnetPanel.wordsShown
-            anchors.left: viewChoice.right
-            anchors.leftMargin: rootHabloCarnetPanel.st.sectionSpacing
-            tokens: rootHabloCarnetPanel.theme.modules.qyui
+            anchors.left: parent.left
+            tokens: rootHabloCarnetPanel.theme.modules.qyuiLook
             options: rootHabloCarnetPanel.filterLabels
             current: rootHabloCarnetPanel.filterLabels[rootHabloCarnetPanel.filters.indexOf(rootHabloCarnetPanel.filter)]
             onPicked: option => {
@@ -372,7 +345,14 @@ FocusScope {
         clip: true
         model: rootHabloCarnetPanel.rows
         boundsBehavior: Flickable.StopAtBounds
-        highlightMoveDuration: 0
+        highlightFollowsCurrentItem: false
+        // One shape that glides to the chosen word.
+        highlight: Components.QyGlide {
+            tokens: rootHabloCarnetPanel.theme.modules.qyuiLook
+            width: list.width
+            rowHeight: rootHabloCarnetPanel.st.carnetRowHeight
+            targetY: list.currentItem ? list.currentItem.y : 0
+        }
 
         Text {
             visible: list.count === 0
@@ -395,9 +375,7 @@ FocusScope {
             width: ListView.view.width
             height: rootHabloCarnetPanel.st.carnetRowHeight
             radius: rootHabloCarnetPanel.st.controlRadius
-            color: current ? rootHabloCarnetPanel.st.levelActiveColor : rowHover.hovered ? rootHabloCarnetPanel.st.hoverColor : "transparent"
-            border.width: current ? 1 : 0
-            border.color: rootHabloCarnetPanel.st.accentColor
+            color: !current && rowHover.hovered ? rootHabloCarnetPanel.st.hoverColor : "transparent"
 
             HoverHandler {
                 id: rowHover
@@ -672,7 +650,7 @@ FocusScope {
                 words: "hintCarnet",
                 summary: "hintCarnetSummary"
             })[rootHabloCarnetPanel.view])
-        color: rootHabloCarnetPanel.st.secondaryTextColor
+        color: rootHabloCarnetPanel.st.faintTextColor
         font.pixelSize: rootHabloCarnetPanel.st.hintPixelSize
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap

@@ -111,76 +111,14 @@ FocusScope {
         }
         spacing: rootHabloDefinitionPanel.st.sectionSpacing
 
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: rootHabloDefinitionPanel.st.accentKeySpacing
-
-            Repeater {
-                model: rootHabloDefinitionPanel.levels
-
-                Rectangle {
-                    id: levelButton
-
-                    required property string modelData
-                    required property int index
-                    readonly property bool active: rootHabloDefinitionPanel.service.definitionLevel === modelData
-
-                    width: Math.max(rootHabloDefinitionPanel.st.levelButtonWidth, levelLabel.implicitWidth + rootHabloDefinitionPanel.st.tabPadding * 2)
-                    height: rootHabloDefinitionPanel.st.languageButtonHeight
-                    radius: rootHabloDefinitionPanel.st.controlRadius
-                    color: active ? rootHabloDefinitionPanel.st.levelActiveColor : levelHover.hovered ? rootHabloDefinitionPanel.st.hoverColor : "transparent"
-                    border.width: 1
-                    border.color: active ? rootHabloDefinitionPanel.st.accentColor : rootHabloDefinitionPanel.st.borderColor
-
-                    HoverHandler {
-                        id: levelHover
-
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    TapHandler {
-                        onTapped: rootHabloDefinitionPanel.service.definitionLevel = levelButton.modelData
-                    }
-
-                    Text {
-
-                        id: levelLabel
-
-                        anchors.centerIn: parent
-                        // Auto says what it picked for this word.
-                        text: "F" + (levelButton.index + 5) + " " + rootHabloDefinitionPanel.t(levelButton.modelData) + (levelButton.modelData === "auto" && levelButton.active ? " · " + rootHabloDefinitionPanel.t(game.level) : "")
-                        color: levelButton.active ? rootHabloDefinitionPanel.st.accentColor : rootHabloDefinitionPanel.st.secondaryTextColor
-                        font.pixelSize: rootHabloDefinitionPanel.st.headerPixelSize
-                    }
-                }
-            }
-        }
-
-        Item {
+        HabloHeader {
             width: parent.width
-            height: rootHabloDefinitionPanel.st.languageButtonHeight
-
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: rootHabloDefinitionPanel.service.languageName + " · " + rootHabloDefinitionPanel.t("definition")
-                color: rootHabloDefinitionPanel.st.secondaryTextColor
-                font.pixelSize: rootHabloDefinitionPanel.st.headerPixelSize
-                font.bold: true
-            }
-
-            Row {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: rootHabloDefinitionPanel.st.sectionSpacing
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: (game.position + 1) + " / " + game.total + " · " + rootHabloDefinitionPanel.t("lives") + " " + game.lives + " / " + game.maxLives
-                    color: rootHabloDefinitionPanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloDefinitionPanel.st.headerPixelSize
-                }
-            }
+            theme: rootHabloDefinitionPanel.theme
+            title: rootHabloDefinitionPanel.t("definition")
+            status: (game.position + 1) + " / " + game.total
+            levels: rootHabloDefinitionPanel.levels.map(level => rootHabloDefinitionPanel.t(level) + (level === "auto" && rootHabloDefinitionPanel.service.definitionLevel === "auto" ? " · " + rootHabloDefinitionPanel.t(game.level) : ""))
+            currentLevel: rootHabloDefinitionPanel.levels.indexOf(rootHabloDefinitionPanel.service.definitionLevel)
+            onLevelPicked: index => rootHabloDefinitionPanel.service.definitionLevel = rootHabloDefinitionPanel.levels[index]
         }
 
         Text {
@@ -337,7 +275,7 @@ FocusScope {
         Text {
             width: parent.width
             text: rootHabloDefinitionPanel.t(rootHabloDefinitionPanel.done ? "hintDefinitionDone" : game.answered ? "hintDefinitionNext" : "hintDefinition")
-            color: rootHabloDefinitionPanel.st.secondaryTextColor
+            color: rootHabloDefinitionPanel.st.faintTextColor
             font.pixelSize: rootHabloDefinitionPanel.st.hintPixelSize
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap

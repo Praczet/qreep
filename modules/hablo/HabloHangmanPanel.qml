@@ -113,76 +113,13 @@ FocusScope {
             }
             spacing: rootHabloHangmanPanel.st.sectionSpacing
 
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                spacing: rootHabloHangmanPanel.st.accentKeySpacing
-
-                Repeater {
-                    model: rootHabloHangmanPanel.levels
-
-                    Rectangle {
-                        id: levelButton
-
-                        required property string modelData
-                        required property int index
-                        readonly property bool active: rootHabloHangmanPanel.service.hangmanLevel === modelData
-
-                        width: Math.max(rootHabloHangmanPanel.st.levelButtonWidth, levelLabel.implicitWidth + rootHabloHangmanPanel.st.tabPadding * 2)
-                        height: rootHabloHangmanPanel.st.languageButtonHeight
-                        radius: rootHabloHangmanPanel.st.controlRadius
-                        color: active ? rootHabloHangmanPanel.st.levelActiveColor : levelHover.hovered ? rootHabloHangmanPanel.st.hoverColor : "transparent"
-                        border.width: 1
-                        border.color: active ? rootHabloHangmanPanel.st.accentColor : rootHabloHangmanPanel.st.borderColor
-
-                        HoverHandler {
-                            id: levelHover
-
-                            cursorShape: Qt.PointingHandCursor
-                        }
-
-                        TapHandler {
-                            onTapped: rootHabloHangmanPanel.service.hangmanLevel = levelButton.modelData
-                        }
-
-                        Text {
-
-                            id: levelLabel
-
-                            anchors.centerIn: parent
-                            // Auto says what it picked for this word.
-                            text: "F" + (levelButton.index + 5) + " " + rootHabloHangmanPanel.t(levelButton.modelData) + (levelButton.modelData === "auto" && levelButton.active ? " · " + rootHabloHangmanPanel.t(game.level) : "")
-                            color: levelButton.active ? rootHabloHangmanPanel.st.accentColor : rootHabloHangmanPanel.st.secondaryTextColor
-                            font.pixelSize: rootHabloHangmanPanel.st.headerPixelSize
-                        }
-                    }
-                }
-            }
-
-            Item {
+            HabloHeader {
                 width: parent.width
-                height: rootHabloHangmanPanel.st.languageButtonHeight
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: rootHabloHangmanPanel.service.languageName + " · " + rootHabloHangmanPanel.t("hangman")
-                    color: rootHabloHangmanPanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloHangmanPanel.st.headerPixelSize
-                    font.bold: true
-                }
-
-                Row {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: rootHabloHangmanPanel.st.sectionSpacing
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: rootHabloHangmanPanel.t("lives") + " " + game.lives + " / " + game.maxLives
-                        color: rootHabloHangmanPanel.st.secondaryTextColor
-                        font.pixelSize: rootHabloHangmanPanel.st.headerPixelSize
-                    }
-                }
+                theme: rootHabloHangmanPanel.theme
+                title: rootHabloHangmanPanel.t("hangman")
+                levels: rootHabloHangmanPanel.levels.map(level => rootHabloHangmanPanel.t(level) + (level === "auto" && rootHabloHangmanPanel.service.hangmanLevel === "auto" ? " · " + rootHabloHangmanPanel.t(game.level) : ""))
+                currentLevel: rootHabloHangmanPanel.levels.indexOf(rootHabloHangmanPanel.service.hangmanLevel)
+                onLevelPicked: index => rootHabloHangmanPanel.service.hangmanLevel = rootHabloHangmanPanel.levels[index]
             }
 
             Text {
@@ -239,6 +176,16 @@ FocusScope {
                                     text: letterCell.cellState !== "" ? letterCell.modelData : ""
                                     color: rootHabloHangmanPanel.letterColor(letterCell.cellState)
                                     font.pixelSize: rootHabloHangmanPanel.st.wordPixelSize
+                                    scale: letterCell.cellState !== "" ? 1 : 0.2
+
+                                    // A found letter lands instead of appearing.
+                                    Behavior on scale {
+                                        NumberAnimation {
+                                            duration: 260
+                                            easing.type: Easing.OutBack
+                                            easing.overshoot: 2.4
+                                        }
+                                    }
                                 }
 
                                 // One rule per guide, each drawn only when this letter needs it.
@@ -370,9 +317,7 @@ FocusScope {
                                 width: rootHabloHangmanPanel.st.accentKeySize
                                 height: rootHabloHangmanPanel.st.accentKeySize
                                 radius: rootHabloHangmanPanel.st.controlRadius
-                                color: keyHover.hovered && usable ? rootHabloHangmanPanel.st.hoverColor : "transparent"
-                                border.width: 1
-                                border.color: rootHabloHangmanPanel.st.borderColor
+                                color: keyHover.hovered && usable ? rootHabloHangmanPanel.st.hoverColor : rootHabloHangmanPanel.st.tileColor
                                 opacity: usable ? 1 : rootHabloHangmanPanel.st.usedKeyOpacity
 
                                 HoverHandler {
@@ -401,7 +346,7 @@ FocusScope {
             Text {
                 width: parent.width
                 text: rootHabloHangmanPanel.t(rootHabloHangmanPanel.done ? "hintHangmanDone" : "hintHangman")
-                color: rootHabloHangmanPanel.st.secondaryTextColor
+                color: rootHabloHangmanPanel.st.faintTextColor
                 font.pixelSize: rootHabloHangmanPanel.st.hintPixelSize
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap

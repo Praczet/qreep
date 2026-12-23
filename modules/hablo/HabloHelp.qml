@@ -118,9 +118,9 @@ FocusScope {
             id: title
 
             text: rootHabloHelp.t("help") + " · " + rootHabloHelp.t(rootHabloHelp.task)
-            color: rootHabloHelp.st.secondaryTextColor
-            font.pixelSize: rootHabloHelp.st.headerPixelSize
-            font.bold: true
+            color: rootHabloHelp.st.primaryTextColor
+            font.pixelSize: rootHabloHelp.st.titlePixelSize
+            font.weight: Font.DemiBold
         }
 
         Row {

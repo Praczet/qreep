@@ -7,7 +7,7 @@ French because it should work for any language. French is just the first victim.
 Status: design written 2026-11-09. Built so far: hangman, puzzle, look-cover-write,
 definitions, flashcards, the ladder and the Carnet (every word, its rungs, score,
 review date, trouble spots and last attempts, all read from the log) in `modules/hablo/`,
-in one normal Hyprland window with tabs (Ctrl+1-7), over hand-written cards in
+in one normal Hyprland window with a menu on the left (Ctrl+1-8), over hand-written cards in
 `fixtures/hablo/fr.json`, opened by
 IPC. Each answer is logged to `data/hablo.db` through the `sqlite3` CLI, and Mox
 comments through Fovara. No Mox offer yet, no Vibe, no helper, no charts. The rest
@@ -230,7 +230,7 @@ from `attempts`, like the rungs.
 Each word climbs: puzzle easy, normal, hard, then hangman, then look-cover-write.
 Answering the current step exactly and without peeking moves it up one, losing
 moves it down one, anything else leaves it. Other games still count when they
-happen to be that word's current step. The Ladder tab picks the game from the
+happen to be that word's current step. The Ladder picks the game from the
 word and skips finished words. There is no ladder table: rungs are replayed from
 `attempts` at startup, so the log stays the only record.
 

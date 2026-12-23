@@ -92,18 +92,11 @@ FocusScope {
             }
             spacing: rootHabloPanel.st.sectionSpacing
 
-            Item {
+            HabloHeader {
                 width: parent.width
-                height: rootHabloPanel.st.languageButtonHeight
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: rootHabloPanel.service.languageName + " · " + rootHabloPanel.t(rootHabloPanel.phase)
-                    color: rootHabloPanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloPanel.st.headerPixelSize
-                    font.bold: true
-                }
+                theme: rootHabloPanel.theme
+                title: rootHabloPanel.t(rootHabloPanel.service.ladderActive ? "ladder" : "cover")
+                status: rootHabloPanel.t(rootHabloPanel.phase)
             }
 
             Text {
@@ -133,7 +126,7 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                         text: rootHabloPanel.card ? rootHabloPanel.card.word : ""
                         color: rootHabloPanel.st.primaryTextColor
-                        font.pixelSize: rootHabloPanel.st.wordPixelSize
+                        font.pixelSize: rootHabloPanel.st.heroPixelSize
                         font.letterSpacing: rootHabloPanel.st.wordLetterSpacing
                     }
 
@@ -149,7 +142,7 @@ FocusScope {
                         horizontalAlignment: TextInput.AlignHCenter
                         color: rootHabloPanel.st.primaryTextColor
                         selectionColor: rootHabloPanel.st.accentColor
-                        font.pixelSize: rootHabloPanel.st.wordPixelSize
+                        font.pixelSize: rootHabloPanel.st.heroPixelSize
                         font.letterSpacing: rootHabloPanel.st.wordLetterSpacing
                         inputMethodHints: Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
 
@@ -200,7 +193,7 @@ FocusScope {
 
                                     text: modelData.letter
                                     color: rootHabloPanel.letterColor(modelData.state)
-                                    font.pixelSize: rootHabloPanel.st.wordPixelSize
+                                    font.pixelSize: rootHabloPanel.st.heroPixelSize
                                     font.letterSpacing: rootHabloPanel.st.wordLetterSpacing
                                     font.underline: modelData.state !== "ok"
                                 }
@@ -332,9 +325,7 @@ FocusScope {
                             width: rootHabloPanel.st.accentKeySize
                             height: rootHabloPanel.st.accentKeySize
                             radius: rootHabloPanel.st.controlRadius
-                            color: accentHover.hovered ? rootHabloPanel.st.hoverColor : "transparent"
-                            border.width: 1
-                            border.color: rootHabloPanel.st.borderColor
+                            color: accentHover.hovered ? rootHabloPanel.st.hoverColor : rootHabloPanel.st.tileColor
 
                             HoverHandler {
                                 id: accentHover
@@ -360,7 +351,7 @@ FocusScope {
             Text {
                 width: parent.width
                 text: rootHabloPanel.t(rootHabloPanel.hintKey)
-                color: rootHabloPanel.st.secondaryTextColor
+                color: rootHabloPanel.st.faintTextColor
                 font.pixelSize: rootHabloPanel.st.hintPixelSize
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap

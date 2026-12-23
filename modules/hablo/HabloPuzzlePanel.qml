@@ -112,78 +112,14 @@ FocusScope {
         }
         spacing: rootHabloPuzzlePanel.st.sectionSpacing
 
-        // In the Échelle the word's rung decides; the dots in the tab show it.
-        Row {
-            visible: !rootHabloPuzzlePanel.service.ladderActive
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: rootHabloPuzzlePanel.st.accentKeySpacing
-
-            Repeater {
-                model: rootHabloPuzzlePanel.levels
-
-                Rectangle {
-                    id: levelButton
-
-                    required property string modelData
-                    required property int index
-                    readonly property bool active: rootHabloPuzzlePanel.service.puzzleLevel === modelData
-
-                    width: Math.max(rootHabloPuzzlePanel.st.levelButtonWidth, levelLabel.implicitWidth + rootHabloPuzzlePanel.st.tabPadding * 2)
-                    height: rootHabloPuzzlePanel.st.languageButtonHeight
-                    radius: rootHabloPuzzlePanel.st.controlRadius
-                    color: active ? rootHabloPuzzlePanel.st.levelActiveColor : levelHover.hovered ? rootHabloPuzzlePanel.st.hoverColor : "transparent"
-                    border.width: 1
-                    border.color: active ? rootHabloPuzzlePanel.st.accentColor : rootHabloPuzzlePanel.st.borderColor
-
-                    HoverHandler {
-                        id: levelHover
-
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    TapHandler {
-                        onTapped: rootHabloPuzzlePanel.service.puzzleLevel = levelButton.modelData
-                    }
-
-                    Text {
-
-                        id: levelLabel
-
-                        anchors.centerIn: parent
-                        // Auto says what it picked for this word.
-                        text: "F" + (levelButton.index + 5) + " " + rootHabloPuzzlePanel.t(levelButton.modelData) + (levelButton.modelData === "auto" && levelButton.active ? " · " + rootHabloPuzzlePanel.t(game.level) : "")
-                        color: levelButton.active ? rootHabloPuzzlePanel.st.accentColor : rootHabloPuzzlePanel.st.secondaryTextColor
-                        font.pixelSize: rootHabloPuzzlePanel.st.headerPixelSize
-                    }
-                }
-            }
-        }
-
-        Item {
+        // In the Échelle the word's rung decides; the dots in the menu show it.
+        HabloHeader {
             width: parent.width
-            height: rootHabloPuzzlePanel.st.languageButtonHeight
-
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: rootHabloPuzzlePanel.service.languageName + " · " + rootHabloPuzzlePanel.t("puzzle")
-                color: rootHabloPuzzlePanel.st.secondaryTextColor
-                font.pixelSize: rootHabloPuzzlePanel.st.headerPixelSize
-                font.bold: true
-            }
-
-            Row {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: rootHabloPuzzlePanel.st.sectionSpacing
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: rootHabloPuzzlePanel.t("lives") + " " + game.lives + " / " + game.maxLives
-                    color: rootHabloPuzzlePanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloPuzzlePanel.st.headerPixelSize
-                }
-            }
+            theme: rootHabloPuzzlePanel.theme
+            title: rootHabloPuzzlePanel.t(rootHabloPuzzlePanel.service.ladderActive ? "ladder" : "puzzle")
+            levels: rootHabloPuzzlePanel.service.ladderActive ? [] : rootHabloPuzzlePanel.levels.map(level => rootHabloPuzzlePanel.t(level) + (level === "auto" && rootHabloPuzzlePanel.service.puzzleLevel === "auto" ? " · " + rootHabloPuzzlePanel.t(game.level) : ""))
+            currentLevel: rootHabloPuzzlePanel.levels.indexOf(rootHabloPuzzlePanel.service.puzzleLevel)
+            onLevelPicked: index => rootHabloPuzzlePanel.service.puzzleLevel = rootHabloPuzzlePanel.levels[index]
         }
 
         Text {
@@ -462,7 +398,7 @@ FocusScope {
         Text {
             width: parent.width
             text: rootHabloPuzzlePanel.t(rootHabloPuzzlePanel.done ? "hintPuzzleDone" : "hintPuzzle")
-            color: rootHabloPuzzlePanel.st.secondaryTextColor
+            color: rootHabloPuzzlePanel.st.faintTextColor
             font.pixelSize: rootHabloPuzzlePanel.st.hintPixelSize
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap

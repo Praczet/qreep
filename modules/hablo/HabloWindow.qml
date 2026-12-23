@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 
 // One normal Hyprland window for every task, so changing game does not forget
-// where you put it. Ctrl+1-8 or the tabs switch; the Ladder tab picks the game
+// where you put it. Ctrl+1-8 or the menu switch; the Ladder picks the game
 // from how far the current word has climbed. Ctrl+Delete throws the card away,
 // F1 shows the keys for whatever is on screen.
 FloatingWindow {
@@ -16,13 +16,6 @@ FloatingWindow {
     // What the Ladder tab is showing. Changes with the word, never mid-round.
     property string ladderTask: "puzzle"
     property bool helpOpen: false
-    // The game tabs fold to the one in play, like the speed chip: hover or click
-    // it to see them all. With the Carnet open, the last game stays as the way back.
-    property string lastGame: task !== "carnet" ? task : "hangman"
-    readonly property string gameTab: task !== "carnet" ? task : lastGame
-    property bool tabsPinned: false
-    property bool tabsHovered: false
-    readonly property bool tabsOpen: tabsPinned || tabsHovered
 
     signal closeRequested
     signal interfaceToggled
@@ -44,9 +37,6 @@ FloatingWindow {
     onClosed: rootHabloWindow.closeRequested()
     onTaskChanged: {
         helpOpen = false;
-        tabsPinned = false;
-        if (task !== "carnet")
-            lastGame = task;
         applyLadder();
     }
     onHelpOpenChanged: {
@@ -257,226 +247,19 @@ FloatingWindow {
         anchors.fill: parent
         color: rootHabloWindow.st.panelColor
 
-        // Name, slogan, days in a row and the interface language. The panels
-        // keep their own header for the task; this one is the game's.
-        Item {
-            id: brand
+        HabloRail {
+            id: rail
 
             anchors {
                 left: parent.left
-                right: parent.right
                 top: parent.top
+                bottom: parent.bottom
                 leftMargin: rootHabloWindow.st.panelPadding
-                rightMargin: rootHabloWindow.st.panelPadding
                 topMargin: rootHabloWindow.st.sectionSpacing
+                bottomMargin: rootHabloWindow.st.sectionSpacing
             }
-            height: rootHabloWindow.st.brandBadgeSize
-
-            // The Qreep icon set's Hablo icon, in the theme's colours when Unclaimed
-            // Bloom has recoloured it (docs/orbit-icons.md), the plain one otherwise.
-            Image {
-                id: brandBadge
-
-                property bool themedFailed: false
-
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                width: rootHabloWindow.st.brandBadgeSize
-                height: rootHabloWindow.st.brandBadgeSize
-                sourceSize.width: width * 2
-                sourceSize.height: height * 2
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                // Off, or a new theme would keep showing the old colours.
-                cache: false
-                source: themedFailed ? rootHabloWindow.st.iconPlain : rootHabloWindow.st.iconThemed
-
-                onStatusChanged: {
-                    if (status === Image.Error && !themedFailed)
-                        themedFailed = true;
-                }
-            }
-
-            Column {
-                anchors.left: brandBadge.right
-                anchors.leftMargin: rootHabloWindow.st.sectionSpacing * 0.75
-                anchors.verticalCenter: parent.verticalCenter
-
-                Text {
-                    text: "Q-Hablo"
-                    color: rootHabloWindow.st.primaryTextColor
-                    font.pixelSize: rootHabloWindow.st.brandTitlePixelSize
-                    font.bold: true
-                }
-
-                Text {
-                    text: rootHabloWindow.service.ui(rootHabloWindow.interfaceLanguage, "slogan")
-                    color: rootHabloWindow.st.secondaryTextColor
-                    font.pixelSize: rootHabloWindow.st.brandSloganPixelSize
-                }
-            }
-
-            Row {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: rootHabloWindow.st.sectionSpacing
-
-                // The way into F1 for anyone who has not met F1 yet.
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: rootHabloWindow.st.languageBadgeSize
-                    height: rootHabloWindow.st.languageBadgeSize
-                    radius: width / 2
-                    color: rootHabloWindow.helpOpen ? rootHabloWindow.st.levelActiveColor : helpHover.hovered ? rootHabloWindow.st.hoverColor : "transparent"
-                    border.width: 1
-                    border.color: rootHabloWindow.helpOpen ? rootHabloWindow.st.accentColor : rootHabloWindow.st.borderColor
-
-                    HoverHandler {
-                        id: helpHover
-
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    TapHandler {
-                        onTapped: rootHabloWindow.helpOpen = !rootHabloWindow.helpOpen
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "?"
-                        color: rootHabloWindow.helpOpen ? rootHabloWindow.st.accentColor : rootHabloWindow.st.secondaryTextColor
-                        font.pixelSize: rootHabloWindow.st.headerPixelSize
-                        font.bold: true
-                    }
-                }
-
-                // Days in a row, straight from the log. Zero is shown too: it is true.
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "🔥 " + rootHabloWindow.service.streak
-                    color: rootHabloWindow.service.streak > 0 ? rootHabloWindow.st.primaryTextColor : rootHabloWindow.st.secondaryTextColor
-                    font.pixelSize: rootHabloWindow.st.brandStreakPixelSize
-                }
-
-                // The interface language, FR or EN. Click to switch; the task
-                // headers already say which language is being learned.
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: rootHabloWindow.st.languageBadgeSize
-                    height: rootHabloWindow.st.languageBadgeSize
-                    radius: width / 2
-                    color: languageHover.hovered ? rootHabloWindow.st.hoverColor : rootHabloWindow.st.tileColor
-
-                    HoverHandler {
-                        id: languageHover
-
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    TapHandler {
-                        onTapped: rootHabloWindow.interfaceToggled()
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: rootHabloWindow.interfaceLanguage.toUpperCase()
-                        color: rootHabloWindow.st.secondaryTextColor
-                        font.pixelSize: rootHabloWindow.st.headerPixelSize
-                        font.bold: true
-                    }
-                }
-            }
-        }
-
-        Item {
-            id: tabBar
-
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: brand.bottom
-                leftMargin: rootHabloWindow.st.panelPadding
-                rightMargin: rootHabloWindow.st.panelPadding
-                topMargin: rootHabloWindow.st.sectionSpacing
-            }
-            height: rootHabloWindow.st.tabHeight
-
-            // The games. The Carnet is not one, so it stands apart on the right.
-            Row {
-                id: gameTabs
-
-                anchors.left: parent.left
-                spacing: rootHabloWindow.st.tabSpacing
-
-                HoverHandler {
-                    onHoveredChanged: {
-                        if (hovered) {
-                            tabsClose.stop();
-                            rootHabloWindow.tabsHovered = true;
-                        } else {
-                            tabsClose.restart();
-                        }
-                    }
-                }
-
-                Repeater {
-                    model: rootHabloWindow.tabs.filter(tab => tab !== "carnet")
-
-                    HabloTab {
-                        window: rootHabloWindow
-                        folded: !rootHabloWindow.tabsOpen && modelData !== rootHabloWindow.gameTab
-                    }
-                }
-
-                // Says there is more to unfold, and unfolds it on a click.
-                Text {
-                    visible: !rootHabloWindow.tabsOpen
-                    anchors.verticalCenter: parent.verticalCenter
-                    leftPadding: rootHabloWindow.st.accentKeySpacing
-                    text: "›"
-                    color: rootHabloWindow.st.secondaryTextColor
-                    font.pixelSize: rootHabloWindow.st.brandTitlePixelSize
-
-                    TapHandler {
-                        onTapped: rootHabloWindow.tabsPinned = true
-                    }
-                }
-            }
-
-            // A short grace period, so moving to a tab does not fold them away.
-            Timer {
-                id: tabsClose
-
-                interval: rootHabloWindow.st.speedFoldCloseDelay
-                onTriggered: rootHabloWindow.tabsHovered = false
-            }
-
-            HabloTab {
-                id: carnetTab
-
-                window: rootHabloWindow
-
-                anchors.right: parent.right
-                modelData: "carnet"
-                // Makes room while the games are unfolded; eight tabs do not fit in one row.
-                folded: rootHabloWindow.tabsOpen
-            }
-        }
-
-        Rectangle {
-            id: separator
-
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: tabBar.bottom
-                leftMargin: rootHabloWindow.st.panelPadding
-                rightMargin: rootHabloWindow.st.panelPadding
-                topMargin: rootHabloWindow.st.sectionSpacing
-            }
-            height: 1
-            color: rootHabloWindow.st.borderColor
-            opacity: rootHabloWindow.st.separatorOpacity
+            width: rootHabloWindow.st.railWidth
+            window: rootHabloWindow
         }
 
         Loader {
@@ -485,10 +268,13 @@ FloatingWindow {
             // Hidden, not unloaded, under the help: the round in progress survives.
             visible: !rootHabloWindow.helpOpen
             anchors {
-                left: parent.left
+                left: rail.right
                 right: parent.right
-                top: separator.bottom
+                top: parent.top
                 bottom: speedBar.top
+            }
+            transform: Translate {
+                id: arriveShift
             }
             focus: true
             sourceComponent: ({
@@ -500,7 +286,32 @@ FloatingWindow {
                     understand: understandPanel,
                     carnet: carnetPanel
                 })[rootHabloWindow.shownTask] || puzzlePanel
-            onLoaded: item.forceActiveFocus()
+            onLoaded: {
+                item.forceActiveFocus();
+                arrive.restart();
+            }
+
+            // A new task comes up from below its place, like the other Qreep pages.
+            ParallelAnimation {
+                id: arrive
+
+                NumberAnimation {
+                    target: panelLoader
+                    property: "opacity"
+                    from: 0
+                    to: 1
+                    duration: rootHabloWindow.st.arriveDuration * 0.6
+                }
+
+                NumberAnimation {
+                    target: arriveShift
+                    property: "y"
+                    from: 36
+                    to: 0
+                    duration: rootHabloWindow.st.arriveDuration
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
 
         // Above the speed bar, not in it: that row is already full of buttons.
@@ -538,7 +349,7 @@ FloatingWindow {
             id: speedBar
 
             anchors {
-                left: parent.left
+                left: rail.right
                 right: parent.right
                 bottom: parent.bottom
                 leftMargin: rootHabloWindow.st.panelPadding

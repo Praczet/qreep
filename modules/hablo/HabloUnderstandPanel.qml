@@ -133,70 +133,14 @@ FocusScope {
         }
         spacing: rootHabloUnderstandPanel.st.sectionSpacing
 
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            spacing: rootHabloUnderstandPanel.st.accentKeySpacing
-
-            Repeater {
-                model: rootHabloUnderstandPanel.levels
-
-                Rectangle {
-                    id: levelButton
-
-                    required property string modelData
-                    required property int index
-                    readonly property bool active: rootHabloUnderstandPanel.service.understandLevel === modelData
-
-                    width: Math.max(rootHabloUnderstandPanel.st.levelButtonWidth, levelLabel.implicitWidth + rootHabloUnderstandPanel.st.tabPadding * 2)
-                    height: rootHabloUnderstandPanel.st.languageButtonHeight
-                    radius: rootHabloUnderstandPanel.st.controlRadius
-                    color: active ? rootHabloUnderstandPanel.st.levelActiveColor : levelHover.hovered ? rootHabloUnderstandPanel.st.hoverColor : "transparent"
-                    border.width: 1
-                    border.color: active ? rootHabloUnderstandPanel.st.accentColor : rootHabloUnderstandPanel.st.borderColor
-
-                    HoverHandler {
-                        id: levelHover
-
-                        cursorShape: Qt.PointingHandCursor
-                    }
-
-                    TapHandler {
-                        onTapped: rootHabloUnderstandPanel.service.understandLevel = levelButton.modelData
-                    }
-
-                    // Auto says what it picked for this story.
-                    Text {
-                        id: levelLabel
-
-                        anchors.centerIn: parent
-                        text: "F" + (levelButton.index + 5) + " " + (levelButton.modelData === "auto" ? rootHabloUnderstandPanel.t("auto") + (levelButton.active ? " · " + rootHabloUnderstandPanel.levelName(String(rootHabloUnderstandPanel.level)) : "") : rootHabloUnderstandPanel.levelName(levelButton.modelData))
-                        color: levelButton.active ? rootHabloUnderstandPanel.st.accentColor : rootHabloUnderstandPanel.st.secondaryTextColor
-                        font.pixelSize: rootHabloUnderstandPanel.st.headerPixelSize
-                    }
-                }
-            }
-        }
-
-        Item {
+        HabloHeader {
             width: parent.width
-            height: rootHabloUnderstandPanel.st.languageButtonHeight
-
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: rootHabloUnderstandPanel.service.languageName + " · " + rootHabloUnderstandPanel.t("understand")
-                color: rootHabloUnderstandPanel.st.secondaryTextColor
-                font.pixelSize: rootHabloUnderstandPanel.st.headerPixelSize
-                font.bold: true
-            }
-
-            Text {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: rootHabloUnderstandPanel.service.stories.length > 0 ? rootHabloUnderstandPanel.t("story") + " " + (rootHabloUnderstandPanel.service.storyIndex % rootHabloUnderstandPanel.service.stories.length + 1) + " / " + rootHabloUnderstandPanel.service.stories.length : ""
-                color: rootHabloUnderstandPanel.st.secondaryTextColor
-                font.pixelSize: rootHabloUnderstandPanel.st.headerPixelSize
-            }
+            theme: rootHabloUnderstandPanel.theme
+            title: rootHabloUnderstandPanel.t("understand")
+            status: rootHabloUnderstandPanel.service.stories.length > 0 ? (rootHabloUnderstandPanel.service.storyIndex % rootHabloUnderstandPanel.service.stories.length + 1) + " / " + rootHabloUnderstandPanel.service.stories.length : ""
+            levels: rootHabloUnderstandPanel.levels.map(level => level === "auto" ? rootHabloUnderstandPanel.t("auto") + (rootHabloUnderstandPanel.service.understandLevel === "auto" ? " · " + rootHabloUnderstandPanel.levelName(String(rootHabloUnderstandPanel.level)) : "") : rootHabloUnderstandPanel.levelName(level))
+            currentLevel: rootHabloUnderstandPanel.levels.indexOf(rootHabloUnderstandPanel.service.understandLevel)
+            onLevelPicked: index => rootHabloUnderstandPanel.service.understandLevel = rootHabloUnderstandPanel.levels[index]
         }
 
         Text {
@@ -227,7 +171,7 @@ FocusScope {
                 width: parent.width
                 text: !rootHabloUnderstandPanel.story ? "" : rootHabloUnderstandPanel.peeking && rootHabloUnderstandPanel.level === 0 ? rootHabloUnderstandPanel.story.english : rootHabloUnderstandPanel.story.text
                 color: rootHabloUnderstandPanel.st.primaryTextColor
-                font.pixelSize: rootHabloUnderstandPanel.st.bodyPixelSize
+                font.pixelSize: rootHabloUnderstandPanel.st.storyPixelSize
                 font.letterSpacing: rootHabloUnderstandPanel.st.bodyLetterSpacing
                 lineHeight: rootHabloUnderstandPanel.st.storyLineHeight
                 wrapMode: Text.WordWrap
@@ -453,7 +397,7 @@ FocusScope {
                     error: "hintUnderstandError",
                     result: "hintUnderstandResult"
                 }[rootHabloUnderstandPanel.shown])
-            color: rootHabloUnderstandPanel.st.secondaryTextColor
+            color: rootHabloUnderstandPanel.st.faintTextColor
             font.pixelSize: rootHabloUnderstandPanel.st.hintPixelSize
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap

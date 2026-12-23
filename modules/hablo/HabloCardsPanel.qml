@@ -36,6 +36,22 @@ FocusScope {
         }
     }
 
+    // The word waits in the middle of the card and rises to make room for the back.
+    Translate {
+        id: faceShift
+
+        y: game.revealed ? 0 : rootHabloCardsPanel.st.cardBackHeight / 2
+
+        Behavior on y {
+            enabled: game.revealed
+
+            NumberAnimation {
+                duration: rootHabloCardsPanel.st.arriveDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
     HabloCardsGame {
         id: game
 
@@ -91,31 +107,11 @@ FocusScope {
         }
         spacing: rootHabloCardsPanel.st.sectionSpacing
 
-        Item {
+        HabloHeader {
             width: parent.width
-            height: rootHabloCardsPanel.st.languageButtonHeight
-
-            Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: rootHabloCardsPanel.service.languageName + " · " + rootHabloCardsPanel.t("cards")
-                color: rootHabloCardsPanel.st.secondaryTextColor
-                font.pixelSize: rootHabloCardsPanel.st.headerPixelSize
-                font.bold: true
-            }
-
-            Row {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: rootHabloCardsPanel.st.sectionSpacing
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: rootHabloCardsPanel.t("cardsLeft") + " " + game.queue.length
-                    color: rootHabloCardsPanel.st.secondaryTextColor
-                    font.pixelSize: rootHabloCardsPanel.st.headerPixelSize
-                }
-            }
+            theme: rootHabloCardsPanel.theme
+            title: rootHabloCardsPanel.t("cards")
+            status: rootHabloCardsPanel.t("cardsLeft") + " " + game.queue.length
         }
 
         Text {
@@ -141,8 +137,11 @@ FocusScope {
                 height: rootHabloCardsPanel.st.answerSlotHeight
                 text: rootHabloCardsPanel.card ? rootHabloCardsPanel.card.word : ""
                 color: rootHabloCardsPanel.st.primaryTextColor
-                font.pixelSize: rootHabloCardsPanel.st.wordPixelSize
+                font.pixelSize: rootHabloCardsPanel.st.heroPixelSize
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: rootHabloCardsPanel.st.bodyPixelSize
                 font.letterSpacing: rootHabloCardsPanel.st.wordLetterSpacing
+                transform: faceShift
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
             }
@@ -153,6 +152,7 @@ FocusScope {
                 text: rootHabloCardsPanel.card && rootHabloCardsPanel.card.pronunciation ? rootHabloCardsPanel.card.pronunciation : ""
                 color: rootHabloCardsPanel.st.secondaryTextColor
                 font.pixelSize: rootHabloCardsPanel.st.pronunciationPixelSize
+                transform: faceShift
                 horizontalAlignment: Text.AlignHCenter
             }
 
@@ -163,6 +163,14 @@ FocusScope {
                 height: rootHabloCardsPanel.st.cardBackHeight
                 spacing: rootHabloCardsPanel.st.sectionSpacing
                 opacity: game.revealed ? 1 : 0
+
+                Behavior on opacity {
+                    enabled: game.revealed
+
+                    NumberAnimation {
+                        duration: rootHabloCardsPanel.st.arriveDuration
+                    }
+                }
 
                 Text {
                     width: parent.width
@@ -239,7 +247,7 @@ FocusScope {
         Text {
             width: parent.width
             text: rootHabloCardsPanel.t(!rootHabloCardsPanel.card ? "hintCardsNone" : game.revealed ? "hintCardsRate" : "hintCards")
-            color: rootHabloCardsPanel.st.secondaryTextColor
+            color: rootHabloCardsPanel.st.faintTextColor
             font.pixelSize: rootHabloCardsPanel.st.hintPixelSize
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap

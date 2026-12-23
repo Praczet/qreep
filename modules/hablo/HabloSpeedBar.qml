@@ -58,10 +58,8 @@ Item {
                 width: playLabel.implicitWidth + rootHabloSpeedBar.st.sectionSpacing
                 height: rootHabloSpeedBar.st.languageButtonHeight
                 radius: rootHabloSpeedBar.st.controlRadius
-                color: playHover.hovered && usable ? rootHabloSpeedBar.st.hoverColor : "transparent"
+                color: playHover.hovered && usable ? rootHabloSpeedBar.st.hoverColor : rootHabloSpeedBar.st.tileColor
                 opacity: usable ? 1 : rootHabloSpeedBar.st.usedKeyOpacity
-                border.width: 1
-                border.color: rootHabloSpeedBar.st.borderColor
 
                 HoverHandler {
                     id: playHover
@@ -156,7 +154,7 @@ Item {
 
             Components.QySegmented {
                 anchors.verticalCenter: parent.verticalCenter
-                tokens: rootHabloSpeedBar.theme.modules.qyui
+                tokens: rootHabloSpeedBar.theme.modules.qyuiLook
                 options: rootHabloSpeedBar.presetLabels
                 current: rootHabloSpeedBar.currentLabel
                 onPicked: option => rootHabloSpeedBar.audio.setSpeed(rootHabloSpeedBar.presets[rootHabloSpeedBar.presetLabels.indexOf(option)].value)
@@ -164,7 +162,7 @@ Item {
 
             Components.QyStepper {
                 anchors.verticalCenter: parent.verticalCenter
-                tokens: rootHabloSpeedBar.theme.modules.qyui
+                tokens: rootHabloSpeedBar.theme.modules.qyuiLook
                 value: rootHabloSpeedBar.audio.speed
                 minimum: rootHabloSpeedBar.st.audioMinSpeed
                 maximum: rootHabloSpeedBar.st.audioMaxSpeed
