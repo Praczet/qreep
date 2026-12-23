@@ -13,6 +13,10 @@ import Quickshell.Io
 //
 // The state file is ~/.cache/qreep/schedule/<id>.json and is the truth: the
 // steps are written there, and the gate is read from there.
+//
+// `do` runs as a systemd user unit, not as a child of the shell: a reload would cut
+// it off halfway, leave its children behind and start it again. So a shell that finds
+// "doing" in the state file follows the unit that is already running.
 Scope {
     id: rootScheduleTask
 
@@ -84,25 +88,50 @@ Scope {
         }
     }
 
-    // `do` is waited for, so "done" means it finished, not just that it began.
+    readonly property string unit: "qreep-schedule-" + id
+    // The unit leaves "<occurrence> <exit code>" here, for a shell that was not there.
+    readonly property string resultPath: statePath.replace(/\.json$/, ".result")
+    // Following a run that an earlier shell started.
+    property bool resumed: false
+
     readonly property Process doRunner: Process {
-        onExited: exitCode => {
-            rootScheduleTask.doExitCode = exitCode;
-            rootScheduleTask.doTimeout.stop();
-            rootScheduleTask.enterDone();
-        }
+        onExited: rootScheduleTask.follow()
     }
 
-    readonly property Timer doTimeout: Timer {
-        interval: rootScheduleTask.doTimeoutSeconds * 1000
-        repeat: false
-        onTriggered: {
-            if (rootScheduleTask.step !== "doing")
-                return;
-            rootScheduleTask.doRunner.running = false;
-            rootScheduleTask.lastError = "do took longer than " + rootScheduleTask.doTimeoutSeconds + " s";
-            rootScheduleTask.enterDone();
+    // `do` is waited for, so "done" means it finished, not just that it began.
+    readonly property Process follower: Process {
+        stdout: StdioCollector {
+            id: followerOutput
         }
+        onExited: rootScheduleTask.finishDo(followerOutput.text.trim())
+    }
+
+    function follow() {
+        follower.command = ["sh", "-c", `seen=
+while systemctl --user is-active --quiet "$1"; do seen=1; sleep 1; done
+if read -r when code 2>/dev/null <"$2" && [ "$when" = "$3" ]; then echo "finished $code"
+elif [ -n "$seen" ]; then echo stopped
+else echo lost; fi`, "sh", unit, resultPath, occurrence];
+        follower.running = true;
+    }
+
+    function finishDo(outcome) {
+        if (step !== "doing")
+            return;
+
+        // Died with the machine or the session, not with the shell: it may run again.
+        if (outcome === "lost" && resumed) {
+            resumed = false;
+            step = "idle";
+            controller.evaluate();
+            return;
+        }
+        resumed = false;
+        if (outcome.startsWith("finished "))
+            doExitCode = Number(outcome.slice(9));
+        else
+            lastError = outcome === "stopped" ? "do was stopped; it may run " + doTimeoutSeconds + " s" : "do did not start: journalctl --user -u " + unit;
+        enterDone();
     }
 
     function applyFile(text) {
@@ -116,6 +145,15 @@ Scope {
 
         if (payload && typeof payload === "object") {
             lastDoneAt = String(payload.lastDoneAt || lastDoneAt);
+            if (!loaded && payload.step === "doing") {
+                occurrence = String(payload.occurrence || "");
+                stepSince = String(payload.stepSince || "");
+                canI = "yes";
+                timedOut = payload.timedOut === true;
+                resumed = true;
+                step = "doing";
+                follow();
+            }
             // Only the gate is taken from outside while we wait at it; the
             // steps are ours. Anything else written there is ignored.
             if (step === "can" && String(payload.canI || "") === "yes") {
@@ -208,9 +246,14 @@ Scope {
             enterDone();
             return;
         }
-        doRunner.command = command;
+        const environment = ["PATH", "DISPLAY", "WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE"].filter(name => Quickshell.env(name)).map(name => "--setenv=" + name);
+
+        doRunner.command = ["systemd-run", "--user", "--quiet", "--collect", "--unit=" + unit, "--property=RuntimeMaxSec=" + doTimeoutSeconds].concat(environment, ["sh", "-c", `result=$1 when=$2; shift 2
+rm -f "$result"
+"$@"; code=$?
+echo "$when $code" >"$result"
+exit $code`, "sh", resultPath, occurrence], command);
         doRunner.running = true;
-        doTimeout.restart();
     }
 
     function enterDone() {

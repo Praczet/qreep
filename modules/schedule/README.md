@@ -96,8 +96,11 @@ laptop slept still runs when it wakes at 23:30. The clock is checked every 15 s.
   Ungrouped tasks each catch up on their own.
 - **New tasks wait:** a task seen for the first time is stamped done as of now,
   so saving the config never fires anything by itself. Use `run` to try one.
-- **Restarts:** a task caught mid-run by a shell restart starts again from
-  `should` if it is still due.
+- **Restarts:** `do` runs as the systemd user unit `qreep-schedule-<id>`, not as a
+  child of the shell. A shell that reloads or restarts while the task is `doing`
+  follows the unit that is already running, or reads its result if it ended in
+  between. Only a run that died with the machine or the session starts again. A task
+  caught in `should` or `can` starts again from `should` if it is still due.
 
 ## State files
 
@@ -118,6 +121,9 @@ step:
   "doExitCode": -1
 }
 ```
+
+Next to it, `<id>.result` holds the last run's occurrence and exit code, written by
+the unit. What `do` printed is in `journalctl --user -u qreep-schedule-<id>`.
 
 While `step` is `can`, Qreep takes exactly one thing from outside: `canI`
 becoming `"yes"`. To open the gate from a script, write the file atomically,
