@@ -58,6 +58,11 @@ Item {
             "power": { label: "Power", icon: "󰐥", about: "Power menu. Always on, so there is always a way out. Its panel stays on the right.", waiting: "not shown in collapsed mode" }
         })
 
+    // The right slot is the long one; the other two share theirs with the detail.
+    function columnHeight(index) {
+        return columnRow.height - (index < 2 ? t.detailHeight + t.columnSpacing : 0);
+    }
+
     function canHide(id) {
         return pillState !== null && pillState.isKnownPill(id);
     }
@@ -263,7 +268,27 @@ Item {
         }
     }
 
-    // Behind the columns, so their rows need no background of their own.
+    // The columns' backgrounds: first these, then the highlight, then the rows.
+    Repeater {
+        model: rootQyuiBarPage.slotNames
+
+        Rectangle {
+            required property string modelData
+            required property int index
+
+            x: index * (rootQyuiBarPage.columnWidth + rootQyuiBarPage.t.columnSpacing)
+            y: columnRow.y + rootQyuiBarPage.entrance.rise(index)
+            width: rootQyuiBarPage.columnWidth
+            height: rootQyuiBarPage.columnHeight(index)
+            radius: rootQyuiBarPage.t.columnRadius
+            color: rootQyuiBarPage.t.columnColor
+            border.width: 1
+            border.color: rootQyuiBarPage.dropSlot === modelData ? rootQyuiBarPage.t.accentColor : rootQyuiBarPage.t.borderColor
+            opacity: rootQyuiBarPage.entrance.shown(index)
+            scale: rootQyuiBarPage.entrance.scale(index)
+        }
+    }
+
     QyuiGlide {
         readonly property var column: columns.count > 0 ? columns.itemAt(rootQyuiBarPage.selectedSlot) : null
         readonly property real rowY: column ? column.rowTop(rootQyuiBarPage.slots[column.slot].indexOf(rootQyuiBarPage.selectedId)) : 0
@@ -293,7 +318,7 @@ Item {
 
             model: rootQyuiBarPage.slotNames
 
-            Rectangle {
+            Item {
                 id: slotColumn
 
                 required property string modelData
@@ -309,17 +334,12 @@ Item {
                 }
 
                 width: rootQyuiBarPage.columnWidth
-                // The right slot is the long one; the other two share theirs with the detail.
-                height: columnRow.height - (index < 2 ? rootQyuiBarPage.t.detailHeight + rootQyuiBarPage.t.columnSpacing : 0)
+                height: rootQyuiBarPage.columnHeight(index)
                 opacity: rootQyuiBarPage.entrance.shown(index)
                 scale: rootQyuiBarPage.entrance.scale(index)
                 transform: Translate {
                     y: rootQyuiBarPage.entrance.rise(slotColumn.index)
                 }
-                radius: rootQyuiBarPage.t.columnRadius
-                color: rootQyuiBarPage.t.columnColor
-                border.width: 1
-                border.color: rootQyuiBarPage.dropSlot === slot ? rootQyuiBarPage.t.accentColor : rootQyuiBarPage.t.borderColor
 
                 Text {
                     id: slotTitle

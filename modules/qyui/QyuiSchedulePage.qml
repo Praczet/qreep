@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import "../../components" as Components
 
 // schedule.json, one card per task. It owns nothing: every change goes through
@@ -20,6 +19,8 @@ Item {
     property string message: ""
     property string confirmDelete: ""
     property bool adding: false
+
+    signal editRequested(string path)
     // Next-run times are relative to now, so now has to move.
     property date now: new Date()
 
@@ -100,7 +101,7 @@ Item {
                 icon: "󰈮"
                 text: "Open schedule.json"
                 enabled: rootQyuiSchedulePage.schedule !== null
-                onClicked: Quickshell.execDetached(rootQyuiSchedulePage.t.editCommand.concat([rootQyuiSchedulePage.schedule.configPath]))
+                onClicked: rootQyuiSchedulePage.editRequested(rootQyuiSchedulePage.schedule.configPath)
             }
         }
     }

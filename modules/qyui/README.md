@@ -17,6 +17,18 @@ Hyprland needs the window title in its floating rule, or this opens tiled:
 match = { title = "^Qreep (Prism|Wallpaper|QyUI)$" },
 ```
 
+## Window or full screen
+
+`Ctrl+Enter` (or the link at the bottom of the menu) swaps the window for a
+full-screen page in Triage's style: the wallpaper blurred, the cards on it. The choice
+is `qyui.mode` in `settings.json`; the window is the default. Over IPC it is
+`qreep-qyui toggleMode`. A click beside the page closes it, and opening a file from it
+closes it too, or the editor would open underneath.
+
+The page covers the bar, so use the window to watch the bar change.
+
+`QyuiBody.qml` is the content; `QyuiWindow.qml` and `QyuiPanel.qml` are the frames.
+
 ## Bar page
 
 The bar is the preview: changes land on it immediately, with no Apply button.

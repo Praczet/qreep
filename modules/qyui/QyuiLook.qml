@@ -7,6 +7,11 @@ QtObject {
 
     required property QtObject qreep
 
+    // Which frame QyUI uses. Read here, because the cards look different on each.
+    readonly property string mode: qreep.config.choice("qyui.mode", "window", ["window", "page"])
+
+    readonly property int pageWidth: 1480
+    readonly property int pageHeight: 960
     readonly property int windowWidth: 1240
     readonly property int windowHeight: 860
     readonly property int panelPadding: 24
@@ -38,6 +43,7 @@ QtObject {
 
     // Pieces arriving one after another, see components/QreepEntrance.qml.
     readonly property int enterDuration: 640
+    readonly property int exitDuration: 700
     // The highlight: its front edge, and the back edge that follows.
     readonly property real glideSpring: 4.6
     readonly property real glideTailSpring: 2.6
@@ -65,8 +71,10 @@ QtObject {
     readonly property string monoFontFamily: "FiraCode Nerd Font"
 
     readonly property color panelColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.96)
-    readonly property color columnColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.045)
-    readonly property color cardColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.045)
+    readonly property color scrimColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, 0.62)
+    // A touch lighter than the window, or see-through dark over the wallpaper.
+    readonly property color columnColor: mode === "page" ? Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.62) : Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.045)
+    readonly property color cardColor: columnColor
     readonly property color controlColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.07)
     readonly property color hoverColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.12)
     readonly property color selectedColor: Qt.rgba(qreep.primary.r, qreep.primary.g, qreep.primary.b, 0.15)
