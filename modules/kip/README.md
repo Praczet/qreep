@@ -20,6 +20,7 @@ modules/kip/
 ├── KipInput.qml       # input box: icon, flag chips, command highlight, Enter hint
 ├── KipWater.qml       # the picture at the top: moving water, ripples, the floating robot
 ├── KipWater.js        # its wave maths, tested in tests/tst_kip_water.qml
+├── KipDrop.js         # outlines of the opening drop and the card, tested in tests/tst_kip_drop.qml
 ├── KipAnswerView.qml  # answer/doc viewer: throttled render, follow, Copy links
 ├── KipCommands.qml    # command registry + parse(text)
 ├── KipMessages.qml    # event-keyed microcopy, picked on state entry
@@ -171,16 +172,19 @@ A.exec(mainMod .. " + F1", "Keybindings", qreep .. " ipc call qreep-kip toggleWi
 ## Motion
 
 All open/close geometry derives from one number, `openProgress` (0 → 1).
-The card opens out of the input box: the picture unfolds upwards with a small
-overshoot (`bloom()`), the body unfolds downwards. `signalEnd` only controls the
-quick initial fade; it does not split movement into a second phase.
+KIP drips off the screen edge: the edge sags into a well, a drop hangs from it on
+a thinning neck, the neck snaps at `snapAt`, and the drop falls, widens into a
+pill and opens up and down into the card. Its tail melts into the card and the
+edge springs back flat, so nothing of it is left at rest. The slices of
+`openProgress` are the `*T` properties in `KipPanel.qml`; the outlines come from
+`KipDrop.js`.
 
 Closing animates the same number back to 0, faster. A toggle mid-animation just
 reverses direction, so there is no state machine to wedge. Content state
 (`ready → processing → results/error`) is separate from motion.
 
-The input box is full size from the first frame and has keyboard focus, so
-you can type while it is still sliding in.
+The input box has keyboard focus from the first frame, so you can type while the
+drop is still falling; the text shows once the pill has opened.
 
 `KipTheme.reducedMotion: true` skips the theatre and snaps open/closed.
 

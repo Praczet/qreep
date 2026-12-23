@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
+import "KipDrop.js" as Drop
 import "KipWater.js" as Water
 
 // The picture at the top of KIP, ending in moving water instead of a fade. Typing
@@ -49,22 +50,12 @@ Item {
         return points.concat([Qt.point(width, bottom), Qt.point(0, bottom), points[0]]);
     }
 
-    // The card's rounded top closed by the front wave. One polyline on purpose: a
-    // PathPolyline starts a new shape, so it cannot continue arcs drawn before it.
+    // The card's top edge closed by the front wave. One polyline on purpose: a
+    // PathPolyline starts a new shape, so it cannot continue another path.
     function aboveOutline(): list<point> {
-        const corner = kipTheme.cardRadius;
-        const steps = 16;
-        const left = [];
-        const right = [];
+        const edge = Drop.topEdge(width, kipTheme.cardRadius, 0, 0).map(point => Qt.point(point.x, point.y + topInset));
 
-        for (let i = 0; i <= steps; i++) {
-            const angle = i / steps * Math.PI / 2;
-            const y = topInset + corner * (1 - Math.sin(angle));
-
-            left.push(Qt.point(corner * (1 - Math.cos(angle)), y));
-            right.unshift(Qt.point(width - corner * (1 - Math.cos(angle)), y));
-        }
-        return left.concat(right, frontLine.slice().reverse(), [left[0]]);
+        return edge.concat(frontLine.slice().reverse(), [edge[0]]);
     }
 
     readonly property list<point> frontLine: line(0, 0)

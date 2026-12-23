@@ -11,22 +11,31 @@ QtObject {
     // Input box top, and the card top above it: the picture fills what is between.
     readonly property int anchorY: 316
     readonly property int attachY: 56
-    // While opening, the input box comes down this far.
-    readonly property int openRise: 36
+    // The opening drop (KipDrop.js): the edge sags wellDepth deep, its sides drawing in
+    // from wellStartReach to wellReach, and lets go when the drop's middle is at snapY.
+    // tipReach is how wide the tail spreads while it melts into the card.
+    readonly property int dropRadius: 34
+    readonly property int snapY: 212
+    readonly property int wellDepth: 100
+    readonly property int wellStartReach: 520
+    readonly property int wellReach: 230
+    // How full the falling drop's tail is; lower is fatter.
+    readonly property real tailSteep: 1.9
+    readonly property int tipReach: 120
     readonly property int panelWidth: 892
     readonly property int screenMargin: 24
 
     // Motion. reducedMotion skips the deployment theatre entirely.
     readonly property bool reducedMotion: false
-    readonly property int openDuration: 620
-    readonly property int closeDuration: 340
+    readonly property int openDuration: 900
+    readonly property int closeDuration: 520
     readonly property int contentFadeDuration: 140
     readonly property int bodyResizeDuration: 180
 
-    // The whole surface deploys on one eased openProgress curve. signalEnd
-    // only controls the quick initial fade; it is not a separate movement.
-    // The input is full size and typeable throughout.
-    readonly property real signalEnd: 0.15
+    // Everything runs on openProgress: signalEnd is the end of the first fade, snapAt
+    // the moment the drop breaks off. The input takes keys from the first frame.
+    readonly property real signalEnd: 0.08
+    readonly property real snapAt: 0.42
 
     // Card and input.
     readonly property int cardPadding: 20

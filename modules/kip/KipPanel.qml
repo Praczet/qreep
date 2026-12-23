@@ -1,8 +1,10 @@
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
+import "KipDrop.js" as Drop
 
 // KIP surface. All opening/closing geometry derives from one number,
 // openProgress (0 → 1), so a toggle mid-animation just reverses direction.
@@ -159,23 +161,28 @@ PanelWindow {
         return "ready";
     }
 
-    // One geometry clock opens the whole surface out of the input box. The
-    // initial signal slice only handles opacity; it no longer hands movement
-    // to separate descend and assemble phases halfway through the animation.
-    readonly property real motionT: ease(openProgress)
+    // One clock, five overlapping slices of it: the edge sags and lets go of a drop
+    // (pull), the drop falls to where the input will be, widens into a pill, and opens
+    // up and down into the card. Closing runs the same film backwards.
     readonly property real signalT: ease(segment(0, kt.signalEnd))
-    readonly property real descendT: motionT
-    // The header overshoots a little and settles, so the card opens like a flower.
-    readonly property real headerT: kt.reducedMotion ? openProgress : bloom(openProgress)
-    readonly property real bodyT: motionT
+    readonly property real pullT: segment(0, kt.snapAt)
+    readonly property bool snapped: openProgress >= kt.snapAt
+    readonly property real fallT: segment(kt.snapAt, kt.snapAt + 0.16)
+    readonly property real widenT: ease(segment(kt.snapAt + 0.12, kt.snapAt + 0.38))
+    readonly property real unfoldT: segment(kt.snapAt + 0.2, 1)
+    readonly property real bodyT: ease(unfoldT)
+    // The top overshoots a little and settles.
+    readonly property real headerT: bloom(unfoldT)
+    // What is written on the card waits until the card is wide enough for it.
+    readonly property real contentT: segment(kt.snapAt + 0.32, kt.snapAt + 0.45)
 
-    // Geometry. The input box is full size from the first frame, so typing
-    // works at once; it only fades in at the top and slides down.
+    // Geometry. The input box is in place and has focus from the first frame,
+    // so typing works at once; it only shows when the drop has opened around it.
     readonly property real cardWidth: Math.max(0, Math.min(kt.panelWidth, width - kt.screenMargin * 2))
     readonly property real boxWidth: cardWidth - kt.cardPadding * 2
     readonly property real boxHeight: kt.inputHeight
     readonly property real boxX: (width - boxWidth) / 2
-    readonly property real boxY: lerp(kt.anchorY - kt.openRise, kt.anchorY, descendT)
+    readonly property real boxY: kt.anchorY
     // Height cap for the body: the theme default, or what the bottom edge was
     // dragged to (userBodyLimit > 0), never past the bottom of the screen.
     property real userBodyLimit: 0
@@ -420,7 +427,7 @@ PanelWindow {
         onClicked: rootKipPanel.closeRequested()
     }
 
-    // Glow: brightest mid-descent, settles to a faint focus halo.
+    // Glow: brightest when the input appears, settles to a faint focus halo.
     Rectangle {
         x: rootKipPanel.boxX - 3
         y: rootKipPanel.boxY - 3
@@ -430,20 +437,66 @@ PanelWindow {
         color: "transparent"
         border.width: 3
         border.color: rootKipPanel.kt.glowColor
-        opacity: rootKipPanel.signalT * (0.45 + 0.55 * Math.sin(Math.PI * rootKipPanel.descendT)) * (1 - 0.6 * rootKipPanel.headerT)
+        opacity: rootKipPanel.contentT * (1 - 0.6 * rootKipPanel.headerT)
         visible: opacity > 0.01
     }
 
-    // The card opens out of the input box: the picture unfolds upwards while the
-    // body unfolds downwards.
+    // The screen edge: sags into a well with the drop on it, and after the snap springs
+    // back until it is flat again.
+    Shape {
+        id: edge
+
+        readonly property real pulled: rootKipPanel.pullT * rootKipPanel.pullT * (3 - 2 * rootKipPanel.pullT)
+        readonly property var outline: {
+            const kt = rootKipPanel.kt;
+            const t = pulled;
+
+            if (rootKipPanel.snapped) {
+                const back = rootKipPanel.segment(kt.snapAt, 1);
+
+                return Drop.hanging(width / 2, {
+                    depth: Drop.recoil(kt.wellDepth, back),
+                    reach: rootKipPanel.lerp(kt.wellReach, kt.tipReach, rootKipPanel.ease(back)),
+                    neck: 0,
+                    dropY: 0,
+                    radius: 0
+                });
+            }
+            return Drop.hanging(width / 2, {
+                depth: kt.wellDepth * t,
+                reach: rootKipPanel.lerp(kt.wellStartReach, kt.wellReach, t),
+                neck: kt.dropRadius * 0.6 * Math.pow(1 - t, 1.5) * Math.min(1, t * 6),
+                dropY: rootKipPanel.lerp(-kt.dropRadius, kt.snapY, t),
+                radius: kt.dropRadius
+            });
+        }
+
+        width: parent.width
+        height: rootKipPanel.kt.anchorY
+        preferredRendererType: Shape.CurveRenderer
+        opacity: rootKipPanel.signalT
+        visible: opacity > 0.01
+
+        ShapePath {
+            strokeWidth: 2
+            strokeColor: rootKipPanel.kt.waterCrestColor
+            fillColor: rootKipPanel.kt.cardColor
+
+            PathPolyline {
+                path: edge.outline.map(point => Qt.point(point.x, point.y))
+            }
+        }
+    }
+
+    // The card begins as the drop and opens around the input box.
     RectangularShadow {
         anchors.fill: card
-        radius: rootKipPanel.kt.cardRadius
+        radius: card.radius
         blur: rootKipPanel.kt.cardShadowBlur
         offset.y: rootKipPanel.kt.cardShadowOffset
         color: rootKipPanel.kt.cardShadowColor
-        opacity: card.opacity
         visible: card.visible
+        opacity: rootKipPanel.widenT
     }
 
     Item {
@@ -452,18 +505,33 @@ PanelWindow {
         readonly property real finalTopExtent: rootKipPanel.kt.anchorY - rootKipPanel.kt.attachY
         readonly property real topExtent: rootKipPanel.lerp(rootKipPanel.kt.cardPadding, finalTopExtent, rootKipPanel.headerT)
         readonly property real bottomExtent: rootKipPanel.kt.cardPadding + (rootKipPanel.kt.bodyGap + rootKipPanel.bodyAreaHeight) * rootKipPanel.bodyT
+        readonly property real finalWidth: rootKipPanel.boxWidth + rootKipPanel.kt.cardPadding * 2
+        readonly property real dropSize: rootKipPanel.kt.dropRadius * 2
+        // The drop's middle: from where it snapped off down to the middle of the input.
+        readonly property real dropY: rootKipPanel.lerp(rootKipPanel.kt.snapY, rootKipPanel.boxY + rootKipPanel.boxHeight / 2, rootKipPanel.fallT)
+        readonly property real radius: Math.min(width / 2, height / 2, rootKipPanel.lerp(dropSize, rootKipPanel.kt.cardRadius, rootKipPanel.bodyT))
+        // What the snap left on top: the drop's tail, which melts into the card.
+        readonly property real tip: rootKipPanel.lerp(rootKipPanel.kt.snapY - rootKipPanel.kt.dropRadius - rootKipPanel.kt.wellDepth, 0, rootKipPanel.widenT)
+        readonly property var outline: Drop.card(width, height, radius, tip, rootKipPanel.kt.tipReach, rootKipPanel.lerp(rootKipPanel.kt.tailSteep, Drop.STEEP, rootKipPanel.widenT))
 
-        x: rootKipPanel.boxX - rootKipPanel.kt.cardPadding
-        y: rootKipPanel.boxY - topExtent
-        width: rootKipPanel.boxWidth + rootKipPanel.kt.cardPadding * 2
-        height: rootKipPanel.boxHeight + topExtent + bottomExtent
-        opacity: rootKipPanel.signalT
-        visible: opacity > 0.01
+        x: (rootKipPanel.width - width) / 2
+        y: rootKipPanel.lerp(dropY - dropSize / 2, rootKipPanel.boxY - topExtent, rootKipPanel.widenT)
+        width: rootKipPanel.lerp(dropSize, finalWidth, rootKipPanel.widenT)
+        height: rootKipPanel.lerp(dropSize, rootKipPanel.boxHeight + topExtent + bottomExtent, rootKipPanel.widenT)
+        visible: rootKipPanel.snapped && rootKipPanel.openProgress > 0
 
-        Rectangle {
+        Shape {
             anchors.fill: parent
-            radius: rootKipPanel.kt.cardRadius
-            color: rootKipPanel.kt.cardColor
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: -1
+                fillColor: rootKipPanel.kt.cardColor
+
+                PathPolyline {
+                    path: card.outline.map(point => Qt.point(point.x, point.y))
+                }
+            }
         }
 
         // Clipped, so the water never hangs out below a card that is still opening.
@@ -477,12 +545,13 @@ PanelWindow {
                 // Spare picture above the card for the moment it overshoots.
                 readonly property real headroom: 40
 
+                x: (card.width - width) / 2
                 y: card.topExtent - card.finalTopExtent - headroom
-                width: parent.width
+                width: card.finalWidth
                 height: restLine + rootKipPanel.kt.waterDepth
                 topInset: -y
                 restLine: headroom + card.finalTopExtent - rootKipPanel.kt.waterGap
-                opacity: rootKipPanel.headerT
+                opacity: rootKipPanel.contentT
                 kipTheme: rootKipPanel.kt
                 iconFontFamily: rootKipPanel.theme.iconFontFamily
                 source: rootKipPanel.headerImageUrl
@@ -491,12 +560,21 @@ PanelWindow {
             }
         }
 
-        Rectangle {
+        // The rim: water-bright on the drop, quiet on the card. Two soft pixels, since a
+        // 1px line shows its pixel steps on curves.
+        Shape {
             anchors.fill: parent
-            radius: rootKipPanel.kt.cardRadius
-            color: "transparent"
-            border.width: 1
-            border.color: rootKipPanel.kt.cardEdgeColor
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: 2
+                strokeColor: Qt.tint(Qt.alpha(rootKipPanel.kt.waterCrestColor, rootKipPanel.kt.waterCrestColor.a * (1 - rootKipPanel.bodyT)), rootKipPanel.kt.cardEdgeColor)
+                fillColor: "transparent"
+
+                PathPolyline {
+                    path: card.outline.map(point => Qt.point(point.x, point.y))
+                }
+            }
         }
 
         // Swallow clicks so the outside-click catcher does not close KIP.
@@ -1331,7 +1409,7 @@ PanelWindow {
         width: rootKipPanel.boxWidth
         height: rootKipPanel.boxHeight
         radius: rootKipPanel.kt.inputRadius
-        opacity: rootKipPanel.signalT
+        opacity: rootKipPanel.contentT
         kipTheme: rootKipPanel.kt
         iconFontFamily: rootKipPanel.theme.iconFontFamily
         parsed: rootKipPanel.parsed
