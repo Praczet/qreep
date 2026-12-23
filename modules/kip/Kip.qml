@@ -252,6 +252,14 @@ Scope {
                 + " screen=" + (rootKip.targetScreen ? rootKip.targetScreen.name : "none");
         }
 
+        function setOpenEffect(name: string): string {
+            return rootKip.setEffect("kip.openEffect", name, rootKip.theme.modules.kip.openEffects);
+        }
+
+        function setCloseEffect(name: string): string {
+            return rootKip.setEffect("kip.closeEffect", name, rootKip.theme.modules.kip.closeEffects);
+        }
+
         function setBackend(name: string): string {
             if (name !== "jarvis" && name !== "mock")
                 return "unknown backend: " + name + " (use jarvis or mock)";
@@ -320,12 +328,18 @@ Scope {
         }
     }
 
+    function setEffect(key, name, options) {
+        if (options.indexOf(name) < 0)
+            return "unknown effect: " + name + " (use " + options.join(", ") + ")";
+        return theme.config.set(key, name) ? key + "=" + name : "not saved: settings.json is not valid JSON";
+    }
+
     // Belt and braces: if the panel never reports closed, unload it anyway.
-    // A ghost overlay holding the screen is worse than a skipped animation frame.
+    // The melt is the longest way to close. A ghost overlay holding the screen is worse than a skipped animation frame.
     Timer {
         id: unloadGuard
 
-        interval: Math.max(rootKip.theme.modules.kip.closeDuration, rootKip.theme.modules.kip.meltDuration) + 300
+        interval: rootKip.theme.modules.kip.meltDuration + 300
         repeat: false
         onTriggered: {
             if (!rootKip.open)

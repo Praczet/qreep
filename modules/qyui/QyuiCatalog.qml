@@ -16,6 +16,7 @@ QtObject {
     readonly property QtObject calendar: theme.modules.bar.calendar
     readonly property QtObject clock: theme.modules.bar.clock
     readonly property QtObject wayvibes: theme.modules.bar.wayvibes
+    readonly property QtObject kip: theme.modules.kip
 
     readonly property var pages: [
         { id: "bar", label: "Bar", icon: "󱔓" },
@@ -52,6 +53,16 @@ QtObject {
             rows: [
                 { key: "bar.wayvibes.keyboardVolume", target: wayvibes, prop: "keyboardVolume", type: "slider", minimum: 0, maximum: 100, step: 5, unit: "%", label: "Keyboard volume", about: "Of the keyboard's click stream. Applies at once if it is running, otherwise next start." },
                 { key: "bar.wayvibes.mouseVolume", target: wayvibes, prop: "mouseVolume", type: "slider", minimum: 0, maximum: 100, step: 5, unit: "%", label: "Mouse volume", about: "Same, for the mouse. The script's -v stays the base level." }
+            ]
+        },
+        {
+            id: "kip",
+            label: "KIP",
+            icon: "󰚩",
+            rows: [
+                { key: "kip.openEffect", target: kip, prop: "openEffect", type: "choice", options: kip.openEffects, label: "Opening", about: "A drop off the screen edge, unfolding from the input box, a fade, or nothing." },
+                { key: "kip.closeEffect", target: kip, prop: "closeEffect", type: "choice", options: kip.closeEffects, label: "Closing", about: "Melting into oil, folding into the input box, a fade, or nothing." },
+                { key: "kip.movingWater", target: kip, prop: "movingWater", type: "bool", label: "Moving water", about: "Waves and ripples under the picture. Off, the water stands still and costs no CPU." }
             ]
         },
         { id: "schedule", label: "Schedule", icon: "󰃰", kind: "schedule" }

@@ -1,4 +1,5 @@
 import QtQuick
+import "KipFilm.js" as Film
 
 // /qreep curation. The live list still comes from `quickshell ipc show`;
 // this only decides how a function is presented: label, group, icon, and
@@ -103,6 +104,8 @@ QtObject {
         { key: "qreep-sound.toggle", group: "surfaces", label: "Sound devices", icon: "󰓃" },
         { key: "qreep-displays.toggle", group: "surfaces", label: "Displays", icon: "󰍹" },
         { key: "qreep-displays.next", group: "surfaces", label: "Next display profile", icon: "󰍹" },
+        { key: "qreep-kip.setOpenEffect", group: "surfaces", label: "KIP: open effect", icon: "󰚩", choices: Film.OPEN },
+        { key: "qreep-kip.setCloseEffect", group: "surfaces", label: "KIP: close effect", icon: "󰚩", choices: Film.CLOSE },
 
         // System
         { key: "qreep-power.toggle", group: "system", label: "Power menu", icon: "󰐥" },

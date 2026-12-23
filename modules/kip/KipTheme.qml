@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import "KipFilm.js" as Film
 
 QtObject {
     id: rootKipTheme
@@ -27,18 +28,31 @@ QtObject {
 
     // Motion. reducedMotion skips the deployment theatre entirely.
     readonly property bool reducedMotion: false
-    readonly property int openDuration: 900
-    readonly property int closeDuration: 520
+    // Set in QyUI or with /qreep. Opening and closing are chosen separately.
+    readonly property var openEffects: Film.OPEN
+    readonly property var closeEffects: Film.CLOSE
+    readonly property string openEffect: qreep.config.choice("kip.openEffect", "unfold", openEffects)
+    readonly property string closeEffect: qreep.config.choice("kip.closeEffect", "fold", closeEffects)
+    readonly property bool movingWater: qreep.config.bool("kip.movingWater", true)
+    // Per film (KipFilm.js), in ms. Closing uses "drop" only when it is interrupted.
+    readonly property var openDurations: ({
+            drop: 900,
+            unfold: 280,
+            fade: 140
+        })
+    readonly property var closeDurations: ({
+            drop: 520,
+            unfold: 220,
+            fade: 120
+        })
     readonly property int contentFadeDuration: 140
     readonly property int bodyResizeDuration: 180
 
-    // Everything runs on openProgress: signalEnd is the end of the first fade, snapAt
-    // the moment the drop breaks off. The input takes keys from the first frame.
-    // Closing a card that is open at least this far melts it into oil.
+    // Where in the drop film the drop breaks off.
+    readonly property real snapAt: 0.42
+    // The oil: closing a card that is open at least this far melts it (KipBlob.frag).
     readonly property real meltFrom: 0.85
     readonly property int meltDuration: 1000
-    readonly property real signalEnd: 0.08
-    readonly property real snapAt: 0.42
 
     // Card and input.
     readonly property int cardPadding: 20

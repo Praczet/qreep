@@ -92,9 +92,16 @@ Item {
             sourceSize.width: rootKipWater.width
             fillMode: Image.PreserveAspectCrop
             verticalAlignment: rootKipWater.kipTheme.headerImageAlign === "top" ? Image.AlignTop : rootKipWater.kipTheme.headerImageAlign === "bottom" ? Image.AlignBottom : Image.AlignVCenter
-            opacity: rootKipWater.kipTheme.headerImageOpacity
+            // A quick opening is over before the wallpaper is decoded; it fades in then.
+            opacity: status === Image.Ready ? rootKipWater.kipTheme.headerImageOpacity : 0
             asynchronous: true
             cache: false
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: rootKipWater.kipTheme.contentFadeDuration
+                }
+            }
         }
 
         // Keeps the title and KIP's line readable over any wallpaper.

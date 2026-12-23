@@ -42,7 +42,7 @@ it is fixed.
 
 ## Other pages
 
-Workspaces and Calendar are plain settings pages. Tab and Shift+Tab change page.
+Workspaces, Calendar, Wayvibes and KIP are plain settings pages. Tab and Shift+Tab change page.
 
 | Do | Mouse | Keyboard |
 | --- | --- | --- |

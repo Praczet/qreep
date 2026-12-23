@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import "KipDrop.js" as Drop
+import "KipFilm.js" as Film
 
 // KIP surface. All opening/closing geometry derives from one number,
 // openProgress (0 → 1), so a toggle mid-animation just reverses direction.
@@ -154,8 +155,6 @@ PanelWindow {
     readonly property string phase: {
         if (!panelOpen)
             return openProgress > 0 ? "closing" : "hidden";
-        if (openProgress < kt.signalEnd)
-            return "signal";
         if (openProgress < 1)
             return "deploy";
         if (contentState === "service")
@@ -163,21 +162,15 @@ PanelWindow {
         return "ready";
     }
 
-    // One clock, five overlapping slices of it: the edge sags and lets go of a drop
-    // (pull), the drop falls to where the input will be, widens into a pill, and opens
-    // up and down into the card. Closing before the card is there runs it backwards;
-    // closing the open card melts it (KipBlob.frag).
-    readonly property real signalT: ease(segment(0, kt.signalEnd))
-    readonly property real pullT: segment(0, kt.snapAt)
-    readonly property bool snapped: openProgress >= kt.snapAt
-    readonly property real fallT: segment(kt.snapAt, kt.snapAt + 0.16)
-    readonly property real widenT: ease(segment(kt.snapAt + 0.12, kt.snapAt + 0.38))
-    readonly property real unfoldT: segment(kt.snapAt + 0.2, 1)
-    readonly property real bodyT: ease(unfoldT)
-    // The top overshoots a little and settles.
-    readonly property real headerT: bloom(unfoldT)
-    // What is written on the card waits until the card is wide enough for it.
-    readonly property real contentT: segment(kt.snapAt + 0.32, kt.snapAt + 0.45)
+    // The film openProgress plays, forwards to open and backwards to close (KipFilm.js).
+    // It only changes while KIP is fully open or gone, where all films look the same.
+    property string film: "fade"
+    readonly property var frame: Film.at(film, openProgress, kt.snapAt)
+    readonly property bool snapped: film !== "drop" || openProgress >= kt.snapAt
+    readonly property real headerT: frame.header
+    readonly property real bodyT: frame.body
+    readonly property real widenT: frame.widen
+    readonly property real contentT: frame.content
 
     // Geometry. The input box is in place and has focus from the first frame,
     // so typing works at once; it only shows when the drop has opened around it.
@@ -435,7 +428,7 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: rootKipPanel.kt.backdropColor
-        opacity: rootKipPanel.signalT * (1 - rootKipPanel.melt * rootKipPanel.melt)
+        opacity: rootKipPanel.frame.backdrop * (1 - rootKipPanel.melt * rootKipPanel.melt)
         visible: opacity > 0.01
     }
 
@@ -451,17 +444,17 @@ PanelWindow {
     Shape {
         id: edge
 
-        readonly property real pulled: rootKipPanel.pullT * rootKipPanel.pullT * (3 - 2 * rootKipPanel.pullT)
+        readonly property real pulled: rootKipPanel.frame.pull * rootKipPanel.frame.pull * (3 - 2 * rootKipPanel.frame.pull)
         readonly property var outline: {
             const kt = rootKipPanel.kt;
             const t = pulled;
 
             if (rootKipPanel.snapped) {
-                const back = rootKipPanel.segment(kt.snapAt, 1);
+                const back = Film.slice(rootKipPanel.openProgress, kt.snapAt, 1);
 
                 return Drop.hanging(width / 2, {
                     depth: Drop.recoil(kt.wellDepth, back),
-                    reach: rootKipPanel.lerp(kt.wellReach, kt.tipReach, rootKipPanel.ease(back)),
+                    reach: rootKipPanel.lerp(kt.wellReach, kt.tipReach, Film.ease(back)),
                     neck: 0,
                     dropY: 0,
                     radius: 0
@@ -479,8 +472,8 @@ PanelWindow {
         width: parent.width
         height: rootKipPanel.kt.anchorY
         preferredRendererType: Shape.CurveRenderer
-        opacity: rootKipPanel.signalT
-        visible: opacity > 0.01
+        opacity: rootKipPanel.frame.backdrop
+        visible: rootKipPanel.film === "drop" && opacity > 0.01
 
         ShapePath {
             strokeWidth: 2
@@ -500,6 +493,7 @@ PanelWindow {
         readonly property rect cardRect: Qt.rect(card.x, card.y, card.width, card.height)
 
         anchors.fill: parent
+        opacity: rootKipPanel.frame.surface
         layer.enabled: rootKipPanel.melt > 0
         layer.mipmap: true
         layer.effect: ShaderEffect {
@@ -548,7 +542,7 @@ PanelWindow {
             readonly property real finalWidth: rootKipPanel.boxWidth + rootKipPanel.kt.cardPadding * 2
             readonly property real dropSize: rootKipPanel.kt.dropRadius * 2
             // The drop's middle: from where it snapped off down to the middle of the input.
-            readonly property real dropY: rootKipPanel.lerp(rootKipPanel.kt.snapY, rootKipPanel.boxY + rootKipPanel.boxHeight / 2, rootKipPanel.fallT)
+            readonly property real dropY: rootKipPanel.lerp(rootKipPanel.kt.snapY, rootKipPanel.boxY + rootKipPanel.boxHeight / 2, rootKipPanel.frame.fall)
             readonly property real radius: Math.min(width / 2, height / 2, rootKipPanel.lerp(dropSize, rootKipPanel.kt.cardRadius, rootKipPanel.bodyT))
             // What the snap left on top: the drop's tail, which melts into the card.
             readonly property real tip: rootKipPanel.lerp(rootKipPanel.kt.snapY - rootKipPanel.kt.dropRadius - rootKipPanel.kt.wellDepth, 0, rootKipPanel.widenT)
@@ -595,7 +589,7 @@ PanelWindow {
                     kipTheme: rootKipPanel.kt
                     iconFontFamily: rootKipPanel.theme.iconFontFamily
                     source: rootKipPanel.headerImageUrl
-                    running: card.visible && !rootKipPanel.kt.reducedMotion
+                    running: card.visible && rootKipPanel.kt.movingWater && !rootKipPanel.kt.reducedMotion
                     cursorX: rootKipPanel.kt.cardPadding + rootKipPanel.promptInput.x + rootKipPanel.promptInput.cursorRectangle.x
                 }
             }
@@ -1509,13 +1503,15 @@ PanelWindow {
     }
 
     function animateTo(target) {
+        const closing = target <= 0;
+        const effect = kt.reducedMotion ? "none" : closing ? kt.closeEffect : kt.openEffect;
+        const melting = closing && effect === "oil" && openProgress >= kt.meltFrom;
+
         progressAnimation.stop();
         meltAnimation.stop();
 
-        const melting = target <= 0 && openProgress >= kt.meltFrom && !kt.reducedMotion;
-
         // Reopened while melting: it flows back up.
-        if (melting || melt > 0) {
+        if (melting || (melt > 0 && !closing)) {
             meltAnimation.from = melt;
             meltAnimation.to = melting ? 1 : 0;
             meltAnimation.duration = Math.max(1, Math.round(kt.meltDuration * Math.abs(meltAnimation.to - melt)));
@@ -1524,18 +1520,24 @@ PanelWindow {
         if (melting)
             return;
 
+        // Turned around halfway, the film that is playing goes the other way.
+        if (closing && openProgress >= 1)
+            film = Film.filmFor(effect);
+        else if (!closing && openProgress <= 0)
+            film = effect === "none" ? "fade" : effect;
+
         const distance = Math.abs(target - openProgress);
 
-        if (kt.reducedMotion || distance <= 0) {
+        if (effect === "none" || distance <= 0) {
             openProgress = target;
-            if (target <= 0 && !panelOpen)
+            if (closing && !panelOpen)
                 Qt.callLater(() => rootKipPanel.closeFinished());
             return;
         }
 
         progressAnimation.from = openProgress;
         progressAnimation.to = target;
-        progressAnimation.duration = Math.max(1, Math.round((target > openProgress ? kt.openDuration : kt.closeDuration) * distance));
+        progressAnimation.duration = Math.max(1, Math.round((closing ? kt.closeDurations : kt.openDurations)[film] * distance));
         progressAnimation.start();
     }
 
@@ -2514,23 +2516,6 @@ PanelWindow {
         if (count <= 0)
             return 0;
         return Math.max(0, Math.min(count - 1, index));
-    }
-
-    function segment(start, end) {
-        if (end <= start)
-            return openProgress >= end ? 1 : 0;
-        return Math.max(0, Math.min(1, (openProgress - start) / (end - start)));
-    }
-
-    function ease(value) {
-        return 1 - Math.pow(1 - value, 3);
-    }
-
-    // Goes a little past 1 and comes back.
-    function bloom(value) {
-        const left = value - 1;
-
-        return 1 + 2.1 * left * left * left + 1.1 * left * left;
     }
 
     function lerp(from, to, t) {
