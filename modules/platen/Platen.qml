@@ -9,7 +9,7 @@ Scope {
 
     required property QtObject theme
     property bool open: false
-    // new | project | book | last | journal: which way it was opened, so the same shortcut closes it.
+    // new | project | book | books | last | journal: which way it was opened, so the same shortcut closes it.
     property string entry: ""
     // The note Ctrl+J left for the journal page: { id, template }.
     property var cameFrom: null
@@ -59,6 +59,12 @@ Scope {
         environment: platenService.environment
     }
 
+    PlatenLibrary {
+        id: platenLibrary
+
+        environment: platenService.environment
+    }
+
     PlatenTemplates {
         id: platenTemplates
 
@@ -101,6 +107,11 @@ Scope {
             rootPlaten.findBook(title);
         }
 
+        // The book browser, searched for `query` when it is not empty.
+        function books(query: string) {
+            rootPlaten.showBooks(query);
+        }
+
         function template(name: string): string {
             if (!platenTemplates.all[name])
                 return "No template called '" + name + "'. There are: " + platenTemplates.names.join(", ") + ".";
@@ -123,6 +134,7 @@ Scope {
             service: platenService
             templates: platenTemplates
             books: platenBooks
+            library: platenLibrary
             panelOpen: rootPlaten.open
             layerName: rootPlaten.layerName
             extraKeys: rootPlaten.extraKeys
@@ -213,6 +225,17 @@ Scope {
         desk.findBook(title);
     }
 
+    function showBooks(query) {
+        if (open && entry === "books" && desk.shelf.shown && query.length === 0) {
+            hide();
+            return;
+        }
+        if (!open)
+            show("new", "plain");
+        entry = "books";
+        desk.showShelf(query);
+    }
+
     function openPage(page) {
         desk.leave();
         cameFrom = null;
@@ -224,6 +247,7 @@ Scope {
         if (!open)
             return;
         platenBooks.stop();
+        platenLibrary.stop();
         if (desk)
             desk.keep();
         closeTimer.restart();

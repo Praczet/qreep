@@ -7,6 +7,7 @@ import QtQuick
 //   Ctrl+Shift+J  puts this note's text on the journal page
 //   Alt+PageUp, Alt+PageDown  older, newer note
 //   F1          every key on one card; any other key puts it away
+//   Ctrl+B      the book browser
 //   F2 lamp, F3 paper, F4 cursor marks, F7 template browser, F8 calendar language; the light: see knobs
 Item {
     id: rootPlatenDesk
@@ -15,6 +16,7 @@ Item {
     required property QtObject service
     required property QtObject templates
     required property QtObject books
+    required property QtObject library
     property bool shown: true
     // key, modifier, setting, step, lowest, highest. What they change stays in settings.json.
     readonly property var knobs: [
@@ -42,6 +44,7 @@ Item {
     readonly property alias help: help
     readonly property alias browser: browser
     readonly property alias finder: finder
+    readonly property alias shelf: shelf
     readonly property string message: note.text
 
     signal closeRequested
@@ -89,7 +92,7 @@ Item {
     }
 
     function takeKeys() {
-        if (!browser.shown && !finder.shown)
+        if (!browser.shown && !finder.shown && !shelf.shown)
             view.editor.forceActiveFocus();
     }
 
@@ -244,8 +247,17 @@ Item {
             say("Cursor: " + (next[0] && next[1] ? "red mark and metal" : next[0] ? "red mark" : next[1] ? "metal" : "nothing"), false);
     }
 
+    function showShelf(query) {
+        help.shown = false;
+        browser.shown = false;
+        if (finder.shown)
+            finder.close();
+        shelf.open(query);
+    }
+
     function findBook(query) {
         help.shown = false;
+        shelf.shown = false;
         browser.shown = false;
         finder.open(query);
     }
@@ -327,6 +339,11 @@ Item {
         if ((event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown) && (event.modifiers & ~Qt.KeypadModifier) === Qt.AltModifier) {
             if (!saving && !changing)
                 stepRequested(event.key === Qt.Key_PageUp ? "older" : "newer");
+            return true;
+        }
+        if (event.key === Qt.Key_B && event.modifiers === Qt.ControlModifier) {
+            if (!saving)
+                showShelf("");
             return true;
         }
         if (event.key === Qt.Key_J && event.modifiers === Qt.ControlModifier) {
@@ -453,6 +470,22 @@ Item {
             anchors.fill: parent
             onClicked: help.shown = false
         }
+    }
+
+    PlatenShelf {
+        id: shelf
+
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 80, 1760)
+        height: Math.min(parent.height - 80, 1130)
+        z: 1
+        pt: rootPlatenDesk.pt
+        library: rootPlatenDesk.library
+
+        onChosen: page => rootPlatenDesk.pageRequested(page)
+        onWanted: title => rootPlatenDesk.findBook(title)
+        onLooked: (key, value) => rootPlatenDesk.set(key, value, "Shelf")
+        onClosed: view.editor.forceActiveFocus()
     }
 
     PlatenBookFinder {

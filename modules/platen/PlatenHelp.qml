@@ -8,8 +8,8 @@ Rectangle {
     property bool shown: false
     readonly property var groups: [
         [
-            { title: "NOTE", keys: [["Ctrl+Enter", "save to the journal, close"], ["Esc", "close, keep as a draft"], ["Ctrl+J", "journal page, and back"], ["Ctrl+Shift+J", "move the note there"], ["Alt+PgUp  PgDn", "older, newer note"], ["F7", "find a template"]] },
-            { title: "ANYWHERE", keys: [["Super+I", "new note"], ["Super+Ctrl+I", "project note"], ["Super+Ctrl+B", "book note"], ["Super+Shift+I", "last note"], ["Super+Shift+J", "journal page"]] },
+            { title: "NOTE", keys: [["Ctrl+Enter", "save to the journal, close"], ["Esc", "close, keep as a draft"], ["Ctrl+J", "journal page, and back"], ["Ctrl+Shift+J", "move the note there"], ["Alt+PgUp  PgDn", "older, newer note"], ["F7", "find a template"], ["Ctrl+B", "your books"]] },
+            { title: "ANYWHERE", keys: [["Super+I", "new note"], ["Super+Ctrl+I", "project note"], ["Super+Ctrl+B", "book note"], ["Super+Alt+B", "your books"], ["Super+Shift+I", "last note"], ["Super+Shift+J", "journal page"]] },
             { title: "HELP", keys: [["F1", "show or hide this"]] }
         ],
         [

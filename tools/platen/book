@@ -2,16 +2,20 @@
 """Book notes for Platen: finds a book from a rough title and starts its page in Logseq.
 
   book search QUERY    your own pages that match, and books from the book sources
+  book shelf           all your book pages, for the browser
+  book covers          fetches missing covers into Platen's data folder, one JSON line each
+  book finish          marks --page NAME as finished on --date, or with --undo as being read again
   book write           a match from `search` as JSON on stdin; creates the page
 
-Options for both: --provider claude|codex|vibe|ollama, --model NAME.
+Options for search and write: --provider claude|codex|vibe|ollama, --model NAME.
 For write: --status, --medium, --no-ai.
 
 Facts come only from Open Library, Wikidata and (with GOOGLE_BOOKS_KEY) Google Books. The AI
 guesses which book a misspelled title means and writes the spoiler-free part. An existing
-page is never changed. Every answer is one JSON object; a failure goes to stderr, exit 1.
+page is never changed by it; `finish` writes two properties, status and finished. Every answer is one JSON object; a failure goes to stderr, exit 1.
 """
 import argparse
+import datetime
 import importlib.machinery
 import importlib.util
 import json
@@ -24,15 +28,19 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 
-from platen_books import BookError, covers, metadata, page, search, writer  # noqa: E402
+from platen_books import BookError, covers, metadata, page, search, shelf, writer  # noqa: E402
 from platen_books.web import fetch_json  # noqa: E402
 
 
-def graph():
+def platen():
     loader = importlib.machinery.SourceFileLoader("platen_tool", str(HERE / "platen"))
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader("platen_tool", loader))
     loader.exec_module(module)
-    folder = module.journals_dir().parent
+    return module
+
+
+def graph():
+    folder = platen().journals_dir().parent
     if not (folder / "pages").is_dir():
         raise BookError(f"The Logseq graph {folder} has no pages folder.")
     return folder
@@ -69,6 +77,34 @@ def command_search(args):
     shown = {book["page"] for book in found}
     mine = [book for book in page.owned(query, books) if book["page"] not in shown]
     print(json.dumps({"query": query, "corrected": bool(guessed), "matches": found, "mine": mine, "problem": problem}, ensure_ascii=False))
+
+
+def command_shelf(_args):
+    print(json.dumps({"books": shelf.books(graph())}, ensure_ascii=False))
+
+
+def command_covers(_args):
+    for name, cover in shelf.fetch_missing(graph()):
+        print(json.dumps({"page": name, "cover": cover}, ensure_ascii=False), flush=True)
+
+
+def command_finish(args):
+    try:
+        day = datetime.date.fromisoformat(args.date) if args.date else datetime.date.today()
+    except ValueError:
+        raise BookError(f"'{args.date}' is not a date. Write it as YYYY-MM-DD. Nothing was changed.") from None
+    if day > datetime.date.today():
+        raise BookError(f"{day} has not come yet. Nothing was changed.")
+    path = graph() / "pages" / f"{args.page}.md"
+    if "/" in args.page or not path.is_file():
+        raise BookError(f"There is no page {path}. Nothing was changed.")
+    with open(path, encoding="utf-8", newline="") as file:
+        text = file.read()
+    if page.header(text)[0].get("type", "").lower() != "book":
+        raise BookError(f"The page {args.page} is not a book page. Nothing was changed.")
+    facts = {"status": args.status, "finished": "0000-00-00"} if args.undo else {"status": "finished", "finished": f"[[{day}]]"}
+    platen().write_whole(path, shelf.set_facts(text, facts))
+    print(json.dumps({"page": args.page, "message": f"Back to {args.status}." if args.undo else f"Finished on {day}."}, ensure_ascii=False))
 
 
 def read_book():
@@ -146,6 +182,14 @@ def main():
             command.add_argument("--status", default="in-progress")
             command.add_argument("--medium", default="Kindle")
             command.add_argument("--no-ai", action="store_true")
+    commands.add_parser("shelf").set_defaults(run=command_shelf)
+    commands.add_parser("covers").set_defaults(run=command_covers)
+    finish = commands.add_parser("finish")
+    finish.add_argument("--page", required=True)
+    finish.add_argument("--date")
+    finish.add_argument("--undo", action="store_true")
+    finish.add_argument("--status", default="in-progress", help="What --undo goes back to.")
+    finish.set_defaults(run=command_finish)
     args = parser.parse_args()
     try:
         args.run(args)

@@ -25,6 +25,11 @@ QtObject {
     // What a new page starts with. Books.md in the graph lists "in-progress" as being read.
     readonly property string bookStatus: String(qreep.config.get("platen.bookStatus", "in-progress"))
     readonly property string bookMedium: String(qreep.config.get("platen.bookMedium", "Kindle"))
+    // The bookshelf. Shift+Tab and Ctrl+G there change these.
+    property string shelfOrder: qreep.config.choice("platen.shelfOrder", "lately read", ["lately read", "title", "author", "series", "rating"])
+    property string shelfGroup: qreep.config.choice("platen.shelfGroup", "none", ["none", "date", "series", "author"])
+    // Groups as piles that open with Enter. Ctrl+S.
+    property bool shelfStacks: qreep.config.bool("platen.shelfStacks", false)
     // Where F7 shows the sheets: beside the page, right or left.
     readonly property string browserSide: qreep.config.choice("platen.browserSide", "right", ["right", "left"])
     readonly property int thumbWidth: 300

@@ -9,6 +9,7 @@ The typing line stays at the bottom of the screen and the sheet rolls to the cur
 | `last` | the note you touched last, saved or not |
 | `journal` | today's calendar page, with what you already typed on it (`platen.journalTemplate`: `calendar` or `month`) |
 | `book <title>` | finds a book, or opens the page you have; the title may be rough or empty |
+| `books <query>` | the book browser |
 | `project` | an empty sheet with the project templates beside it |
 | `template <name>` | an empty sheet of that template |
 
@@ -61,6 +62,21 @@ facts, nothing from the notes. The other sections stay empty, and an existing pa
 written by it.
 
 Settings: `platen.bookAi`, `bookModel`, `bookStatus` (`in-progress`), `bookMedium` (`Kindle`).
+
+## Book browser
+
+`Ctrl+B`, `Super+Alt+B` or `/books [words]` in KIP: every page with `type:: book`, as covers on
+shelves. Typing searches title, author, series, tags and takeaway; `Tab` changes
+which books, `Shift+Tab` their order (`platen.shelfOrder`) and `Ctrl+G` the groups: none, date,
+series, author (`platen.shelfGroup`). `Ctrl+S` piles every group into a stack (`platen.shelfStacks`);
+Enter opens a stack, Esc goes back. `Ctrl+F` marks a book as finished on the day chosen in a
+calendar; it writes the page's `status::` and `finished::` and nothing else. A label under each book says audio, Kindle or paper.
+Enter opens the page. "Without my notes" are finished books whose
+personal sections are empty.
+
+A page's own `cover::` is used first. For the others `book covers` asks Open Library by title
+and author, and keeps the pictures in `~/Data/qreep/platen/covers`; the pages are only read. A
+cover nobody has is asked for again after 30 days.
 
 ## Templates
 

@@ -271,8 +271,11 @@ def page_facts(name):
     facts = {key.lower(): re.sub(r"\[\[([^\]]*)\]\]", r"\1", value).strip() for key, value in facts.items()}
     cover = re.search(r"\((\.\./assets/[^)]+)\)", facts.get("cover", ""))
     cover = os.path.normpath(page_file(name).parent / cover[1]) if cover else ""
+    # Or the one `book covers` found for it.
+    key = hashlib.sha1(name.encode()).hexdigest()[:20]
+    fetched = [str(notes_dir().parent / "covers" / f"{key}.{kind}") for kind in ("jpg", "png", "webp")]
     return {**{key: facts.get(key, "") for key in ("author", "series", "volume", "published", "status", "medium", "rating")},
-            "title": facts.get("title") or name, "cover": cover if cover and os.path.exists(cover) else ""}
+            "title": facts.get("title") or name, "cover": next((path for path in [cover, *fetched] if path and os.path.exists(path)), "")}
 
 
 # --- Platen's own copies ----------------------------------------------------

@@ -10,6 +10,7 @@ PanelWindow {
     required property QtObject service
     required property QtObject templates
     required property QtObject books
+    required property QtObject library
     required property bool panelOpen
     property string layerName: "qreep-platen"
     property var extraKeys: null
@@ -44,6 +45,7 @@ PanelWindow {
         service: rootPlatenPanel.service
         templates: rootPlatenPanel.templates
         books: rootPlatenPanel.books
+        library: rootPlatenPanel.library
         extraKeys: rootPlatenPanel.extraKeys
         shown: rootPlatenPanel.panelOpen
 

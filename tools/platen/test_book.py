@@ -15,7 +15,7 @@ from unittest import mock
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
-from platen_books import BookError, covers, metadata, page, search, writer  # noqa: E402
+from platen_books import BookError, covers, metadata, page, search, shelf, writer  # noqa: E402
 
 loader = importlib.machinery.SourceFileLoader("book_tool", str(HERE / "book"))
 tool = importlib.util.module_from_spec(importlib.util.spec_from_loader("book_tool", loader))
@@ -40,7 +40,7 @@ class BookTests(unittest.TestCase):
         (self.graph / "pages/Templates.md").write_text(TEMPLATE)
         self.content = mock.Mock(return_value=json.loads(json.dumps(CONTENT)))
         providers = {"claude": lambda prompt, schema, model, timeout: self.content(prompt)}
-        for patch in (mock.patch.dict(os.environ, {"PLATEN_LOGSEQ_DIR": str(self.graph)}), mock.patch.object(tool, "blurb_of", lambda work: ""),
+        for patch in (mock.patch.dict(os.environ, {"PLATEN_LOGSEQ_DIR": str(self.graph), "PLATEN_DATA_DIR": str(self.graph / "data")}), mock.patch.object(tool, "blurb_of", lambda work: ""),
                       mock.patch.object(covers, "fetch", lambda url, timeout: JPEG), mock.patch.dict(writer.PROVIDERS, providers)):
             patch.start()
             self.addCleanup(patch.stop)
@@ -148,6 +148,58 @@ cover-source:: https://openlibrary.org/works/OL1W
         books = [{"title": "Red Rising", "author": "Pierce Brown", "series": "Red Rising Saga"}]
         self.assertEqual(page.known_series({"series": "Red Rising", "authors": ["Pierce Brown"]}, books), "Red Rising Saga")
         self.assertEqual(page.known_series({"series": "Red Rising", "authors": ["Someone Else"]}, books), "Red Rising")
+
+    def test_shelf(self):
+        (self.graph / "pages/A.md").write_text("type:: book\ntitle:: A\nauthor:: [[B]], [[C]]\nstatus:: Finished\nrating:: 3.5\nfinished:: [[2026-03-22]]\n\n"
+                                               "\t- ## One-line takeaway\n\t\t- Good.\n\t- ## Personal note\n\t\t-\n")
+        (self.graph / "pages/D.md").write_text("title:: D\ntype:: book\nfinished:: 0000-00-00\n\n- ## Personal note\n\t- mine\n")
+        (self.graph / "pages/S.md").write_text("type:: series\n")
+        one, two = self.run_tool("shelf")["books"]
+        self.assertEqual((one["author"], one["status"], one["rating"], one["finished"], one["takeaway"], one["stub"]),
+                         ("B, C", "finished", 3.5, "2026-03-22", "Good.", True))
+        self.assertEqual((two["finished"], two["rating"], two["stub"], two["cover"]), ("", 0, False, ""))
+
+    def test_covers_only_for_the_right_book(self):
+        for name, author in (("The Curse of Chalion", "Lois McMaster Bujold"), ("Other", "Nobody")):
+            (self.graph / f"pages/{name}.md").write_text(f"type:: book\ntitle:: {name}\nauthor:: [[{author}]]\n")
+        before = {path: path.read_bytes() for path in (self.graph / "pages").iterdir()}
+        look = mock.Mock(return_value=[dict(FOUND)])
+        with mock.patch.object(search, "look", look):
+            found = dict(shelf.fetch_missing(self.graph))
+            self.assertEqual(found["Other"], "")
+            self.assertEqual(Path(found["The Curse of Chalion"]).read_bytes(), JPEG)
+            look.reset_mock()
+            self.assertEqual(list(shelf.fetch_missing(self.graph)), [])  # Nobody is asked twice.
+            look.assert_not_called()
+        self.assertEqual({path: path.read_bytes() for path in (self.graph / "pages").iterdir()}, before)
+        self.assertTrue([book for book in self.run_tool("shelf")["books"] if book["title"].startswith("The Curse")][0]["cover"])
+
+    def test_the_right_cover(self):
+        book = {"author": "N. K. Jasmin"}
+        self.assertTrue(shelf.is_it(book, "The Fifth Season", {"title": "The Fifth Season (Broken Earth)", "authors": ["N. K. Jemisin"]}))
+        self.assertFalse(shelf.is_it(book, "The Fifth Season", {"title": "The Fifth Season", "authors": ["David Docherty"]}))
+        self.assertFalse(shelf.is_it({"author": "Will Wight"}, "Wintersteel", {"title": "Oath of Wintersteel", "authors": ["Will Wight"]}))
+
+    def test_finish(self):
+        path = self.graph / "pages/A.md"
+        rest = "rating:: 5\n\n- ## Personal note\n\t- status:: mine\n"
+        path.write_text("type:: book\nStatus:: in-progress\nfinished:: 0000-00-00\n" + rest)
+        self.run_tool("finish", "--page", "A", "--date", "2026-02-03")
+        self.assertEqual(path.read_text(), "type:: book\nstatus:: finished\nfinished:: [[2026-02-03]]\n" + rest)
+        self.assertEqual(self.run_tool("shelf")["books"][0]["finished"], "2026-02-03")
+        self.run_tool("finish", "--page", "A", "--undo")
+        self.assertEqual(path.read_text(), "type:: book\nstatus:: in-progress\nfinished:: 0000-00-00\n" + rest)
+        # Missing properties go to the end of the head, line endings stay.
+        path.write_bytes(b"type:: book\r\n\r\n- x\r\n")
+        self.run_tool("finish", "--page", "A", "--date", "2026-02-03")
+        self.assertEqual(path.read_bytes(), b"type:: book\r\nstatus:: finished\r\nfinished:: [[2026-02-03]]\r\n\r\n- x\r\n")
+
+    def test_finish_refusals(self):
+        path = self.graph / "pages/S.md"
+        path.write_text("type:: series\n")
+        for args, words in ((("S",), "not a book"), (("No",), "no page"), (("../S",), "no page"), (("S", "--date", "2999-01-01"), "not come"), (("S", "--date", "x"), "not a date")):
+            self.assertIn(words, self.run_tool("finish", "--page", *args, fails=True))
+        self.assertEqual(path.read_text(), "type:: series\n")
 
     def test_file_names(self):
         self.assertEqual(page.file_name("Who? What/Where: 1"), "Who%3F What___Where%3A 1.md")
