@@ -46,7 +46,7 @@ One JSON file each, in `templates/` or your own in `~/.config/qreep/platen/`.
 | `title`, `search` | what `F7` finds it by, with the file name and the tags |
 | `tags` | added to the first line of the note's block, `["#eos", "#[[two words]]"]`; never shown in the text |
 | `header.type` | `calendar`, `month` or `project`; none is plain paper |
-| `header.title`, `subtitle`, `emblem`, `color` | for `project`; emblem `sunrise`, `dots` or `none`, color `"#rrggbb"` |
+| `header.title`, `subtitle`, `emblem`, `color` | for `project`; emblem `sunrise`, `dots`, `clock`, `seal`, `balloon`, `tiles` or `none`, color `"#rrggbb"` |
 | `header.height`, `header.margin`, `paperWidth` | sizes in pixels |
 | `area.top`, `left`, `right` | where you type |
 | `text` | what is on the page already |

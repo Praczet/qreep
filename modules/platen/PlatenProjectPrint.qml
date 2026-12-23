@@ -9,13 +9,16 @@ Item {
     required property date day
     required property bool spot
     required property real side
-    // The template: header.title, header.subtitle, header.emblem ("sunrise" | "dots" | "none"), tags.
+    // The template: header.title, header.subtitle, header.emblem ("sunrise" | "dots" | "clock" |
+    // "seal" | "balloon" | "tiles" | "none"), tags.
     required property var template
 
     readonly property var header: template.header || {}
     readonly property var words: Qt.locale(pt.calendarLocale)
     readonly property real span: width - 2 * side
     readonly property real horizon: height - 64
+    readonly property bool stamped: ["clock", "seal", "balloon", "tiles"].indexOf(header.emblem) >= 0
+    readonly property real stampSize: Math.min(210, horizon - 90)
 
     component Caps: Text {
         color: "black"
@@ -23,6 +26,15 @@ Item {
         font.family: rootPlatenProjectPrint.pt.calendarCapsFamily
         font.pixelSize: 28
         font.letterSpacing: 3
+    }
+
+    PlatenEmblem {
+        x: parent.width - rootPlatenProjectPrint.side - width
+        y: rootPlatenProjectPrint.horizon - height - 14
+        width: rootPlatenProjectPrint.stampSize
+        height: width
+        visible: rootPlatenProjectPrint.spot && rootPlatenProjectPrint.stamped
+        kind: rootPlatenProjectPrint.stamped ? rootPlatenProjectPrint.header.emblem : ""
     }
 
     // The colour: a sun coming up, or a field of dots.
@@ -111,7 +123,7 @@ Item {
             // The letters stand on the line: Bebas has no descent to speak of below its baseline.
             x: rootPlatenProjectPrint.side - 4
             y: rootPlatenProjectPrint.horizon - baselineOffset + 2
-            width: rootPlatenProjectPrint.span
+            width: rootPlatenProjectPrint.span - (rootPlatenProjectPrint.stamped ? rootPlatenProjectPrint.stampSize + 24 : 0)
             color: "black"
             textFormat: Text.PlainText
             text: String(rootPlatenProjectPrint.header.title || rootPlatenProjectPrint.template.title || "").toUpperCase()
