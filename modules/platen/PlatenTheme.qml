@@ -36,7 +36,7 @@ QtObject {
     readonly property string shelfMode: qreep.config.choice("platen.shelfMode", "window", ["window", "page"])
     // Groups as piles that open with Enter. Ctrl+S.
     property bool shelfStacks: qreep.config.bool("platen.shelfStacks", false)
-    // Where the cards stand (F1, F7, drafts, book finder): beside the page, right or left.
+    // Where the cards stand (F1, F7, Ctrl+/, drafts, book finder): beside the page, right or left.
     readonly property string browserSide: qreep.config.choice("platen.browserSide", "right", ["right", "left"])
     readonly property int cardGap: 40
     readonly property int thumbWidth: 300

@@ -731,6 +731,9 @@ Item {
         pt: rootPlatenDesk.pt
         commands: commands
         backdrop: shelf.shown ? shelf : view
+        // The shelf lies over the sheet, so there is nothing to stand beside.
+        paneX: shelf.shown ? (width - paneWidth) / 2 : rootPlatenDesk.besideX(paneWidth)
+        paneFoot: shelf.shown ? shelf.y + shelf.height - 24 : height - rootPlatenDesk.pt.cardGap
 
         onChosen: command => rootPlatenDesk.runCommand(command)
         onClosed: {

@@ -9,6 +9,9 @@ Item {
     required property QtObject pt
     required property QtObject commands
     required property Item backdrop
+    // Where the pane stands. Its foot stays there while the list above the text field changes.
+    required property real paneX
+    required property real paneFoot
     property bool shown: false
     // "" for all commands, "templates" for the list one of them opens.
     property string level: ""
@@ -16,6 +19,7 @@ Item {
     readonly property var results: shown ? commands.find(input.text, level) : []
     readonly property var current: results[selected] || null
     readonly property alias query: input.text
+    readonly property real paneWidth: Math.min(720, width - 40)
 
     signal chosen(var command)
     signal closed
@@ -90,10 +94,11 @@ Item {
         // Blurred beyond the edges, so the rim is not darker than the middle.
         readonly property int spill: 48
 
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(Math.max(100, parent.height * 0.16))
-        width: Math.min(720, parent.width - 40)
-        height: list.y + list.height + 52
+        x: Math.round(rootPlatenPalette.paneX)
+        y: Math.round(rootPlatenPalette.paneFoot - height)
+        width: rootPlatenPalette.paneWidth
+        height: list.y + list.height + 108
+        transformOrigin: Item.Bottom
         scale: rootPlatenPalette.shown ? 1 : 0.97
 
         Behavior on scale {
@@ -178,7 +183,7 @@ Item {
             id: crumb
 
             x: 28
-            y: 20
+            y: input.y
             height: 40
             visible: rootPlatenPalette.level.length > 0
             color: rootPlatenPalette.pt.helpTextColor
@@ -188,7 +193,7 @@ Item {
             id: input
 
             x: crumb.visible ? crumb.x + crumb.width + 12 : 28
-            y: 20
+            y: parent.height - 86
             width: parent.width - x - 28
             height: 40
             clip: true
@@ -236,7 +241,7 @@ Item {
             }
         }
         Rectangle {
-            y: 72
+            y: parent.height - 98
             width: parent.width
             height: 1
             color: Qt.rgba(1, 0.96, 0.88, 0.14)
@@ -246,9 +251,9 @@ Item {
             id: list
 
             x: 12
-            y: 82
+            y: 12
             width: parent.width - 24
-            height: Math.min(Math.max(44, contentHeight), 520, Math.max(132, rootPlatenPalette.height - glass.y - 180))
+            height: Math.min(Math.max(44, contentHeight), 520, Math.max(132, rootPlatenPalette.paneFoot - rootPlatenPalette.pt.cardGap - 120))
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             // Few enough to keep, and then every height is known.

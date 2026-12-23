@@ -41,7 +41,7 @@ The same call closes it again.
 | lit lines, fewer or more | `Ctrl+PageDown`, `Ctrl+PageUp` |
 | cone width, cone length | `Alt+Left/Right`, `Alt+Down/Up` |
 
-The keys, templates, drafts and book finder open at the foot of the screen, right of the page, or left of
+The keys, command palette, templates, drafts and book finder open at the foot of the screen, right of the page, or left of
 it with `platen.browserSide`.
 
 Papers (`platen.paper`): `aged`, `bloom`, and the dark `graphite`, `midnight` and `sepia`, which keep
