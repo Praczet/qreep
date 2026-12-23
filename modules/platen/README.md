@@ -18,6 +18,7 @@ The same call closes it again.
 | Key | Does |
 | --- | --- |
 | `Ctrl+Enter` | files the note in the Logseq journal and closes |
+| `Ctrl+/` | the command palette: type what you want, Enter does it |
 | `F1` | shows every key |
 | `Esc` | closes; the text stays as a draft |
 | `Ctrl+J` | goes to the journal page, and back to the note |
@@ -107,6 +108,8 @@ changed in Logseq. Its file is set aside in `~/Data/qreep/platen/moved`.
 - `PlatenView.qml` draws the scene and holds the text. `PlatenPaper.frag` is paper, print and
   light, `PlatenInk.frag` the letters, `PlatenGuide.frag` the metal. Each says how to compile it.
 - `PlatenDesk.qml` keys, drafts, messages. `PlatenPanel.qml` the window. `Platen.qml` the IPC.
+- `PlatenCommands.qml` is the list behind `Ctrl+/`; a new command goes there. `PlatenPalette.qml`
+  draws it.
 - `PlatenTemplates.qml` reads `templates/*.json` and yours from `~/.config/qreep/platen/`.
 - `PlatenTheme.qml` every number; the `platen.*` ones can be set in `settings.json`.
 

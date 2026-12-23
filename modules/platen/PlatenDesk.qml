@@ -8,6 +8,7 @@ import QtQuick
 //   Alt+PageUp, Alt+PageDown  older, newer note
 //   F1          every key on one card; any other key puts it away
 //   Ctrl+B      the book browser
+//   Ctrl+/      the command palette, from anywhere in Platen
 //   F2 lamp, F3 paper, F4 cursor marks, F7 template browser, F8 calendar language; the light: see knobs
 Item {
     id: rootPlatenDesk
@@ -45,6 +46,9 @@ Item {
     readonly property alias browser: browser
     readonly property alias finder: finder
     readonly property alias shelf: shelf
+    readonly property alias palette: palette
+    // Who had the keys before the palette.
+    property Item lastFocus: null
     readonly property string message: note.text
 
     signal closeRequested
@@ -92,7 +96,7 @@ Item {
     }
 
     function takeKeys() {
-        if (!browser.shown && !finder.shown && !shelf.shown)
+        if (!browser.shown && !finder.shown && !shelf.shown && !palette.shown)
             view.editor.forceActiveFocus();
     }
 
@@ -200,6 +204,45 @@ Item {
         return choices[(choices.indexOf(value) + 1) % choices.length];
     }
 
+    function togglePalette() {
+        if (palette.shown) {
+            palette.close();
+            return;
+        }
+        help.shown = false;
+        lastFocus = Window.activeFocusItem;
+        palette.open();
+    }
+
+    function runCommand(command) {
+        if (command.stays) {
+            command.run();
+            return;
+        }
+        if (command.needsSheet && (saving || changing)) {
+            say("The sheet is still moving. Press Enter again in a moment.", false);
+            return;
+        }
+        putAway();
+        view.editor.forceActiveFocus();
+        command.run();
+    }
+
+    // Everything that lies over the sheet.
+    function putAway() {
+        palette.shown = false;
+        help.shown = false;
+        browser.shown = false;
+        shelf.shown = false;
+        if (finder.shown)
+            finder.close();
+    }
+
+    // A look key, pressed by the palette.
+    function press(key, modifiers) {
+        look({ key: key, modifiers: modifiers || Qt.NoModifier });
+    }
+
     // Keys that change how it looks.
     function look(event): bool {
         // The keypad flag is not a modifier anyone pressed.
@@ -248,6 +291,7 @@ Item {
     }
 
     function showShelf(query) {
+        palette.shown = false;
         help.shown = false;
         browser.shown = false;
         if (finder.shown)
@@ -256,6 +300,7 @@ Item {
     }
 
     function findBook(query) {
+        palette.shown = false;
         help.shown = false;
         shelf.shown = false;
         browser.shown = false;
@@ -263,6 +308,7 @@ Item {
     }
 
     function browse(projectsOnly) {
+        palette.shown = false;
         help.shown = false;
         browser.open(service.note ? service.note.template : "plain", projectsOnly === true);
     }
@@ -516,6 +562,37 @@ Item {
 
         onChosen: name => rootPlatenDesk.pick(name)
         onClosed: view.editor.forceActiveFocus()
+    }
+
+    // A Shortcut, so it works whichever part has the keys.
+    Shortcut {
+        sequence: "Ctrl+/"
+        enabled: rootPlatenDesk.shown && !rootPlatenDesk.saving
+        onActivated: rootPlatenDesk.togglePalette()
+    }
+
+    PlatenCommands {
+        id: commands
+
+        desk: rootPlatenDesk
+    }
+
+    PlatenPalette {
+        id: palette
+
+        anchors.fill: parent
+        z: 2
+        pt: rootPlatenDesk.pt
+        commands: commands
+        backdrop: shelf.shown ? shelf : view
+
+        onChosen: command => rootPlatenDesk.runCommand(command)
+        onClosed: {
+            if (rootPlatenDesk.lastFocus)
+                rootPlatenDesk.lastFocus.forceActiveFocus();
+            else
+                rootPlatenDesk.takeKeys();
+        }
     }
 
     Timer {

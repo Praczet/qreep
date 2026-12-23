@@ -10,7 +10,7 @@ Rectangle {
         [
             { title: "NOTE", keys: [["Ctrl+Enter", "save to the journal, close"], ["Esc", "close, keep as a draft"], ["Ctrl+J", "journal page, and back"], ["Ctrl+Shift+J", "move the note there"], ["Alt+PgUp  PgDn", "older, newer note"], ["F7", "find a template"], ["Ctrl+B", "your books"]] },
             { title: "ANYWHERE", keys: [["Super+I", "new note"], ["Super+Ctrl+I", "project note"], ["Super+Ctrl+B", "book note"], ["Super+Alt+B", "your books"], ["Super+Shift+I", "last note"], ["Super+Shift+J", "journal page"]] },
-            { title: "HELP", keys: [["F1", "show or hide this"]] }
+            { title: "HELP", keys: [["Ctrl+/", "find any command"], ["F1", "show or hide this"]] }
         ],
         [
             { title: "WRITING", keys: [["Ctrl+← →", "move by word"], ["Home  End", "start, end of the line"], ["Ctrl+Home  End", "start, end of the note"], ["PgUp  PgDn", "ten lines up, down"], ["Shift+move", "select"], ["Ctrl+A", "select all"], ["Ctrl+Backspace", "delete the word before"], ["Ctrl+Delete", "delete the word after"], ["Ctrl+Z", "undo"], ["Ctrl+Shift+Z", "redo"], ["Ctrl+C  X  V", "copy, cut, paste"]] }
