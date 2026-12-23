@@ -48,6 +48,8 @@ PanelWindow {
     readonly property QtObject kt: theme.modules.kip
 
     property real openProgress: 0
+    // Closing an open card melts it (0 solid → 1 gone) instead of running openProgress back.
+    property real melt: 0
     // Re-parsed first thing in handleTextChanged. A binding on the text
     // updated after the handler ran, so handlers read the previous input:
     // /browse listed the folder you had just left.
@@ -163,7 +165,8 @@ PanelWindow {
 
     // One clock, five overlapping slices of it: the edge sags and lets go of a drop
     // (pull), the drop falls to where the input will be, widens into a pill, and opens
-    // up and down into the card. Closing runs the same film backwards.
+    // up and down into the card. Closing before the card is there runs it backwards;
+    // closing the open card melts it (KipBlob.frag).
     readonly property real signalT: ease(segment(0, kt.signalEnd))
     readonly property real pullT: segment(0, kt.snapAt)
     readonly property bool snapped: openProgress >= kt.snapAt
@@ -410,13 +413,29 @@ PanelWindow {
         }
     }
 
+    NumberAnimation {
+        id: meltAnimation
+
+        target: rootKipPanel
+        property: "melt"
+        easing.type: Easing.Linear
+
+        onStopped: {
+            if (!rootKipPanel.panelOpen && rootKipPanel.melt >= 1) {
+                rootKipPanel.openProgress = 0;
+                rootKipPanel.melt = 0;
+                rootKipPanel.closeFinished();
+            }
+        }
+    }
+
     // Hyprland only blurs layer pixels above the configured ignore_alpha.
     // A faint full-window backdrop therefore blurs the desktop while KIP's
     // own card and banner are drawn sharply on top of it.
     Rectangle {
         anchors.fill: parent
         color: rootKipPanel.kt.backdropColor
-        opacity: rootKipPanel.signalT
+        opacity: rootKipPanel.signalT * (1 - rootKipPanel.melt * rootKipPanel.melt)
         visible: opacity > 0.01
     }
 
@@ -425,20 +444,6 @@ PanelWindow {
         anchors.fill: parent
         enabled: rootKipPanel.panelOpen
         onClicked: rootKipPanel.closeRequested()
-    }
-
-    // Glow: brightest when the input appears, settles to a faint focus halo.
-    Rectangle {
-        x: rootKipPanel.boxX - 3
-        y: rootKipPanel.boxY - 3
-        width: rootKipPanel.boxWidth + 6
-        height: rootKipPanel.boxHeight + 6
-        radius: rootKipPanel.kt.inputRadius + 3
-        color: "transparent"
-        border.width: 3
-        border.color: rootKipPanel.kt.glowColor
-        opacity: rootKipPanel.contentT * (1 - 0.6 * rootKipPanel.headerT)
-        visible: opacity > 0.01
     }
 
     // The screen edge: sags into a well with the drop on it, and after the snap springs
@@ -488,225 +493,415 @@ PanelWindow {
         }
     }
 
-    // The card begins as the drop and opens around the input box.
-    RectangularShadow {
-        anchors.fill: card
-        radius: card.radius
-        blur: rootKipPanel.kt.cardShadowBlur
-        offset.y: rootKipPanel.kt.cardShadowOffset
-        color: rootKipPanel.kt.cardShadowColor
-        visible: card.visible
-        opacity: rootKipPanel.widenT
-    }
-
+    // Everything that belongs to the card, in one piece so it can melt together.
     Item {
-        id: card
+        id: surface
 
-        readonly property real finalTopExtent: rootKipPanel.kt.anchorY - rootKipPanel.kt.attachY
-        readonly property real topExtent: rootKipPanel.lerp(rootKipPanel.kt.cardPadding, finalTopExtent, rootKipPanel.headerT)
-        readonly property real bottomExtent: rootKipPanel.kt.cardPadding + (rootKipPanel.kt.bodyGap + rootKipPanel.bodyAreaHeight) * rootKipPanel.bodyT
-        readonly property real finalWidth: rootKipPanel.boxWidth + rootKipPanel.kt.cardPadding * 2
-        readonly property real dropSize: rootKipPanel.kt.dropRadius * 2
-        // The drop's middle: from where it snapped off down to the middle of the input.
-        readonly property real dropY: rootKipPanel.lerp(rootKipPanel.kt.snapY, rootKipPanel.boxY + rootKipPanel.boxHeight / 2, rootKipPanel.fallT)
-        readonly property real radius: Math.min(width / 2, height / 2, rootKipPanel.lerp(dropSize, rootKipPanel.kt.cardRadius, rootKipPanel.bodyT))
-        // What the snap left on top: the drop's tail, which melts into the card.
-        readonly property real tip: rootKipPanel.lerp(rootKipPanel.kt.snapY - rootKipPanel.kt.dropRadius - rootKipPanel.kt.wellDepth, 0, rootKipPanel.widenT)
-        readonly property var outline: Drop.card(width, height, radius, tip, rootKipPanel.kt.tipReach, rootKipPanel.lerp(rootKipPanel.kt.tailSteep, Drop.STEEP, rootKipPanel.widenT))
+        readonly property rect cardRect: Qt.rect(card.x, card.y, card.width, card.height)
 
-        x: (rootKipPanel.width - width) / 2
-        y: rootKipPanel.lerp(dropY - dropSize / 2, rootKipPanel.boxY - topExtent, rootKipPanel.widenT)
-        width: rootKipPanel.lerp(dropSize, finalWidth, rootKipPanel.widenT)
-        height: rootKipPanel.lerp(dropSize, rootKipPanel.boxHeight + topExtent + bottomExtent, rootKipPanel.widenT)
-        visible: rootKipPanel.snapped && rootKipPanel.openProgress > 0
+        anchors.fill: parent
+        layer.enabled: rootKipPanel.melt > 0
+        layer.mipmap: true
+        layer.effect: ShaderEffect {
+            readonly property real melt: rootKipPanel.melt
+            readonly property size size: Qt.size(surface.width, surface.height)
+            readonly property rect card: surface.cardRect
+            readonly property color oilColor: Qt.alpha(rootKipPanel.kt.cardColor, 1)
+            readonly property color rimColor: Qt.alpha(rootKipPanel.kt.accentColor, 1)
+            readonly property color sheenColor: Qt.alpha(rootKipPanel.kt.tertiaryAccentColor, 1)
+            readonly property real corner: rootKipPanel.kt.cardRadius
 
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
+            fragmentShader: "KipBlob.frag.qsb"
+        }
 
-            ShapePath {
-                strokeWidth: -1
-                fillColor: rootKipPanel.kt.cardColor
+        // Glow: brightest when the input appears, settles to a faint focus halo.
+        Rectangle {
+            x: rootKipPanel.boxX - 3
+            y: rootKipPanel.boxY - 3
+            width: rootKipPanel.boxWidth + 6
+            height: rootKipPanel.boxHeight + 6
+            radius: rootKipPanel.kt.inputRadius + 3
+            color: "transparent"
+            border.width: 3
+            border.color: rootKipPanel.kt.glowColor
+            opacity: rootKipPanel.contentT * (1 - 0.6 * rootKipPanel.headerT)
+            visible: opacity > 0.01
+        }
 
-                PathPolyline {
-                    path: card.outline.map(point => Qt.point(point.x, point.y))
+        // The card begins as the drop and opens around the input box.
+        RectangularShadow {
+            anchors.fill: card
+            radius: card.radius
+            blur: rootKipPanel.kt.cardShadowBlur
+            offset.y: rootKipPanel.kt.cardShadowOffset
+            color: rootKipPanel.kt.cardShadowColor
+            visible: card.visible
+            opacity: rootKipPanel.widenT
+        }
+
+        Item {
+            id: card
+
+            readonly property real finalTopExtent: rootKipPanel.kt.anchorY - rootKipPanel.kt.attachY
+            readonly property real topExtent: rootKipPanel.lerp(rootKipPanel.kt.cardPadding, finalTopExtent, rootKipPanel.headerT)
+            readonly property real bottomExtent: rootKipPanel.kt.cardPadding + (rootKipPanel.kt.bodyGap + rootKipPanel.bodyAreaHeight) * rootKipPanel.bodyT
+            readonly property real finalWidth: rootKipPanel.boxWidth + rootKipPanel.kt.cardPadding * 2
+            readonly property real dropSize: rootKipPanel.kt.dropRadius * 2
+            // The drop's middle: from where it snapped off down to the middle of the input.
+            readonly property real dropY: rootKipPanel.lerp(rootKipPanel.kt.snapY, rootKipPanel.boxY + rootKipPanel.boxHeight / 2, rootKipPanel.fallT)
+            readonly property real radius: Math.min(width / 2, height / 2, rootKipPanel.lerp(dropSize, rootKipPanel.kt.cardRadius, rootKipPanel.bodyT))
+            // What the snap left on top: the drop's tail, which melts into the card.
+            readonly property real tip: rootKipPanel.lerp(rootKipPanel.kt.snapY - rootKipPanel.kt.dropRadius - rootKipPanel.kt.wellDepth, 0, rootKipPanel.widenT)
+            readonly property var outline: Drop.card(width, height, radius, tip, rootKipPanel.kt.tipReach, rootKipPanel.lerp(rootKipPanel.kt.tailSteep, Drop.STEEP, rootKipPanel.widenT))
+
+            x: (rootKipPanel.width - width) / 2
+            y: rootKipPanel.lerp(dropY - dropSize / 2, rootKipPanel.boxY - topExtent, rootKipPanel.widenT)
+            width: rootKipPanel.lerp(dropSize, finalWidth, rootKipPanel.widenT)
+            height: rootKipPanel.lerp(dropSize, rootKipPanel.boxHeight + topExtent + bottomExtent, rootKipPanel.widenT)
+            visible: rootKipPanel.snapped && rootKipPanel.openProgress > 0
+
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeWidth: -1
+                    fillColor: rootKipPanel.kt.cardColor
+
+                    PathPolyline {
+                        path: card.outline.map(point => Qt.point(point.x, point.y))
+                    }
                 }
+            }
+
+            // Clipped, so the water never hangs out below a card that is still opening.
+            Item {
+                anchors.fill: parent
+                clip: true
+
+                KipWater {
+                    id: water
+
+                    // Spare picture above the card for the moment it overshoots.
+                    readonly property real headroom: 40
+
+                    x: (card.width - width) / 2
+                    y: card.topExtent - card.finalTopExtent - headroom
+                    width: card.finalWidth
+                    height: restLine + rootKipPanel.kt.waterDepth
+                    topInset: -y
+                    restLine: headroom + card.finalTopExtent - rootKipPanel.kt.waterGap
+                    opacity: rootKipPanel.contentT
+                    kipTheme: rootKipPanel.kt
+                    iconFontFamily: rootKipPanel.theme.iconFontFamily
+                    source: rootKipPanel.headerImageUrl
+                    running: card.visible && !rootKipPanel.kt.reducedMotion
+                    cursorX: rootKipPanel.kt.cardPadding + rootKipPanel.promptInput.x + rootKipPanel.promptInput.cursorRectangle.x
+                }
+            }
+
+            // The rim: water-bright on the drop, quiet on the card. Two soft pixels, since a
+            // 1px line shows its pixel steps on curves.
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeWidth: 2
+                    strokeColor: Qt.tint(Qt.alpha(rootKipPanel.kt.waterCrestColor, rootKipPanel.kt.waterCrestColor.a * (1 - rootKipPanel.bodyT)), rootKipPanel.kt.cardEdgeColor)
+                    fillColor: "transparent"
+
+                    PathPolyline {
+                        path: card.outline.map(point => Qt.point(point.x, point.y))
+                    }
+                }
+            }
+
+            // Swallow clicks so the outside-click catcher does not close KIP.
+            MouseArea {
+                anchors.fill: parent
+                onClicked: promptInput.forceActiveFocus()
             }
         }
 
-        // Clipped, so the water never hangs out below a card that is still opening.
+        // Microcopy. Changes only when messageKey changes. Lives in the hero
+        // space, centred between the title row and the input, and arrives with
+        // the header.
+        Text {
+            id: messageText
+
+            x: rootKipPanel.boxX
+            y: header.y + rootKipPanel.kt.headerHeight + (rootKipPanel.kt.headerHeroSpace - height) / 2
+            width: rootKipPanel.boxWidth
+            // Late: until the picture is open, this line would lie across the input.
+            opacity: Math.max(0, Math.min(1, (rootKipPanel.headerT - 0.75) * 4))
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            text: rootKipPanel.currentMessage
+            visible: text.length > 0 && opacity > 0.01
+            color: rootKipPanel.contentState === "service" && rootKipPanel.service.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.messageColor
+            font.pixelSize: rootKipPanel.kt.messagePixelSize
+            // It sits on the wallpaper; the shadow keeps it readable over
+            // whatever the image does there.
+            style: Text.Raised
+            styleColor: rootKipPanel.kt.messageShadowColor
+            wrapMode: Text.WordWrap
+            leftPadding: rootKipPanel.messageIcon.length > 0 ? rootKipPanel.kt.messageIconSize + 8 : 0
+
+            Image {
+                visible: rootKipPanel.messageIcon.length > 0
+                y: (messageText.font.pixelSize * 1.3 - height) / 2
+                width: rootKipPanel.kt.messageIconSize
+                height: width
+                source: rootKipPanel.messageIcon
+                sourceSize.width: width * 2
+                sourceSize.height: height * 2
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+            }
+        }
+
+        // Keys sheet: floats over the body like the action chooser, not clipped
+        // by it, so it fits even when the body is short.
+        KipShortcuts {
+            x: rootKipPanel.boxX
+            y: rootKipPanel.boxY + rootKipPanel.boxHeight + rootKipPanel.kt.bodyGap
+            z: 20
+            width: rootKipPanel.boxWidth
+            visible: rootKipPanel.shortcutsOpen && rootKipPanel.bodyT > 0.99
+            kipTheme: rootKipPanel.kt
+            groups: rootKipPanel.commands.shortcutGroups
+            activeGroup: rootKipPanel.shortcutContext()
+            maxHeight: Math.max(200, rootKipPanel.maxBodyHeight)
+
+            onCloseRequested: rootKipPanel.shortcutsOpen = false
+        }
+
+        // Header: slides up from behind the input; icon drifts left, status right.
+        // It sits at the top of the card; the hero space is between it and the input.
+        KipHeader {
+            id: header
+
+            x: rootKipPanel.boxX
+            y: rootKipPanel.boxY - rootKipPanel.kt.headerGap - (rootKipPanel.kt.headerHeroSpace + rootKipPanel.kt.headerHeight) * rootKipPanel.headerT
+            width: rootKipPanel.boxWidth
+            height: rootKipPanel.kt.headerHeight
+            opacity: rootKipPanel.contentT
+            visible: opacity > 0.01
+            kipTheme: rootKipPanel.kt
+            service: rootKipPanel.service
+            iconFontFamily: rootKipPanel.theme.iconFontFamily
+            reveal: rootKipPanel.headerT
+            helpOpen: rootKipPanel.shortcutsOpen
+
+            onHelpClicked: {
+                rootKipPanel.shortcutsOpen = !rootKipPanel.shortcutsOpen;
+                promptInput.forceActiveFocus();
+            }
+        }
+
+        // Body: unfolds downward under the input, clipped while it grows.
         Item {
-            anchors.fill: parent
+            id: body
+
+            x: rootKipPanel.boxX
+            y: rootKipPanel.boxY + rootKipPanel.boxHeight + rootKipPanel.kt.bodyGap
+            width: rootKipPanel.boxWidth
+            height: rootKipPanel.bodyAreaHeight * rootKipPanel.bodyT
+            opacity: rootKipPanel.contentT
+            visible: height > 0.5
             clip: true
 
-            KipWater {
-                id: water
-
-                // Spare picture above the card for the moment it overshoots.
-                readonly property real headroom: 40
-
-                x: (card.width - width) / 2
-                y: card.topExtent - card.finalTopExtent - headroom
-                width: card.finalWidth
-                height: restLine + rootKipPanel.kt.waterDepth
-                topInset: -y
-                restLine: headroom + card.finalTopExtent - rootKipPanel.kt.waterGap
-                opacity: rootKipPanel.contentT
-                kipTheme: rootKipPanel.kt
-                iconFontFamily: rootKipPanel.theme.iconFontFamily
-                source: rootKipPanel.headerImageUrl
-                running: card.visible && !rootKipPanel.kt.reducedMotion
-                cursorX: rootKipPanel.kt.cardPadding + rootKipPanel.promptInput.x + rootKipPanel.promptInput.cursorRectangle.x
-            }
-        }
-
-        // The rim: water-bright on the drop, quiet on the card. Two soft pixels, since a
-        // 1px line shows its pixel steps on curves.
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                strokeWidth: 2
-                strokeColor: Qt.tint(Qt.alpha(rootKipPanel.kt.waterCrestColor, rootKipPanel.kt.waterCrestColor.a * (1 - rootKipPanel.bodyT)), rootKipPanel.kt.cardEdgeColor)
-                fillColor: "transparent"
-
-                PathPolyline {
-                    path: card.outline.map(point => Qt.point(point.x, point.y))
-                }
-            }
-        }
-
-        // Swallow clicks so the outside-click catcher does not close KIP.
-        MouseArea {
-            anchors.fill: parent
-            onClicked: promptInput.forceActiveFocus()
-        }
-    }
-
-    // Microcopy. Changes only when messageKey changes. Lives in the hero
-    // space, centred between the title row and the input, and arrives with
-    // the header.
-    Text {
-        id: messageText
-
-        x: rootKipPanel.boxX
-        y: header.y + rootKipPanel.kt.headerHeight + (rootKipPanel.kt.headerHeroSpace - height) / 2
-        width: rootKipPanel.boxWidth
-        // Late: until the picture is open, this line would lie across the input.
-        opacity: Math.max(0, Math.min(1, (rootKipPanel.headerT - 0.75) * 4))
-        maximumLineCount: 2
-        elide: Text.ElideRight
-        text: rootKipPanel.currentMessage
-        visible: text.length > 0 && opacity > 0.01
-        color: rootKipPanel.contentState === "service" && rootKipPanel.service.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.messageColor
-        font.pixelSize: rootKipPanel.kt.messagePixelSize
-        // It sits on the wallpaper; the shadow keeps it readable over
-        // whatever the image does there.
-        style: Text.Raised
-        styleColor: rootKipPanel.kt.messageShadowColor
-        wrapMode: Text.WordWrap
-        leftPadding: rootKipPanel.messageIcon.length > 0 ? rootKipPanel.kt.messageIconSize + 8 : 0
-
-        Image {
-            visible: rootKipPanel.messageIcon.length > 0
-            y: (messageText.font.pixelSize * 1.3 - height) / 2
-            width: rootKipPanel.kt.messageIconSize
-            height: width
-            source: rootKipPanel.messageIcon
-            sourceSize.width: width * 2
-            sourceSize.height: height * 2
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-        }
-    }
-
-    // Keys sheet: floats over the body like the action chooser, not clipped
-    // by it, so it fits even when the body is short.
-    KipShortcuts {
-        x: rootKipPanel.boxX
-        y: rootKipPanel.boxY + rootKipPanel.boxHeight + rootKipPanel.kt.bodyGap
-        z: 20
-        width: rootKipPanel.boxWidth
-        visible: rootKipPanel.shortcutsOpen && rootKipPanel.bodyT > 0.99
-        kipTheme: rootKipPanel.kt
-        groups: rootKipPanel.commands.shortcutGroups
-        activeGroup: rootKipPanel.shortcutContext()
-        maxHeight: Math.max(200, rootKipPanel.maxBodyHeight)
-
-        onCloseRequested: rootKipPanel.shortcutsOpen = false
-    }
-
-    // Header: slides up from behind the input; icon drifts left, status right.
-    // It sits at the top of the card; the hero space is between it and the input.
-    KipHeader {
-        id: header
-
-        x: rootKipPanel.boxX
-        y: rootKipPanel.boxY - rootKipPanel.kt.headerGap - (rootKipPanel.kt.headerHeroSpace + rootKipPanel.kt.headerHeight) * rootKipPanel.headerT
-        width: rootKipPanel.boxWidth
-        height: rootKipPanel.kt.headerHeight
-        opacity: rootKipPanel.headerT
-        visible: opacity > 0.01
-        kipTheme: rootKipPanel.kt
-        service: rootKipPanel.service
-        iconFontFamily: rootKipPanel.theme.iconFontFamily
-        reveal: rootKipPanel.headerT
-        helpOpen: rootKipPanel.shortcutsOpen
-
-        onHelpClicked: {
-            rootKipPanel.shortcutsOpen = !rootKipPanel.shortcutsOpen;
-            promptInput.forceActiveFocus();
-        }
-    }
-
-    // Body: unfolds downward under the input, clipped while it grows.
-    Item {
-        id: body
-
-        x: rootKipPanel.boxX
-        y: rootKipPanel.boxY + rootKipPanel.boxHeight + rootKipPanel.kt.bodyGap
-        width: rootKipPanel.boxWidth
-        height: rootKipPanel.bodyAreaHeight * rootKipPanel.bodyT
-        opacity: rootKipPanel.bodyT
-        visible: height > 0.5
-        clip: true
-
-        Column {
-            id: bodyContent
-
-            width: parent.width
-            spacing: 10
-
-            // Recognized command with an argument slot (/ask, /notes). Not for
-            // /app: the launcher's toolbar and hints already say all of it.
             Column {
-                width: parent.width
-                spacing: 6
-                visible: rootKipPanel.contentState === "compose" && rootKipPanel.parsed.mode === "ready" && rootKipPanel.parsed.command !== null && rootKipPanel.parsed.command.takesArgument && !rootKipPanel.appsMode
+                id: bodyContent
 
+                width: parent.width
+                spacing: 10
+
+                // Recognized command with an argument slot (/ask, /notes). Not for
+                // /app: the launcher's toolbar and hints already say all of it.
+                Column {
+                    width: parent.width
+                    spacing: 6
+                    visible: rootKipPanel.contentState === "compose" && rootKipPanel.parsed.mode === "ready" && rootKipPanel.parsed.command !== null && rootKipPanel.parsed.command.takesArgument && !rootKipPanel.appsMode
+
+                    Row {
+                        spacing: 8
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: rootKipPanel.parsed.command ? rootKipPanel.parsed.command.icon : ""
+                            color: rootKipPanel.kt.accentColor
+                            font.family: rootKipPanel.theme.iconFontFamily
+                            font.pixelSize: rootKipPanel.kt.iconPixelSize
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: rootKipPanel.parsed.command ? rootKipPanel.parsed.command.label : ""
+                            color: rootKipPanel.kt.primaryTextColor
+                            font.pixelSize: rootKipPanel.kt.bodyPixelSize + 1
+                            font.bold: true
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: rootKipPanel.parsed.command ? rootKipPanel.parsed.command.sourceHint : ""
+                            color: rootKipPanel.kt.tertiaryAccentColor
+                            font.pixelSize: rootKipPanel.kt.metaPixelSize
+                        }
+                    }
+
+                    Text {
+                        width: parent.width
+                        text: rootKipPanel.parsed.command ? rootKipPanel.parsed.command.description + " " + rootKipPanel.parsed.command.helper : ""
+                        color: rootKipPanel.kt.primaryTextColor
+                        font.pixelSize: rootKipPanel.kt.bodyPixelSize
+                        wrapMode: Text.WordWrap
+                    }
+                }
+
+                KipAppView {
+                    id: appView
+
+                    width: parent.width
+                    visible: rootKipPanel.appsMode
+                    kipTheme: rootKipPanel.kt
+                    apps: rootKipPanel.apps
+                    iconFontFamily: rootKipPanel.theme.iconFontFamily
+                    sections: rootKipPanel.appSections
+                    searching: rootKipPanel.appsQuery.length > 0
+                    selectedIndex: rootKipPanel.appIndex
+                    maxHeight: rootKipPanel.maxBodyHeight * 0.85
+
+                    onActivated: index => {
+                        rootKipPanel.appIndex = index;
+                        rootKipPanel.launchSelectedApp();
+                    }
+                }
+
+                // Command palette: "/", partial commands, unknown commands, /help.
+                Column {
+                    width: parent.width
+                    spacing: rootKipPanel.kt.rowGap
+                    visible: rootKipPanel.paletteVisible
+
+                    Repeater {
+                        model: rootKipPanel.paletteItems
+
+                        Rectangle {
+                            id: commandRow
+
+                            required property var modelData
+                            required property int index
+
+                            readonly property bool selected: index === rootKipPanel.paletteIndex
+
+                            width: parent.width
+                            height: rootKipPanel.kt.commandRowHeight
+                            radius: rootKipPanel.kt.rowRadius
+                            color: selected ? rootKipPanel.kt.selectedRowColor : (commandMouse.containsMouse ? rootKipPanel.kt.hoveredRowColor : "transparent")
+                            border.width: selected ? 1 : 0
+                            border.color: rootKipPanel.kt.focusBorderColor
+
+                            Row {
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: 10
+                                spacing: 10
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 22
+                                    text: commandRow.modelData.icon
+                                    color: rootKipPanel.kt.accentColor
+                                    font.family: rootKipPanel.theme.iconFontFamily
+                                    font.pixelSize: rootKipPanel.kt.iconPixelSize
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 90
+                                    text: "/" + commandRow.modelData.name
+                                    color: rootKipPanel.kt.primaryTextColor
+                                    font.pixelSize: rootKipPanel.kt.bodyPixelSize
+                                    font.bold: true
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: commandRow.width - 160
+                                    text: commandRow.modelData.description
+                                    color: rootKipPanel.kt.secondaryTextColor
+                                    font.pixelSize: rootKipPanel.kt.bodyPixelSize - 1
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            MouseArea {
+                                id: commandMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: {
+                                    rootKipPanel.paletteIndex = commandRow.index;
+                                    rootKipPanel.complete(commandRow.modelData);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Service status line: real events only (mock events in Phase 1).
                 Row {
                     spacing: 8
+                    visible: rootKipPanel.contentState === "service"
 
-                    Text {
+                    Row {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: rootKipPanel.parsed.command ? rootKipPanel.parsed.command.icon : ""
-                        color: rootKipPanel.kt.accentColor
-                        font.family: rootKipPanel.theme.iconFontFamily
-                        font.pixelSize: rootKipPanel.kt.iconPixelSize
+                        spacing: 4
+                        visible: rootKipPanel.service.busy
+
+                        Repeater {
+                            model: 3
+
+                            Rectangle {
+                                id: dot
+
+                                required property int index
+
+                                width: 5
+                                height: 5
+                                radius: 3
+                                color: rootKipPanel.kt.accentColor
+
+                                SequentialAnimation on opacity {
+                                    running: rootKipPanel.service.busy && !rootKipPanel.kt.reducedMotion
+                                    loops: Animation.Infinite
+
+                                    PauseAnimation {
+                                        duration: dot.index * 120
+                                    }
+                                    NumberAnimation {
+                                        from: 0.25
+                                        to: 1
+                                        duration: 260
+                                    }
+                                    NumberAnimation {
+                                        from: 1
+                                        to: 0.25
+                                        duration: 260
+                                    }
+                                    PauseAnimation {
+                                        duration: (2 - dot.index) * 120
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: rootKipPanel.parsed.command ? rootKipPanel.parsed.command.label : ""
-                        color: rootKipPanel.kt.primaryTextColor
-                        font.pixelSize: rootKipPanel.kt.bodyPixelSize + 1
-                        font.bold: true
-                    }
-
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: rootKipPanel.parsed.command ? rootKipPanel.parsed.command.sourceHint : ""
+                        text: rootKipPanel.statusLabel()
                         color: rootKipPanel.kt.tertiaryAccentColor
                         font.pixelSize: rootKipPanel.kt.metaPixelSize
                     }
@@ -714,761 +909,620 @@ PanelWindow {
 
                 Text {
                     width: parent.width
-                    text: rootKipPanel.parsed.command ? rootKipPanel.parsed.command.description + " " + rootKipPanel.parsed.command.helper : ""
-                    color: rootKipPanel.kt.primaryTextColor
+                    visible: rootKipPanel.contentState === "service" && rootKipPanel.service.status === "error"
+                    text: rootKipPanel.service.errorText
+                    color: rootKipPanel.kt.errorColor
                     font.pixelSize: rootKipPanel.kt.bodyPixelSize
                     wrapMode: Text.WordWrap
                 }
-            }
 
-            KipAppView {
-                id: appView
+                // Ask sources come before the answer: evidence first, prose second.
+                KipResultList {
+                    width: parent.width
+                    height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * (rootKipPanel.service.kind === "search" ? 0.8 : 0.4))
+                    visible: rootKipPanel.resultsVisible
+                    kipTheme: rootKipPanel.kt
+                    results: rootKipPanel.service.results
+                    compact: rootKipPanel.service.kind === "ask"
+                    currentIndex: rootKipPanel.resultIndex
 
-                width: parent.width
-                visible: rootKipPanel.appsMode
-                kipTheme: rootKipPanel.kt
-                apps: rootKipPanel.apps
-                iconFontFamily: rootKipPanel.theme.iconFontFamily
-                sections: rootKipPanel.appSections
-                searching: rootKipPanel.appsQuery.length > 0
-                selectedIndex: rootKipPanel.appIndex
-                maxHeight: rootKipPanel.maxBodyHeight * 0.85
-
-                onActivated: index => {
-                    rootKipPanel.appIndex = index;
-                    rootKipPanel.launchSelectedApp();
-                }
-            }
-
-            // Command palette: "/", partial commands, unknown commands, /help.
-            Column {
-                width: parent.width
-                spacing: rootKipPanel.kt.rowGap
-                visible: rootKipPanel.paletteVisible
-
-                Repeater {
-                    model: rootKipPanel.paletteItems
-
-                    Rectangle {
-                        id: commandRow
-
-                        required property var modelData
-                        required property int index
-
-                        readonly property bool selected: index === rootKipPanel.paletteIndex
-
-                        width: parent.width
-                        height: rootKipPanel.kt.commandRowHeight
-                        radius: rootKipPanel.kt.rowRadius
-                        color: selected ? rootKipPanel.kt.selectedRowColor : (commandMouse.containsMouse ? rootKipPanel.kt.hoveredRowColor : "transparent")
-                        border.width: selected ? 1 : 0
-                        border.color: rootKipPanel.kt.focusBorderColor
-
-                        Row {
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: 10
-                            spacing: 10
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 22
-                                text: commandRow.modelData.icon
-                                color: rootKipPanel.kt.accentColor
-                                font.family: rootKipPanel.theme.iconFontFamily
-                                font.pixelSize: rootKipPanel.kt.iconPixelSize
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 90
-                                text: "/" + commandRow.modelData.name
-                                color: rootKipPanel.kt.primaryTextColor
-                                font.pixelSize: rootKipPanel.kt.bodyPixelSize
-                                font.bold: true
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: commandRow.width - 160
-                                text: commandRow.modelData.description
-                                color: rootKipPanel.kt.secondaryTextColor
-                                font.pixelSize: rootKipPanel.kt.bodyPixelSize - 1
-                                elide: Text.ElideRight
-                            }
-                        }
-
-                        MouseArea {
-                            id: commandMouse
-
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: {
-                                rootKipPanel.paletteIndex = commandRow.index;
-                                rootKipPanel.complete(commandRow.modelData);
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Service status line: real events only (mock events in Phase 1).
-            Row {
-                spacing: 8
-                visible: rootKipPanel.contentState === "service"
-
-                Row {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-                    visible: rootKipPanel.service.busy
-
-                    Repeater {
-                        model: 3
-
-                        Rectangle {
-                            id: dot
-
-                            required property int index
-
-                            width: 5
-                            height: 5
-                            radius: 3
-                            color: rootKipPanel.kt.accentColor
-
-                            SequentialAnimation on opacity {
-                                running: rootKipPanel.service.busy && !rootKipPanel.kt.reducedMotion
-                                loops: Animation.Infinite
-
-                                PauseAnimation {
-                                    duration: dot.index * 120
-                                }
-                                NumberAnimation {
-                                    from: 0.25
-                                    to: 1
-                                    duration: 260
-                                }
-                                NumberAnimation {
-                                    from: 1
-                                    to: 0.25
-                                    duration: 260
-                                }
-                                PauseAnimation {
-                                    duration: (2 - dot.index) * 120
-                                }
-                            }
-                        }
+                    onActivated: index => {
+                        rootKipPanel.resultIndex = index;
+                        rootKipPanel.activateResult();
                     }
                 }
 
                 Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: rootKipPanel.statusLabel()
-                    color: rootKipPanel.kt.tertiaryAccentColor
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "icons"
+                    text: iconsCommand.status()
+                    color: rootKipPanel.icons.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
                     font.pixelSize: rootKipPanel.kt.metaPixelSize
+                    elide: Text.ElideMiddle
                 }
-            }
 
-            Text {
-                width: parent.width
-                visible: rootKipPanel.contentState === "service" && rootKipPanel.service.status === "error"
-                text: rootKipPanel.service.errorText
-                color: rootKipPanel.kt.errorColor
-                font.pixelSize: rootKipPanel.kt.bodyPixelSize
-                wrapMode: Text.WordWrap
-            }
-
-            // Ask sources come before the answer: evidence first, prose second.
-            KipResultList {
-                width: parent.width
-                height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * (rootKipPanel.service.kind === "search" ? 0.8 : 0.4))
-                visible: rootKipPanel.resultsVisible
-                kipTheme: rootKipPanel.kt
-                results: rootKipPanel.service.results
-                compact: rootKipPanel.service.kind === "ask"
-                currentIndex: rootKipPanel.resultIndex
-
-                onActivated: index => {
-                    rootKipPanel.resultIndex = index;
-                    rootKipPanel.activateResult();
+                // /last: newest screenshots. One gets a big preview, more get a grid.
+                Text {
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "shots"
+                    text: shotsCommand.status()
+                    color: rootKipPanel.shots.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize
+                    elide: Text.ElideMiddle
                 }
-            }
 
-            Text {
-                width: parent.width
-                visible: rootKipPanel.contentState === "icons"
-                text: iconsCommand.status()
-                color: rootKipPanel.icons.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
-                font.pixelSize: rootKipPanel.kt.metaPixelSize
-                elide: Text.ElideMiddle
-            }
-
-            // /last: newest screenshots. One gets a big preview, more get a grid.
-            Text {
-                width: parent.width
-                visible: rootKipPanel.contentState === "shots"
-                text: shotsCommand.status()
-                color: rootKipPanel.shots.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
-                font.pixelSize: rootKipPanel.kt.metaPixelSize
-                elide: Text.ElideMiddle
-            }
-
-            // /fd: files and folders, best guesses first.
-            Text {
-                width: parent.width
-                visible: rootKipPanel.contentState === "files"
-                text: filesCommand.status()
-                color: rootKipPanel.files.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
-                font.pixelSize: rootKipPanel.kt.metaPixelSize
-                elide: Text.ElideMiddle
-            }
-
-            KipResultList {
-                width: parent.width
-                height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.75)
-                visible: filesCommand.listVisible
-                kipTheme: rootKipPanel.kt
-                results: filesCommand.shown
-                compact: true
-                currentIndex: filesCommand.index
-
-                onActivated: index => {
-                    filesCommand.index = index;
-                    filesCommand.activate();
+                // /fd: files and folders, best guesses first.
+                Text {
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "files"
+                    text: filesCommand.status()
+                    color: rootKipPanel.files.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize
+                    elide: Text.ElideMiddle
                 }
-            }
-
-            // /qreep: curated IPC actions, grouped, raw call on the right.
-            Text {
-                width: parent.width
-                visible: rootKipPanel.contentState === "qreep"
-                text: qreepCommand.status()
-                color: rootKipPanel.qreep.status === "error" || rootKipPanel.qreep.callStatus === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
-                font.pixelSize: rootKipPanel.kt.metaPixelSize
-                elide: Text.ElideMiddle
-            }
-
-            KipQreepList {
-                width: parent.width
-                height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.7)
-                visible: qreepCommand.listVisible
-                kipTheme: rootKipPanel.kt
-                iconFontFamily: rootKipPanel.theme.iconFontFamily
-                groupIcons: rootKipPanel.qreep.groupIcons
-                results: rootKipPanel.qreep.results
-                currentIndex: qreepCommand.index
-
-                onActivated: index => {
-                    qreepCommand.index = index;
-                    qreepCommand.submit();
-                }
-            }
-
-            // /qreep toggle list: the items of a catalog `toggles` action.
-            KipQreepToggleList {
-                width: parent.width
-                height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.7)
-                visible: qreepCommand.toggleMode && rootKipPanel.qreep.toggleResults.length > 0
-                kipTheme: rootKipPanel.kt
-                iconFontFamily: rootKipPanel.theme.iconFontFamily
-                items: rootKipPanel.qreep.toggleResults
-                title: qreepCommand.toggleMode ? rootKipPanel.qreep.toggleEntry.title : ""
-                icon: qreepCommand.toggleMode ? rootKipPanel.qreep.toggleEntry.icon : ""
-                currentIndex: qreepCommand.toggleIndex
-
-                onActivated: index => {
-                    qreepCommand.toggleIndex = index;
-                    qreepCommand.submit();
-                }
-            }
-
-            // What a returning call said, selectable for Ctrl+C.
-            TextEdit {
-                width: parent.width
-                visible: rootKipPanel.contentState === "qreep" && rootKipPanel.qreep.callOutput.length > 0
-                text: rootKipPanel.qreep.callOutput
-                readOnly: true
-                selectByMouse: true
-                wrapMode: TextEdit.Wrap
-                color: rootKipPanel.qreep.callStatus === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.primaryTextColor
-                font.family: rootKipPanel.kt.monoFontFamily
-                font.pixelSize: rootKipPanel.kt.metaPixelSize + 2
-            }
-
-            // /mox: Mox's curated IPC, and what he answered (feeling, mostly).
-            Text {
-                width: parent.width
-                visible: rootKipPanel.contentState === "mox"
-                text: moxCommand.status()
-                color: rootKipPanel.mox.status === "error" || rootKipPanel.mox.callStatus === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
-                font.pixelSize: rootKipPanel.kt.metaPixelSize
-                elide: Text.ElideMiddle
-            }
-
-            KipQreepList {
-                width: parent.width
-                height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.7)
-                visible: moxCommand.listVisible
-                kipTheme: rootKipPanel.kt
-                iconFontFamily: rootKipPanel.theme.iconFontFamily
-                groupIcons: rootKipPanel.mox.groupIcons
-                results: rootKipPanel.mox.results
-                currentIndex: moxCommand.index
-
-                onActivated: index => {
-                    moxCommand.index = index;
-                    moxCommand.submit();
-                }
-            }
-
-            TextEdit {
-                width: parent.width
-                visible: rootKipPanel.contentState === "mox" && rootKipPanel.mox.callOutput.length > 0
-                text: rootKipPanel.mox.callOutput
-                readOnly: true
-                selectByMouse: true
-                wrapMode: TextEdit.Wrap
-                color: rootKipPanel.mox.callStatus === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.primaryTextColor
-                font.family: rootKipPanel.kt.monoFontFamily
-                font.pixelSize: rootKipPanel.kt.metaPixelSize + 2
-            }
-
-            // /rg: matching lines, path:line with the line itself underneath.
-            Text {
-                width: parent.width
-                visible: rootKipPanel.contentState === "grep"
-                text: grepCommand.status()
-                color: rootKipPanel.grep.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
-                font.pixelSize: rootKipPanel.kt.metaPixelSize
-                elide: Text.ElideMiddle
-            }
-
-            KipResultList {
-                width: parent.width
-                height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.75)
-                visible: grepCommand.listVisible
-                kipTheme: rootKipPanel.kt
-                results: rootKipPanel.grep.results
-                currentIndex: grepCommand.index
-
-                onActivated: index => {
-                    grepCommand.index = index;
-                    grepCommand.activate();
-                }
-            }
-
-            // /browse: one folder, names only; the folder itself is in the input.
-            Text {
-                width: parent.width
-                visible: rootKipPanel.contentState === "browse"
-                text: browseCommand.status()
-                color: rootKipPanel.browser.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
-                font.pixelSize: rootKipPanel.kt.metaPixelSize
-                elide: Text.ElideMiddle
-            }
-
-            Row {
-                width: parent.width
-                spacing: 8
-                visible: rootKipPanel.contentState === "browse" && rootKipPanel.browser.status !== "error"
 
                 KipResultList {
-                    id: browseList
-
-                    width: rootKipPanel.browser.preview ? Math.round(parent.width * 0.5) : parent.width
-                    // With a preview the height stays put, so the pane does not jump while filtering.
-                    height: rootKipPanel.browser.preview ? rootKipPanel.maxBodyHeight * 0.7 : Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.75)
+                    width: parent.width
+                    height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.75)
+                    visible: filesCommand.listVisible
                     kipTheme: rootKipPanel.kt
-                    results: rootKipPanel.browser.results
+                    results: filesCommand.shown
                     compact: true
-                    currentIndex: browseCommand.index
+                    currentIndex: filesCommand.index
 
                     onActivated: index => {
-                        browseCommand.index = index;
-                        browseCommand.submit(false);
+                        filesCommand.index = index;
+                        filesCommand.activate();
                     }
                 }
 
-                KipBrowsePreview {
-                    width: parent.width - browseList.width - parent.spacing
-                    height: browseList.height
-                    visible: rootKipPanel.browser.preview
+                // /qreep: curated IPC actions, grouped, raw call on the right.
+                Text {
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "qreep"
+                    text: qreepCommand.status()
+                    color: rootKipPanel.qreep.status === "error" || rootKipPanel.qreep.callStatus === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize
+                    elide: Text.ElideMiddle
+                }
+
+                KipQreepList {
+                    width: parent.width
+                    height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.7)
+                    visible: qreepCommand.listVisible
                     kipTheme: rootKipPanel.kt
-                    browser: rootKipPanel.browser
-                }
-            }
+                    iconFontFamily: rootKipPanel.theme.iconFontFamily
+                    groupIcons: rootKipPanel.qreep.groupIcons
+                    results: rootKipPanel.qreep.results
+                    currentIndex: qreepCommand.index
 
-            // /win: windows, most recently focused first, as icons or live previews.
-            KipWindowView {
-                id: windowView
-
-                width: parent.width
-                visible: rootKipPanel.contentState === "windows"
-                kipTheme: rootKipPanel.kt
-                windows: rootKipPanel.windows
-                selectedIndex: windowsCommand.index
-                maxHeight: rootKipPanel.maxBodyHeight * 0.85
-
-                onActivated: index => {
-                    windowsCommand.index = index;
-                    windowsCommand.focusSelected();
-                }
-            }
-
-            // /p: Places' projects, group as the chip, git and quests below.
-            Text {
-                width: parent.width
-                visible: rootKipPanel.contentState === "projects"
-                text: projectsCommand.status()
-                color: rootKipPanel.kt.tertiaryAccentColor
-                font.pixelSize: rootKipPanel.kt.metaPixelSize
-                elide: Text.ElideMiddle
-            }
-
-            KipResultList {
-                width: parent.width
-                height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.75)
-                visible: projectsCommand.listVisible
-                kipTheme: rootKipPanel.kt
-                results: projectsCommand.results
-                currentIndex: projectsCommand.index
-
-                onActivated: index => {
-                    projectsCommand.index = index;
-                    projectsCommand.submit(false);
-                }
-            }
-
-            // /ssh: Places' ssh hosts, reachability as the chip.
-            Text {
-                width: parent.width
-                visible: rootKipPanel.contentState === "ssh"
-                text: sshCommand.status()
-                color: rootKipPanel.kt.tertiaryAccentColor
-                font.pixelSize: rootKipPanel.kt.metaPixelSize
-                elide: Text.ElideMiddle
-            }
-
-            KipResultList {
-                width: parent.width
-                height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.75)
-                visible: sshCommand.listVisible
-                kipTheme: rootKipPanel.kt
-                results: sshCommand.results
-                currentIndex: sshCommand.index
-
-                onActivated: index => {
-                    sshCommand.index = index;
-                    sshCommand.submit(false);
-                }
-            }
-
-            // /keys: Hyprland binds, combo in the chip, description beside it.
-            Text {
-                width: parent.width
-                visible: rootKipPanel.contentState === "keys"
-                text: keysCommand.status()
-                color: rootKipPanel.binds.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
-                font.pixelSize: rootKipPanel.kt.metaPixelSize
-                elide: Text.ElideMiddle
-            }
-
-            KipResultList {
-                width: parent.width
-                height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.75)
-                visible: keysCommand.listVisible
-                kipTheme: rootKipPanel.kt
-                results: rootKipPanel.binds.results
-                compact: true
-                currentIndex: keysCommand.index
-
-                onActivated: index => {
-                    keysCommand.index = index;
-                    keysCommand.submit();
-                }
-            }
-
-            // /run: matching history entries, newest first.
-            KipResultList {
-                width: parent.width
-                height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.4)
-                visible: rootKipPanel.contentState === "run" && rootKipPanel.runner.matches.length > 0 && rootKipPanel.runner.runStatus !== "failed" && rootKipPanel.runner.runStatus !== "exited"
-                kipTheme: rootKipPanel.kt
-                results: rootKipPanel.runner.matches
-                compact: true
-                currentIndex: runCommand.picking ? runCommand.index : -1
-
-                onActivated: index => {
-                    runCommand.index = index;
-                    runCommand.pick();
-                }
-            }
-
-            KipIconGrid {
-                width: parent.width
-                visible: iconsCommand.listVisible
-                kipTheme: rootKipPanel.kt
-                icons: rootKipPanel.icons
-                columns: iconsCommand.columns
-                selectedIndex: iconsCommand.index
-                maxHeight: rootKipPanel.maxBodyHeight * 0.75
-
-                onActivated: index => {
-                    iconsCommand.index = index;
-                    iconsCommand.activate();
-                }
-            }
-
-            KipShotGrid {
-                width: parent.width
-                visible: shotsCommand.listVisible
-                kipTheme: rootKipPanel.kt
-                shots: rootKipPanel.shots
-                columns: shotsCommand.columns
-                selectedIndex: shotsCommand.index
-                maxHeight: rootKipPanel.maxBodyHeight * 0.75
-
-                onActivated: index => {
-                    shotsCommand.index = index;
-                    shotsCommand.activate();
-                }
-            }
-
-            // The retrieved text itself, for when the model's paraphrase of
-            // SQL or code should not be trusted with your evening.
-            Rectangle {
-                id: snippetBox
-
-                readonly property var hit: rootKipPanel.resultsVisible ? rootKipPanel.service.results[rootKipPanel.resultIndex] : null
-
-                width: parent.width
-                height: Math.min(snippetText.implicitHeight + 16, rootKipPanel.kt.snippetMaxHeight)
-                visible: rootKipPanel.showSnippet && hit !== null && hit !== undefined
-                radius: rootKipPanel.kt.rowRadius
-                color: rootKipPanel.kt.inputColor
-                border.width: 1
-                border.color: rootKipPanel.kt.borderColor
-                clip: true
-
-                Flickable {
-                    anchors.fill: parent
-                    anchors.margins: 8
-                    contentHeight: snippetText.implicitHeight
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    Text {
-                        id: snippetText
-
-                        width: parent.width
-                        text: snippetBox.hit ? (snippetBox.hit.snippet || "") : ""
-                        color: rootKipPanel.kt.primaryTextColor
-                        font.family: rootKipPanel.kt.monoFontFamily
-                        font.pixelSize: rootKipPanel.kt.metaPixelSize + 1
-                        wrapMode: Text.WrapAnywhere
-                        textFormat: Text.PlainText
+                    onActivated: index => {
+                        qreepCommand.index = index;
+                        qreepCommand.submit();
                     }
                 }
-            }
 
-            KipAnswerView {
-                id: answerView
+                // /qreep toggle list: the items of a catalog `toggles` action.
+                KipQreepToggleList {
+                    width: parent.width
+                    height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.7)
+                    visible: qreepCommand.toggleMode && rootKipPanel.qreep.toggleResults.length > 0
+                    kipTheme: rootKipPanel.kt
+                    iconFontFamily: rootKipPanel.theme.iconFontFamily
+                    items: rootKipPanel.qreep.toggleResults
+                    title: qreepCommand.toggleMode ? rootKipPanel.qreep.toggleEntry.title : ""
+                    icon: qreepCommand.toggleMode ? rootKipPanel.qreep.toggleEntry.icon : ""
+                    currentIndex: qreepCommand.toggleIndex
 
-                width: parent.width
-                maxHeight: rootKipPanel.answerLimit
-                visible: (rootKipPanel.contentState === "service" && rootKipPanel.service.answer.length > 0) || (answerView.showsDoc && rootKipPanel.docMarkdown.length > 0)
-                kipTheme: rootKipPanel.kt
-                service: rootKipPanel.service
-                showsDoc: rootKipPanel.contentState === "doc" || rootKipPanel.contentState === "run"
-                docMarkdown: rootKipPanel.docMarkdown
-
-                onCopyCodeRequested: code => {
-                    const lines = code.split("\n").length;
-
-                    rootKipPanel.copyRequested(code);
-                    rootKipPanel.notice = "Copied code block (" + lines + (lines === 1 ? " line)." : " lines).");
+                    onActivated: index => {
+                        qreepCommand.toggleIndex = index;
+                        qreepCommand.submit();
+                    }
                 }
-                onFocusReturned: promptInput.forceActiveFocus()
-                onCloseRequested: rootKipPanel.closeRequested()
-                onSubmitRequested: {
-                    promptInput.forceActiveFocus();
-                    rootKipPanel.submit();
+
+                // What a returning call said, selectable for Ctrl+C.
+                TextEdit {
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "qreep" && rootKipPanel.qreep.callOutput.length > 0
+                    text: rootKipPanel.qreep.callOutput
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    color: rootKipPanel.qreep.callStatus === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.primaryTextColor
+                    font.family: rootKipPanel.kt.monoFontFamily
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize + 2
                 }
-                onTyped: text => {
-                    promptInput.forceActiveFocus();
-                    promptInput.insert(promptInput.cursorPosition, text);
+
+                // /mox: Mox's curated IPC, and what he answered (feeling, mostly).
+                Text {
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "mox"
+                    text: moxCommand.status()
+                    color: rootKipPanel.mox.status === "error" || rootKipPanel.mox.callStatus === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize
+                    elide: Text.ElideMiddle
+                }
+
+                KipQreepList {
+                    width: parent.width
+                    height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.7)
+                    visible: moxCommand.listVisible
+                    kipTheme: rootKipPanel.kt
+                    iconFontFamily: rootKipPanel.theme.iconFontFamily
+                    groupIcons: rootKipPanel.mox.groupIcons
+                    results: rootKipPanel.mox.results
+                    currentIndex: moxCommand.index
+
+                    onActivated: index => {
+                        moxCommand.index = index;
+                        moxCommand.submit();
+                    }
+                }
+
+                TextEdit {
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "mox" && rootKipPanel.mox.callOutput.length > 0
+                    text: rootKipPanel.mox.callOutput
+                    readOnly: true
+                    selectByMouse: true
+                    wrapMode: TextEdit.Wrap
+                    color: rootKipPanel.mox.callStatus === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.primaryTextColor
+                    font.family: rootKipPanel.kt.monoFontFamily
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize + 2
+                }
+
+                // /rg: matching lines, path:line with the line itself underneath.
+                Text {
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "grep"
+                    text: grepCommand.status()
+                    color: rootKipPanel.grep.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize
+                    elide: Text.ElideMiddle
+                }
+
+                KipResultList {
+                    width: parent.width
+                    height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.75)
+                    visible: grepCommand.listVisible
+                    kipTheme: rootKipPanel.kt
+                    results: rootKipPanel.grep.results
+                    currentIndex: grepCommand.index
+
+                    onActivated: index => {
+                        grepCommand.index = index;
+                        grepCommand.activate();
+                    }
+                }
+
+                // /browse: one folder, names only; the folder itself is in the input.
+                Text {
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "browse"
+                    text: browseCommand.status()
+                    color: rootKipPanel.browser.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize
+                    elide: Text.ElideMiddle
+                }
+
+                Row {
+                    width: parent.width
+                    spacing: 8
+                    visible: rootKipPanel.contentState === "browse" && rootKipPanel.browser.status !== "error"
+
+                    KipResultList {
+                        id: browseList
+
+                        width: rootKipPanel.browser.preview ? Math.round(parent.width * 0.5) : parent.width
+                        // With a preview the height stays put, so the pane does not jump while filtering.
+                        height: rootKipPanel.browser.preview ? rootKipPanel.maxBodyHeight * 0.7 : Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.75)
+                        kipTheme: rootKipPanel.kt
+                        results: rootKipPanel.browser.results
+                        compact: true
+                        currentIndex: browseCommand.index
+
+                        onActivated: index => {
+                            browseCommand.index = index;
+                            browseCommand.submit(false);
+                        }
+                    }
+
+                    KipBrowsePreview {
+                        width: parent.width - browseList.width - parent.spacing
+                        height: browseList.height
+                        visible: rootKipPanel.browser.preview
+                        kipTheme: rootKipPanel.kt
+                        browser: rootKipPanel.browser
+                    }
+                }
+
+                // /win: windows, most recently focused first, as icons or live previews.
+                KipWindowView {
+                    id: windowView
+
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "windows"
+                    kipTheme: rootKipPanel.kt
+                    windows: rootKipPanel.windows
+                    selectedIndex: windowsCommand.index
+                    maxHeight: rootKipPanel.maxBodyHeight * 0.85
+
+                    onActivated: index => {
+                        windowsCommand.index = index;
+                        windowsCommand.focusSelected();
+                    }
+                }
+
+                // /p: Places' projects, group as the chip, git and quests below.
+                Text {
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "projects"
+                    text: projectsCommand.status()
+                    color: rootKipPanel.kt.tertiaryAccentColor
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize
+                    elide: Text.ElideMiddle
+                }
+
+                KipResultList {
+                    width: parent.width
+                    height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.75)
+                    visible: projectsCommand.listVisible
+                    kipTheme: rootKipPanel.kt
+                    results: projectsCommand.results
+                    currentIndex: projectsCommand.index
+
+                    onActivated: index => {
+                        projectsCommand.index = index;
+                        projectsCommand.submit(false);
+                    }
+                }
+
+                // /ssh: Places' ssh hosts, reachability as the chip.
+                Text {
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "ssh"
+                    text: sshCommand.status()
+                    color: rootKipPanel.kt.tertiaryAccentColor
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize
+                    elide: Text.ElideMiddle
+                }
+
+                KipResultList {
+                    width: parent.width
+                    height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.75)
+                    visible: sshCommand.listVisible
+                    kipTheme: rootKipPanel.kt
+                    results: sshCommand.results
+                    currentIndex: sshCommand.index
+
+                    onActivated: index => {
+                        sshCommand.index = index;
+                        sshCommand.submit(false);
+                    }
+                }
+
+                // /keys: Hyprland binds, combo in the chip, description beside it.
+                Text {
+                    width: parent.width
+                    visible: rootKipPanel.contentState === "keys"
+                    text: keysCommand.status()
+                    color: rootKipPanel.binds.status === "error" ? rootKipPanel.kt.errorColor : rootKipPanel.kt.tertiaryAccentColor
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize
+                    elide: Text.ElideMiddle
+                }
+
+                KipResultList {
+                    width: parent.width
+                    height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.75)
+                    visible: keysCommand.listVisible
+                    kipTheme: rootKipPanel.kt
+                    results: rootKipPanel.binds.results
+                    compact: true
+                    currentIndex: keysCommand.index
+
+                    onActivated: index => {
+                        keysCommand.index = index;
+                        keysCommand.submit();
+                    }
+                }
+
+                // /run: matching history entries, newest first.
+                KipResultList {
+                    width: parent.width
+                    height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.4)
+                    visible: rootKipPanel.contentState === "run" && rootKipPanel.runner.matches.length > 0 && rootKipPanel.runner.runStatus !== "failed" && rootKipPanel.runner.runStatus !== "exited"
+                    kipTheme: rootKipPanel.kt
+                    results: rootKipPanel.runner.matches
+                    compact: true
+                    currentIndex: runCommand.picking ? runCommand.index : -1
+
+                    onActivated: index => {
+                        runCommand.index = index;
+                        runCommand.pick();
+                    }
+                }
+
+                KipIconGrid {
+                    width: parent.width
+                    visible: iconsCommand.listVisible
+                    kipTheme: rootKipPanel.kt
+                    icons: rootKipPanel.icons
+                    columns: iconsCommand.columns
+                    selectedIndex: iconsCommand.index
+                    maxHeight: rootKipPanel.maxBodyHeight * 0.75
+
+                    onActivated: index => {
+                        iconsCommand.index = index;
+                        iconsCommand.activate();
+                    }
+                }
+
+                KipShotGrid {
+                    width: parent.width
+                    visible: shotsCommand.listVisible
+                    kipTheme: rootKipPanel.kt
+                    shots: rootKipPanel.shots
+                    columns: shotsCommand.columns
+                    selectedIndex: shotsCommand.index
+                    maxHeight: rootKipPanel.maxBodyHeight * 0.75
+
+                    onActivated: index => {
+                        shotsCommand.index = index;
+                        shotsCommand.activate();
+                    }
+                }
+
+                // The retrieved text itself, for when the model's paraphrase of
+                // SQL or code should not be trusted with your evening.
+                Rectangle {
+                    id: snippetBox
+
+                    readonly property var hit: rootKipPanel.resultsVisible ? rootKipPanel.service.results[rootKipPanel.resultIndex] : null
+
+                    width: parent.width
+                    height: Math.min(snippetText.implicitHeight + 16, rootKipPanel.kt.snippetMaxHeight)
+                    visible: rootKipPanel.showSnippet && hit !== null && hit !== undefined
+                    radius: rootKipPanel.kt.rowRadius
+                    color: rootKipPanel.kt.inputColor
+                    border.width: 1
+                    border.color: rootKipPanel.kt.borderColor
+                    clip: true
+
+                    Flickable {
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        contentHeight: snippetText.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        Text {
+                            id: snippetText
+
+                            width: parent.width
+                            text: snippetBox.hit ? (snippetBox.hit.snippet || "") : ""
+                            color: rootKipPanel.kt.primaryTextColor
+                            font.family: rootKipPanel.kt.monoFontFamily
+                            font.pixelSize: rootKipPanel.kt.metaPixelSize + 1
+                            wrapMode: Text.WrapAnywhere
+                            textFormat: Text.PlainText
+                        }
+                    }
+                }
+
+                KipAnswerView {
+                    id: answerView
+
+                    width: parent.width
+                    maxHeight: rootKipPanel.answerLimit
+                    visible: (rootKipPanel.contentState === "service" && rootKipPanel.service.answer.length > 0) || (answerView.showsDoc && rootKipPanel.docMarkdown.length > 0)
+                    kipTheme: rootKipPanel.kt
+                    service: rootKipPanel.service
+                    showsDoc: rootKipPanel.contentState === "doc" || rootKipPanel.contentState === "run"
+                    docMarkdown: rootKipPanel.docMarkdown
+
+                    onCopyCodeRequested: code => {
+                        const lines = code.split("\n").length;
+
+                        rootKipPanel.copyRequested(code);
+                        rootKipPanel.notice = "Copied code block (" + lines + (lines === 1 ? " line)." : " lines).");
+                    }
+                    onFocusReturned: promptInput.forceActiveFocus()
+                    onCloseRequested: rootKipPanel.closeRequested()
+                    onSubmitRequested: {
+                        promptInput.forceActiveFocus();
+                        rootKipPanel.submit();
+                    }
+                    onTyped: text => {
+                        promptInput.forceActiveFocus();
+                        promptInput.insert(promptInput.cursorPosition, text);
+                    }
+                }
+
+                // /calc: history, newest first, narrowed by what is typed.
+                KipResultList {
+                    width: parent.width
+                    height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.45)
+                    visible: rootKipPanel.calcHistoryVisible
+                    compact: true
+                    kipTheme: rootKipPanel.kt
+                    // ↻ marks results that depend on the clock (today, now, ...).
+                    results: rootKipPanel.calcHistoryItems.map(item => ({
+                                origin: (rootKipPanel.calc.timeDependent(item) ? "↻ " : "") + rootKipPanel.calc.ago(item.time),
+                                originColor: rootKipPanel.calc.timeDependent(item) ? rootKipPanel.kt.warningColor : undefined,
+                                folder: item.expression + "  =  ",
+                                file: item.result,
+                                excerpt: ""
+                            }))
+                    currentIndex: Math.max(0, rootKipPanel.calcHistoryIndex)
+                    selectedIndex: rootKipPanel.calcHistoryIndex
+
+                    onActivated: index => {
+                        rootKipPanel.calcHistoryIndex = index;
+                        rootKipPanel.submit(false);
+                    }
+                }
+
+                Text {
+                    id: noticeText
+
+                    width: parent.width
+                    visible: rootKipPanel.notice.length > 0
+                    text: rootKipPanel.notice
+                    color: rootKipPanel.kt.warningColor
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize + 1
+                    wrapMode: Text.WordWrap
+                }
+
+                Text {
+                    id: hintsText
+
+                    width: parent.width
+                    text: rootKipPanel.keyHints()
+                    color: rootKipPanel.kt.secondaryTextColor
+                    font.pixelSize: rootKipPanel.kt.metaPixelSize
+                    elide: Text.ElideRight
                 }
             }
 
-            // /calc: history, newest first, narrowed by what is typed.
-            KipResultList {
-                width: parent.width
-                height: Math.min(contentHeight, rootKipPanel.maxBodyHeight * 0.45)
-                visible: rootKipPanel.calcHistoryVisible
-                compact: true
-                kipTheme: rootKipPanel.kt
-                // ↻ marks results that depend on the clock (today, now, ...).
-                results: rootKipPanel.calcHistoryItems.map(item => ({
-                            origin: (rootKipPanel.calc.timeDependent(item) ? "↻ " : "") + rootKipPanel.calc.ago(item.time),
-                            originColor: rootKipPanel.calc.timeDependent(item) ? rootKipPanel.kt.warningColor : undefined,
-                            folder: item.expression + "  =  ",
-                            file: item.result,
-                            excerpt: ""
-                        }))
-                currentIndex: Math.max(0, rootKipPanel.calcHistoryIndex)
-                selectedIndex: rootKipPanel.calcHistoryIndex
-
-                onActivated: index => {
-                    rootKipPanel.calcHistoryIndex = index;
-                    rootKipPanel.submit(false);
-                }
-            }
-
-            Text {
-                id: noticeText
-
-                width: parent.width
-                visible: rootKipPanel.notice.length > 0
-                text: rootKipPanel.notice
-                color: rootKipPanel.kt.warningColor
-                font.pixelSize: rootKipPanel.kt.metaPixelSize + 1
-                wrapMode: Text.WordWrap
-            }
-
-            Text {
-                id: hintsText
-
-                width: parent.width
-                text: rootKipPanel.keyHints()
-                color: rootKipPanel.kt.secondaryTextColor
-                font.pixelSize: rootKipPanel.kt.metaPixelSize
-                elide: Text.ElideRight
-            }
-        }
-
-        // Action chooser floats over the lists instead of queueing after
-        // them: a full grid fills the body limit, and a menu clipped below
-        // it is not much of a menu. Centered above the key hints, with a
-        // shadow so it reads as a layer and not as one more grid row.
-        // While the chooser asks, the list behind it steps back; a click on it cancels.
-        Rectangle {
-            anchors.fill: parent
-            z: 1
-            color: rootKipPanel.kt.chooserScrimColor
-            opacity: rootKipPanel.chooserHit !== null ? 1 : 0
-            visible: opacity > 0.01
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: rootKipPanel.kt.reducedMotion ? 0 : rootKipPanel.kt.appFadeDuration
-                }
-            }
-
-            MouseArea {
+            // Action chooser floats over the lists instead of queueing after
+            // them: a full grid fills the body limit, and a menu clipped below
+            // it is not much of a menu. Centered above the key hints, with a
+            // shadow so it reads as a layer and not as one more grid row.
+            // While the chooser asks, the list behind it steps back; a click on it cancels.
+            Rectangle {
                 anchors.fill: parent
-                onClicked: rootKipPanel.chooserHit = null
+                z: 1
+                color: rootKipPanel.kt.chooserScrimColor
+                opacity: rootKipPanel.chooserHit !== null ? 1 : 0
+                visible: opacity > 0.01
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: rootKipPanel.kt.reducedMotion ? 0 : rootKipPanel.kt.appFadeDuration
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: rootKipPanel.chooserHit = null
+                }
+            }
+
+            KipChooser {
+                id: chooserOverlay
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: -(hintsText.height + bodyContent.spacing) / 2
+                width: Math.min(parent.width - 2 * rootKipPanel.kt.chooserOverlayMargin, rootKipPanel.kt.chooserOverlayMaxWidth + (rootKipPanel.chooserPreview.length > 0 ? rootKipPanel.kt.chooserPreviewWidth + 8 : 0))
+                z: 2
+                color: rootKipPanel.kt.chooserColor
+
+                layer.enabled: visible
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    autoPaddingEnabled: true
+                    shadowHorizontalOffset: 0
+                    shadowVerticalOffset: rootKipPanel.kt.chooserShadowOffset
+                    shadowBlur: rootKipPanel.kt.chooserShadowBlur
+                    shadowColor: rootKipPanel.kt.chooserShadowColor
+                }
+                visible: rootKipPanel.chooserHit !== null
+                kipTheme: rootKipPanel.kt
+                iconFontFamily: rootKipPanel.theme.iconFontFamily
+                title: rootKipPanel.chooserTitle
+                options: rootKipPanel.chooserOptions
+                selectedIndex: rootKipPanel.chooserIndex
+                previewSource: rootKipPanel.chooserPreview
+
+                onPicked: index => {
+                    rootKipPanel.chooserIndex = index;
+                    rootKipPanel.confirmChooser();
+                }
             }
         }
 
-        KipChooser {
-            id: chooserOverlay
+        KipInput {
+            id: inputBox
 
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: -(hintsText.height + bodyContent.spacing) / 2
-            width: Math.min(parent.width - 2 * rootKipPanel.kt.chooserOverlayMargin, rootKipPanel.kt.chooserOverlayMaxWidth + (rootKipPanel.chooserPreview.length > 0 ? rootKipPanel.kt.chooserPreviewWidth + 8 : 0))
-            z: 2
-            color: rootKipPanel.kt.chooserColor
-
-            layer.enabled: visible
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                autoPaddingEnabled: true
-                shadowHorizontalOffset: 0
-                shadowVerticalOffset: rootKipPanel.kt.chooserShadowOffset
-                shadowBlur: rootKipPanel.kt.chooserShadowBlur
-                shadowColor: rootKipPanel.kt.chooserShadowColor
-            }
-            visible: rootKipPanel.chooserHit !== null
+            x: rootKipPanel.boxX
+            y: rootKipPanel.boxY
+            width: rootKipPanel.boxWidth
+            height: rootKipPanel.boxHeight
+            radius: rootKipPanel.kt.inputRadius
+            opacity: rootKipPanel.contentT
             kipTheme: rootKipPanel.kt
             iconFontFamily: rootKipPanel.theme.iconFontFamily
-            title: rootKipPanel.chooserTitle
-            options: rootKipPanel.chooserOptions
-            selectedIndex: rootKipPanel.chooserIndex
-            previewSource: rootKipPanel.chooserPreview
+            parsed: rootKipPanel.parsed
+            enterLabel: rootKipPanel.enterLabel()
 
-            onPicked: index => {
-                rootKipPanel.chooserIndex = index;
-                rootKipPanel.confirmChooser();
+            onEdited: {
+                water.drop(water.cursorX, rootKipPanel.kt.waterDropStrength);
+                rootKipPanel.handleTextChanged();
             }
+            onKeyPressed: event => rootKipPanel.handleKey(event)
         }
-    }
 
-    KipInput {
-        id: inputBox
+        // Bottom-edge grip. Drag to raise or lower the height cap; double-click
+        // goes back to the theme default. Longer content uses the room; short
+        // content does not stretch to fill it.
+        MouseArea {
+            id: resizeHandle
 
-        x: rootKipPanel.boxX
-        y: rootKipPanel.boxY
-        width: rootKipPanel.boxWidth
-        height: rootKipPanel.boxHeight
-        radius: rootKipPanel.kt.inputRadius
-        opacity: rootKipPanel.contentT
-        kipTheme: rootKipPanel.kt
-        iconFontFamily: rootKipPanel.theme.iconFontFamily
-        parsed: rootKipPanel.parsed
-        enterLabel: rootKipPanel.enterLabel()
+            property real pressY: 0
+            property real pressLimit: 0
 
-        onEdited: {
-            water.drop(water.cursorX, rootKipPanel.kt.waterDropStrength);
-            rootKipPanel.handleTextChanged();
-        }
-        onKeyPressed: event => rootKipPanel.handleKey(event)
-    }
+            x: card.x + card.width * 0.25
+            y: card.y + card.height - height / 2
+            width: card.width * 0.5
+            height: 14
+            visible: rootKipPanel.bodyT >= 1 && rootKipPanel.panelOpen
+            hoverEnabled: true
+            cursorShape: Qt.SizeVerCursor
+            preventStealing: true
 
-    // Bottom-edge grip. Drag to raise or lower the height cap; double-click
-    // goes back to the theme default. Longer content uses the room; short
-    // content does not stretch to fill it.
-    MouseArea {
-        id: resizeHandle
+            onPressed: mouse => {
+                pressY = mapToItem(null, mouse.x, mouse.y).y;
+                pressLimit = rootKipPanel.maxBodyHeight;
+                rootKipPanel.resizing = true;
+            }
+            onPositionChanged: mouse => {
+                if (!pressed)
+                    return;
 
-        property real pressY: 0
-        property real pressLimit: 0
+                const delta = mapToItem(null, mouse.x, mouse.y).y - pressY;
 
-        x: card.x + card.width * 0.25
-        y: card.y + card.height - height / 2
-        width: card.width * 0.5
-        height: 14
-        visible: rootKipPanel.bodyT >= 1 && rootKipPanel.panelOpen
-        hoverEnabled: true
-        cursorShape: Qt.SizeVerCursor
-        preventStealing: true
+                rootKipPanel.bodyLimitRequested(Math.max(rootKipPanel.kt.minBodyHeight, Math.min(rootKipPanel.availableBodyHeight, pressLimit + delta)));
+            }
+            onReleased: rootKipPanel.resizing = false
+            onCanceled: rootKipPanel.resizing = false
+            onDoubleClicked: rootKipPanel.bodyLimitRequested(0)
 
-        onPressed: mouse => {
-            pressY = mapToItem(null, mouse.x, mouse.y).y;
-            pressLimit = rootKipPanel.maxBodyHeight;
-            rootKipPanel.resizing = true;
-        }
-        onPositionChanged: mouse => {
-            if (!pressed)
-                return;
-
-            const delta = mapToItem(null, mouse.x, mouse.y).y - pressY;
-
-            rootKipPanel.bodyLimitRequested(Math.max(rootKipPanel.kt.minBodyHeight, Math.min(rootKipPanel.availableBodyHeight, pressLimit + delta)));
-        }
-        onReleased: rootKipPanel.resizing = false
-        onCanceled: rootKipPanel.resizing = false
-        onDoubleClicked: rootKipPanel.bodyLimitRequested(0)
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: 44
-            height: 4
-            radius: 2
-            color: resizeHandle.pressed || resizeHandle.containsMouse ? rootKipPanel.kt.accentColor : rootKipPanel.kt.borderColor
-            opacity: resizeHandle.pressed || resizeHandle.containsMouse ? 1 : 0.7
+            Rectangle {
+                anchors.centerIn: parent
+                width: 44
+                height: 4
+                radius: 2
+                color: resizeHandle.pressed || resizeHandle.containsMouse ? rootKipPanel.kt.accentColor : rootKipPanel.kt.borderColor
+                opacity: resizeHandle.pressed || resizeHandle.containsMouse ? 1 : 0.7
+            }
         }
     }
 
     function animateTo(target) {
         progressAnimation.stop();
+        meltAnimation.stop();
+
+        const melting = target <= 0 && openProgress >= kt.meltFrom && !kt.reducedMotion;
+
+        // Reopened while melting: it flows back up.
+        if (melting || melt > 0) {
+            meltAnimation.from = melt;
+            meltAnimation.to = melting ? 1 : 0;
+            meltAnimation.duration = Math.max(1, Math.round(kt.meltDuration * Math.abs(meltAnimation.to - melt)));
+            meltAnimation.start();
+        }
+        if (melting)
+            return;
 
         const distance = Math.abs(target - openProgress);
 

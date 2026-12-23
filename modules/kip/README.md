@@ -21,6 +21,7 @@ modules/kip/
 ├── KipWater.qml       # the picture at the top: moving water, ripples, the floating robot
 ├── KipWater.js        # its wave maths, tested in tests/tst_kip_water.qml
 ├── KipDrop.js         # outlines of the opening drop and the card, tested in tests/tst_kip_drop.qml
+├── KipBlob.frag       # the closing melt; KipBlob.frag.qsb is its compiled form, rebuild it after edits
 ├── KipAnswerView.qml  # answer/doc viewer: throttled render, follow, Copy links
 ├── KipCommands.qml    # command registry + parse(text)
 ├── KipMessages.qml    # event-keyed microcopy, picked on state entry
@@ -179,8 +180,10 @@ edge springs back flat, so nothing of it is left at rest. The slices of
 `openProgress` are the `*T` properties in `KipPanel.qml`; the outlines come from
 `KipDrop.js`.
 
-Closing animates the same number back to 0, faster. A toggle mid-animation just
-reverses direction, so there is no state machine to wedge. Content state
+Closing melts the card: `melt` (0 → 1) drives `KipBlob.frag`, which blurs
+the finished picture into oil, gathers it into blobs and sinks them off the screen. Reopening
+mid-melt flows back up. Closing before the card is there (`meltFrom`) runs
+`openProgress` backwards instead. Content state
 (`ready → processing → results/error`) is separate from motion.
 
 The input box has keyboard focus from the first frame, so you can type while the

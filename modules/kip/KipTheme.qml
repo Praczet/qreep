@@ -34,6 +34,9 @@ QtObject {
 
     // Everything runs on openProgress: signalEnd is the end of the first fade, snapAt
     // the moment the drop breaks off. The input takes keys from the first frame.
+    // Closing a card that is open at least this far melts it into oil.
+    readonly property real meltFrom: 0.85
+    readonly property int meltDuration: 1000
     readonly property real signalEnd: 0.08
     readonly property real snapAt: 0.42
 

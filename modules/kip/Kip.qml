@@ -325,7 +325,7 @@ Scope {
     Timer {
         id: unloadGuard
 
-        interval: rootKip.theme.modules.kip.closeDuration + 300
+        interval: Math.max(rootKip.theme.modules.kip.closeDuration, rootKip.theme.modules.kip.meltDuration) + 300
         repeat: false
         onTriggered: {
             if (!rootKip.open)
