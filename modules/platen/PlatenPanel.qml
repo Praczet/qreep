@@ -18,6 +18,8 @@ PanelWindow {
     readonly property alias desk: desk
 
     signal closeRequested
+    signal announced(string title, string message)
+    signal draftRequested(string id, string template)
     signal journalRequested
     signal moveRequested
     signal pageRequested(string page, string line)
@@ -52,6 +54,8 @@ PanelWindow {
         shown: rootPlatenPanel.panelOpen
 
         onCloseRequested: rootPlatenPanel.closeRequested()
+        onAnnounced: (title, message) => rootPlatenPanel.announced(title, message)
+        onDraftRequested: (id, template) => rootPlatenPanel.draftRequested(id, template)
         onJournalRequested: rootPlatenPanel.journalRequested()
         onMoveRequested: rootPlatenPanel.moveRequested()
         onPageRequested: (page, line) => rootPlatenPanel.pageRequested(page, line)

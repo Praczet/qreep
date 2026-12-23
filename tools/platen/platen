@@ -11,6 +11,10 @@
   platen move     note JSON on stdin; puts its text on today's journal page, as a draft
   platen keep     note JSON on stdin; keeps a draft, never touches Logseq
   platen save     note JSON on stdin; keeps it and writes its block into the journal, or its page
+  platen drafts   every note with text that Logseq does not have, the latest first
+  platen file --id ID      saves a draft as it was kept
+  platen discard --id ID   sets a draft aside in the folder "discarded"; saved text stays
+  platen restore --id ID   brings it back
 
 Every answer is one JSON object. A failure goes to stderr with exit status 1.
 """
@@ -262,7 +266,7 @@ def save_page(note, text):
     write_whole(path, (top + body + "\n").replace("\n", ending))
     note["text"] = note["saved"] = paper_of(body)[0]
     store_note(note)
-    answer(note, message, attention=attention)
+    return message, attention
 
 
 def page_facts(name):
@@ -311,8 +315,12 @@ def new_note(note_id, template, date):
     return {"id": note_id, "template": template, "date": date, "text": "", "saved": None, "block": None}
 
 
+def is_draft(note):
+    return clean(note["text"]) != (note["saved"] or "")
+
+
 def answer(note, message="", fresh=False, attention=False, moved=False):
-    dirty = clean(note["text"]) != (note["saved"] or "")
+    dirty = is_draft(note)
     text = note["text"]
     if note.get("page"):
         # An empty entry is ready to be typed into.
@@ -324,7 +332,7 @@ def answer(note, message="", fresh=False, attention=False, moved=False):
 
 def catch_up(note):
     """Logseq may have a newer version. It wins, unless there is an unsaved draft here."""
-    if clean(note["text"]) != (note["saved"] or ""):
+    if is_draft(note):
         return note, f"This is your unsaved draft. Ctrl+Enter files it {'on its page' if note.get('page') else 'in the journal'}." if note["text"].strip() else ""
     now = journal_text(note)
     if now is not None and now != note["saved"]:
@@ -370,7 +378,7 @@ def command_step(args):
         print(json.dumps({"end": True, "message": message}))
         return
     note, news = catch_up(load_note(ids[there]))
-    draft = clean(note["text"]) != (note["saved"] or "")
+    draft = is_draft(note)
     state = "draft, not in the journal yet" if draft and not note["block"] and not note.get("page") else "draft with unsaved changes" if draft else "saved"
     message = f"Note {there + 1} of {len(ids)}, {note.get('page') or note['date']}: {state}."
     answer(note, message if draft or not news else f"{message} {news}")
@@ -496,6 +504,65 @@ def command_keep(_args):
 
 def command_save(_args):
     note = read_input()
+    message, attention = file_note(note)
+    answer(note, message, attention=attention)
+
+
+def answer_drafts(message="", attention=False):
+    drafts = sorted(filter(is_draft, all_notes()), key=lambda note: note["updated"], reverse=True)
+    print(json.dumps({"message": message, "attention": attention, "drafts": [
+        {"id": note["id"], "template": note["template"], "date": note["date"], "updated": note["updated"], "page": note.get("page", ""),
+         # Changed after it was saved: Logseq has an older version.
+         "changed": note["saved"] is not None, "text": clean(note["text"])[:600]} for note in drafts]}, ensure_ascii=False))
+
+
+def draft_of(note_id):
+    note = load_note(note_id)
+    if note is None or not is_draft(note):
+        raise PlatenError("This draft is gone or already saved. Nothing was changed; open the list again.")
+    return note
+
+
+def discarded_path(note_id):
+    return notes_dir().parent / "discarded" / note_path(note_id).name
+
+
+def command_drafts(_args):
+    answer_drafts()
+
+
+def command_file(args):
+    note = draft_of(args.id)
+    note.setdefault("tags", [])
+    answer_drafts(*file_note(note))
+
+
+def command_discard(args):
+    note = draft_of(args.id)
+    aside = discarded_path(args.id)
+    aside.parent.mkdir(exist_ok=True)
+    write_whole(aside, json.dumps(note, ensure_ascii=False, indent=2) + "\n")
+    if note["saved"] is None:
+        note_path(args.id).unlink()
+        answer_drafts("Thrown away. Ctrl+Z brings it back.")
+    else:
+        note["text"] = note["saved"]
+        store_note(note, touched=False)
+        answer_drafts("Your changes are thrown away, the saved note stays. Ctrl+Z brings them back.")
+
+
+def command_restore(args):
+    aside, path, note = discarded_path(args.id), note_path(args.id), load_note(args.id)
+    if not aside.is_file():
+        raise PlatenError(f"There is no draft {aside} to bring back.")
+    if note is not None and is_draft(note):
+        raise PlatenError(f"This note has newer unsaved text, so the old draft was not put over it. It is in {aside}.")
+    os.replace(aside, path)
+    answer_drafts("The draft is back.")
+
+
+def file_note(note):
+    """Writes the note to its page or the journal. Returns what to say, and if it needs a look."""
     text = clean(note["text"])
     if not text:
         raise PlatenError("The page is empty, so nothing was saved. The journal is unchanged.")
@@ -543,7 +610,7 @@ def command_save(_args):
             attention = True
             message += (f" The moved note's old entry of {', '.join(changed)} was changed in Logseq, so it is still there. "
                         "Delete it in Logseq if you do not need it.")
-    answer(note, message, attention=attention)
+    return message, attention
 
 
 def main():
@@ -557,6 +624,12 @@ def main():
     opener.add_argument("--id", default="")
     opener.set_defaults(run=command_open)
     commands.add_parser("keep", help="Keep a draft from stdin.").set_defaults(run=command_keep)
+    commands.add_parser("drafts", help="List what is not in Logseq.").set_defaults(run=command_drafts)
+    for name, run, about in (("file", command_file, "Save a kept draft."), ("discard", command_discard, "Set a draft aside."),
+                             ("restore", command_restore, "Bring a discarded draft back.")):
+        one = commands.add_parser(name, help=about)
+        one.add_argument("--id", required=True)
+        one.set_defaults(run=run)
     mover = commands.add_parser("move", help="Put a note from stdin on today's journal page.")
     mover.add_argument("--template")
     mover.set_defaults(run=command_move)

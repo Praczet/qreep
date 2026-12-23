@@ -23,6 +23,7 @@ The same call closes it again.
 | `F1` | shows every key |
 | `Esc`, or the shortcut that opened it | saves like `Ctrl+Enter` when you changed something, then closes |
 | `Shift+Esc` | closes; the text stays as a draft, only in Platen |
+| `Ctrl+D` | the drafts: Enter opens one, `Ctrl+Enter` saves it to Logseq, `Delete` throws it away (into `~/Data/qreep/platen/discarded`), `Ctrl+Z` brings it back |
 | `Ctrl+J` | goes to the journal page, and back to the note |
 | `Ctrl+Shift+J` | puts the note's text on today's journal page, below what is there |
 | `Alt+PageUp`, `Alt+PageDown` | older, newer note; says which are drafts |

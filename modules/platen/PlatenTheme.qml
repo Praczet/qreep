@@ -73,6 +73,8 @@ QtObject {
     // The page fading in and out, and the finished sheet leaving over the top.
     readonly property int fadeDuration: 160
     readonly property int ejectDuration: 320
+    // "Saved to the journal", after the paper is gone.
+    readonly property int announceDuration: 4000
     // Changing the sheet: the old one down into the machine, the new one up out of it.
     readonly property int sheetDownDuration: 220
     readonly property int sheetUpDuration: 340

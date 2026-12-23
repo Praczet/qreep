@@ -276,6 +276,7 @@ ShellRoot {
         id: platen
 
         theme: qreepTheme
+        osd: osd
     }
 
     HabloModule.Hablo {

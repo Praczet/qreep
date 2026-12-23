@@ -48,12 +48,16 @@ Item {
     readonly property alias browser: browser
     readonly property alias finder: finder
     readonly property alias shelf: shelf
+    readonly property alias drafts: drafts
     readonly property alias palette: palette
     // Who had the keys before the palette.
     property Item lastFocus: null
     readonly property string message: note.text
 
     signal closeRequested
+    // For a message that outlives the paper.
+    signal announced(string title, string message)
+    signal draftRequested(string id, string template)
     signal journalRequested
     signal moveRequested
     signal pageRequested(string page, string line)
@@ -78,13 +82,25 @@ Item {
     // Logseq yet.
     property string settledText: ""
 
+    // The sheet came up with text that is not in Logseq.
+    property bool isDraft: false
+    // An empty sheet, which is where the drafts are mentioned.
+    property bool isFresh: false
+
     // Every way of putting the paper away goes through here. What you typed is saved to Logseq
     // first; if that fails the sheet stays up and says why, and the next Esc keeps a draft.
     function close() {
         if (saving || changing || view.text === settledText || view.text.trim().length === 0)
-            closeRequested();
+            dismiss();
         else
             save();
+    }
+
+    // Closes without saving, and says so when that leaves a draft.
+    function dismiss() {
+        if (!changing && !saving && view.text.trim().length > 0 && (isDraft || view.text !== settledText))
+            announced("Kept as a draft", "Not in Logseq yet. Ctrl+D in Platen lists your drafts.");
+        closeRequested();
     }
 
     // Keeps the draft and lets the sheet down. arrive() brings the next one.
@@ -111,7 +127,7 @@ Item {
     }
 
     function takeKeys() {
-        if (!browser.shown && !finder.shown && !shelf.shown && !palette.shown)
+        if (!browser.shown && !finder.shown && !shelf.shown && !palette.shown && !drafts.shown)
             view.editor.forceActiveFocus();
     }
 
@@ -184,6 +200,10 @@ Item {
         service.keptText = view.text;
         // Text that was just moved here still has to be saved.
         settledText = answer.moved ? "" : view.text;
+        isDraft = answer.dirty;
+        isFresh = answer.fresh;
+        if (isFresh)
+            service.askDrafts("drafts", "");
         takeKeys();
         say(answer.message || pendingMessage, false);
         pendingMessage = "";
@@ -255,6 +275,7 @@ Item {
         help.shown = false;
         browser.shown = false;
         shelf.shown = false;
+        drafts.shown = false;
         if (finder.shown)
             finder.close();
     }
@@ -343,6 +364,7 @@ Item {
         palette.shown = false;
         help.shown = false;
         browser.shown = false;
+        drafts.shown = false;
         if (finder.shown)
             finder.close();
         shelf.open(query);
@@ -353,12 +375,19 @@ Item {
         help.shown = false;
         shelf.shown = false;
         browser.shown = false;
+        drafts.shown = false;
         finder.open(query);
+    }
+
+    function showDrafts() {
+        putAway();
+        drafts.open();
     }
 
     function browse(projectsOnly) {
         palette.shown = false;
         help.shown = false;
+        drafts.shown = false;
         browser.open(service.note ? service.note.template : "plain", projectsOnly === true);
     }
 
@@ -423,7 +452,7 @@ Item {
         if (event.key === Qt.Key_Escape) {
             // With Shift only a draft, for what should not be in Logseq.
             if (event.modifiers & Qt.ShiftModifier)
-                closeRequested();
+                dismiss();
             else
                 close();
             return true;
@@ -440,6 +469,11 @@ Item {
         if ((event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown) && (event.modifiers & ~Qt.KeypadModifier) === Qt.AltModifier) {
             if (!saving && !changing)
                 stepRequested(event.key === Qt.Key_PageUp ? "older" : "newer");
+            return true;
+        }
+        if (event.key === Qt.Key_D && event.modifiers === Qt.ControlModifier) {
+            if (!saving)
+                showDrafts();
             return true;
         }
         if (event.key === Qt.Key_B && event.modifiers === Qt.ControlModifier) {
@@ -501,19 +535,22 @@ Item {
         function onSaved(message, attention) {
             rootPlatenDesk.saving = false;
             rootPlatenDesk.settledText = view.text;
+            rootPlatenDesk.isDraft = false;
             if (attention) {
                 rootPlatenDesk.say(message, true);
                 return;
             }
-            rootPlatenDesk.say(message, false);
+            rootPlatenDesk.announced("Saved", message.replace(/^Saved to /, "To "));
             view.eject();
             ejectTimer.start();
         }
 
         function onFailed(message) {
             // Do not hold anyone here: the next Esc closes, and keeps the draft.
-            if (rootPlatenDesk.saving)
+            if (rootPlatenDesk.saving) {
                 rootPlatenDesk.settledText = view.text;
+                rootPlatenDesk.isDraft = true;
+            }
             rootPlatenDesk.saving = false;
             // The next note did not open: the old sheet comes back as it was.
             if (rootPlatenDesk.changing && view.away === 0 && !downAnimation.running)
@@ -614,6 +651,38 @@ Item {
             rootPlatenDesk.pageRequested(page, "");
         }
         onClosed: view.editor.forceActiveFocus()
+    }
+
+    PlatenDrafts {
+        id: drafts
+
+        x: Math.min(finder.x, parent.width - width - 20)
+        y: Math.max(20, (parent.height - height) / 2)
+        maxHeight: parent.height - 80
+        pt: rootPlatenDesk.pt
+        service: rootPlatenDesk.service
+        templates: rootPlatenDesk.templates
+
+        onChosen: (id, template) => rootPlatenDesk.draftRequested(id, template)
+        onClosed: view.editor.forceActiveFocus()
+    }
+
+    // On an empty sheet only, and gone with the first letter.
+    Text {
+        readonly property int count: drafts.rows.length
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 48
+        opacity: rootPlatenDesk.isFresh && count > 0 && !rootPlatenDesk.changing && view.text === rootPlatenDesk.settledText && note.opacity === 0 && !drafts.shown && !shelf.shown ? 0.75 : 0
+        color: rootPlatenDesk.pt.messageColor
+        font.pixelSize: 16
+        text: count === 1 ? "1 draft is not in Logseq  ·  Ctrl+D" : count + " drafts are not in Logseq  ·  Ctrl+D"
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 200
+            }
+        }
     }
 
     PlatenBrowser {

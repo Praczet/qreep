@@ -8,6 +8,8 @@ Scope {
     id: rootPlaten
 
     required property QtObject theme
+    // modules/osd, or null in the preview.
+    property QtObject osd: null
     property bool open: false
     // new | project | book | last | journal: which way it was opened, so the same shortcut closes it.
     property string entry: ""
@@ -172,6 +174,8 @@ Scope {
             sounds: platenSounds
 
             onCloseRequested: rootPlaten.hide()
+            onAnnounced: (title, message) => rootPlaten.announce(title, message)
+            onDraftRequested: (id, template) => rootPlaten.openDraft(id, template)
             onJournalRequested: rootPlaten.switchJournal()
             onMoveRequested: rootPlaten.moveToJournal()
             onPageRequested: (page, line) => rootPlaten.openPage(page, line)
@@ -184,6 +188,22 @@ Scope {
         id: closeTimer
 
         interval: rootPlaten.pt.fadeDuration + 40
+    }
+
+    // On the shell's own message, which stays when the paper is gone.
+    function announce(title, message) {
+        if (osd)
+            osd.showMessage(message, pt.announceDuration, "top", title, "document-save-symbolic");
+        else if (desk)
+            desk.say(message, false);
+    }
+
+    function openDraft(id, template) {
+        if (open && desk)
+            desk.leave();
+        cameFrom = null;
+        entry = "";
+        platenService.openById(id, template);
     }
 
     // Puts the paper away like Esc: what you typed is saved first.

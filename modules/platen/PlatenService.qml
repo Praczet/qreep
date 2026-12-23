@@ -20,6 +20,7 @@ Scope {
     property var current: null
 
     signal opened(var note)
+    signal draftsAnswered(string message, bool isError)
     // No note in that direction. The one on the paper stays.
     signal stayed(string message)
     signal saved(string message, bool attention)
@@ -41,6 +42,16 @@ Scope {
     function openPage(page, line) {
         landing = line || "";
         enqueue({ kind: "open", args: ["open", "page", "--page", page], input: "" });
+    }
+
+    // Notes with text that Logseq does not have, as far as was last asked.
+    property var drafts: []
+    property bool askingDrafts: false
+
+    // drafts | file | discard | restore. Each answers with the list as it is then.
+    function askDrafts(what, id) {
+        askingDrafts = true;
+        enqueue({ kind: "drafts", args: id ? [what, "--id", id] : [what], input: "" });
     }
 
     // The line the page opens at; the desk goes there and clears it.
@@ -108,7 +119,12 @@ Scope {
                 answer = null;
             }
         }
-        if (!answer) {
+        if (job.kind === "drafts") {
+            askingDrafts = false;
+            if (answer)
+                drafts = answer.drafts;
+            draftsAnswered(answer ? answer.message : errorOutput.trim() || "Platen's tool stopped with exit status " + exitCode + ". No draft was changed.", !answer || answer.attention);
+        } else if (!answer) {
             // Not on disk, so the next keep must try again.
             if (job.kind !== "open")
                 keptText = "\u0000";

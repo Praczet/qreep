@@ -91,6 +91,34 @@ class PlatenTests(unittest.TestCase):
         self.save(note, "tea")
         self.assertTrue(self.page.read_text().startswith("- other\n- tea\n"))
 
+    def test_drafts_are_listed_filed_and_thrown_away(self):
+        for text in ("one", "two", "three"):
+            note = self.run_platen("open", "new")
+            self.run_platen("keep", note={**note, "date": DAY, "text": text, "tags": ["#eos"]})
+        saved = self.save(self.journal(), "page")
+        self.run_platen("keep", note={**saved, "text": "page, changed"})
+        drafts = {draft["text"]: draft for draft in self.run_platen("drafts")["drafts"]}
+        self.assertEqual(list(drafts), ["page, changed", "three", "two", "one"])
+        self.assertEqual([draft["changed"] for draft in drafts.values()], [True, False, False, False])
+
+        left = self.run_platen("file", "--id", drafts["two"]["id"])
+        self.assertIn("Saved to the journal", left["message"])
+        self.assertIn("- two #eos\n", self.page.read_text())
+        before = self.page.read_text()
+        self.run_platen("discard", "--id", drafts["one"]["id"])
+        left = self.run_platen("discard", "--id", drafts["page, changed"]["id"])
+        self.assertEqual([draft["text"] for draft in left["drafts"]], ["three"])
+        self.assertEqual(self.page.read_text(), before)
+        self.assertEqual(self.journal()["text"], "page")
+
+        self.run_platen("restore", "--id", drafts["one"]["id"])
+        left = self.run_platen("restore", "--id", drafts["page, changed"]["id"])
+        self.assertEqual({draft["text"] for draft in left["drafts"]}, {"page, changed", "three", "one"})
+        self.run_platen("file", "--id", drafts["two"]["id"], fails=True)
+        self.run_platen("restore", "--id", drafts["three"]["id"], fails=True)
+        self.save(self.journal(), "page, changed")
+        self.assertEqual(self.page.read_text().count("page"), 1)
+
     def test_draft_never_touches_the_journal(self):
         note = self.run_platen("open", "new")
         self.run_platen("keep", note={**note, "text": "half a thou"})
