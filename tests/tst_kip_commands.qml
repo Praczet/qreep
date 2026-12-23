@@ -9,6 +9,16 @@ TestCase {
         id: kip
     }
 
+    function test_book_takes_any_title() {
+        for (const text of ["/book curs of chalon bujold", "/bk curs of chalon bujold"]) {
+            const parsed = kip.parse(text);
+
+            compare(parsed.mode, "ready");
+            compare(parsed.command.kind, "book");
+            compare(parsed.argument, "curs of chalon bujold");
+        }
+    }
+
     function test_modes_data() {
         return [
             { tag: "nothing typed", input: "   ", mode: "idle" },

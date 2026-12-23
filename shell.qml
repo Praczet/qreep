@@ -181,6 +181,7 @@ ShellRoot {
         timerService: timer.service
         exposeService: expose.service
         placesController: places
+        platenController: platen
     }
 
     PlacesModule.Places {

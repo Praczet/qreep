@@ -44,6 +44,7 @@ PanelWindow {
     signal actionRequested(var item, var option)
     signal copyRequested(string text)
     signal chatGptRequested(string question)
+    signal bookRequested(string title)
     signal askProviderRequested(string provider)
 
     readonly property QtObject kt: theme.modules.kip
@@ -2205,6 +2206,9 @@ PanelWindow {
             return;
         case "chatgpt":
             chatGptRequested(argument);
+            return;
+        case "book":
+            bookRequested(argument);
             return;
         case "keep":
             showKeepPreview();

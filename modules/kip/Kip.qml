@@ -20,6 +20,8 @@ Scope {
     property QtObject exposeService: null
     // Places controller, for /p. Null when Places is not hosted.
     property QtObject placesController: null
+    // Platen, for /book. Null when Platen is not hosted.
+    property QtObject platenController: null
     // "jarvis" or "mock"; starts from the theme, switchable over IPC for testing.
     property string backend: theme.modules.kip.backend
     // Who answers the current request: "local" (the backend above), "claude", or "mistral".
@@ -313,6 +315,7 @@ Scope {
             onActionRequested: (item, option) => rootKip.runAction(item, option)
             onCopyRequested: text => rootKip.copyText(text)
             onChatGptRequested: question => rootKip.askChatGpt(question)
+            onBookRequested: title => rootKip.findBook(title)
             onAskProviderRequested: provider => rootKip.setAskProvider(provider)
             onCloseFinished: {
                 if (!rootKip.open)
@@ -436,6 +439,13 @@ Scope {
             query: encodeURIComponent(question)
         }));
         hide();
+    }
+
+    // Platen looks for the book and writes the page; KIP only takes the title.
+    function findBook(title) {
+        hide();
+        if (platenController)
+            platenController.findBook(title);
     }
 
     // Whoever is being replaced stops first, so a late reply has nowhere to land.
@@ -573,6 +583,8 @@ Scope {
             service.ask(parsed.argument);
         else if (parsed.mode === "ready" && parsed.command.kind === "chatgpt" && parsed.argument.length > 0)
             askChatGpt(parsed.argument);
+        else if (parsed.mode === "ready" && parsed.command.kind === "book" && parsed.argument.length > 0)
+            findBook(parsed.argument);
         else if (parsed.mode === "ready" && parsed.command.kind === "files" && parsed.argument.length > 0)
             fileService.search(parsed.argument, parsed.flags.from || "", parsed.flags.hidden === true, false);
         else if (parsed.mode === "ready" && parsed.command.kind === "screenshots")

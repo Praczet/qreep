@@ -269,6 +269,7 @@ The size survives closing KIP but not a Quickshell restart.
 | `/ask-claude ` + question (alias `/cl`) | Claude answer in KIP, with web search; uses your Claude plan |
 | `/ask-mistral ` + question (alias `/mi`) | Mistral answer in KIP through `vibe`; no tools, no web |
 | `/icon ` + name (alias `/icons`) | icon grid from `kip-icons`, current theme first; Enter copies name or path |
+| `/book ` + rough title (alias `/bk`) | finds the book and starts or opens its Logseq page in Platen |
 | `/ask-chat ` + question (alias `/ac`) | opens the question on chatgpt.com and closes KIP |
 | `/notes-ask ` + question (alias `/na`) | note-grounded answer (mock) |
 | `/notes ` + query (aliases `/n`, `/search`) | notes search (mock) |

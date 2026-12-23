@@ -94,6 +94,22 @@ QtObject {
             actions: "One question, one answer, no follow-ups. It cannot read your files or search the web, and the whole answer appears at once. The answer is selectable; code blocks have Copy. Enter on a finished answer opens its actions."
         },
         {
+            name: "book",
+            aliases: ["bk"],
+            label: "Book note",
+            description: "Find a book from a rough title and start its Logseq page in Platen.",
+            helper: "Type the title, misspelled is fine, then Enter. An author helps.",
+            eventKey: "book.ready",
+            placeholder: "title, and the author if you like",
+            icon: "󰂺",
+            sourceHint: "Open Library · Wikidata · platen.bookAi · leaves this machine",
+            kind: "book",
+            takesArgument: true,
+            syntax: "/book <title>",
+            examples: ["/book The Curse of Chalion", "/book curs of chalon bujold"],
+            actions: "KIP closes and Platen shows the books it found, with covers. Enter on one writes a page without spoilers; a book you have already opens its page."
+        },
+        {
             name: "notes-ask",
             aliases: ["na"],
             label: "Ask notes",
