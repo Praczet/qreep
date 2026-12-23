@@ -5,16 +5,18 @@
   platen open last
   platen open journal [--date YYYY-MM-DD] [--template NAME]
   platen open note --id ID
+  platen open page --page NAME   a page of the graph, for example a book
   platen open older --id ID
   platen open newer --id ID
   platen move     note JSON on stdin; puts its text on today's journal page, as a draft
   platen keep     note JSON on stdin; keeps a draft, never touches Logseq
-  platen save     note JSON on stdin; keeps it and writes its block into the journal
+  platen save     note JSON on stdin; keeps it and writes its block into the journal, or its page
 
 Every answer is one JSON object. A failure goes to stderr with exit status 1.
 """
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -166,12 +168,111 @@ def find_block(page, block_id):
 
 
 def journal_text(note):
-    """What the journal holds for this note now, or None."""
+    """What Logseq holds for this note now, or None."""
+    if note.get("page"):
+        page = read_file(page_file(note["page"]))
+        return paper_of(split_page(page)[1])[0] if page else None
     if not note.get("block"):
         return None
     page = read_file(journal_file(note["date"])).replace("\r\n", "\n")
     place = find_block(page, note["block"])
     return without_tags(parse_block(page[place[0]:place[1]])[0], note.get("added", "")) if place else None
+
+
+# --- a whole page ------------------------------------------------------------
+# The properties at its top are never shown as text and never written. On paper the outline
+# loses one level: "- ## Heading" is "## Heading", and "<tab>- entry" is "- entry".
+
+def page_file(name):
+    if not name or "/" in name or name.startswith("."):
+        raise PlatenError(f"'{name}' is not the name of a page.")
+    return journals_dir().parent / "pages" / f"{name}.md"
+
+
+def split_page(page):
+    """(the properties with the blank lines after them, the rest)"""
+    page = page.replace("\r\n", "\n")
+    at = 0
+    for line in page.splitlines(keepends=True):
+        if not re.match(r"[A-Za-z][\w-]*::( |$)", line.rstrip("\n")):
+            break
+        at += len(line)
+    while page[at:at + 1] == "\n":
+        at += 1
+    return page[:at], page[at:]
+
+
+def outline_of(text, depth=0):
+    lines, under = [], 0
+    for line in text.split("\n"):
+        line = line.rstrip()
+        bare = line.lstrip()
+        if not bare:
+            continue
+        if re.match(r"#{1,6} ", line):
+            under = 1
+            lines.append("- " + line)
+        elif is_bullet(bare):
+            inner = len(line[:len(line) - len(bare)].replace("\t", "  ")) // 2
+            lines.append("\t" * (under + inner) + bare)
+        else:
+            lines.append("\t" * under + "- " + bare)
+    return "\n".join("\t" * depth + line for line in lines)
+
+
+def paper_of(body):
+    """(text for the paper, tabs in front of everything); no tabs number: the text is the body as it is."""
+    lines = [line.rstrip() for line in body.split("\n") if line.strip()]
+    depth = min((len(line) - len(line.lstrip("\t")) for line in lines), default=0)
+    shown, under = [], False
+    for line in lines:
+        line = line[depth:]
+        if re.match(r"- #{1,6} ", line):
+            shown += ([""] if shown else []) + [line[2:]]
+            under = True
+        elif under:
+            tabs = len(line) - len(line.lstrip("\t"))
+            shown.append("  " * (tabs - 1) + line.lstrip("\t"))
+        else:
+            shown.append(line[2:] if line.startswith("- ") else line)
+    text = "\n".join(shown)
+    # Anything this form cannot give back exactly is shown and saved as it stands.
+    if outline_of(text, depth).split("\n") == lines or not lines:
+        return text, depth
+    return clean(body), None
+
+
+def save_page(note, text):
+    path = page_file(note["page"])
+    page = read_file(path)
+    if not page:
+        raise PlatenError(f"The page {path} is gone or empty. Your text is kept as a draft in Platen; nothing was written.")
+    ending = "\r\n" if "\r\n" in page else "\n"
+    top, body = split_page(page)
+    now, depth = paper_of(body)
+    message, attention = f"Saved to the page {note['page']}.", False
+    if now in (note["saved"], text):
+        body = text if depth is None else outline_of(text, depth)
+    else:
+        attention = True
+        stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+        body = body.rstrip("\n") + f"\n- ## From Platen, {stamp}\n" + outline_of(text, 1)
+        message = (f"The page {note['page']} was changed in Logseq while it was open here. Both versions are on it now, yours "
+                   f"under 'From Platen, {stamp}'. Delete what you do not need.")
+    write_whole(path, (top + body + "\n").replace("\n", ending))
+    note["text"] = note["saved"] = paper_of(body)[0]
+    store_note(note)
+    answer(note, message, attention=attention)
+
+
+def page_facts(name):
+    """What the head of a book's sheet shows."""
+    facts = dict(re.findall(r"^([A-Za-z][\w-]*):: ?(.*)$", split_page(read_file(page_file(name)))[0], re.M))
+    facts = {key.lower(): re.sub(r"\[\[([^\]]*)\]\]", r"\1", value).strip() for key, value in facts.items()}
+    cover = re.search(r"\((\.\./assets/[^)]+)\)", facts.get("cover", ""))
+    cover = os.path.normpath(page_file(name).parent / cover[1]) if cover else ""
+    return {**{key: facts.get(key, "") for key in ("author", "series", "volume", "published", "status", "medium", "rating")},
+            "title": facts.get("title") or name, "cover": cover if cover and os.path.exists(cover) else ""}
 
 
 # --- Platen's own copies ----------------------------------------------------
@@ -209,14 +310,19 @@ def new_note(note_id, template, date):
 
 def answer(note, message="", fresh=False, attention=False):
     dirty = clean(note["text"]) != (note["saved"] or "")
-    print(json.dumps({"id": note["id"], "template": note["template"], "date": note["date"], "text": note["text"],
-                      "dirty": dirty, "fresh": fresh, "message": message, "attention": attention}, ensure_ascii=False))
+    text = note["text"]
+    if note.get("page"):
+        # An empty entry is ready to be typed into.
+        text = re.sub(r"^( *)-$", r"\1- ", text, flags=re.M)
+    print(json.dumps({"id": note["id"], "template": note["template"], "date": note["date"], "text": text,
+                      "dirty": dirty, "fresh": fresh, "message": message, "attention": attention,
+                      "book": page_facts(note["page"]) if note.get("page") else None}, ensure_ascii=False))
 
 
 def catch_up(note):
     """Logseq may have a newer version. It wins, unless there is an unsaved draft here."""
     if clean(note["text"]) != (note["saved"] or ""):
-        return note, "This is your unsaved draft. Ctrl+Enter files it in the journal." if note["text"].strip() else ""
+        return note, f"This is your unsaved draft. Ctrl+Enter files it {'on its page' if note.get('page') else 'in the journal'}." if note["text"].strip() else ""
     now = journal_text(note)
     if now is not None and now != note["saved"]:
         note["text"] = note["saved"] = now
@@ -262,8 +368,8 @@ def command_step(args):
         return
     note, news = catch_up(load_note(ids[there]))
     draft = clean(note["text"]) != (note["saved"] or "")
-    state = "draft, not in the journal yet" if draft and not note["block"] else "draft with unsaved changes" if draft else "saved"
-    message = f"Note {there + 1} of {len(ids)}, {note['date']}: {state}."
+    state = "draft, not in the journal yet" if draft and not note["block"] and not note.get("page") else "draft with unsaved changes" if draft else "saved"
+    message = f"Note {there + 1} of {len(ids)}, {note.get('page') or note['date']}: {state}."
     answer(note, message if draft or not news else f"{message} {news}")
 
 
@@ -271,6 +377,8 @@ def command_move(args):
     note = read_input()
     if note["id"].startswith("journal-"):
         raise PlatenError("This is a journal page already. Nothing was moved.")
+    if note.get("page"):
+        raise PlatenError(f"This note is the page {note['page']} in Logseq. It stays there; nothing was moved.")
     text = clean(note["text"])
     if not text:
         raise PlatenError("The page is empty, so there is nothing to move to the journal page.")
@@ -328,6 +436,18 @@ def command_open(args):
         return command_step(args)
     if args.which == "new":
         return answer(new_note(str(uuid.uuid4()), args.template or "plain", today), fresh=True)
+    if args.which == "page":
+        path = page_file(args.page)
+        if not path.is_file():
+            raise PlatenError(f"There is no page {path}.")
+        note_id = "page-" + hashlib.sha1(args.page.encode()).hexdigest()[:20]
+        note = load_note(note_id)
+        if note is None:
+            text = paper_of(split_page(read_file(path))[1])[0]
+            note = {**new_note(note_id, args.template or "book", today), "page": args.page, "text": text, "saved": text}
+        note, news = catch_up(note)
+        store_note(note)  # So that the last note is this one.
+        return answer(note, news)
     if args.which == "note":
         note = load_note(args.id)
         if note is None:
@@ -378,6 +498,8 @@ def command_save(_args):
         raise PlatenError("The page is empty, so nothing was saved. The journal is unchanged.")
     # First here: whatever goes wrong with the journal, the text is safe.
     store_note(note)
+    if note.get("page"):
+        return save_page(note, text)
 
     path = journal_file(note["date"])
     if not path.parent.is_dir():
@@ -425,7 +547,8 @@ def main():
     parser = argparse.ArgumentParser(prog="platen", description="Opens, keeps and files Platen's notes.")
     commands = parser.add_subparsers(dest="command", required=True)
     opener = commands.add_parser("open", help="Print a note as JSON.")
-    opener.add_argument("which", choices=["new", "last", "journal", "note", "older", "newer"])
+    opener.add_argument("which", choices=["new", "last", "journal", "note", "page", "older", "newer"])
+    opener.add_argument("--page", default="")
     opener.add_argument("--template")
     opener.add_argument("--date")
     opener.add_argument("--id", default="")

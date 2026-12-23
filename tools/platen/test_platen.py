@@ -224,6 +224,65 @@ class PlatenTests(unittest.TestCase):
         self.assertIn("tags", self.run_platen("save", note={**self.journal(), "text": "x", "tags": ["eos"]}, fails=True))
         self.assertFalse(self.page.exists())
 
+    BOOK = ("type:: book\ntitle:: Unsouled\nauthor:: [[Will Wight]]\nseries:: [[Cradle]]\nrating:: 5\n\n"
+            "- ## One-line takeaway\n\t- Born Unsouled.\n- ## Main characters\n\t- Lindon — sacred artist\n\t\t- stubborn\n- ## Personal note\n\t-\n")
+
+    def book(self, text=BOOK):
+        path = self.base / "graph/pages/Unsouled.md"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text)
+        return path
+
+    def test_page_round_trip(self):
+        path = self.book()
+        note = self.run_platen("open", "page", "--page", "Unsouled")
+        self.assertEqual(note["text"], "## One-line takeaway\n- Born Unsouled.\n\n## Main characters\n- Lindon — sacred artist\n  - stubborn\n\n## Personal note\n- ")
+        self.assertEqual((note["book"]["author"], note["book"]["series"], note["template"], note["dirty"]), ("Will Wight", "Cradle", "book", False))
+        self.save(note, note["text"])
+        self.assertEqual(path.read_text(), self.BOOK)
+        self.save(note, note["text"] + "Loved it\n- twice")
+        self.assertEqual(path.read_text(), self.BOOK[:-3] + "\t- Loved it\n\t- twice\n")
+        self.assertEqual(self.run_platen("open", "last")["id"], note["id"])
+        self.assertEqual(list((self.base / "graph/journals").iterdir()), [])
+
+    def test_page_keeps_new_properties_and_loads_changes(self):
+        path = self.book()
+        note = self.run_platen("open", "page", "--page", "Unsouled")
+        path.write_text(self.BOOK.replace("rating:: 5", "rating:: 4"))
+        self.assertFalse(self.save(note, note["text"] + " good")["attention"])
+        self.assertIn("rating:: 4\n", path.read_text())
+        path.write_text(path.read_text().replace("Born", "Reborn"))
+        self.assertIn("Reborn", self.run_platen("open", "page", "--page", "Unsouled")["text"])
+
+    def test_page_changed_on_both_sides(self):
+        path = self.book()
+        note = self.run_platen("open", "page", "--page", "Unsouled")
+        theirs = self.BOOK.replace("Born", "Reborn")
+        path.write_text(theirs)
+        result = self.save(note, "## Personal note\n- mine")
+        self.assertTrue(result["attention"])
+        self.assertTrue(path.read_text().startswith(theirs))
+        self.assertTrue(path.read_text().endswith("\t- ## Personal note\n\t\t- mine\n"))
+
+    def test_page_shapes_stay(self):
+        for body in ("\t- ## One\n\t\t-\n\t- ## Two\n\t\t- x\n", "- intro\n- ## One\n\t- a\n\t  id:: 1-2\n\t  more\n- loose\n", "text only\n"):
+            path = self.book("type:: book\n\n" + body)
+            for old in (self.base / "data/notes").glob("page-*"):
+                old.unlink()
+            note = self.run_platen("open", "page", "--page", "Unsouled")
+            self.save(note, note["text"])
+            self.assertIn(path.read_text(), ("type:: book\n\n" + body, "type:: book\n\n- text only\n"))
+
+    def test_page_refusals(self):
+        self.assertIn("no page", self.run_platen("open", "page", "--page", "Nothing", fails=True))
+        self.assertIn("not the name", self.run_platen("open", "page", "--page", "../x", fails=True))
+        path = self.book()
+        note = self.run_platen("open", "page", "--page", "Unsouled")
+        self.assertIn("stays there", self.run_platen("move", note=note, fails=True))
+        path.unlink()
+        self.assertIn("gone", self.run_platen("save", note={**note, "text": "mine"}, fails=True))
+        self.assertIn('"mine"', (self.base / f"data/notes/{note['id']}.json").read_text())
+
     def test_empty_draft_leaves_nothing(self):
         self.run_platen("keep", note={**self.run_platen("open", "new"), "text": "  \n"})
         self.assertTrue(self.run_platen("open", "last")["fresh"])
