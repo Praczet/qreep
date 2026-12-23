@@ -14,6 +14,12 @@ no way to click Cancel.
 
 Monitors that are connected but switched off sit in a row below.
 
+`Ctrl+Enter` swaps the window for a full-screen page and back, like Triage. The
+choice is saved as `displays.mode`; the window is the default. The page closes
+itself when the countdown starts, so you judge the layout by your desktop. While
+the page is open, clicking the monitor it is on does not show the name card,
+which would only cover the page.
+
 ## Who Owns What
 
 `~/.config/hypr/modules/monitors.lua` decides what gets applied, including on
@@ -37,8 +43,8 @@ back to where you started.
 
 ## Profiles
 
-The chips above the canvas are the profiles for the screens connected right now.
-**Built-in** is whatever `monitors.lua` picks (Work, Home, USB-C and so on); those
+The words at the top are the profiles for the screens connected right now.
+The one marked **built-in** is whatever `monitors.lua` picks (Work, Home, USB-C and so on); those
 stay there as the fallback. Apply updates the active profile, or creates
 `Custom` if Built-in was active. **Save as new** keeps the current arrangement
 under the typed name.
@@ -80,7 +86,9 @@ timer.
 
 * `Displays.qml` - scope/controller, IPC, open state, lazy surfaces.
 * `DisplaysService.qml` - monitors, the draft, snapping, saving, the countdown.
-* `DisplaysPanel.qml` - the floating window: canvas, off row, controls.
+* `DisplaysBody.qml` - everything shown: profiles, canvas, off row, controls.
+* `DisplaysWindow.qml` - the floating window around it.
+* `DisplaysPanel.qml` - the full-screen page around it.
 * `DisplaysMonitorCard.qml` - one monitor, with its drag handling.
 * `DisplaysConfirm.qml` - the keep/go back prompt, one per screen.
 * `DisplaysIdentify.qml` - the big name card, one per screen.
@@ -92,6 +100,7 @@ timer.
 quickshell -c qreep ipc call qreep-displays toggle
 quickshell -c qreep ipc call qreep-displays showMe
 quickshell -c qreep ipc call qreep-displays hideMe
+quickshell -c qreep ipc call qreep-displays toggleMode   # window or page
 quickshell -c qreep ipc call qreep-displays refresh
 quickshell -c qreep ipc call qreep-displays activate "Desk"   # or built-in
 quickshell -c qreep ipc call qreep-displays next

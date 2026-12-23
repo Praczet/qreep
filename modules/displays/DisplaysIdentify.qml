@@ -44,8 +44,8 @@ Variants {
             height: identifyContent.implicitHeight + identifyWindow.t.identifyCardPadding * 2
             radius: identifyWindow.t.identifyCardRadius
             color: identifyWindow.t.overlayCardColor
-            border.width: identifyWindow.t.cardSelectedBorderWidth
-            border.color: identifyWindow.t.accentColor
+            border.width: 1
+            border.color: identifyWindow.t.borderColor
 
             Column {
                 id: identifyContent
@@ -77,14 +77,14 @@ Variants {
                     text: identifyWindow.monitor ? identifyWindow.monitor.label : ""
                     color: identifyWindow.t.primaryTextColor
                     font.pixelSize: identifyWindow.t.identifyTitlePixelSize
-                    font.weight: Font.DemiBold
+                    font.weight: Font.Light
                     elide: Text.ElideRight
                 }
 
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: identifyWindow.monitor ? identifyWindow.monitor.name + " · " + identifyWindow.monitor.pixelWidth + "×" + identifyWindow.monitor.pixelHeight : ""
+                    text: identifyWindow.monitor ? identifyWindow.monitor.name + " · " + identifyWindow.monitor.pixelWidth + " × " + identifyWindow.monitor.pixelHeight : ""
                     color: identifyWindow.t.secondaryTextColor
                     font.pixelSize: identifyWindow.t.identifySubtitlePixelSize
                 }

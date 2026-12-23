@@ -8,6 +8,8 @@ Scope {
 
     required property QtObject theme
     property bool open: false
+    // "window" (the default) or "page" (full screen); Ctrl+Enter swaps and remembers.
+    readonly property string mode: theme.modules.displays.mode
     readonly property alias service: displaysService
 
     DisplaysService {
@@ -29,6 +31,10 @@ Scope {
 
         function hideMe() {
             rootDisplays.hide();
+        }
+
+        function toggleMode() {
+            rootDisplays.toggleMode();
         }
 
         function refresh() {
@@ -64,6 +70,7 @@ Scope {
 
         function state(): string {
             return "open=" + rootDisplays.open
+                + " mode=" + rootDisplays.mode
                 + " monitors=" + displaysService.monitors.map(monitor => monitor.name + (monitor.enabled ? "" : "(off)")).join(",")
                 + " dirty=" + displaysService.dirty
                 + " confirming=" + displaysService.confirming
@@ -74,13 +81,45 @@ Scope {
     }
 
     LazyLoader {
-        active: rootDisplays.open
+        active: rootDisplays.open && rootDisplays.mode === "window"
+
+        DisplaysWindow {
+            theme: rootDisplays.theme
+            service: displaysService
+
+            onModeToggleRequested: rootDisplays.toggleMode()
+            onCloseRequested: rootDisplays.hide()
+        }
+    }
+
+    LazyLoader {
+        active: rootDisplays.mode === "page" && (rootDisplays.open || closeTimer.running)
 
         DisplaysPanel {
             theme: rootDisplays.theme
             service: displaysService
+            panelOpen: rootDisplays.open
 
+            onModeToggleRequested: rootDisplays.toggleMode()
             onCloseRequested: rootDisplays.hide()
+        }
+    }
+
+    // Keeps the full-screen page alive while it leaves.
+    Timer {
+        id: closeTimer
+
+        interval: rootDisplays.theme.modules.displays.exitDuration + 40
+    }
+
+    // The page steps aside for the countdown: you judge a layout by your desktop,
+    // and the screen the page is on may be the one that just went away.
+    Connections {
+        target: displaysService
+
+        function onConfirmingChanged() {
+            if (displaysService.confirming && rootDisplays.mode === "page")
+                rootDisplays.hide();
         }
     }
 
@@ -103,15 +142,24 @@ Scope {
     }
 
     function show() {
-        // A window opened fresh starts from reality, not yesterday's draft.
-        if (!displaysService.confirming)
+        // The page would cover the question the countdown is asking.
+        if (displaysService.confirming && mode === "page")
+            return;
+
+        // Opened fresh, it starts from reality, not yesterday's draft.
+        if (!open && !displaysService.confirming)
             displaysService.draft = [];
 
         displaysService.refresh();
+        closeTimer.stop();
         open = true;
     }
 
     function hide() {
+        if (!open)
+            return;
+
+        closeTimer.restart();
         open = false;
     }
 
@@ -120,5 +168,18 @@ Scope {
             hide();
         else
             show();
+    }
+
+    // Window is the default, so going back to it drops the key. The draft lives in
+    // the service, so unsaved changes survive the swap.
+    function toggleMode() {
+        if (displaysService.confirming)
+            return;
+
+        closeTimer.stop();
+        if (mode === "window")
+            theme.config.set("displays.mode", "page");
+        else
+            theme.config.unset("displays.mode");
     }
 }
