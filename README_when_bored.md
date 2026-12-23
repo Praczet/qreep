@@ -237,7 +237,7 @@ What Adam's config currently does:
 | `qreep-kip` | yes | 0.1 | backdrop above the threshold on purpose |
 | `qreep-orbit` | yes | 0.1 | |
 | `qreep-aegis`, `qreep-dashboard`, `qreep-expose` | yes | 0.1 | |
-| `qreep-triage`, `qreep-qyui`, `qreep-hablo`, `qreep-power`, `qreep-calendar`, `qreep-doctor`, `qreep-backup`, `qreep-questlog-journal`, `qreep-timer-page` | no | — | full-screen pages; they blur the wallpaper themselves |
+| `qreep-triage`, `qreep-qyui`, `qreep-hablo`, `qreep-power`, `qreep-calendar`, `qreep-doctor`, `qreep-backup`, `qreep-questlog-journal`, `qreep-timer-page`, `qreep-books` | no | — | full-screen pages; they blur the wallpaper themselves |
 | `qreep-notification`, `qreep-notification-center` | yes | 0.1 | surfaces are input-masked too |
 | `qreep-polkit`, `qreep-fast-password` | yes | 0.1 | |
 | `qreep-blurred-*` | yes | 0.5 | one regex rule; today bloom, clipboard, power, record, resume, screenshot, sound, upchecker |
@@ -285,6 +285,7 @@ loads works). The match is the window title, which each panel sets:
 | `Qreep QyUI` | QyUI, in window mode |
 | `Qreep Wallpaper` | Wallpaper |
 | `Qreep Triage` | Triage, in window mode |
+| `Qreep Books` | the book shelf, in window mode |
 | `Qreep Wi-Fi` | Network: cable, Wi-Fi and Bluetooth, opened from the network popup |
 
 ```lua

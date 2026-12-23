@@ -127,6 +127,7 @@ Item {
             Caps {
                 anchors.fill: parent
                 opacity: box.isLater ? 0.25 : 1
+                color: box.isChosen ? rootPlatenDayPicker.pt.onSpotColor : rootPlatenDayPicker.pt.helpKeyColor
                 text: box.index + 1
             }
             MouseArea {

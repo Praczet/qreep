@@ -9,7 +9,8 @@ The typing line stays at the bottom of the screen and the sheet rolls to the cur
 | `last` | the note you touched last, saved or not |
 | `journal` | today's calendar page, with what you already typed on it (`platen.journalTemplate`: `calendar` or `month`) |
 | `book <title>` | finds a book, or opens the page you have; the title may be rough or empty |
-| `books <query>` | the book browser |
+| `books <query>` | the book shelf, in a window or page of its own |
+| `booksPage` | the same, always as a full-screen page; `qreep-books.desktop` calls it |
 | `project` | an empty sheet with the project templates beside it |
 | `template <name>` | an empty sheet of that template |
 
@@ -66,8 +67,11 @@ Settings: `platen.bookAi`, `bookModel`, `bookStatus` (`in-progress`), `bookMediu
 
 ## Book browser
 
-`Ctrl+B`, `Super+Alt+B` or `/books [words]` in KIP: every page with `type:: book`, as covers on
-shelves. Typing searches title, author, series, tags and takeaway; `Tab` changes
+`Super+Alt+B` or `/books [words]` in KIP open it without the typewriter: a window that stays while
+you read pages in Platen, or a full-screen page. `Ctrl+Enter` swaps them (`platen.shelfMode`:
+`window` or `page`). `Ctrl+B` in Platen shows it over the paper.
+
+Every page with `type:: book`, as covers on shelves. Typing searches title, author, series, tags and takeaway; `Tab` changes
 which books, `Shift+Tab` their order (`platen.shelfOrder`) and `Ctrl+G` the groups: none, date,
 series, author (`platen.shelfGroup`). `Ctrl+S` piles every group into a stack (`platen.shelfStacks`);
 Enter opens a stack, Esc goes back. `Ctrl+F` marks a book as finished on the day chosen in a
@@ -110,6 +114,8 @@ changed in Logseq. Its file is set aside in `~/Data/qreep/platen/moved`.
 - `PlatenDesk.qml` keys, drafts, messages. `PlatenPanel.qml` the window. `Platen.qml` the IPC.
 - `PlatenCommands.qml` is the list behind `Ctrl+/`; a new command goes there. `PlatenPalette.qml`
   draws it.
+- `PlatenShelf.qml` is the book shelf. `PlatenBookshelf.qml` opens it on its own, in
+  `PlatenShelfWindow.qml` or `PlatenShelfPage.qml`, in the colours of `PlatenShelfTheme.qml`.
 - `PlatenTemplates.qml` reads `templates/*.json` and yours from `~/.config/qreep/platen/`.
 - `PlatenTheme.qml` every number; the `platen.*` ones can be set in `settings.json`.
 

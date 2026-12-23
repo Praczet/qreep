@@ -9,7 +9,7 @@ Scope {
 
     required property QtObject theme
     property bool open: false
-    // new | project | book | books | last | journal: which way it was opened, so the same shortcut closes it.
+    // new | project | book | last | journal: which way it was opened, so the same shortcut closes it.
     property string entry: ""
     // The note Ctrl+J left for the journal page: { id, template }.
     property var cameFrom: null
@@ -22,6 +22,7 @@ Scope {
     readonly property QtObject pt: theme.modules.platen
     readonly property alias service: platenService
     readonly property alias templates: platenTemplates
+    readonly property alias bookshelf: platenBookshelf
     readonly property var desk: panelLoader.item ? panelLoader.item.desk : null
 
     PlatenService {
@@ -63,6 +64,20 @@ Scope {
         id: platenLibrary
 
         environment: platenService.environment
+    }
+
+    PlatenBookshelf {
+        id: platenBookshelf
+
+        theme: rootPlaten.theme
+        library: platenLibrary
+
+        onPageRequested: page => rootPlaten.openPage(page)
+        onBookWanted: title => rootPlaten.findBook(title)
+        onOpenChanged: {
+            if (!open && !rootPlaten.open)
+                platenLibrary.stop();
+        }
     }
 
     PlatenTemplates {
@@ -107,9 +122,14 @@ Scope {
             rootPlaten.findBook(title);
         }
 
-        // The book browser, searched for `query` when it is not empty.
+        // The book shelf in its window or page, searched for `query` when it is not empty.
         function books(query: string) {
             rootPlaten.showBooks(query);
+        }
+
+        // The same as a full-screen page, whatever Ctrl+Enter chose last. For the launcher.
+        function booksPage() {
+            rootPlaten.showBooks("", "page");
         }
 
         function template(name: string): string {
@@ -225,21 +245,31 @@ Scope {
         desk.findBook(title);
     }
 
-    function showBooks(query) {
-        if (open && entry === "books" && desk.shelf.shown && query.length === 0) {
+    // Platen covers the whole screen, so while it is open the shelf's window would be behind it:
+    // then Platen goes back to that window, or shows its own shelf over the paper.
+    function showBooks(query, as) {
+        if (open && platenBookshelf.open) {
             hide();
-            return;
+            if (query.length > 0)
+                platenBookshelf.show(query);
+        } else if (open && desk.shelf.shown && query.length === 0) {
+            hide();
+        } else if (open) {
+            desk.showShelf(query);
+        } else if (platenBookshelf.open && query.length === 0) {
+            platenBookshelf.hide();
+        } else {
+            platenBookshelf.show(query, as);
         }
-        if (!open)
-            show("new", "plain");
-        entry = "books";
-        desk.showShelf(query);
     }
 
     function openPage(page) {
-        desk.leave();
+        if (open && desk)
+            desk.leave();
+        closeTimer.stop();
         cameFrom = null;
         entry = "";
+        open = true;
         platenService.openPage(page);
     }
 
@@ -247,7 +277,11 @@ Scope {
         if (!open)
             return;
         platenBooks.stop();
-        platenLibrary.stop();
+        // The page may read differently now.
+        if (platenBookshelf.open)
+            platenLibrary.load();
+        else
+            platenLibrary.stop();
         if (desk)
             desk.keep();
         closeTimer.restart();

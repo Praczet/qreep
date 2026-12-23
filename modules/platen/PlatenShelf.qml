@@ -8,6 +8,17 @@ Rectangle {
     required property QtObject pt
     required property QtObject library
     property bool shown: false
+    // In a window or page of its own, which decides when it goes away.
+    property bool standalone: false
+    property string modeHint: ""
+    // Laid out like Triage's page: the filters as big numbers, a card for the shelves, a card for
+    // the book, and nothing around them.
+    property bool paged: false
+    // QreepEntrance, for the page. Slots: numbers, shelves, book, footer.
+    property QtObject entrance: null
+    readonly property int cardsY: paged ? 150 : 0
+    readonly property int cardsHeight: height - cardsY - (paged ? 62 : 0)
+    readonly property int sideCardWidth: 380
     property int selected: 0
     // Kept while the list changes under it.
     property string selectedPage: ""
@@ -54,9 +65,11 @@ Rectangle {
     // What the list shows: a heading, or one board of books with the place of its first.
     readonly property var boards: cut(shelves, perRow)
     readonly property var current: results[selected] || null
-    readonly property int perRow: Math.max(1, Math.floor((side.x - 56) / cellWidth))
+    readonly property int perRow: Math.max(1, Math.floor((paged ? width - sideCardWidth - 28 - 60 : side.x - 56) / cellWidth))
 
     readonly property int cellWidth: 168
+    // Titles on the cloth bindings, whatever the theme.
+    readonly property color gildingColor: "#f0dfb8"
 
     // The calendar is open for the chosen book.
     property bool isPicking: false
@@ -68,6 +81,7 @@ Rectangle {
     signal looked(string key, var value)
     signal wanted(string title)
     signal closed
+    signal modeToggleRequested
 
     radius: 14
     color: pt.helpColor
@@ -270,8 +284,32 @@ Rectangle {
         input.forceActiveFocus();
     }
 
+    // Where you are, for the same shelf in another frame.
+    function place(): var {
+        return { query: input.text, filterAt: filterAt, openedStack: openedStack, page: selectedPage };
+    }
+
+    function goTo(place) {
+        filterAt = place.filterAt;
+        openedStack = place.openedStack;
+        select(results.findIndex(book => book.page === place.page));
+    }
+
+    function shownAt(slot): real {
+        return entrance ? entrance.shown(slot) : 1;
+    }
+
+    function riseAt(slot): real {
+        return entrance ? entrance.rise(slot) : 0;
+    }
+
+    function putAway() {
+        if (!standalone)
+            shown = false;
+    }
+
     function close() {
-        shown = false;
+        putAway();
         closed();
     }
 
@@ -280,10 +318,10 @@ Rectangle {
             openedStack = current.stack;
             select(0);
         } else if (current) {
-            shown = false;
+            putAway();
             chosen(current.page);
         } else if (input.text.trim().length > 0) {
-            shown = false;
+            putAway();
             wanted(input.text.trim());
         }
     }
@@ -338,7 +376,7 @@ Rectangle {
                 anchors.fill: parent
                 anchors.margins: 9
                 color: "transparent"
-                border.color: rootPlatenShelf.pt.helpKeyColor
+                border.color: rootPlatenShelf.gildingColor
                 opacity: 0.5
             }
             Caps {
@@ -349,23 +387,48 @@ Rectangle {
                 wrapMode: Text.Wrap
                 fontSizeMode: Text.Fit
                 minimumPixelSize: 12
+                color: rootPlatenShelf.gildingColor
                 font.pixelSize: 30
                 text: cover.book ? cover.book.title.toUpperCase() : ""
             }
         }
     }
 
+    PlatenShelfCard {
+        shelf: rootPlatenShelf
+        slot: 1
+        width: parent.width - rootPlatenShelf.sideCardWidth - 28
+    }
+    PlatenShelfCard {
+        shelf: rootPlatenShelf
+        slot: 2
+        x: parent.width - width
+        width: rootPlatenShelf.sideCardWidth
+    }
+    Rectangle {
+        x: 30
+        y: input.y - 10
+        width: rootPlatenShelf.perRow * rootPlatenShelf.cellWidth
+        height: input.height + 20
+        radius: height / 2
+        visible: rootPlatenShelf.paged
+        opacity: rootPlatenShelf.shownAt(1)
+        color: rootPlatenShelf.pt.helpLineColor
+        border.color: rootPlatenShelf.pt.printSpotColor
+    }
+
     TextInput {
         id: input
 
         readOnly: rootPlatenShelf.isPicking
-        x: 32
-        y: 26
-        width: side.x - 64
+        opacity: rootPlatenShelf.shownAt(1)
+        x: rootPlatenShelf.paged ? 52 : 32
+        y: rootPlatenShelf.cardsY + (rootPlatenShelf.paged ? 32 + rootPlatenShelf.riseAt(1) : 26)
+        width: rootPlatenShelf.paged ? rootPlatenShelf.perRow * rootPlatenShelf.cellWidth - 44 : side.x - 64 - (mode.visible ? mode.width + 20 : 0)
         color: rootPlatenShelf.pt.helpKeyColor
         selectionColor: rootPlatenShelf.pt.selectionColor
         font.family: rootPlatenShelf.pt.fontFamily
-        font.pixelSize: 28
+        font.pixelSize: rootPlatenShelf.paged ? 22 : 28
         clip: true
 
         Keys.onPressed: event => {
@@ -390,6 +453,8 @@ Rectangle {
                 shelf.leaveStack();
             else if (event.key === Qt.Key_Escape || (event.key === Qt.Key_B && isCtrl))
                 shelf.close();
+            else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && isCtrl && shelf.standalone)
+                shelf.modeToggleRequested();
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
                 shelf.take();
             else if (event.key === Qt.Key_Right && !isCtrl)
@@ -425,12 +490,85 @@ Rectangle {
         }
     }
 
+    Small {
+        id: mode
+
+        x: side.x - 28 - width - 20
+        y: 34
+        visible: text.length > 0 && !rootPlatenShelf.paged
+        text: rootPlatenShelf.modeHint
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: rootPlatenShelf.modeToggleRequested()
+        }
+    }
+
+    // The page's filters: a number each, straight on the wallpaper.
+    Row {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: rootPlatenShelf.riseAt(0)
+        spacing: 80
+        visible: rootPlatenShelf.paged
+        opacity: rootPlatenShelf.shownAt(0)
+
+        Repeater {
+            model: rootPlatenShelf.paged ? rootPlatenShelf.filters : []
+
+            Item {
+                id: headline
+
+                required property var modelData
+                required property int index
+                readonly property bool isChosen: index === rootPlatenShelf.filterAt
+                readonly property int count: rootPlatenShelf.matching.filter(modelData.test).length
+
+                width: Math.max(number.implicitWidth, caption.implicitWidth)
+                height: 116
+                opacity: isChosen ? 1 : 0.66
+
+                Text {
+                    id: number
+
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    color: rootPlatenShelf.pt.helpKeyColor
+                    font.pixelSize: 64
+                    font.weight: Font.Light
+                    text: rootPlatenShelf.entrance ? rootPlatenShelf.entrance.count(headline.count, 0) : headline.count
+                }
+                Text {
+                    id: caption
+
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 80
+                    color: rootPlatenShelf.pt.helpKeyColor
+                    font.pixelSize: 16
+                    text: headline.modelData.name
+                }
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 104
+                    width: 22
+                    height: 3
+                    radius: 1.5
+                    visible: headline.isChosen
+                    color: rootPlatenShelf.pt.printSpotColor
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: rootPlatenShelf.filterAt = headline.index
+                }
+            }
+        }
+    }
+
     Row {
         id: chips
 
         x: 32
         y: 78
         spacing: 26
+        visible: !rootPlatenShelf.paged
 
         Repeater {
             model: rootPlatenShelf.filters
@@ -461,10 +599,11 @@ Rectangle {
     ListView {
         id: list
 
-        x: 32
-        y: 124
+        x: rootPlatenShelf.paged ? 30 : 32
+        y: rootPlatenShelf.paged ? rootPlatenShelf.cardsY + 88 + rootPlatenShelf.riseAt(1) : 124
         width: rootPlatenShelf.perRow * rootPlatenShelf.cellWidth
-        height: parent.height - y - 56
+        height: rootPlatenShelf.paged ? rootPlatenShelf.cardsHeight - 88 - 20 : parent.height - y - 56
+        opacity: rootPlatenShelf.shownAt(1)
         clip: true
         model: rootPlatenShelf.visible ? rootPlatenShelf.boards : []
         boundsBehavior: Flickable.StopAtBounds
@@ -581,6 +720,7 @@ Rectangle {
                         Caps {
                             anchors.centerIn: parent
                             font.pixelSize: 21
+                            color: rootPlatenShelf.pt.onSpotColor
                             font.letterSpacing: 0
                             text: cell.modelData.stack ? cell.modelData.books.length : ""
                         }
@@ -611,7 +751,8 @@ Rectangle {
 
     Small {
         x: 32
-        y: 140
+        y: list.y + 16
+        opacity: rootPlatenShelf.shownAt(1)
         width: list.width
         visible: rootPlatenShelf.results.length === 0
         wrapMode: Text.Wrap
@@ -625,26 +766,30 @@ Rectangle {
     }
 
     Small {
-        x: 32
-        y: parent.height - 38
-        width: list.width
+        x: rootPlatenShelf.paged ? 0 : 32
+        y: parent.height - (rootPlatenShelf.paged ? 26 : 38)
+        width: rootPlatenShelf.paged ? parent.width : list.width
+        horizontalAlignment: rootPlatenShelf.paged ? Text.AlignHCenter : Text.AlignLeft
+        opacity: rootPlatenShelf.shownAt(3)
         color: rootPlatenShelf.message ? rootPlatenShelf.isError ? rootPlatenShelf.pt.messageErrorColor : rootPlatenShelf.pt.helpKeyColor : rootPlatenShelf.pt.helpTextColor
-        text: rootPlatenShelf.message ? rootPlatenShelf.message : "Enter opens  ·  Tab: which books  ·  Shift+Tab: order (" + (rootPlatenShelf.groups[rootPlatenShelf.groupAt].name === "series" ? "as in the series" : rootPlatenShelf.orders[rootPlatenShelf.orderAt].name) + ")  ·  Ctrl+G: groups (" + rootPlatenShelf.groups[rootPlatenShelf.groupAt].name + ")" + (rootPlatenShelf.groupAt > 0 ? "  ·  Ctrl+S: stacks (" + (rootPlatenShelf.pt.shelfStacks ? "on" : "off") + ")" : "") + (rootPlatenShelf.isInStack ? "  ·  Esc: back to the stacks" : "  ·  Esc") + (rootPlatenShelf.library.fetching ? "  ·  looking for missing covers…" : "")
+        text: rootPlatenShelf.message ? rootPlatenShelf.message : "Enter opens  ·  Tab: which books  ·  Shift+Tab: order (" + (rootPlatenShelf.groups[rootPlatenShelf.groupAt].name === "series" ? "as in the series" : rootPlatenShelf.orders[rootPlatenShelf.orderAt].name) + ")  ·  Ctrl+G: groups (" + rootPlatenShelf.groups[rootPlatenShelf.groupAt].name + ")" + (rootPlatenShelf.groupAt > 0 ? "  ·  Ctrl+S: stacks (" + (rootPlatenShelf.pt.shelfStacks ? "on" : "off") + ")" : "") + (rootPlatenShelf.isInStack ? "  ·  Esc: back to the stacks" : "  ·  Esc") + (rootPlatenShelf.paged ? "  ·  " + rootPlatenShelf.modeHint : "") + (rootPlatenShelf.library.fetching ? "  ·  looking for missing covers…" : "")
     }
 
     Item {
         id: side
 
-        x: parent.width - width - 32
-        y: 32
+        x: parent.width - width - (rootPlatenShelf.paged ? 30 : 32)
+        y: rootPlatenShelf.cardsY + 32 + rootPlatenShelf.riseAt(2)
         width: 320
-        height: parent.height - 64
+        height: rootPlatenShelf.cardsHeight - 64
+        opacity: rootPlatenShelf.shownAt(2)
         visible: rootPlatenShelf.current !== null
 
         readonly property var book: rootPlatenShelf.current || ({ page: "", title: "", author: "", series: "", volume: "", year: "", status: "", medium: "", rating: 0, finished: "", takeaway: "", about: "", cover: "", stub: false })
 
         Rectangle {
             x: -28
+            visible: !rootPlatenShelf.paged
             width: 1
             height: parent.height
             color: rootPlatenShelf.pt.helpLineColor

@@ -28,6 +28,8 @@ QtObject {
     // The bookshelf. Shift+Tab and Ctrl+G there change these.
     property string shelfOrder: qreep.config.choice("platen.shelfOrder", "lately read", ["lately read", "title", "author", "series", "rating"])
     property string shelfGroup: qreep.config.choice("platen.shelfGroup", "none", ["none", "date", "series", "author"])
+    // The shelf on its own: a window, or a full-screen page. Ctrl+Enter there swaps them.
+    readonly property string shelfMode: qreep.config.choice("platen.shelfMode", "window", ["window", "page"])
     // Groups as piles that open with Enter. Ctrl+S.
     property bool shelfStacks: qreep.config.bool("platen.shelfStacks", false)
     // Where F7 shows the sheets: beside the page, right or left.
@@ -101,6 +103,8 @@ QtObject {
     readonly property color helpLineColor: alpha(Qt.color("#e8d9b8"), 0.22)
     readonly property color helpKeyColor: "#f0dfb8"
     readonly property color helpTextColor: "#b9b0a0"
+    // On printSpotColor.
+    readonly property color onSpotColor: "#f0dfb8"
 
     // 0 factory fresh, 1 found in an attic.
     readonly property real age: 0.7
