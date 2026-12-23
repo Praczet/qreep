@@ -379,6 +379,16 @@ Item {
         finder.open(query);
     }
 
+    // The cards stand beside the sheet at the foot of the screen, where you are looking; over its
+    // edge when the screen is too narrow for both.
+    function besideX(cardWidth): real {
+        return pt.browserSide === "left" ? Math.max(20, view.sheetX - 50 - cardWidth) : Math.max(20, Math.min(width - cardWidth - 20, view.sheetX + view.sheetWidth + 50));
+    }
+
+    function footY(cardHeight): real {
+        return Math.max(20, height - cardHeight - pt.cardGap);
+    }
+
     function showDrafts() {
         putAway();
         drafts.open();
@@ -611,8 +621,10 @@ Item {
     PlatenHelp {
         id: help
 
-        anchors.centerIn: parent
-        scale: Math.min(1, (rootPlatenDesk.width - 40) / width, (rootPlatenDesk.height - 40) / height)
+        x: rootPlatenDesk.besideX(width * scale)
+        y: rootPlatenDesk.footY(height * scale)
+        transformOrigin: Item.TopLeft
+        scale: Math.min(1, (rootPlatenDesk.width - 40) / width, (rootPlatenDesk.height - 80) / height)
         pt: rootPlatenDesk.pt
 
         MouseArea {
@@ -640,8 +652,8 @@ Item {
     PlatenBookFinder {
         id: finder
 
-        x: browser.x + (rootPlatenDesk.pt.browserSide === "left" ? browser.width - width : 0)
-        y: Math.max(20, (parent.height - height) / 2)
+        x: rootPlatenDesk.besideX(width)
+        y: rootPlatenDesk.footY(height)
         maxHeight: parent.height - 80
         pt: rootPlatenDesk.pt
         books: rootPlatenDesk.books
@@ -656,8 +668,8 @@ Item {
     PlatenDrafts {
         id: drafts
 
-        x: Math.min(finder.x, parent.width - width - 20)
-        y: Math.max(20, (parent.height - height) / 2)
+        x: rootPlatenDesk.besideX(width)
+        y: rootPlatenDesk.footY(height)
         maxHeight: parent.height - 80
         pt: rootPlatenDesk.pt
         service: rootPlatenDesk.service
@@ -688,9 +700,8 @@ Item {
     PlatenBrowser {
         id: browser
 
-        // Beside the sheet; over its edge when the screen is too narrow for both.
-        x: rootPlatenDesk.pt.browserSide === "left" ? Math.max(20, view.sheetX - 50 - width) : Math.min(parent.width - width - 20, view.sheetX + view.sheetWidth + 50)
-        y: Math.max(20, (parent.height - height) / 2)
+        x: rootPlatenDesk.besideX(width)
+        y: rootPlatenDesk.footY(height)
         maxHeight: parent.height - 80
         pt: rootPlatenDesk.pt
         templates: rootPlatenDesk.templates

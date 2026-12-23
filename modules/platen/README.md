@@ -36,10 +36,13 @@ The same call closes it again.
 | --- | --- |
 | lamp, paper, cursor marks | `F2`, `F3`, `F4` |
 | paper outside the light, darker or brighter | `F5`, `F6` |
-| find a template (pages beside the sheet; `platen.browserSide`), calendar language | `F7`, `F8` |
+| find a template, calendar language | `F7`, `F8` |
 | sound: typewriter, wayvibes, off | `F9` |
 | lit lines, fewer or more | `Ctrl+PageDown`, `Ctrl+PageUp` |
 | cone width, cone length | `Alt+Left/Right`, `Alt+Down/Up` |
+
+The keys, templates, drafts and book finder open at the foot of the screen, right of the page, or left of
+it with `platen.browserSide`.
 
 Papers (`platen.paper`): `aged`, `bloom`, and the dark `graphite`, `midnight` and `sepia`, which keep
 their own brightness outside the light (`platen.darkBrightness`).

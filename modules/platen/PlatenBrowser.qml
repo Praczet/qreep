@@ -100,49 +100,6 @@ Rectangle {
         width: parent.width - 48
         spacing: 14
 
-        TextInput {
-            id: input
-
-            width: parent.width
-            color: rootPlatenBrowser.pt.helpKeyColor
-            selectionColor: rootPlatenBrowser.pt.selectionColor
-            font.family: rootPlatenBrowser.pt.fontFamily
-            font.pixelSize: 28
-            clip: true
-
-            onTextChanged: rootPlatenBrowser.selected = 0
-            Keys.onPressed: event => {
-                event.accepted = true;
-                if (event.key === Qt.Key_Escape || event.key === Qt.Key_F7)
-                    rootPlatenBrowser.close();
-                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
-                    rootPlatenBrowser.take(rootPlatenBrowser.selected);
-                else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab)
-                    rootPlatenBrowser.step(1);
-                else if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab)
-                    rootPlatenBrowser.step(-1);
-                else if (event.key === Qt.Key_Down)
-                    rootPlatenBrowser.step(rootPlatenBrowser.perRow);
-                else if (event.key === Qt.Key_Up)
-                    rootPlatenBrowser.step(-rootPlatenBrowser.perRow);
-                else
-                    event.accepted = false;
-            }
-
-            Text {
-                visible: input.text.length === 0
-                text: rootPlatenBrowser.projectsOnly ? "Which project?" : "Which sheet?"
-                color: rootPlatenBrowser.pt.helpTextColor
-                opacity: 0.55
-                font: input.font
-            }
-        }
-        Rectangle {
-            width: parent.width
-            height: 1
-            color: rootPlatenBrowser.pt.helpLineColor
-        }
-
         GridView {
             id: grid
 
@@ -228,6 +185,49 @@ Rectangle {
             text: "No template matches. To add one, put a JSON file in ~/.config/qreep/platen; copy project.json from Qreep's modules/platen/templates to start."
             color: rootPlatenBrowser.pt.helpTextColor
             font.pixelSize: 15
+        }
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: rootPlatenBrowser.pt.helpLineColor
+        }
+        // Last, so it stays where it is while the results above it change.
+        TextInput {
+            id: input
+
+            width: parent.width
+            color: rootPlatenBrowser.pt.helpKeyColor
+            selectionColor: rootPlatenBrowser.pt.selectionColor
+            font.family: rootPlatenBrowser.pt.fontFamily
+            font.pixelSize: 28
+            clip: true
+
+            onTextChanged: rootPlatenBrowser.selected = 0
+            Keys.onPressed: event => {
+                event.accepted = true;
+                if (event.key === Qt.Key_Escape || event.key === Qt.Key_F7)
+                    rootPlatenBrowser.close();
+                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                    rootPlatenBrowser.take(rootPlatenBrowser.selected);
+                else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab)
+                    rootPlatenBrowser.step(1);
+                else if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab)
+                    rootPlatenBrowser.step(-1);
+                else if (event.key === Qt.Key_Down)
+                    rootPlatenBrowser.step(rootPlatenBrowser.perRow);
+                else if (event.key === Qt.Key_Up)
+                    rootPlatenBrowser.step(-rootPlatenBrowser.perRow);
+                else
+                    event.accepted = false;
+            }
+
+            Text {
+                visible: input.text.length === 0
+                text: rootPlatenBrowser.projectsOnly ? "Which project?" : "Which sheet?"
+                color: rootPlatenBrowser.pt.helpTextColor
+                opacity: 0.55
+                font: input.font
+            }
         }
     }
 }

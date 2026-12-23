@@ -172,63 +172,6 @@ Rectangle {
         width: parent.width - 56
         spacing: 14
 
-        TextInput {
-            id: input
-
-            width: parent.width
-            readOnly: rootPlatenBookFinder.phase === "writing"
-            color: rootPlatenBookFinder.pt.helpKeyColor
-            selectionColor: rootPlatenBookFinder.pt.selectionColor
-            font.family: rootPlatenBookFinder.pt.fontFamily
-            font.pixelSize: 28
-            clip: true
-
-            Keys.onPressed: event => {
-                const finder = rootPlatenBookFinder;
-
-                event.accepted = true;
-                if (event.key === Qt.Key_Escape) {
-                    if (finder.phase === "writing") {
-                        finder.books.stop();
-                        finder.phase = "results";
-                        finder.tell("Stopped. No page was made.", false);
-                    } else {
-                        finder.close();
-                    }
-                } else if (finder.phase === "writing") {
-                    return;
-                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    if (finder.phase !== "results" || finder.isTyped || finder.rows.length === 0)
-                        finder.search();
-                    else
-                        finder.take(finder.selected, !(event.modifiers & Qt.ShiftModifier));
-                } else if (event.key === Qt.Key_Down) {
-                    finder.selected = Math.min(finder.selected + 1, Math.max(0, finder.rows.length - 1));
-                } else if (event.key === Qt.Key_Up) {
-                    finder.selected = Math.max(0, finder.selected - 1);
-                } else if (event.key === Qt.Key_Tab) {
-                    finder.bookMedium = finder.next(finder.mediums, finder.bookMedium);
-                } else if (event.key === Qt.Key_Backtab) {
-                    finder.bookStatus = finder.next(finder.statuses, finder.bookStatus);
-                } else {
-                    event.accepted = false;
-                }
-            }
-
-            Text {
-                visible: input.text.length === 0
-                text: "Which book?"
-                color: rootPlatenBookFinder.pt.helpTextColor
-                opacity: 0.55
-                font: input.font
-            }
-        }
-        Rectangle {
-            width: parent.width
-            height: 1
-            color: rootPlatenBookFinder.pt.helpLineColor
-        }
-
         ListView {
             id: list
 
@@ -335,6 +278,63 @@ Rectangle {
         Small {
             width: parent.width
             text: "New page:  " + rootPlatenBookFinder.bookStatus + " (Shift+Tab)  ·  " + rootPlatenBookFinder.bookMedium + " (Tab)  ·  text by " + rootPlatenBookFinder.pt.bookAi + " (Shift+Enter: none)"
+        }
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: rootPlatenBookFinder.pt.helpLineColor
+        }
+        // Last, so it stays where it is while the results above it change.
+        TextInput {
+            id: input
+
+            width: parent.width
+            readOnly: rootPlatenBookFinder.phase === "writing"
+            color: rootPlatenBookFinder.pt.helpKeyColor
+            selectionColor: rootPlatenBookFinder.pt.selectionColor
+            font.family: rootPlatenBookFinder.pt.fontFamily
+            font.pixelSize: 28
+            clip: true
+
+            Keys.onPressed: event => {
+                const finder = rootPlatenBookFinder;
+
+                event.accepted = true;
+                if (event.key === Qt.Key_Escape) {
+                    if (finder.phase === "writing") {
+                        finder.books.stop();
+                        finder.phase = "results";
+                        finder.tell("Stopped. No page was made.", false);
+                    } else {
+                        finder.close();
+                    }
+                } else if (finder.phase === "writing") {
+                    return;
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    if (finder.phase !== "results" || finder.isTyped || finder.rows.length === 0)
+                        finder.search();
+                    else
+                        finder.take(finder.selected, !(event.modifiers & Qt.ShiftModifier));
+                } else if (event.key === Qt.Key_Down) {
+                    finder.selected = Math.min(finder.selected + 1, Math.max(0, finder.rows.length - 1));
+                } else if (event.key === Qt.Key_Up) {
+                    finder.selected = Math.max(0, finder.selected - 1);
+                } else if (event.key === Qt.Key_Tab) {
+                    finder.bookMedium = finder.next(finder.mediums, finder.bookMedium);
+                } else if (event.key === Qt.Key_Backtab) {
+                    finder.bookStatus = finder.next(finder.statuses, finder.bookStatus);
+                } else {
+                    event.accepted = false;
+                }
+            }
+
+            Text {
+                visible: input.text.length === 0
+                text: "Which book?"
+                color: rootPlatenBookFinder.pt.helpTextColor
+                opacity: 0.55
+                font: input.font
+            }
         }
     }
 }
