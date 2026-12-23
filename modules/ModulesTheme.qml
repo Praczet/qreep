@@ -19,6 +19,7 @@ import "notification" as NotificationModule
 import "orbit" as OrbitModule
 import "osd" as OsdModule
 import "places" as PlacesModule
+import "platen" as PlatenModule
 import "polkit" as PolkitModule
 import "prism" as PrismModule
 import "qyui" as QyuiModule
@@ -93,6 +94,10 @@ QtObject {
     }
 
     readonly property QtObject places: PlacesModule.PlacesTheme {
+        qreep: rootModulesTheme.qreep
+    }
+
+    readonly property QtObject platen: PlatenModule.PlatenTheme {
         qreep: rootModulesTheme.qreep
     }
 

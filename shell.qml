@@ -19,6 +19,7 @@ import "modules/orbit" as OrbitModule
 import "modules/osd" as OsdModule
 import "modules/places" as PlacesModule
 import "modules/questlog" as QuestLogModule
+import "modules/platen" as PlatenModule
 import "modules/polkit" as PolkitModule
 import "modules/qyui" as QyuiModule
 import "modules/record" as RecordModule
@@ -265,6 +266,12 @@ ShellRoot {
 
     SoundModule.Sound {
         id: sound
+
+        theme: qreepTheme
+    }
+
+    PlatenModule.Platen {
+        id: platen
 
         theme: qreepTheme
     }
