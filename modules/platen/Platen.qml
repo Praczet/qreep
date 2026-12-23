@@ -1,0 +1,134 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Fast notes on an old typewriter. Three ways in: an empty sheet, the last note, and
+// today's calendar page. See README.md.
+Scope {
+    id: rootPlaten
+
+    required property QtObject theme
+    property bool open: false
+    // new | last | journal: which way it was opened, so the same shortcut closes it.
+    property string entry: ""
+    // The note Ctrl+J left for the journal page: { id, template }.
+    property var cameFrom: null
+    property bool ipcEnabled: true
+    property string layerName: "qreep-platen"
+    property var extraKeys: null
+    readonly property QtObject pt: theme.modules.platen
+    readonly property alias service: platenService
+    readonly property alias templates: platenTemplates
+    readonly property var desk: panelLoader.item ? panelLoader.item.desk : null
+
+    PlatenService {
+        id: platenService
+    }
+
+    PlatenTemplates {
+        id: platenTemplates
+
+        log: rootPlaten.theme.paletteLog
+        onErrorChanged: {
+            if (rootPlaten.desk && error.length > 0)
+                rootPlaten.desk.say(error, true);
+        }
+    }
+
+    IpcHandler {
+        target: "qreep-platen"
+        enabled: rootPlaten.ipcEnabled
+
+        function toggle() {
+            rootPlaten.toggle("new", "plain");
+        }
+
+        function last() {
+            rootPlaten.toggle("last", "");
+        }
+
+        function journal() {
+            rootPlaten.toggle("journal", rootPlaten.pt.journalTemplate);
+        }
+
+        function template(name: string): string {
+            if (!platenTemplates.all[name])
+                return "No template called '" + name + "'. There are: " + platenTemplates.names.join(", ") + ".";
+            rootPlaten.show("new", name);
+            return name;
+        }
+
+        function hideMe() {
+            rootPlaten.hide();
+        }
+    }
+
+    LazyLoader {
+        id: panelLoader
+
+        active: rootPlaten.open || closeTimer.running
+
+        PlatenPanel {
+            pt: rootPlaten.pt
+            service: platenService
+            templates: platenTemplates
+            panelOpen: rootPlaten.open
+            layerName: rootPlaten.layerName
+            extraKeys: rootPlaten.extraKeys
+
+            onCloseRequested: rootPlaten.hide()
+            onJournalRequested: rootPlaten.switchJournal()
+        }
+    }
+
+    Timer {
+        id: closeTimer
+
+        interval: rootPlaten.pt.fadeDuration + 40
+    }
+
+    function toggle(which, template) {
+        if (open && entry === which)
+            hide();
+        else
+            show(which, template);
+    }
+
+    // To the journal page, and from there back to the note. Without one, to an empty sheet.
+    function switchJournal() {
+        const note = platenService.note;
+
+        if (!note)
+            return;
+        if (!note.id.startsWith("journal-")) {
+            show("journal", pt.journalTemplate);
+            cameFrom = { id: note.id, template: note.template };
+        } else if (cameFrom) {
+            desk.leave();
+            entry = "new";
+            platenService.openById(cameFrom.id, cameFrom.template);
+            cameFrom = null;
+        } else {
+            show("new", "plain");
+        }
+    }
+
+    function show(which, template) {
+        if (open && desk)
+            desk.leave();
+        cameFrom = null;
+        closeTimer.stop();
+        entry = which;
+        open = true;
+        platenService.openNote(which, template);
+    }
+
+    function hide() {
+        if (!open)
+            return;
+        if (desk)
+            desk.keep();
+        closeTimer.restart();
+        open = false;
+    }
+}

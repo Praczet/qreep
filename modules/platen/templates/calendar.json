@@ -1,0 +1,15 @@
+{
+  "title": "Calendar page",
+  "paperWidth": 900,
+  "header": {
+    "type": "calendar",
+    "height": 490,
+    "margin": 104
+  },
+  "area": {
+    "top": 56,
+    "left": 104,
+    "right": 104
+  },
+  "text": ""
+}

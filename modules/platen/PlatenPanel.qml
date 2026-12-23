@@ -1,0 +1,47 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+
+// The full-screen window. Hyprland blurs what is behind it (layer rule on the namespace).
+PanelWindow {
+    id: rootPlatenPanel
+
+    required property QtObject pt
+    required property QtObject service
+    required property QtObject templates
+    required property bool panelOpen
+    property string layerName: "qreep-platen"
+    property var extraKeys: null
+    readonly property alias desk: desk
+
+    signal closeRequested
+    signal journalRequested
+
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+
+    WlrLayershell.namespace: layerName
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    PlatenDesk {
+        id: desk
+
+        anchors.fill: parent
+        focus: true
+        pt: rootPlatenPanel.pt
+        service: rootPlatenPanel.service
+        templates: rootPlatenPanel.templates
+        extraKeys: rootPlatenPanel.extraKeys
+        shown: rootPlatenPanel.panelOpen
+
+        onCloseRequested: rootPlatenPanel.closeRequested()
+        onJournalRequested: rootPlatenPanel.journalRequested()
+    }
+}

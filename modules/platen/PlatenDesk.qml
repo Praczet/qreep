@@ -1,0 +1,356 @@
+import QtQuick
+
+// Everything on the screen, and what the keys mean. PlatenPanel only gives it a window.
+//   Ctrl+Enter  file it in the journal and close
+//   Esc         close; the text stays as a draft
+//   Ctrl+J      to the journal page, and back to the note
+//   F1          every key on one card; any other key puts it away
+//   F2 lamp, F3 paper, F7 next template, F8 calendar language; the light: see knobs
+Item {
+    id: rootPlatenDesk
+
+    required property QtObject pt
+    required property QtObject service
+    required property QtObject templates
+    property bool shown: true
+    // key, modifier, setting, step, lowest, highest. What they change stays in settings.json.
+    readonly property var knobs: [
+        [Qt.Key_F5, Qt.NoModifier, "unlitBrightness", -5, 10, 100],
+        [Qt.Key_F6, Qt.NoModifier, "unlitBrightness", 5, 10, 100],
+        [Qt.Key_PageDown, Qt.ControlModifier, "litLines", -1, 0, 40],
+        [Qt.Key_PageUp, Qt.ControlModifier, "litLines", 1, 0, 40],
+        [Qt.Key_PageDown, Qt.AltModifier, "litLines", -1, 0, 40],
+        [Qt.Key_PageUp, Qt.AltModifier, "litLines", 1, 0, 40],
+        [Qt.Key_Left, Qt.AltModifier, "coneWidth", -10, 10, 160],
+        [Qt.Key_Right, Qt.AltModifier, "coneWidth", 10, 10, 160],
+        [Qt.Key_Down, Qt.AltModifier, "coneLength", -40, 80, 3000],
+        [Qt.Key_Up, Qt.AltModifier, "coneLength", 40, 80, 3000]
+    ]
+    // The preview's extra keys. function(event): bool
+    property var extraKeys: null
+    property bool saving: false
+    // From letting the old sheet down until the new one is in. The text on the paper and the
+    // note in the service may belong to different notes then, so nothing is kept or saved.
+    property bool changing: true
+    property var arriving: null
+    readonly property alias view: view
+    readonly property alias help: help
+    readonly property string message: note.text
+
+    signal closeRequested
+    signal journalRequested
+
+    opacity: shown ? 1 : 0
+
+    Behavior on opacity {
+        NumberAnimation {
+            duration: rootPlatenDesk.pt.fadeDuration
+        }
+    }
+
+    Component.onCompleted: {
+        view.away = 1;
+        view.editor.forceActiveFocus();
+    }
+
+    // Keeps the draft and lets the sheet down. arrive() brings the next one.
+    function leave() {
+        if (changing)
+            return;
+        keep();
+        keepTimer.stop();
+        changing = true;
+        upAnimation.stop();
+        downAnimation.start();
+    }
+
+    // prepare() puts the new sheet in while nobody can see it.
+    function arrive(prepare) {
+        arriving = prepare;
+        if (!downAnimation.running)
+            comeUp();
+    }
+
+    function comeUp() {
+        if (!arriving)
+            return;
+        view.away = 1;
+        arriving();
+        arriving = null;
+        changing = false;
+        upAnimation.restart();
+    }
+
+    NumberAnimation {
+        id: downAnimation
+
+        target: view
+        property: "away"
+        to: 1
+        duration: rootPlatenDesk.pt.sheetDownDuration
+        easing.type: Easing.InCubic
+        onFinished: rootPlatenDesk.comeUp()
+    }
+
+    NumberAnimation {
+        id: upAnimation
+
+        target: view
+        property: "away"
+        to: 0
+        duration: rootPlatenDesk.pt.sheetUpDuration
+        easing.type: Easing.OutCubic
+    }
+
+    function put(answer) {
+        const parts = answer.date.split("-").map(Number);
+        const template = templates.named(answer.template);
+
+        saving = false;
+        view.template = template;
+        view.day = new Date(parts[0], parts[1] - 1, parts[2]);
+        // The same note always comes back on the same sheet.
+        view.seed = Array.from(answer.id).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 8999, 7) / 100;
+        view.load(answer.fresh ? String(template.text || "") : answer.text);
+        // The template's own words are not a draft yet.
+        service.keptText = view.text;
+        view.editor.forceActiveFocus();
+        say(answer.message, false);
+    }
+
+    function keep() {
+        if (!changing)
+            service.keep(view.text);
+    }
+
+    function save() {
+        if (saving || changing)
+            return;
+        saving = true;
+        keepTimer.stop();
+        service.save(view.text);
+    }
+
+    function say(text, isError) {
+        note.text = text;
+        note.isError = isError;
+        note.opacity = text.length > 0 ? 1 : 0;
+        // Long enough to read, errors until you type again or something else is said.
+        noteTimer.stop();
+        if (text.length > 0 && !isError) {
+            noteTimer.interval = 1500 + text.length * 45;
+            noteTimer.start();
+        }
+    }
+
+    function set(name, value, words) {
+        if (pt.qreep.config.set("platen." + name, value))
+            say(words + ": " + (value === true ? "on" : value === false ? "off" : value), false);
+        else
+            say("Not changed: ~/.config/qreep/settings.json is not valid JSON. Fix that file, then press the key again.", true);
+    }
+
+    function after(value, choices): string {
+        return choices[(choices.indexOf(value) + 1) % choices.length];
+    }
+
+    // Keys that change how it looks.
+    function look(event): bool {
+        // The keypad flag is not a modifier anyone pressed.
+        const modifiers = event.modifiers & ~Qt.KeypadModifier;
+        const knob = knobs.find(entry => entry[0] === event.key && entry[1] === modifiers);
+
+        if (knob) {
+            set(knob[2], Math.max(knob[4], Math.min(knob[5], pt[knob[2]] + knob[3])), ({
+                unlitBrightness: "Paper outside the light (%)",
+                litLines: "Lit lines",
+                coneWidth: "Cone width (degrees)",
+                coneLength: "Cone length (pixels)"
+            })[knob[2]]);
+            return true;
+        }
+        if (modifiers !== Qt.NoModifier)
+            return false;
+        switch (event.key) {
+        case Qt.Key_F2:
+            set("lamp", !pt.lampOn, "Lamp");
+            return true;
+        case Qt.Key_F3:
+            set("paper", after(pt.paper, ["aged", "bloom", "night"]), "Paper");
+            return true;
+        case Qt.Key_F7:
+            nextTemplate();
+            return true;
+        case Qt.Key_F8:
+            set("calendarLanguage", after(pt.calendarLanguage, ["en", "pl", "fr"]), "Calendar language");
+            return true;
+        }
+        return false;
+    }
+
+    // A note remembers its sheet. For the journal page it is a setting: every day gets it.
+    function nextTemplate() {
+        if (changing || saving || !service.note)
+            return;
+
+        const name = after(service.note.template, templates.names);
+        const title = templates.named(name).title || name;
+
+        leave();
+        arrive(() => {
+            view.template = templates.named(name);
+            service.useTemplate(name, view.text);
+            if (service.note.id.startsWith("journal-"))
+                set("journalTemplate", name, "Journal page");
+            say("Sheet: " + title, false);
+        });
+    }
+
+    function handleKey(event): bool {
+        const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+        const modifierOnly = [Qt.Key_Shift, Qt.Key_Control, Qt.Key_Alt, Qt.Key_AltGr, Qt.Key_Meta].indexOf(event.key) >= 0;
+
+        if (event.key === Qt.Key_F1) {
+            help.shown = !help.shown;
+            return true;
+        }
+        if (help.shown && !modifierOnly) {
+            help.shown = false;
+            // Esc only closes the card. Everything else also does its own job.
+            if (event.key === Qt.Key_Escape)
+                return true;
+        }
+
+        if (event.key === Qt.Key_Escape) {
+            closeRequested();
+            return true;
+        }
+        if (enter && (event.modifiers & Qt.ControlModifier)) {
+            save();
+            return true;
+        }
+        if (event.key === Qt.Key_J && event.modifiers === Qt.ControlModifier) {
+            if (!saving && !changing)
+                journalRequested();
+            return true;
+        }
+        if (look(event))
+            return true;
+        return extraKeys !== null && extraKeys(event);
+    }
+
+    PlatenView {
+        id: view
+
+        anchors.fill: parent
+        pt: rootPlatenDesk.pt
+        readOnly: rootPlatenDesk.saving || rootPlatenDesk.changing || !rootPlatenDesk.shown
+        keyHandler: event => rootPlatenDesk.handleKey(event)
+
+        onTextChanged: {
+            if (note.isError)
+                rootPlatenDesk.say("", false);
+            if (rootPlatenDesk.shown && !rootPlatenDesk.saving && !rootPlatenDesk.changing)
+                keepTimer.restart();
+        }
+    }
+
+    Timer {
+        id: keepTimer
+
+        interval: 1200
+        onTriggered: rootPlatenDesk.keep()
+    }
+
+    Connections {
+        target: rootPlatenDesk.service
+
+        function onOpened(answer) {
+            rootPlatenDesk.arrive(() => rootPlatenDesk.put(answer));
+        }
+
+        function onSaved(message, attention) {
+            rootPlatenDesk.saving = false;
+            if (attention) {
+                rootPlatenDesk.say(message, true);
+                return;
+            }
+            view.eject();
+            ejectTimer.start();
+        }
+
+        function onFailed(message) {
+            rootPlatenDesk.saving = false;
+            // The next note did not open: the old sheet comes back as it was.
+            if (rootPlatenDesk.changing)
+                rootPlatenDesk.arrive(() => {});
+            rootPlatenDesk.say(message, true);
+        }
+    }
+
+    // An edited template file moves the open sheet at once.
+    Connections {
+        target: rootPlatenDesk.templates
+
+        function onAllChanged() {
+            if (rootPlatenDesk.service.note && !rootPlatenDesk.changing)
+                view.template = rootPlatenDesk.templates.named(rootPlatenDesk.service.note.template);
+        }
+    }
+
+    Timer {
+        id: ejectTimer
+
+        interval: rootPlatenDesk.pt.ejectDuration
+        onTriggered: rootPlatenDesk.closeRequested()
+    }
+
+    Rectangle {
+        anchors.fill: note
+        anchors.margins: -14
+        radius: 12
+        color: Qt.rgba(0, 0, 0, 0.55)
+        opacity: note.opacity
+    }
+
+    Text {
+        id: note
+
+        property bool isError: false
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 48
+        width: Math.min(implicitWidth, 860, rootPlatenDesk.width - 80)
+        opacity: 0
+        color: isError ? rootPlatenDesk.pt.messageErrorColor : rootPlatenDesk.pt.messageColor
+        font.pixelSize: rootPlatenDesk.pt.messagePixelSize
+        horizontalAlignment: Text.AlignHCenter
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 200
+            }
+        }
+    }
+
+    PlatenHelp {
+        id: help
+
+        anchors.centerIn: parent
+        scale: Math.min(1, (rootPlatenDesk.width - 40) / width, (rootPlatenDesk.height - 40) / height)
+        pt: rootPlatenDesk.pt
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: help.shown = false
+        }
+    }
+
+    Timer {
+        id: noteTimer
+
+        onTriggered: note.opacity = 0
+    }
+}

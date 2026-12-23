@@ -1,0 +1,113 @@
+import QtQuick
+
+QtObject {
+    id: rootPlatenTheme
+
+    required property QtObject qreep
+
+    // aged: old cream paper. bloom: the same paper tinted by the palette. night: dark paper, pale ink.
+    property string paper: qreep.config.choice("platen.paper", "aged", ["aged", "bloom", "night"])
+    property bool lampOn: qreep.config.bool("platen.lamp", true)
+
+    // The sheet. Fixed width: on an ultrawide, a share of the screen is a tablecloth.
+    readonly property int paperWidth: qreep.config.int("platen.paperWidth", 900, 400, 2400)
+    // Used where the template (templates/*.json) does not say otherwise.
+    // From the top edge of the sheet to the first line, and from its sides to the text.
+    readonly property int marginTop: qreep.config.int("platen.marginTop", 56, 0, 600)
+    readonly property int marginLeft: qreep.config.int("platen.marginLeft", 104, 0, 400)
+    readonly property int marginRight: qreep.config.int("platen.marginRight", 84, 0, 400)
+
+    // The calendar page: a date printed in two inks above the text.
+    // The template of the journal page: calendar, month, or one of yours.
+    readonly property string journalTemplate: String(qreep.config.get("platen.journalTemplate", "calendar"))
+    property string calendarLanguage: qreep.config.choice("platen.calendarLanguage", "en", ["en", "pl", "fr"])
+    readonly property string calendarLocale: ({ pl: "pl_PL", en: "en_GB", fr: "fr_FR" })[calendarLanguage]
+    readonly property FontLoader calendarNumberFace: FontLoader {
+        source: "fonts/AbrilFatface-Regular.ttf"
+    }
+    readonly property FontLoader calendarCapsFace: FontLoader {
+        source: "fonts/BebasNeue-Regular.ttf"
+    }
+    readonly property string calendarNumberFamily: calendarNumberFace.name
+    readonly property string calendarCapsFamily: calendarCapsFace.name
+    readonly property color printColor: paper === "night" ? "#e8dcc4" : "#211c1e"
+    readonly property color printSpotColor: paper === "night" ? "#d8452c" : "#c4361f"
+    // How far the colour pass missed the black one, in pixels.
+    readonly property point misprint: Qt.point(4, -3)
+
+    // From the bottom of the screen up to the line being typed. The paper moves, this does not.
+    readonly property int bottomGap: qreep.config.int("platen.bottomGap", 64, 30, 1200)
+
+    // TT2020 Style E, bundled (OFL, fonts/TT2020-LICENSE.txt). It carries several worn versions
+    // of each letter and picks between them by context, so draw whole lines, not single letters.
+    readonly property FontLoader typeface: FontLoader {
+        source: "fonts/TT2020StyleE-Regular.ttf"
+    }
+    readonly property string fontFamily: typeface.name
+    readonly property int fontPixelSize: 28
+    readonly property int lineHeight: 40
+    readonly property int feedDuration: 170
+    readonly property int carriageDuration: 70
+    // The page fading in and out, and the finished sheet leaving over the top.
+    readonly property int fadeDuration: 160
+    readonly property int ejectDuration: 320
+    // Changing the sheet: the old one down into the machine, the new one up out of it.
+    readonly property int sheetDownDuration: 220
+    readonly property int sheetUpDuration: 340
+    // A letter lands too big, too dark and a little fat, then settles. The paper stays still.
+    readonly property bool strike: qreep.config.bool("platen.strike", true)
+    readonly property int strikeDuration: 150
+    readonly property real strikeScale: 0.17
+    // How badly the machine is adjusted: pixels, degrees, and ink missing (0 to 1).
+    readonly property real glyphShift: 0.8
+    readonly property real glyphTilt: 1.1
+    readonly property real inkWear: 0.22
+
+    readonly property color agedColor: "#e8d9b8"
+    readonly property color paperColor: paper === "night" ? Qt.tint("#5a4e43", alpha(qreep.primary, 0.08)) : paper === "bloom" ? Qt.tint(agedColor, alpha(qreep.primary, 0.3)) : agedColor
+    readonly property color stainColor: paper === "night" ? "#1c1511" : "#8a5a26"
+    readonly property color inkColor: paper === "night" ? "#f6ead2" : "#1d1a20"
+    readonly property color caretColor: paper === "night" ? "#ffc777" : "#8c2f1d"
+
+    // The machine below the line: card fingers, ribbon hooks, plate. 100 is the size a real one
+    // has next to these letters.
+    readonly property bool guide: qreep.config.bool("platen.guide", true)
+    readonly property int guideOpacity: qreep.config.int("platen.guideOpacity", 100, 0, 100)
+    readonly property int guideSize: qreep.config.int("platen.guideSize", 100, 50, 200)
+    readonly property color guideColor: "#c3c6c8"
+
+    readonly property color selectionColor: alpha(caretColor, 0.28)
+    readonly property color messageColor: qreep.on_surface
+    readonly property color messageErrorColor: qreep.error
+    readonly property int messagePixelSize: 19
+    readonly property color helpColor: alpha(Qt.color("#1f1a16"), 0.96)
+    readonly property color helpLineColor: alpha(Qt.color("#e8d9b8"), 0.22)
+    readonly property color helpKeyColor: "#f0dfb8"
+    readonly property color helpTextColor: "#b9b0a0"
+
+    // 0 factory fresh, 1 found in an attic.
+    readonly property real age: 0.7
+    readonly property real grain: 0.6
+
+    // The lamp sits under the cursor and shines up the page.
+    readonly property color lampColor: "#ffdca0"
+    // The whole cone, in degrees, and how far up the page it gets before it is gone, in pixels.
+    property int coneWidth: qreep.config.int("platen.coneWidth", 100, 10, 160)
+    property int coneLength: qreep.config.int("platen.coneLength", 420, 80, 3000)
+    // Lines lit from edge to edge, counted up from the one being typed. 0 leaves only the cone.
+    property int litLines: qreep.config.int("platen.litLines", 2, 0, 40)
+    readonly property int litLinesBrightness: qreep.config.int("platen.litLinesBrightness", 60, 0, 100)
+    readonly property int lampDrop: 46
+    readonly property real lampStrength: 1.0
+    // How bright the paper is outside the cone, in percent. 100 is as bright as with the lamp off.
+    property int unlitBrightness: qreep.config.int("platen.unlitBrightness", 56, 10, 100)
+    readonly property real lampAmbient: unlitBrightness / 100
+    readonly property int lampFadeDuration: 350
+
+    readonly property color scrimColor: alpha(Qt.darker(qreep.background, 1.6), 0.5)
+    readonly property color scrimEdgeColor: alpha(Qt.darker(qreep.background, 2.2), 0.82)
+
+    function alpha(base, value) {
+        return Qt.rgba(base.r, base.g, base.b, value);
+    }
+}
