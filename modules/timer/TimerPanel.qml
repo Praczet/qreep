@@ -1,432 +1,116 @@
 import QtQuick
-import QtQuick.Layouts
+import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
+import "../../components" as Components
 
+// The timer as a full-screen page in the journal's family: the wallpaper blurred under a
+// scrim, the pieces arriving one after another, and a slow way out. What it shows is
+// TimerBody.
 PanelWindow {
     id: rootTimerPanel
 
     required property QtObject theme
     required property QtObject service
     required property bool panelOpen
+    property real presence: 0
 
-    property bool presented: false
-    property string selectedMode: "countdown"
+    readonly property QtObject tt: theme.modules.timer
 
     signal closeRequested
 
-    implicitWidth: screen.width
-    implicitHeight: screen.height
-
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    exclusiveZone: 0
 
-    WlrLayershell.namespace: "qreep-timer"
+    // Not "qreep-timer": Hyprland blurs that one, and the page blurs the wallpaper itself.
+    WlrLayershell.namespace: "qreep-timer-page"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: panelOpen ? null : passThrough
 
+    // While it leaves, clicks and the keyboard go to whatever is underneath.
+    Region {
+        id: passThrough
+    }
+
+    // The first frame is empty on purpose, or there is nothing to fade from.
     Component.onCompleted: {
-        durationInput.focusInput();
-        if (panelOpen)
-            enterTimer.restart();
+        body.begin();
+        Qt.callLater(() => presence = panelOpen ? 1 : 0);
     }
 
-    onPanelOpenChanged: {
-        if (panelOpen) {
-            if (selectedMode === "countdown")
-                durationInput.focusInput();
-            else
-                labelInput.focusInput();
+    onPanelOpenChanged: presence = panelOpen ? 1 : 0
 
-            enterTimer.restart();
-            return;
+    Behavior on presence {
+        NumberAnimation {
+            duration: rootTimerPanel.panelOpen ? rootTimerPanel.tt.enterDuration : rootTimerPanel.tt.exitDuration
         }
-
-        enterTimer.stop();
-        presented = false;
     }
 
-    Shortcut {
-        sequence: "Escape"
-        context: Qt.WindowShortcut
-        onActivated: rootTimerPanel.closeRequested()
+    // Slots: the ring, the card, the footer.
+    readonly property Components.QreepEntrance entrance: Components.QreepEntrance {
+        presence: rootTimerPanel.presence
+        leaving: !rootTimerPanel.panelOpen
+        slots: 3
     }
 
-    Shortcut {
-        sequence: "Space"
-        context: Qt.WindowShortcut
-        onActivated: rootTimerPanel.service.toggleRunning()
+    FileView {
+        id: wallpaperFile
+
+        path: rootTimerPanel.theme.modules.wallpaper.currentWallpaperFile
+        blockLoading: true
+        printErrors: false
     }
 
-    Shortcut {
-        sequence: "Tab"
-        context: Qt.WindowShortcut
-        onActivated: rootTimerPanel.focusNextControl(1)
+    Image {
+        id: wallpaper
+
+        anchors.fill: parent
+        source: wallpaperFile.text().trim().length > 0 ? "file://" + wallpaperFile.text().trim() : ""
+        cache: false
+        sourceSize.width: 480
+        fillMode: Image.PreserveAspectCrop
+        visible: false
     }
 
-    Shortcut {
-        sequence: "Backtab"
-        context: Qt.WindowShortcut
-        onActivated: rootTimerPanel.focusNextControl(-1)
+    MultiEffect {
+        anchors.fill: parent
+        source: wallpaper
+        opacity: rootTimerPanel.entrance.backdrop()
+        blurEnabled: true
+        blur: 1
+        blurMax: 48
+        autoPaddingEnabled: false
     }
 
-    Timer {
-        id: enterTimer
-
-        interval: 16
-        repeat: false
-        onTriggered: presented = true
+    Rectangle {
+        anchors.fill: parent
+        color: rootTimerPanel.tt.scrimColor
+        opacity: rootTimerPanel.entrance.backdrop()
     }
 
+    // A click on the empty page closes it; the card keeps its own clicks.
     MouseArea {
         anchors.fill: parent
         onClicked: rootTimerPanel.closeRequested()
     }
 
-    Rectangle {
-        id: panel
+    TimerBody {
+        id: body
 
-        width: Math.min(rootTimerPanel.theme.modules.timer.panelWidth, rootTimerPanel.width - rootTimerPanel.theme.modules.timer.panelMinMargin * 2)
-        height: content.implicitHeight + rootTimerPanel.theme.modules.timer.panelPadding * 2
-        anchors.centerIn: parent
-        radius: rootTimerPanel.theme.modules.timer.panelRadius
-        color: rootTimerPanel.theme.modules.timer.panelColor
-        border.width: 1
-        border.color: rootTimerPanel.theme.modules.timer.panelBorderColor
-        opacity: rootTimerPanel.presented ? 1 : 0
-        scale: rootTimerPanel.presented ? 1 : 0.98
-        clip: true
+        anchors.fill: parent
+        tt: rootTimerPanel.tt
+        service: rootTimerPanel.service
+        entrance: rootTimerPanel.entrance
+        open: rootTimerPanel.panelOpen
 
-        Behavior on opacity {
-            NumberAnimation {
-                duration: rootTimerPanel.theme.modules.timer.animationDuration
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        Behavior on scale {
-            NumberAnimation {
-                duration: rootTimerPanel.theme.modules.timer.animationDuration
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: mouse => mouse.accepted = true
-        }
-
-        ColumnLayout {
-            id: content
-
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: parent.top
-                margins: rootTimerPanel.theme.modules.timer.panelPadding
-            }
-            spacing: rootTimerPanel.theme.modules.timer.gap
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: rootTimerPanel.theme.modules.timer.headerHeight
-                spacing: rootTimerPanel.theme.modules.timer.gap
-
-                Text {
-                    Layout.fillWidth: true
-                    text: "Timer"
-                    color: rootTimerPanel.theme.modules.timer.primaryTextColor
-                    font.pixelSize: rootTimerPanel.theme.modules.timer.titlePixelSize
-                    font.weight: Font.DemiBold
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                Text {
-                    text: rootTimerPanel.service.stateText
-                    color: rootTimerPanel.service.done ? rootTimerPanel.theme.modules.timer.accentTextColor : rootTimerPanel.theme.modules.timer.secondaryTextColor
-                    font.pixelSize: rootTimerPanel.theme.modules.timer.metaPixelSize
-                    verticalAlignment: Text.AlignVCenter
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: rootTimerPanel.theme.modules.timer.displayHeight
-                radius: 8
-                color: rootTimerPanel.theme.modules.timer.fieldColor
-                border.width: 1
-                border.color: rootTimerPanel.theme.modules.timer.fieldBorderColor
-                clip: true
-
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 2
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: rootTimerPanel.service.displayText
-                        color: rootTimerPanel.theme.modules.timer.primaryTextColor
-                        font.family: "monospace"
-                        font.pixelSize: rootTimerPanel.theme.modules.timer.displayPixelSize
-                    }
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: rootTimerPanel.service.hasState ? rootTimerPanel.service.labelText : "no timer running"
-                        color: rootTimerPanel.theme.modules.timer.secondaryTextColor
-                        font.pixelSize: rootTimerPanel.theme.modules.timer.bodyPixelSize
-                    }
-                }
-
-                Rectangle {
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        bottom: parent.bottom
-                    }
-                    height: 4
-                    color: rootTimerPanel.theme.modules.timer.progressTrackColor
-
-                    Rectangle {
-                        width: parent.width * rootTimerPanel.service.progress
-                        height: parent.height
-                        color: rootTimerPanel.theme.modules.timer.progressFillColor
-
-                        Behavior on width {
-                            NumberAnimation {
-                                duration: 220
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: rootTimerPanel.theme.modules.timer.buttonHeight
-                spacing: rootTimerPanel.theme.modules.timer.gap
-
-                TimerModeButton {
-                    id: countdownModeButton
-
-                    label: "Countdown"
-                    active: rootTimerPanel.selectedMode === "countdown"
-                    theme: rootTimerPanel.theme
-                    Layout.fillWidth: true
-                    onClicked: {
-                        rootTimerPanel.selectedMode = "countdown";
-                        durationInput.focusInput();
-                    }
-                }
-
-                TimerModeButton {
-                    id: timerModeButton
-
-                    label: "Count up"
-                    active: rootTimerPanel.selectedMode === "timer"
-                    theme: rootTimerPanel.theme
-                    Layout.fillWidth: true
-                    onClicked: {
-                        rootTimerPanel.selectedMode = "timer";
-                        labelInput.focusInput();
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: rootTimerPanel.theme.modules.timer.fieldHeight
-                spacing: rootTimerPanel.theme.modules.timer.gap
-                visible: rootTimerPanel.selectedMode === "countdown"
-
-                Repeater {
-                    id: presetRepeater
-
-                    model: ["5m", "10m", "25m", "45m"]
-
-                    TimerModeButton {
-                        id: presetButton
-
-                        required property string modelData
-
-                        label: modelData
-                        active: durationInput.text === modelData
-                        theme: rootTimerPanel.theme
-                        Layout.preferredWidth: rootTimerPanel.theme.modules.timer.smallButtonWidth
-                        onClicked: {
-                            durationInput.text = modelData;
-                            durationInput.focusInput();
-                        }
-                    }
-                }
-
-                TimerTextField {
-                    id: durationInput
-
-                    Layout.fillWidth: true
-                    theme: rootTimerPanel.theme
-                    text: "25m"
-                    placeholder: "duration"
-                    onAccepted: rootTimerPanel.startFromPanel()
-                }
-            }
-
-            TimerTextField {
-                id: finishAtInput
-
-                Layout.fillWidth: true
-                Layout.preferredHeight: rootTimerPanel.theme.modules.timer.fieldHeight
-                visible: rootTimerPanel.selectedMode === "countdown"
-                theme: rootTimerPanel.theme
-                placeholder: "finish at HH:MM"
-                onAccepted: rootTimerPanel.startFromPanel()
-            }
-
-            TimerTextField {
-                id: labelInput
-
-                Layout.fillWidth: true
-                Layout.preferredHeight: rootTimerPanel.theme.modules.timer.fieldHeight
-                theme: rootTimerPanel.theme
-                placeholder: "label"
-                onAccepted: rootTimerPanel.startFromPanel()
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: rootTimerPanel.theme.modules.timer.buttonHeight
-                spacing: rootTimerPanel.theme.modules.timer.gap
-
-                Text {
-                    Layout.preferredWidth: 92
-                    text: "Notification"
-                    color: rootTimerPanel.theme.modules.timer.secondaryTextColor
-                    font.pixelSize: rootTimerPanel.theme.modules.timer.bodyPixelSize
-                    verticalAlignment: Text.AlignVCenter
-                }
-
-                TimerModeButton {
-                    id: notifyModeButton
-
-                    label: "Notify"
-                    active: rootTimerPanel.service.notificationMode === "notify"
-                    theme: rootTimerPanel.theme
-                    Layout.fillWidth: true
-                    onClicked: rootTimerPanel.service.setNotificationMode("notify")
-                }
-
-                TimerModeButton {
-                    id: osdModeButton
-
-                    label: "OSD"
-                    active: rootTimerPanel.service.notificationMode === "osd"
-                    theme: rootTimerPanel.theme
-                    Layout.fillWidth: true
-                    onClicked: rootTimerPanel.service.setNotificationMode("osd")
-                }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                text: rootTimerPanel.service.lastError
-                visible: rootTimerPanel.service.lastError.length > 0
-                color: rootTimerPanel.theme.modules.timer.errorTextColor
-                font.pixelSize: rootTimerPanel.theme.modules.timer.metaPixelSize
-                elide: Text.ElideRight
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.preferredHeight: rootTimerPanel.theme.modules.timer.buttonHeight
-                spacing: rootTimerPanel.theme.modules.timer.gap
-
-                TimerActionButton {
-                    id: startPauseButton
-
-                    label: rootTimerPanel.service.running ? "Pause" : (rootTimerPanel.service.hasState ? "Resume" : "Start")
-                    theme: rootTimerPanel.theme
-                    Layout.fillWidth: true
-                    onClicked: {
-                        if (!rootTimerPanel.service.hasState)
-                            rootTimerPanel.startFromPanel();
-                        else
-                            rootTimerPanel.service.toggleRunning();
-                    }
-                }
-
-                TimerActionButton {
-                    id: stopButton
-
-                    label: "Stop"
-                    theme: rootTimerPanel.theme
-                    danger: true
-                    Layout.preferredWidth: rootTimerPanel.theme.modules.timer.actionButtonWidth
-                    enabled: rootTimerPanel.service.hasState
-                    opacity: enabled ? 1 : 0.45
-                    onClicked: rootTimerPanel.service.stop()
-                }
-            }
-        }
-    }
-
-    function startFromPanel() {
-        if (selectedMode === "countdown") {
-            if (finishAtInput.text.trim().length > 0)
-                service.startCountdownUntil(finishAtInput.text, labelInput.text);
-            else
-                service.startCountdown(durationInput.text, labelInput.text);
-        } else {
-            service.startTimer(labelInput.text);
-        }
-    }
-
-    function focusableControls() {
-        const controls = [
-            countdownModeButton,
-            timerModeButton
-        ];
-
-        if (selectedMode === "countdown") {
-            for (let index = 0; index < presetRepeater.count; index++) {
-                const preset = presetRepeater.itemAt(index);
-
-                if (preset)
-                    controls.push(preset);
-            }
-
-            controls.push(durationInput);
-            controls.push(finishAtInput);
-        }
-
-        controls.push(labelInput);
-        controls.push(notifyModeButton);
-        controls.push(osdModeButton);
-        controls.push(startPauseButton);
-
-        if (stopButton.enabled)
-            controls.push(stopButton);
-
-        return controls;
-    }
-
-    function focusNextControl(direction) {
-        const controls = focusableControls();
-
-        if (controls.length === 0)
-            return;
-
-        let activeIndex = -1;
-
-        for (let index = 0; index < controls.length; index++) {
-            if (controls[index].controlActiveFocus) {
-                activeIndex = index;
-                break;
-            }
-        }
-
-        const nextIndex = activeIndex < 0 ? 0 : (activeIndex + direction + controls.length) % controls.length;
-        controls[nextIndex].focusControl();
+        onCloseRequested: rootTimerPanel.closeRequested()
     }
 }

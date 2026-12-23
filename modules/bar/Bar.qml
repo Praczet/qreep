@@ -598,7 +598,7 @@ PanelWindow {
                     rootBar.timerService.stop();
                     sharedTooltip.hideLater();
                 }
-                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style, [], timerButton.tooltipBody)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
 

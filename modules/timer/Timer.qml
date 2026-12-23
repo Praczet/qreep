@@ -93,7 +93,7 @@ Scope {
     QQ.Timer {
         id: closeTimer
 
-        interval: rootTimer.theme.modules.timer.animationDuration + 40
+        interval: rootTimer.theme.modules.timer.exitDuration + 40
         repeat: false
     }
 

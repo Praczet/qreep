@@ -10,7 +10,9 @@ the timer keeps its brain. This is healthier for everyone involved.
 ## Behavior
 
 - The pill appears only when a timer or countdown exists.
-- Left click opens the timer panel.
+- Left click opens the timer page.
+- The tooltip (`TimerTooltip.qml`) shows the time, the label, when it ends, and a
+  line that fills like the pie.
 - Middle click pauses or resumes; when a countdown is done, it restarts that
   countdown from empty.
 - Right click stops the timer.

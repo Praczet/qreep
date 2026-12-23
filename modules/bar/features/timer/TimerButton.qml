@@ -10,6 +10,13 @@ Components.QreepModule {
 
     tooltipTitle: "Timer"
     tooltipContent: tooltipText()
+
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: TimerTooltip {
+        tt: rootTimerButton.theme.modules.timer
+        service: rootTimerButton.service
+    }
+
     tooltipStyle: completionWarning || service.done ? "warning" : "normal"
     color: completionWarning ? Qt.rgba(theme.warningColor.r, theme.warningColor.g, theme.warningColor.b, 0.24) : hovered ? theme.modules.bar.pill.hoverBackgroundColor : theme.modules.bar.pill.backgroundColor
     border.width: completionWarning ? 1 : 0

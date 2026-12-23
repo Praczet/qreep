@@ -11,9 +11,11 @@ instead of outsourcing the whole thing to rofi/yad and a tiny text blob.
 
 - `Timer.qml` owns IPC, open state, and lazy panel loading.
 - `TimerService.qml` owns timer state, duration parsing, ticking, and done notifications.
-- `TimerPanel.qml` is the centered setup/control surface.
+- `TimerPanel.qml` is the full-screen page: blurred wallpaper, scrim, entrance.
+- `TimerBody.qml` is what the page shows: the ring, the form or the controls, the keys.
+- `TimerRing.qml` draws the time in its ring.
 - `TimerTheme.qml` owns timer-specific sizing, colors, and timing.
-- `TimerModeButton.qml`, `TimerActionButton.qml`, and `TimerTextField.qml` are local controls.
+- `TimerPill.qml` and `TimerTextField.qml` are local controls.
 - `modules/bar/features/timer/TimerButton.qml` is the bar pill that displays the active timer.
 
 ## IPC
@@ -41,14 +43,18 @@ Duration parsing follows the old helper's practical shape:
 
 ## Behavior
 
-- The panel starts focused on the duration field.
+- With no timer, the page is a form, focused on the duration field, and the ring
+  previews what it would start. With one, the page is that timer's controls.
+- `Replace` brings the form back; the old timer runs on until the new one starts.
+- The ring fills over a countdown. Counting up, a dot walks round it once a minute.
+- A preset clears `finish at`, which otherwise wins over the duration.
 - Countdown can be started from a duration or from `finish at HH:MM`.
 - Completion feedback can use either `notify-send` or Qreep's OSD.
 - OSD completion uses bottom-center placement for 10 seconds with a 128px alarm icon.
 - `Enter` starts the selected mode from the active input.
-- `Tab` and `Shift+Tab` move through the visible panel controls.
+- `Tab` and `Shift+Tab` move through the visible page controls.
 - Starting a timer closes the panel and shows the center bar pill.
-- `Space` pauses or resumes the current timer.
+- `Space` pauses or resumes the current timer, unless you are typing.
 - `Escape` closes the panel.
 - Countdown completion sends the selected notification mode and alerts the bar pill.
 - The pill shows countdown progress as a circular pie and count-up timers as plain elapsed time.
