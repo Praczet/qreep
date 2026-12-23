@@ -130,11 +130,16 @@ void main() {
     color = mix(color, stainColor.rgb, 0.38 * age * foxing(q));
     color *= 1.0 + tooth * 0.16 * grain - fibre * 0.07 * grain;
 
+    // Read outside the branch: at its edge the GPU would pick the smallest mip level.
+    vec2 rough = (vec2(noise(q * 0.6), noise(q * 0.6 + 40.0)) - 0.5) * 0.9;
+    vec2 field = max(printSize, vec2(1.0));
+    float spotTone = texture(spotInk, (q + rough - misprint) / field).a;
+    float blackTone = texture(blackInk, (q + rough) / field).a;
+
     if (printSize.y > 0.0 && q.y < printSize.y) {
         // Multiplied, because ink on ink gets darker.
-        vec2 rough = (vec2(noise(q * 0.6), noise(q * 0.6 + 40.0)) - 0.5) * 0.9;
-        float spot = printed(texture(spotInk, (q + rough - misprint) / printSize).a, q, 0.26);
-        float black = printed(texture(blackInk, (q + rough) / printSize).a, q, 0.78);
+        float spot = printed(spotTone, q, 0.26);
+        float black = printed(blackTone, q, 0.78);
         // On dark paper only an opaque ink shows.
         float dark = smoothstep(0.6, 0.35, dot(paperColor.rgb, vec3(0.3, 0.59, 0.11)));
         color = mix(color, mix(color * spotColor.rgb * 1.12, spotColor.rgb, dark), spot);
