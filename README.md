@@ -286,7 +286,20 @@ It leans on other tools, mostly the obvious ones: Hyprland, `clipvault`,
 `sqlite3`, `ripgrep` and `fd`, `udisks2` and `gvfs`, and Ollama for KIP's
 local-AI side. A missing one breaks its own feature, not the shell.
 
+## The qreep command
+
+`scripts/install` puts `qreep` in `~/.local/bin`:
+
+```bash
+qreep list                         # every command Qreep has right now
+qreep list timer                   # one part, explained
+qreep doctor                       # a name alone opens or closes it
+qreep timer startCountdown 5m tea  # a name, a command, its arguments
+```
+
 ## A few useful IPC calls
+
+The long form of the same thing, for keybinds and scripts:
 
 ```bash
 quickshell ipc call qreep-bar setMode reserved

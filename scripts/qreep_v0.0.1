@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+# Description: Talk to the running Qreep: `qreep doctor`, `qreep timer startCountdown 5m tea`.
+# Usage: qreep list [name]          every command, or one part's commands in detail
+#        qreep <name>               open, close or switch it (or show its commands)
+#        qreep <name> <command> [argument...]
+# Install: install -Dm755 scripts/qreep_v0.0.1 "$HOME/.local/bin/qreep"
+#
+# The commands come from the running shell (`quickshell ipc show`), so the list is
+# what Qreep has right now. The descriptions come from KIP's /qreep catalog; a
+# command without one still works.
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+
+CATALOG = Path.home() / ".config/quickshell/qreep/modules/kip/KipQreepCatalog.qml"
+SHELL = ["quickshell", "-c", "qreep", "ipc"]
+# What `qreep <name>` alone does, first match wins. Anything else asks for a command.
+DEFAULTS = ("toggle", "togglePanel", "toggleCenter", "showMe")
+# Parts KIP's catalog has no label for, or one that only fits a single command.
+ABOUT = {
+    "backup": "Backup page",
+    "bar": "Bar mode and screen",
+    "bar-attention": "Where the pills are, for Mox",
+    "bar-layout": "Move pills between slots",
+    "calendar": "Calendar data and event notices",
+    "calendar-page": "Calendar page",
+    "focus": "Focus time",
+    "hablo": "French game",
+    "kip": "KIP launcher",
+    "monitor-profile": "Monitor profile pill",
+    "language": "Keyboard layout",
+    "mpris": "Media player",
+    "orbit": "Orbit menu",
+    "osd": "On-screen messages",
+    "polkit": "Password prompts for admin actions",
+    "potato-fast": "Fasting pill",
+    "schedule": "Daily tasks",
+    "thememode": "Dark or light theme",
+    "vitals": "System gauges in the bar",
+    "weather": "Weather",
+}
+
+
+def fail(message, code=2):
+    print(f"qreep: {message}", file=sys.stderr)
+    sys.exit(code)
+
+
+def paint(code, text):
+    return f"\033[{code}m{text}\033[0m" if sys.stdout.isatty() and "NO_COLOR" not in os.environ else text
+
+
+def ask(args, **options):
+    try:
+        return subprocess.run(SHELL + args, text=True, **options)
+    except FileNotFoundError:
+        fail("quickshell is not installed", 1)
+
+
+def short(target):
+    return target.removeprefix("qreep-")
+
+
+def key(text):
+    """start-countdown, startcountdown and startCountdown are the same command."""
+    return re.sub(r"[-_]", "", text).lower()
+
+
+def parse_show(text):
+    """{short name: {"target": full name, "functions": {name: [argument names]}}}"""
+    parts = {}
+    functions = {}
+    for line in text.splitlines():
+        if line.startswith("target "):
+            target = line.split(maxsplit=1)[1].strip()
+            functions = {}
+            parts[short(target)] = {"target": target, "functions": functions}
+        elif match := re.match(r"\s+function (\w+)\((.*)\)", line):
+            functions[match[1]] = [arg.split(":")[0].strip() for arg in match[2].split(",") if arg.strip()]
+    return parts
+
+
+def live_parts():
+    result = ask(["show"], capture_output=True)
+    parts = parse_show(result.stdout) if result.returncode == 0 else {}
+    if not parts:
+        fail("Qreep is not running, or it does not answer. Start it with: quickshell -c qreep -d", 1)
+    return parts
+
+
+def catalog():
+    """{(short name, function): (label, [known values])}"""
+    try:
+        text = CATALOG.read_text()
+    except OSError:
+        return {}
+    found = {}
+    for line in text.splitlines():
+        match = re.search(r'\{ key: "([^".]+)\.(\w+)", .*?label: "([^"]*)"', line)
+        if match:
+            choices = re.search(r"choices: \[([^\]]*)\]", line)
+            found[short(match[1]), match[2]] = (match[3], re.findall(r'"([^"]*)"', choices[1]) if choices else [])
+    return found
+
+
+def default_of(part):
+    return next((name for name in DEFAULTS if part["functions"].get(name) == []), None)
+
+
+def usage(name, arguments):
+    return " ".join([name] + [f"<{argument}>" for argument in arguments])
+
+
+def about(name, part, labels):
+    if name in ABOUT:
+        return ABOUT[name]
+    first = labels.get((name, default_of(part)))
+    return (first or next((value for (owner, _), value in labels.items() if owner == name), ("",)))[0]
+
+
+def list_all(parts):
+    labels = catalog()
+    width = shutil.get_terminal_size((100, 24)).columns
+    column = max(map(len, parts)) + 2
+    for name in sorted(parts):
+        part = parts[name]
+        print(f"{paint('1;34', name.ljust(column))}{about(name, part, labels)}")
+        commands = "  ".join(usage(*item).replace(" ", "\0") for item in sorted(part["functions"].items()))
+        lines = textwrap.wrap(commands, max(30, width - column), break_long_words=False, break_on_hyphens=False)
+        for line in lines:
+            print(" " * column + paint("2", line.replace("\0", " ")))
+    print("\nqreep <name> opens, closes or switches it. qreep <name> <command> runs one. qreep list <name> explains one.")
+
+
+def list_one(name, part, out=sys.stdout):
+    labels = catalog()
+    rows = [(f"qreep {name} {usage(*item)}", *labels.get((name, item[0]), ("", []))) for item in sorted(part["functions"].items())]
+    column = max(len(row[0]) for row in rows) + 2
+    for command, label, choices in rows:
+        extra = f"{label}{': ' if label and choices else ''}{', '.join(choices)}"
+        print(f"{command.ljust(column)}{extra}".rstrip(), file=out)
+    if default := default_of(part):
+        print(f"\nqreep {name} alone is: qreep {name} {default}", file=out)
+
+
+def find_part(parts, wanted):
+    match = next((name for name in parts if key(name) == key(short(wanted))), None)
+    if match:
+        return match
+    near = [name for name in sorted(parts) if key(wanted) in key(name)]
+    fail(f"there is no \"{wanted}\"." + (f" Did you mean: {', '.join(near)}?" if near else "") + " See them all with: qreep list")
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        print("\n".join(line.removeprefix("# ") for line in Path(__file__).read_text().splitlines()[1:5]))
+        return 0
+
+    parts = live_parts()
+    if argv[0] == "list":
+        if len(argv) > 1:
+            name = find_part(parts, argv[1])
+            list_one(name, parts[name])
+        else:
+            list_all(parts)
+        return 0
+
+    name = find_part(parts, argv[0])
+    part = parts[name]
+    if len(argv) == 1:
+        function, arguments = default_of(part), []
+        if not function:
+            print(f"qreep {name} needs a command:\n")
+            list_one(name, part)
+            return 2
+    else:
+        function = next((known for known in part["functions"] if key(known) == key(argv[1])), None)
+        arguments = argv[2:]
+        if not function:
+            fail(f"{name} has no command \"{argv[1]}\". See what it has with: qreep list {name}")
+
+    expected = part["functions"][function]
+    if len(arguments) != len(expected):
+        hint = " Put quotes around text with spaces." if len(arguments) > len(expected) > 0 else ""
+        fail(f"use it like this: qreep {name} {usage(function, expected)}.{hint}")
+    return ask(["call", part["target"], function, *arguments]).returncode
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except BrokenPipeError:  # qreep list | head
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())

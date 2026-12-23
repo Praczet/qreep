@@ -337,6 +337,7 @@ scripts/install
 Copies the versioned helper scripts to stable names in `~/.local/bin`:
 
 ```text
+qreep
 qreep-bloom-notify
 qreep-calendar-sync
 qreep-calendar-google-sync

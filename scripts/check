@@ -53,6 +53,7 @@ check_qml_tests() {
 }
 
 check_kip_cli() { python3 tools/kip/test_kip.py; }
+check_qreep_cli() { python3 tools/qreep/test_qreep.py; }
 check_doctor() { python3 tools/doctor/test_doctor.py; }
 check_backup() { python3 tools/backup/test_backup.py; }
 check_resume() { python3 tools/resume/test_resume.py; }
@@ -77,7 +78,7 @@ check_running_shell() {
   [[ -z "${missing}" ]] || { printf 'No answer from IPC target: %s\n' ${missing}; return 1; }
 }
 
-checks=(qml scripts qml_tests kip_cli attention resume doctor backup triagectl running_shell)
+checks=(qml scripts qml_tests kip_cli qreep_cli attention resume doctor backup triagectl running_shell)
 declare -A pids
 for name in "${checks[@]}"; do
   "check_${name}" >"${work}/${name}" 2>&1 &
