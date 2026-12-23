@@ -1,15 +1,15 @@
 import QtQuick
-import "../../components" as Components
 
-// One bar item in a slot column: a drag handle that also has its switches.
-Rectangle {
+// One bar item in a slot column: a drag handle, and a dot that says whether it is on
+// the bar. Filled is on, dim is on but waiting for its moment, a ring is hidden.
+Item {
     id: rootQyuiPillCard
 
     required property QtObject tokens
     required property string pillId
     required property string label
     required property string icon
-    property string status: ""
+    property bool waiting: false
     property bool hideable: true
     property bool enabledPill: true
     property bool pinned: false
@@ -18,17 +18,12 @@ Rectangle {
 
     signal selectRequested
     signal enableToggled
-    signal pinToggled
     signal dragStarted(real sceneX, real sceneY)
     signal dragMoved(real sceneX, real sceneY)
     signal dragFinished
 
     height: tokens.cardHeight
-    radius: tokens.cardRadius
-    opacity: dragged ? 0.35 : (enabledPill ? 1 : 0.6)
-    color: selected ? tokens.selectedColor : tokens.cardColor
-    border.width: 1
-    border.color: selected ? tokens.accentColor : tokens.borderColor
+    opacity: dragged ? 0.35 : 1
 
     // Sits under the controls, so a click on a switch stays a click on a switch.
     MouseArea {
@@ -77,62 +72,76 @@ Rectangle {
         }
         width: rootQyuiPillCard.tokens.cardIconWidth
         text: rootQyuiPillCard.icon
-        color: rootQyuiPillCard.tokens.accentColor
+        color: rootQyuiPillCard.enabledPill ? rootQyuiPillCard.tokens.accentColor : rootQyuiPillCard.tokens.faintTextColor
         font.family: rootQyuiPillCard.tokens.iconFontFamily
         font.pixelSize: rootQyuiPillCard.tokens.iconPixelSize
     }
 
-    Column {
+    Text {
         anchors {
             left: iconText.right
-            right: controls.left
+            right: pin.left
             rightMargin: 8
             verticalCenter: parent.verticalCenter
         }
-
-        Text {
-            width: parent.width
-            text: rootQyuiPillCard.label
-            color: rootQyuiPillCard.tokens.primaryTextColor
-            font.pixelSize: rootQyuiPillCard.tokens.bodyPixelSize
-            elide: Text.ElideRight
-        }
-
-        Text {
-            width: parent.width
-            visible: text.length > 0
-            text: rootQyuiPillCard.status
-            color: rootQyuiPillCard.tokens.secondaryTextColor
-            font.pixelSize: rootQyuiPillCard.tokens.metaPixelSize
-            elide: Text.ElideRight
-        }
+        text: rootQyuiPillCard.label
+        color: !rootQyuiPillCard.enabledPill && !rootQyuiPillCard.selected ? rootQyuiPillCard.tokens.faintTextColor : (rootQyuiPillCard.waiting ? rootQyuiPillCard.tokens.secondaryTextColor : rootQyuiPillCard.tokens.primaryTextColor)
+        font.pixelSize: rootQyuiPillCard.tokens.bodyPixelSize
+        font.weight: rootQyuiPillCard.selected ? Font.DemiBold : Font.Normal
+        elide: Text.ElideRight
     }
 
-    Row {
-        id: controls
+    Text {
+        id: pin
 
         anchors {
-            right: parent.right
-            rightMargin: rootQyuiPillCard.tokens.cardPadding
+            right: dotArea.left
             verticalCenter: parent.verticalCenter
         }
-        spacing: 8
+        visible: rootQyuiPillCard.pinned
+        text: "󰤱"
+        color: rootQyuiPillCard.tokens.secondaryTextColor
+        font.family: rootQyuiPillCard.tokens.iconFontFamily
+        font.pixelSize: rootQyuiPillCard.tokens.bodyPixelSize
+    }
 
-        Components.QyButton {
-            visible: rootQyuiPillCard.hideable
-            anchors.verticalCenter: parent.verticalCenter
-            tokens: rootQyuiPillCard.tokens
-            icon: "󰤱"
-            checked: rootQyuiPillCard.pinned
-            onClicked: rootQyuiPillCard.pinToggled()
+    // Bigger than the dot, so it can be hit.
+    MouseArea {
+        id: dotArea
+
+        anchors.right: parent.right
+        width: rootQyuiPillCard.tokens.cardPadding * 2 + rootQyuiPillCard.tokens.dotSize
+        height: parent.height
+        visible: rootQyuiPillCard.hideable
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: {
+            rootQyuiPillCard.selectRequested();
+            rootQyuiPillCard.enableToggled();
         }
 
-        Components.QySwitch {
-            visible: rootQyuiPillCard.hideable
-            anchors.verticalCenter: parent.verticalCenter
-            tokens: rootQyuiPillCard.tokens
-            checked: rootQyuiPillCard.enabledPill
-            onToggled: rootQyuiPillCard.enableToggled()
+        Rectangle {
+            anchors.centerIn: parent
+            width: rootQyuiPillCard.tokens.dotSize
+            height: width
+            radius: width / 2
+            scale: dotArea.containsMouse ? 1.4 : 1
+            color: !rootQyuiPillCard.enabledPill ? "transparent" : (rootQyuiPillCard.waiting ? rootQyuiPillCard.tokens.faintTextColor : rootQyuiPillCard.tokens.accentColor)
+            border.width: 1.5
+            border.color: rootQyuiPillCard.enabledPill ? color : rootQyuiPillCard.tokens.faintTextColor
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: rootQyuiPillCard.tokens.animationDuration
+                    easing.type: Easing.OutBack
+                }
+            }
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: rootQyuiPillCard.tokens.animationDuration
+                }
+            }
         }
     }
 }

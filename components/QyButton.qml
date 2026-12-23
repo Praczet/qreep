@@ -20,14 +20,30 @@ Rectangle {
     border.width: 1
     border.color: checked ? tokens.accentColor : tokens.borderColor
 
-    Text {
+    Row {
         id: label
 
         anchors.centerIn: parent
-        text: rootQyButton.icon + (rootQyButton.icon.length > 0 && rootQyButton.text.length > 0 ? "  " : "") + rootQyButton.text
-        color: rootQyButton.checked ? rootQyButton.tokens.accentColor : rootQyButton.tokens.primaryTextColor
-        font.family: rootQyButton.tokens.iconFontFamily
-        font.pixelSize: rootQyButton.tokens.bodyPixelSize
+        spacing: Math.round(rootQyButton.tokens.bodyPixelSize * 1.2)
+
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: text.length > 0
+            text: rootQyButton.icon
+            color: rootQyButton.checked ? rootQyButton.tokens.accentColor : rootQyButton.tokens.primaryTextColor
+            font.family: rootQyButton.tokens.iconFontFamily
+            font.pixelSize: rootQyButton.tokens.bodyPixelSize
+        }
+
+        // `textFontFamily` is optional; without it words use the icon font.
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: text.length > 0
+            text: rootQyButton.text
+            color: rootQyButton.checked ? rootQyButton.tokens.accentColor : rootQyButton.tokens.primaryTextColor
+            font.family: rootQyButton.tokens.textFontFamily || rootQyButton.tokens.iconFontFamily
+            font.pixelSize: rootQyButton.tokens.bodyPixelSize
+        }
     }
 
     MouseArea {

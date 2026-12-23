@@ -120,6 +120,10 @@ QtObject {
         qreep: rootModulesTheme.qreep
     }
 
+    readonly property QtObject qyuiLook: QyuiModule.QyuiLook {
+        qreep: rootModulesTheme.qreep
+    }
+
     readonly property QtObject backup: BackupModule.BackupTheme {
         qreep: rootModulesTheme.qreep
     }

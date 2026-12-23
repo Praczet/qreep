@@ -10,8 +10,9 @@ Item {
     id: rootQyuiSchedulePage
 
     required property QtObject theme
+    required property QtObject entrance
     property var schedule: null
-    readonly property QtObject t: theme.modules.qyui
+    readonly property QtObject t: theme.modules.qyuiLook
 
     // Task ids from the file, in file order. Specs are read per card, fresh,
     // so their arrays stay plain arrays.
@@ -75,14 +76,8 @@ Item {
             right: parent.right
             top: parent.top
         }
-        height: rootQyuiSchedulePage.t.buttonHeight
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Daily tasks. Each walks should, can, doing, done; see modules/schedule/README.md."
-            color: rootQyuiSchedulePage.t.secondaryTextColor
-            font.pixelSize: rootQyuiSchedulePage.t.bodyPixelSize
-        }
+        height: rootQyuiSchedulePage.t.headerHeight
+        opacity: rootQyuiSchedulePage.entrance.shown(0)
 
         Row {
             anchors {
@@ -153,6 +148,10 @@ Item {
             bottom: parent.bottom
             topMargin: rootQyuiSchedulePage.t.sectionSpacing
         }
+        opacity: rootQyuiSchedulePage.entrance.shown(1)
+        transform: Translate {
+            y: rootQyuiSchedulePage.entrance.rise(1)
+        }
         clip: true
         contentHeight: cards.height
         boundsBehavior: Flickable.StopAtBounds
@@ -188,9 +187,9 @@ Item {
                 }
 
                 width: cards.width
-                height: visible ? newColumn.height + rootQyuiSchedulePage.t.cardPadding * 2 : 0
+                height: visible ? newColumn.height + rootQyuiSchedulePage.t.schedulePadding * 2 : 0
                 visible: rootQyuiSchedulePage.adding
-                radius: rootQyuiSchedulePage.t.cardRadius
+                radius: rootQyuiSchedulePage.t.columnRadius
                 color: rootQyuiSchedulePage.t.cardColor
                 border.width: 1
                 border.color: rootQyuiSchedulePage.t.accentColor
@@ -198,9 +197,9 @@ Item {
                 Column {
                     id: newColumn
 
-                    x: rootQyuiSchedulePage.t.cardPadding
-                    y: rootQyuiSchedulePage.t.cardPadding
-                    width: parent.width - rootQyuiSchedulePage.t.cardPadding * 2
+                    x: rootQyuiSchedulePage.t.schedulePadding
+                    y: rootQyuiSchedulePage.t.schedulePadding
+                    width: parent.width - rootQyuiSchedulePage.t.schedulePadding * 2
                     spacing: 8
 
                     Row {
@@ -267,8 +266,8 @@ Item {
                     readonly property bool taskOn: spec.enabled !== false
 
                     width: cards.width
-                    height: cardColumn.height + rootQyuiSchedulePage.t.cardPadding * 2
-                    radius: rootQyuiSchedulePage.t.cardRadius
+                    height: cardColumn.height + rootQyuiSchedulePage.t.schedulePadding * 2
+                    radius: rootQyuiSchedulePage.t.columnRadius
                     color: rootQyuiSchedulePage.t.cardColor
                     border.width: 1
                     border.color: rootQyuiSchedulePage.t.borderColor
@@ -276,9 +275,9 @@ Item {
                     Column {
                         id: cardColumn
 
-                        x: rootQyuiSchedulePage.t.cardPadding
-                        y: rootQyuiSchedulePage.t.cardPadding
-                        width: parent.width - rootQyuiSchedulePage.t.cardPadding * 2
+                        x: rootQyuiSchedulePage.t.schedulePadding
+                        y: rootQyuiSchedulePage.t.schedulePadding
+                        width: parent.width - rootQyuiSchedulePage.t.schedulePadding * 2
                         spacing: 8
 
                         Item {
@@ -301,8 +300,8 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: card.modelData
                                     color: card.taskOn ? rootQyuiSchedulePage.t.primaryTextColor : rootQyuiSchedulePage.t.secondaryTextColor
-                                    font.pixelSize: rootQyuiSchedulePage.t.bodyPixelSize + 2
-                                    font.bold: true
+                                    font.pixelSize: rootQyuiSchedulePage.t.headingPixelSize + 3
+                                    font.weight: Font.DemiBold
                                 }
 
                                 Text {
@@ -341,7 +340,8 @@ Item {
                                     tokens: rootQyuiSchedulePage.t
                                     icon: "󰈿"
                                     text: "Allow"
-                                    enabled: card.task !== null && card.task.step === "can"
+                                    // Only means something while the gate waits.
+                                    visible: card.task !== null && card.task.step === "can"
                                     onClicked: card.task.allow()
                                 }
 

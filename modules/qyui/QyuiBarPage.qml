@@ -9,8 +9,9 @@ Item {
     id: rootQyuiBarPage
 
     required property QtObject theme
+    required property QtObject entrance
     property var bar: null
-    readonly property QtObject t: theme.modules.qyui
+    readonly property QtObject t: theme.modules.qyuiLook
     readonly property var layoutService: bar ? bar.layoutService : null
     readonly property var pillState: bar ? bar.pillStateService : null
     readonly property var modeService: bar ? bar.modeService : null
@@ -19,6 +20,8 @@ Item {
     readonly property var slots: layoutService ? layoutService.slots : ({ left: [], center: [], right: [] })
 
     property string selectedId: "clock"
+    readonly property int selectedSlot: slotNames.indexOf(slotOf(selectedId))
+    readonly property real columnWidth: (width - t.columnSpacing * 2) / 3
 
     // Dragging: which card, where the pointer is (page coordinates), where it would land.
     property string dragId: ""
@@ -175,11 +178,14 @@ Item {
             right: parent.right
             top: parent.top
         }
-        height: rootQyuiBarPage.t.buttonHeight
+        height: rootQyuiBarPage.t.headerHeight
+        opacity: rootQyuiBarPage.entrance.shown(0)
 
         Text {
             id: modeLabel
 
+            // The page title is on the left, drawn by the window.
+            x: 110
             anchors.verticalCenter: parent.verticalCenter
             text: "Start mode"
             color: rootQyuiBarPage.t.secondaryTextColor
@@ -257,6 +263,19 @@ Item {
         }
     }
 
+    // Behind the columns, so their rows need no background of their own.
+    QyuiGlide {
+        readonly property var column: columns.count > 0 ? columns.itemAt(rootQyuiBarPage.selectedSlot) : null
+        readonly property real rowY: column ? column.rowTop(rootQyuiBarPage.slots[column.slot].indexOf(rootQyuiBarPage.selectedId)) : 0
+
+        tokens: rootQyuiBarPage.t
+        width: rootQyuiBarPage.columnWidth - rootQyuiBarPage.t.columnPadding * 2
+        targetX: rootQyuiBarPage.selectedSlot * (rootQyuiBarPage.columnWidth + rootQyuiBarPage.t.columnSpacing) + rootQyuiBarPage.t.columnPadding
+        targetY: columnRow.y + rowY
+        // Scrolled out of its column: gone rather than floating over the title.
+        opacity: column && rowY >= rootQyuiBarPage.t.columnTitleHeight && rowY + rowHeight <= column.height ? Math.pow(rootQyuiBarPage.entrance.local(rootQyuiBarPage.selectedSlot), 3) : 0
+    }
+
     Row {
         id: columnRow
 
@@ -265,8 +284,7 @@ Item {
             right: parent.right
             top: modeRow.bottom
             topMargin: rootQyuiBarPage.t.sectionSpacing
-            bottom: detail.top
-            bottomMargin: rootQyuiBarPage.t.sectionSpacing
+            bottom: parent.bottom
         }
         spacing: rootQyuiBarPage.t.columnSpacing
 
@@ -279,14 +297,25 @@ Item {
                 id: slotColumn
 
                 required property string modelData
+                required property int index
                 readonly property string slot: modelData
 
                 function mapToContent(columnY) {
                     return columnY - cardFlick.y + cardFlick.contentY;
                 }
 
-                width: (columnRow.width - columnRow.spacing * 2) / 3
-                height: columnRow.height
+                function rowTop(row) {
+                    return cardFlick.y - cardFlick.contentY + row * (rootQyuiBarPage.t.cardHeight + rootQyuiBarPage.t.cardSpacing);
+                }
+
+                width: rootQyuiBarPage.columnWidth
+                // The right slot is the long one; the other two share theirs with the detail.
+                height: columnRow.height - (index < 2 ? rootQyuiBarPage.t.detailHeight + rootQyuiBarPage.t.columnSpacing : 0)
+                opacity: rootQyuiBarPage.entrance.shown(index)
+                scale: rootQyuiBarPage.entrance.scale(index)
+                transform: Translate {
+                    y: rootQyuiBarPage.entrance.rise(slotColumn.index)
+                }
                 radius: rootQyuiBarPage.t.columnRadius
                 color: rootQyuiBarPage.t.columnColor
                 border.width: 1
@@ -295,13 +324,13 @@ Item {
                 Text {
                     id: slotTitle
 
-                    x: rootQyuiBarPage.t.columnPadding + 2
+                    x: rootQyuiBarPage.t.columnPadding + rootQyuiBarPage.t.cardPadding
                     height: rootQyuiBarPage.t.columnTitleHeight + rootQyuiBarPage.t.columnPadding
                     verticalAlignment: Text.AlignVCenter
                     text: slotColumn.slot.charAt(0).toUpperCase() + slotColumn.slot.slice(1)
                     color: rootQyuiBarPage.t.secondaryTextColor
-                    font.pixelSize: rootQyuiBarPage.t.metaPixelSize
-                    font.bold: true
+                    font.pixelSize: rootQyuiBarPage.t.headingPixelSize
+                    font.weight: Font.DemiBold
                 }
 
                 Flickable {
@@ -338,7 +367,7 @@ Item {
                                 pillId: modelData
                                 label: rootQyuiBarPage.catalog[modelData].label
                                 icon: rootQyuiBarPage.catalog[modelData].icon
-                                status: rootQyuiBarPage.statusOf(modelData)
+                                waiting: rootQyuiBarPage.statusOf(modelData).length > 0
                                 hideable: rootQyuiBarPage.canHide(modelData)
                                 enabledPill: !rootQyuiBarPage.canHide(modelData) || rootQyuiBarPage.pillState.isVisible(modelData)
                                 pinned: rootQyuiBarPage.canHide(modelData) && rootQyuiBarPage.pillState.isPinned(modelData)
@@ -347,7 +376,6 @@ Item {
 
                                 onSelectRequested: rootQyuiBarPage.selectedId = modelData
                                 onEnableToggled: rootQyuiBarPage.pillState.toggle(modelData)
-                                onPinToggled: rootQyuiBarPage.pillState.togglePinned(modelData)
                                 // The card sends dragMoved right after this, which sets the position.
                                 onDragStarted: rootQyuiBarPage.dragId = modelData
                                 onDragMoved: (sceneX, sceneY) => {
@@ -378,81 +406,175 @@ Item {
     Rectangle {
         id: detail
 
+        readonly property string pill: rootQyuiBarPage.selectedId
+        readonly property var info: rootQyuiBarPage.catalog[pill] || ({})
+        readonly property bool hideable: rootQyuiBarPage.canHide(pill)
+
         anchors {
             left: parent.left
-            right: parent.right
             bottom: parent.bottom
         }
+        width: rootQyuiBarPage.columnWidth * 2 + rootQyuiBarPage.t.columnSpacing
         height: rootQyuiBarPage.t.detailHeight
         radius: rootQyuiBarPage.t.columnRadius
         color: rootQyuiBarPage.t.columnColor
         border.width: 1
         border.color: rootQyuiBarPage.t.borderColor
+        opacity: rootQyuiBarPage.entrance.shown(3)
+        scale: rootQyuiBarPage.entrance.scale(3)
+        transform: Translate {
+            y: rootQyuiBarPage.entrance.rise(3)
+        }
+
+        Text {
+            id: detailIcon
+
+            x: 26
+            y: 22
+            width: 54
+            text: detail.info.icon || ""
+            color: rootQyuiBarPage.t.accentColor
+            font.family: rootQyuiBarPage.t.iconFontFamily
+            font.pixelSize: 36
+        }
+
+        Text {
+            id: detailName
+
+            anchors {
+                left: detailIcon.right
+                verticalCenter: detailIcon.verticalCenter
+            }
+            text: detail.info.label || ""
+            color: rootQyuiBarPage.t.primaryTextColor
+            font.pixelSize: rootQyuiBarPage.t.namePixelSize
+            font.weight: Font.DemiBold
+        }
+
+        Text {
+            anchors {
+                left: detailName.right
+                leftMargin: 14
+                right: switches.left
+                rightMargin: 14
+                baseline: detailName.baseline
+            }
+            text: rootQyuiBarPage.statusOf(detail.pill)
+            color: rootQyuiBarPage.t.faintTextColor
+            font.pixelSize: rootQyuiBarPage.t.bodyPixelSize
+            elide: Text.ElideRight
+        }
+
+        Text {
+            id: detailAbout
+
+            anchors {
+                left: detailName.left
+                right: switches.left
+                rightMargin: 24
+                top: detailIcon.bottom
+                topMargin: 12
+            }
+            text: detail.info.about || ""
+            color: rootQyuiBarPage.t.secondaryTextColor
+            font.pixelSize: rootQyuiBarPage.t.bodyPixelSize
+            lineHeight: 1.2
+            wrapMode: Text.WordWrap
+        }
 
         Column {
+            id: switches
+
             anchors {
-                fill: parent
-                margins: rootQyuiBarPage.t.columnPadding + 2
+                right: parent.right
+                rightMargin: 26
+                top: parent.top
+                topMargin: 30
             }
-            spacing: 6
+            width: 140
+            spacing: 16
+            visible: detail.hideable
 
-            Text {
-                width: parent.width
-                text: (rootQyuiBarPage.catalog[rootQyuiBarPage.selectedId] || {}).label || ""
-                color: rootQyuiBarPage.t.primaryTextColor
-                font.pixelSize: rootQyuiBarPage.t.bodyPixelSize
-                font.bold: true
-            }
+            Repeater {
+                model: [{ label: "On the bar", pin: false }, { label: "Pinned", pin: true }]
 
-            Text {
-                width: parent.width
-                text: (rootQyuiBarPage.catalog[rootQyuiBarPage.selectedId] || {}).about || ""
-                color: rootQyuiBarPage.t.secondaryTextColor
-                font.pixelSize: rootQyuiBarPage.t.bodyPixelSize
-                wrapMode: Text.WordWrap
-            }
+                Item {
+                    id: switchRow
 
-            // Vitals is the one pill with settings of its own, so far.
-            Flow {
-                width: parent.width
-                visible: rootQyuiBarPage.selectedId === "vitals" && rootQyuiBarPage.vitals !== null
-                spacing: 14
+                    required property var modelData
 
-                Repeater {
-                    model: rootQyuiBarPage.vitals ? rootQyuiBarPage.vitals.knownIndicators : []
+                    width: switches.width
+                    height: rootQyuiBarPage.t.switchHeight
 
-                    Row {
-                        id: indicatorRow
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: switchRow.modelData.label
+                        color: rootQyuiBarPage.t.secondaryTextColor
+                        font.pixelSize: rootQyuiBarPage.t.bodyPixelSize
+                    }
 
-                        required property string modelData
-
-                        spacing: 6
-
-                        Components.QySwitch {
-                            anchors.verticalCenter: parent.verticalCenter
-                            tokens: rootQyuiBarPage.t
-                            checked: rootQyuiBarPage.vitals.isEnabled(indicatorRow.modelData)
-                            onToggled: rootQyuiBarPage.vitals.toggleIndicator(indicatorRow.modelData)
-                        }
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: indicatorRow.modelData
-                            color: rootQyuiBarPage.t.primaryTextColor
-                            font.pixelSize: rootQyuiBarPage.t.metaPixelSize
-                        }
+                    Components.QySwitch {
+                        anchors.right: parent.right
+                        tokens: rootQyuiBarPage.t
+                        checked: detail.hideable && (switchRow.modelData.pin ? rootQyuiBarPage.pillState.isPinned(detail.pill) : rootQyuiBarPage.pillState.isVisible(detail.pill))
+                        onToggled: switchRow.modelData.pin ? rootQyuiBarPage.pillState.togglePinned(detail.pill) : rootQyuiBarPage.pillState.toggle(detail.pill)
                     }
                 }
             }
+        }
 
-            Text {
-                width: parent.width
-                visible: rootQyuiBarPage.canHide(rootQyuiBarPage.selectedId) && rootQyuiBarPage.selectedId !== "vitals"
-                text: "Pin keeps a pill full-size in collapsed mode. Keys: arrows select, Shift+arrows move, Space shows or hides, P pins."
-                color: rootQyuiBarPage.t.secondaryTextColor
-                font.pixelSize: rootQyuiBarPage.t.metaPixelSize
-                wrapMode: Text.WordWrap
+        // Vitals is the one pill with settings of its own, so far.
+        Flow {
+            anchors {
+                left: detailName.left
+                right: parent.right
+                rightMargin: 26
+                bottom: parent.bottom
+                bottomMargin: 20
             }
+            visible: detail.pill === "vitals" && rootQyuiBarPage.vitals !== null
+            spacing: 14
+
+            Repeater {
+                model: rootQyuiBarPage.vitals ? rootQyuiBarPage.vitals.knownIndicators : []
+
+                Row {
+                    id: indicatorRow
+
+                    required property string modelData
+
+                    spacing: 6
+
+                    Components.QySwitch {
+                        anchors.verticalCenter: parent.verticalCenter
+                        tokens: rootQyuiBarPage.t
+                        checked: rootQyuiBarPage.vitals.isEnabled(indicatorRow.modelData)
+                        onToggled: rootQyuiBarPage.vitals.toggleIndicator(indicatorRow.modelData)
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: indicatorRow.modelData
+                        color: rootQyuiBarPage.t.primaryTextColor
+                        font.pixelSize: rootQyuiBarPage.t.metaPixelSize
+                    }
+                }
+            }
+        }
+
+        Text {
+            anchors {
+                left: detailName.left
+                right: parent.right
+                rightMargin: 26
+                bottom: parent.bottom
+                bottomMargin: 20
+            }
+            visible: detail.pill !== "vitals"
+            text: detail.hideable ? "Arrows select, Shift+arrows move, Space shows or hides, P pins. A pinned pill stays full size in collapsed mode." : "Arrows select, Shift+arrows move."
+            color: rootQyuiBarPage.t.faintTextColor
+            font.pixelSize: rootQyuiBarPage.t.metaPixelSize
+            wrapMode: Text.WordWrap
         }
     }
 
@@ -465,7 +587,7 @@ Item {
         width: rootQyuiBarPage.t.dragGhostWidth
         height: rootQyuiBarPage.t.cardHeight
         radius: rootQyuiBarPage.t.cardRadius
-        color: rootQyuiBarPage.t.hoverColor
+        color: rootQyuiBarPage.t.ghostColor
         border.width: 1
         border.color: rootQyuiBarPage.t.accentColor
 

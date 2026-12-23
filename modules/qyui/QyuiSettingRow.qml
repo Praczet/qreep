@@ -3,7 +3,7 @@ import "../../components" as Components
 
 // One setting. Shows what the theme says now, whoever set it, and reports what
 // should change. Only a saved value gets a reset button.
-Rectangle {
+Item {
     id: rootQyuiSettingRow
 
     required property QtObject tokens
@@ -18,10 +18,6 @@ Rectangle {
     signal resetRequested
 
     height: tokens.settingRowHeight
-    radius: tokens.cardRadius
-    color: selected ? tokens.selectedColor : tokens.cardColor
-    border.width: 1
-    border.color: selected ? tokens.accentColor : tokens.borderColor
 
     MouseArea {
         anchors.fill: parent
@@ -36,13 +32,14 @@ Rectangle {
             rightMargin: 12
             verticalCenter: parent.verticalCenter
         }
-        spacing: 2
+        spacing: 3
 
         Text {
             width: parent.width
             text: rootQyuiSettingRow.row.label
             color: rootQyuiSettingRow.tokens.primaryTextColor
-            font.pixelSize: rootQyuiSettingRow.tokens.bodyPixelSize
+            font.pixelSize: rootQyuiSettingRow.tokens.bodyPixelSize + 1
+            font.weight: rootQyuiSettingRow.selected ? Font.DemiBold : Font.Normal
             elide: Text.ElideRight
         }
 

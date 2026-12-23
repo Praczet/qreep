@@ -25,17 +25,20 @@ The bar is the preview: changes land on it immediately, with no Apply button.
 | --- | --- | --- |
 | Select | click a card | arrows |
 | Move | drag a card | Shift+arrows |
-| Show or hide | switch | Space |
-| Pin (full-size in collapsed mode) | pin button | P |
+| Show or hide | the dot, or "On the bar" below | Space |
+| Pin (full-size in collapsed mode) | "Pinned" below | P |
 | Close | | Escape |
 
 - **Start mode** is what the bar starts in, and it also switches now. A temporary
   `qreep-bar setMode` shows as "running X for now".
 - **Launcher and power** have no switches. They can move, but they are the way in
   and the way out.
-- **A note under a card** means it is enabled but not on the bar right now, like a
-  timer pill with no timer.
-- **Vitals** indicators are in the detail pane when its card is selected.
+- **The dot** is filled when the pill is on the bar, grey when it is on but waiting
+  for its moment (a timer pill with no timer), and a ring when it is hidden. The card
+  at the bottom says which, in words, for the selected pill.
+- **Vitals** indicators are in that card when Vitals is selected.
+- **The highlight** is one shape (`QyuiGlide.qml`) that glides to the selected row and
+  stretches on the way. The menu and the settings pages use the same one.
 
 If `settings.json` stops being valid JSON, a banner says so and nothing saves until
 it is fixed.
@@ -89,5 +92,7 @@ Add settings by hand instead of generating them from the theme files. Nobody wan
 
 The shared controls are in `components/`: `QySwitch`, `QyButton`, `QySegmented`,
 `QyStepper`, `QySlider`, `QyTextField`. They take a `tokens` object for sizes and
-colours, which is `QyuiTheme` for now. `QySlider` reports `moved` while dragging
+colours. Displays, Backup, Borg and others pass `QyuiTheme` (`theme.modules.qyui`);
+the settings window has its own, `QyuiLook` (`theme.modules.qyuiLook`), so restyling
+it leaves them alone. `QySlider` reports `moved` while dragging
 and `committed` on release; save only the second.

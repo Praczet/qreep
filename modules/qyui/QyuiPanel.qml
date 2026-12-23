@@ -8,11 +8,18 @@ FloatingWindow {
     required property QtObject theme
     property var bar: null
     property var schedule: null
-    readonly property QtObject t: theme.modules.qyui
+    readonly property QtObject t: theme.modules.qyuiLook
     readonly property QtObject config: theme.config
     property string currentPage: "bar"
     readonly property var pages: catalog.pages
     readonly property var page: pages.find(item => item.id === currentPage) || pages[0]
+
+    // Each page arrives anew; the rail only once, with the window.
+    property real presence: 0
+    readonly property Components.QreepEntrance entrance: Components.QreepEntrance {
+        presence: rootQyuiPanel.presence
+        slots: 4
+    }
 
     signal closeRequested
     signal pageRequested(string page)
@@ -36,6 +43,18 @@ FloatingWindow {
     surfaceFormat.opaque: false
 
     onClosed: closeRequested()
+    onCurrentPageChanged: arrive.restart()
+
+    NumberAnimation {
+        id: arrive
+
+        target: rootQyuiPanel
+        property: "presence"
+        from: 0
+        to: 1
+        duration: rootQyuiPanel.t.enterDuration
+        running: true
+    }
 
     Shortcut {
         sequence: "Escape"
@@ -62,44 +81,13 @@ FloatingWindow {
         border.width: 1
         border.color: rootQyuiPanel.t.borderColor
 
-        Item {
-            id: header
-
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: parent.top
-                margins: rootQyuiPanel.t.panelPadding
-            }
-            height: rootQyuiPanel.t.buttonHeight
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "QyUI"
-                color: rootQyuiPanel.t.primaryTextColor
-                font.pixelSize: rootQyuiPanel.t.titlePixelSize
-                font.bold: true
-            }
-
-            Components.QyButton {
-                anchors {
-                    right: parent.right
-                    verticalCenter: parent.verticalCenter
-                }
-                tokens: rootQyuiPanel.t
-                icon: "󰈮"
-                text: "Open settings.json"
-                onClicked: Quickshell.execDetached(rootQyuiPanel.t.editCommand.concat([rootQyuiPanel.config.path]))
-            }
-        }
-
         Rectangle {
             id: banner
 
             anchors {
                 left: parent.left
                 right: parent.right
-                top: header.bottom
+                top: parent.top
                 margins: rootQyuiPanel.config.fileBroken ? rootQyuiPanel.t.panelPadding : 0
             }
             height: rootQyuiPanel.config.fileBroken ? rootQyuiPanel.t.bannerHeight : 0
@@ -117,57 +105,128 @@ FloatingWindow {
             }
         }
 
-        Column {
+        Item {
             id: rail
 
             anchors {
                 left: parent.left
                 top: banner.bottom
+                bottom: parent.bottom
                 margins: rootQyuiPanel.t.panelPadding
             }
             width: rootQyuiPanel.t.railWidth
-            spacing: rootQyuiPanel.t.cardSpacing
 
-            Repeater {
-                model: rootQyuiPanel.pages
+            Text {
+                x: rootQyuiPanel.t.cardPadding
+                height: rootQyuiPanel.t.headerHeight
+                verticalAlignment: Text.AlignVCenter
+                text: "QyUI"
+                color: rootQyuiPanel.t.faintTextColor
+                font.pixelSize: rootQyuiPanel.t.headingPixelSize
+                font.weight: Font.DemiBold
+            }
 
-                Rectangle {
-                    id: railItem
+            QyuiGlide {
+                tokens: rootQyuiPanel.t
+                width: rail.width
+                rowHeight: rootQyuiPanel.t.railItemHeight
+                targetY: railColumn.y + rootQyuiPanel.pages.indexOf(rootQyuiPanel.page) * rootQyuiPanel.t.railItemHeight
+            }
 
-                    required property var modelData
-                    readonly property bool active: rootQyuiPanel.page.id === modelData.id
+            Column {
+                id: railColumn
 
-                    width: rail.width
-                    height: rootQyuiPanel.t.railItemHeight
-                    radius: rootQyuiPanel.t.controlRadius
-                    color: active ? rootQyuiPanel.t.selectedColor : (railMouse.containsMouse ? rootQyuiPanel.t.hoverColor : "transparent")
+                y: rootQyuiPanel.t.headerHeight + rootQyuiPanel.t.sectionSpacing
+                width: parent.width
 
-                    Text {
-                        anchors {
-                            left: parent.left
-                            leftMargin: rootQyuiPanel.t.cardPadding
-                            verticalCenter: parent.verticalCenter
+                Repeater {
+                    model: rootQyuiPanel.pages
+
+                    Item {
+                        id: railItem
+
+                        required property var modelData
+                        readonly property bool active: rootQyuiPanel.page.id === modelData.id
+
+                        width: rail.width
+                        height: rootQyuiPanel.t.railItemHeight
+
+                        Text {
+                            id: railIcon
+
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: rootQyuiPanel.t.cardPadding
+                            width: rootQyuiPanel.t.cardIconWidth
+                            text: railItem.modelData.icon
+                            color: railItem.active ? rootQyuiPanel.t.accentColor : rootQyuiPanel.t.secondaryTextColor
+                            font.family: rootQyuiPanel.t.iconFontFamily
+                            font.pixelSize: rootQyuiPanel.t.iconPixelSize
                         }
-                        text: railItem.modelData.icon + "   " + railItem.modelData.label
-                        color: railItem.active ? rootQyuiPanel.t.accentColor : rootQyuiPanel.t.primaryTextColor
-                        font.family: rootQyuiPanel.t.iconFontFamily
-                        font.pixelSize: rootQyuiPanel.t.bodyPixelSize
-                    }
 
-                    MouseArea {
-                        id: railMouse
+                        Text {
+                            anchors {
+                                left: railIcon.right
+                                verticalCenter: parent.verticalCenter
+                            }
+                            text: railItem.modelData.label
+                            color: railItem.active || railMouse.containsMouse ? rootQyuiPanel.t.primaryTextColor : rootQyuiPanel.t.secondaryTextColor
+                            font.pixelSize: rootQyuiPanel.t.bodyPixelSize + 1
+                            font.weight: railItem.active ? Font.DemiBold : Font.Normal
+                        }
 
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: rootQyuiPanel.pageRequested(railItem.modelData.id)
+                        MouseArea {
+                            id: railMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: rootQyuiPanel.pageRequested(railItem.modelData.id)
+                        }
                     }
+                }
+            }
+
+            // The file behind all this, for when a window is too much.
+            Text {
+                x: rootQyuiPanel.t.cardPadding
+                anchors.bottom: parent.bottom
+                height: rootQyuiPanel.t.buttonHeight
+                verticalAlignment: Text.AlignVCenter
+                text: "settings.json  ↗"
+                color: fileMouse.containsMouse ? rootQyuiPanel.t.accentColor : rootQyuiPanel.t.faintTextColor
+                font.pixelSize: rootQyuiPanel.t.metaPixelSize + 1
+
+                MouseArea {
+                    id: fileMouse
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Quickshell.execDetached(rootQyuiPanel.t.editCommand.concat([rootQyuiPanel.config.path]))
                 }
             }
         }
 
+        // Pages keep their first headerHeight free on the left for this.
+        Text {
+            anchors {
+                left: pageHost.left
+                leftMargin: 4
+                top: pageHost.top
+            }
+            height: rootQyuiPanel.t.headerHeight
+            verticalAlignment: Text.AlignVCenter
+            text: rootQyuiPanel.page.label
+            color: rootQyuiPanel.t.primaryTextColor
+            opacity: rootQyuiPanel.entrance.shown(0)
+            font.pixelSize: rootQyuiPanel.t.titlePixelSize
+            font.weight: Font.DemiBold
+        }
+
         // Only the open page exists, so only its keyboard shortcuts are live.
         Loader {
+            id: pageHost
+
             anchors {
                 left: rail.right
                 right: parent.right
@@ -183,6 +242,7 @@ FloatingWindow {
 
             QyuiBarPage {
                 theme: rootQyuiPanel.theme
+                entrance: rootQyuiPanel.entrance
                 bar: rootQyuiPanel.bar
             }
         }
@@ -192,6 +252,7 @@ FloatingWindow {
 
             QyuiSchedulePage {
                 theme: rootQyuiPanel.theme
+                entrance: rootQyuiPanel.entrance
                 schedule: rootQyuiPanel.schedule
             }
         }
@@ -201,6 +262,7 @@ FloatingWindow {
 
             QyuiSettingsPage {
                 theme: rootQyuiPanel.theme
+                entrance: rootQyuiPanel.entrance
                 rows: rootQyuiPanel.page.rows
             }
         }

@@ -6,8 +6,9 @@ Item {
     id: rootQyuiSettingsPage
 
     required property QtObject theme
+    required property QtObject entrance
     required property var rows
-    readonly property QtObject t: theme.modules.qyui
+    readonly property QtObject t: theme.modules.qyuiLook
     readonly property QtObject config: theme.config
     property int selectedIndex: 0
 
@@ -46,11 +47,43 @@ Item {
     Shortcut { sequence: "Space"; context: Qt.WindowShortcut; onActivated: rootQyuiSettingsPage.adjust(1) }
     Shortcut { sequence: "R"; context: Qt.WindowShortcut; onActivated: rootQyuiSettingsPage.config.unset(rootQyuiSettingsPage.rows[rootQyuiSettingsPage.selectedIndex].key) }
 
+    Rectangle {
+        id: card
+
+        y: rootQyuiSettingsPage.t.headerHeight + rootQyuiSettingsPage.t.sectionSpacing
+        width: parent.width
+        height: Math.min(parent.height - y, rowColumn.height + rootQyuiSettingsPage.t.columnPadding * 2)
+        radius: rootQyuiSettingsPage.t.columnRadius
+        color: rootQyuiSettingsPage.t.columnColor
+        border.width: 1
+        border.color: rootQyuiSettingsPage.t.borderColor
+        opacity: rootQyuiSettingsPage.entrance.shown(1)
+        scale: rootQyuiSettingsPage.entrance.scale(1)
+        transform: Translate {
+            y: rootQyuiSettingsPage.entrance.rise(1)
+        }
+    }
+
     Flickable {
-        anchors.fill: parent
+        anchors {
+            fill: card
+            margins: rootQyuiSettingsPage.t.columnPadding
+        }
+        opacity: card.opacity
+        scale: card.scale
+        transform: Translate {
+            y: rootQyuiSettingsPage.entrance.rise(1)
+        }
         clip: true
         contentHeight: rowColumn.height
         boundsBehavior: Flickable.StopAtBounds
+
+        QyuiGlide {
+            tokens: rootQyuiSettingsPage.t
+            width: rowColumn.width
+            rowHeight: rootQyuiSettingsPage.t.settingRowHeight
+            targetY: rootQyuiSettingsPage.selectedIndex * (rowHeight + rootQyuiSettingsPage.t.cardSpacing)
+        }
 
         Column {
             id: rowColumn
