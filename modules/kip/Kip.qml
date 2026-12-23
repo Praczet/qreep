@@ -316,6 +316,7 @@ Scope {
             onCopyRequested: text => rootKip.copyText(text)
             onChatGptRequested: question => rootKip.askChatGpt(question)
             onBookRequested: title => rootKip.findBook(title)
+            onBooksRequested: query => rootKip.showBooks(query)
             onAskProviderRequested: provider => rootKip.setAskProvider(provider)
             onCloseFinished: {
                 if (!rootKip.open)
@@ -446,6 +447,12 @@ Scope {
         hide();
         if (platenController)
             platenController.findBook(title);
+    }
+
+    function showBooks(query) {
+        hide();
+        if (platenController)
+            platenController.showBooks(query);
     }
 
     // Whoever is being replaced stops first, so a late reply has nowhere to land.
@@ -585,6 +592,8 @@ Scope {
             askChatGpt(parsed.argument);
         else if (parsed.mode === "ready" && parsed.command.kind === "book" && parsed.argument.length > 0)
             findBook(parsed.argument);
+        else if (parsed.mode === "ready" && parsed.command.kind === "books")
+            showBooks(parsed.argument);
         else if (parsed.mode === "ready" && parsed.command.kind === "files" && parsed.argument.length > 0)
             fileService.search(parsed.argument, parsed.flags.from || "", parsed.flags.hidden === true, false);
         else if (parsed.mode === "ready" && parsed.command.kind === "screenshots")

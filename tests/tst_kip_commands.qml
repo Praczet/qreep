@@ -9,6 +9,14 @@ TestCase {
         id: kip
     }
 
+    function test_books_needs_no_words() {
+        for (const text of ["/books", "/shelf"]) {
+            compare(kip.parse(text).mode, "ready");
+            compare(kip.parse(text).command.kind, "books");
+        }
+        compare(kip.parse("/books will wight").argument, "will wight");
+    }
+
     function test_book_takes_any_title() {
         for (const text of ["/book curs of chalon bujold", "/bk curs of chalon bujold"]) {
             const parsed = kip.parse(text);

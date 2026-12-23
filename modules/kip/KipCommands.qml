@@ -110,6 +110,23 @@ QtObject {
             actions: "KIP closes and Platen shows the books it found, with covers. Enter on one writes a page without spoilers; a book you have already opens its page."
         },
         {
+            name: "books",
+            aliases: ["shelf"],
+            label: "Your books",
+            description: "Browse the book pages in Logseq as covers on a shelf.",
+            helper: "Enter opens the shelf. Words narrow it down: title, author, series, tag.",
+            eventKey: "books.ready",
+            placeholder: "title, author or series",
+            icon: "󱉟",
+            sourceHint: "Logseq book pages · covers from Open Library",
+            kind: "books",
+            takesArgument: true,
+            argumentOptional: true,
+            syntax: "/books [words]",
+            examples: ["/books", "/books will wight"],
+            actions: "KIP closes and Platen shows the shelf. Enter on a cover opens the page."
+        },
+        {
             name: "notes-ask",
             aliases: ["na"],
             label: "Ask notes",

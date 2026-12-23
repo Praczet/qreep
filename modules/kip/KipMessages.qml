@@ -332,6 +332,10 @@ QtObject {
                 neutral: ["Enter looks for the book. Spelling is optional."],
                 dry: ["Roughly the title will do. Enter.", "Spell it as you remember it. I have seen worse. Enter."]
             },
+            "books.ready": {
+                neutral: ["Enter opens your bookshelf."],
+                dry: ["The shelf. Enter. Mind the unread ones, they stare.", "Enter. Judging them by the cover is allowed."]
+            },
             "chatgpt.ready": {
                 neutral: ["Enter opens this question on chatgpt.com."],
                 dry: ["Outsourcing. Enter sends this to chatgpt.com.", "Another intellect? Fine. Enter opens your browser.", "I will carry your question to the door. Enter.", "The browser can have this one. Enter when ready."]
