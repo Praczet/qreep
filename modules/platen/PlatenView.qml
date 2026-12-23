@@ -472,6 +472,7 @@ Item {
         height: 3
         radius: 1
         color: rootPlatenView.pt.caretColor
+        visible: rootPlatenView.pt.caret
     }
 
     MouseArea {

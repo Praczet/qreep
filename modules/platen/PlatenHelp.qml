@@ -16,7 +16,7 @@ Rectangle {
             { title: "WRITING", keys: [["Ctrl+← →", "move by word"], ["Home  End", "start, end of the line"], ["Ctrl+Home  End", "start, end of the note"], ["PgUp  PgDn", "ten lines up, down"], ["Shift+move", "select"], ["Ctrl+A", "select all"], ["Ctrl+Backspace", "delete the word before"], ["Ctrl+Delete", "delete the word after"], ["Ctrl+Z", "undo"], ["Ctrl+Shift+Z", "redo"], ["Ctrl+C  X  V", "copy, cut, paste"]] }
         ],
         [
-            { title: "LOOK", keys: [["F2", "lamp on, off"], ["F3", "paper: aged, bloom, night"], ["F5  F6", "unlit paper darker, brighter"], ["F8", "calendar language"], ["Ctrl+PgDn  PgUp", "fewer, more lit lines"], ["Alt+← →", "cone narrower, wider"], ["Alt+↓ ↑", "cone shorter, longer"]] }
+            { title: "LOOK", keys: [["F2", "lamp on, off"], ["F3", "paper: aged, bloom, night"], ["F4", "cursor: red mark, metal, none"], ["F5  F6", "unlit paper darker, brighter"], ["F8", "calendar language"], ["Ctrl+PgDn  PgUp", "fewer, more lit lines"], ["Alt+← →", "cone narrower, wider"], ["Alt+↓ ↑", "cone shorter, longer"]] }
         ]
     ]
 

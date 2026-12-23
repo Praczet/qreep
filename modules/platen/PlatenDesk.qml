@@ -7,7 +7,7 @@ import QtQuick
 //   Ctrl+Shift+J  puts this note's text on the journal page
 //   Alt+PageUp, Alt+PageDown  older, newer note
 //   F1          every key on one card; any other key puts it away
-//   F2 lamp, F3 paper, F7 next template, F8 calendar language; the light: see knobs
+//   F2 lamp, F3 paper, F4 cursor marks, F7 next template, F8 calendar language; the light: see knobs
 Item {
     id: rootPlatenDesk
 
@@ -199,6 +199,9 @@ Item {
         case Qt.Key_F3:
             set("paper", after(pt.paper, ["aged", "bloom", "night"]), "Paper");
             return true;
+        case Qt.Key_F4:
+            nextMark();
+            return true;
         case Qt.Key_F7:
             nextTemplate();
             return true;
@@ -207,6 +210,16 @@ Item {
             return true;
         }
         return false;
+    }
+
+    // What shows where the next letter lands: both, only red, only metal, nothing.
+    function nextMark() {
+        const next = pt.caret && pt.guide ? [true, false] : pt.caret ? [false, true] : pt.guide ? [false, false] : [true, true];
+
+        set("caret", next[0], "Red mark");
+        set("guide", next[1], "Metal");
+        if (!note.isError)
+            say("Cursor: " + (next[0] && next[1] ? "red mark and metal" : next[0] ? "red mark" : next[1] ? "metal" : "nothing"), false);
     }
 
     // A note remembers its sheet. For the journal page it is a setting: every day gets it.

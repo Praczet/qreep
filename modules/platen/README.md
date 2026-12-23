@@ -27,7 +27,7 @@ The same call closes it again.
 
 | Look | Keys |
 | --- | --- |
-| lamp, paper | `F2`, `F3` |
+| lamp, paper, cursor marks | `F2`, `F3`, `F4` |
 | paper outside the light, darker or brighter | `F5`, `F6` |
 | next template, calendar language | `F7`, `F8` |
 | lit lines, fewer or more | `Ctrl+PageDown`, `Ctrl+PageUp` |

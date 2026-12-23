@@ -71,6 +71,7 @@ QtObject {
 
     // The machine below the line: card fingers, ribbon hooks, plate. 100 is the size a real one
     // has next to these letters.
+    readonly property bool caret: qreep.config.bool("platen.caret", true)
     readonly property bool guide: qreep.config.bool("platen.guide", true)
     readonly property int guideOpacity: qreep.config.int("platen.guideOpacity", 100, 0, 100)
     readonly property int guideSize: qreep.config.int("platen.guideSize", 100, 50, 200)
