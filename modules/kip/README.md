@@ -18,6 +18,8 @@ modules/kip/
 ├── KipPanel.qml       # PanelWindow: open/close motion, layout, routing to commands
 ├── KipHeader.qml      # title row, Help chip, backend status chip
 ├── KipInput.qml       # input box: icon, flag chips, command highlight, Enter hint
+├── KipWater.qml       # the picture at the top: moving water, ripples, the floating robot
+├── KipWater.js        # its wave maths, tested in tests/tst_kip_water.qml
 ├── KipAnswerView.qml  # answer/doc viewer: throttled render, follow, Copy links
 ├── KipCommands.qml    # command registry + parse(text)
 ├── KipMessages.qml    # event-keyed microcopy, picked on state entry
@@ -169,9 +171,9 @@ A.exec(mainMod .. " + F1", "Keybindings", qreep .. " ipc call qreep-kip toggleWi
 ## Motion
 
 All open/close geometry derives from one number, `openProgress` (0 → 1).
-The card, shoulders, input, header, and body deploy together on one eased
-curve from the top edge. `signalEnd` only controls the quick initial fade; it
-does not split movement into a second phase.
+The card opens out of the input box: the picture unfolds upwards with a small
+overshoot (`bloom()`), the body unfolds downwards. `signalEnd` only controls the
+quick initial fade; it does not split movement into a second phase.
 
 Closing animates the same number back to 0, faster. A toggle mid-animation just
 reverses direction, so there is no state machine to wedge. Content state
@@ -327,16 +329,19 @@ one containing `fail` returns a backend error.
 
 ## Header banner
 
-The top of the card shows an image behind the title and input, faded into the
-card colour before the body starts, like the rofi theme does. Theme tokens in
+The top of the card shows the wallpaper, which ends in moving water instead of a
+fade (`KipWater.qml`). Every edit of the input drops a ripple under the text
+cursor, and the robot floats just ahead of it. The water moves only while KIP is
+on screen; `reducedMotion` keeps it still. Theme tokens in
 `KipTheme.qml`:
 
 - `headerImage`: `"bloom"` follows Unclaimed Bloom's current wallpaper by
   watching `~/.cache/unclaimed-bloom/current-wallpaper` (so `wallset` updates
   it while KIP is open); any other value is an image path; `""` turns it off.
-- `headerImageHeight`, `headerImageOpacity`, `headerImageFadeStart` (solid
-  part before the fade), `headerImageAlign` (`top`/`center`/`bottom` of the
-  cropped image).
+- `headerImageOpacity`, `headerImageAlign` (`top`/`center`/`bottom` of the
+  cropped image). The picture fills the space between `attachY` and `anchorY`.
+- `waterSwell`, `waterDropStrength`, `waterGap`, `waterDepth`, `robotLead`: how
+  lively the water is, where it rests, and where the robot swims.
 
 KIP reads that one file itself instead of borrowing the Bloom module's
 service, so it works whether or not the Bloom surface is loaded.

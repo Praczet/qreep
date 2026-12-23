@@ -8,24 +8,17 @@ QtObject {
 
     // Placement. Quickshell screen sizes are logical pixels, so these already
     // respect Hyprland scaling.
-    // Input box top. The header sits cardPadding + headerHeroSpace +
-    // headerHeight + headerGap above it; the card itself always reaches up
-    // to attachY, so the room above the header is just more banner.
-    readonly property int anchorY: 230
-    // Screen-edge line the card hangs from. 0 covers the bar; set it to the
-    // bar height to hang from the bar instead.
-    readonly property int attachY: 0
-    // Concave flares joining the card to the edge, like a drawer pulled out
-    // of it: how far they reach out sideways and down the card's sides.
-    readonly property int shoulderWidth: 80
-    readonly property int shoulderHeight: 120
-    readonly property int panelWidth: 880
+    // Input box top, and the card top above it: the picture fills what is between.
+    readonly property int anchorY: 316
+    readonly property int attachY: 56
+    // While opening, the input box comes down this far.
+    readonly property int openRise: 36
+    readonly property int panelWidth: 892
     readonly property int screenMargin: 24
-    readonly property int signalTopY: 4
 
     // Motion. reducedMotion skips the deployment theatre entirely.
     readonly property bool reducedMotion: false
-    readonly property int openDuration: 480
+    readonly property int openDuration: 620
     readonly property int closeDuration: 340
     readonly property int contentFadeDuration: 140
     readonly property int bodyResizeDuration: 180
@@ -36,13 +29,13 @@ QtObject {
     readonly property real signalEnd: 0.15
 
     // Card and input.
-    readonly property int cardPadding: 14
-    readonly property int cardRadius: 14
+    readonly property int cardPadding: 20
+    readonly property int cardRadius: 32
     readonly property int headerHeight: 30
     readonly property int headerGap: 10
     readonly property int inputHeight: 48
-    readonly property int inputRadius: 10
-    readonly property int inputPadding: 14
+    readonly property int inputRadius: 24
+    readonly property int inputPadding: 18
     readonly property int inputIconWidth: 30
     readonly property int bodyGap: 12
     readonly property int maxBodyHeight: 600
@@ -55,12 +48,10 @@ QtObject {
     readonly property int chipRadius: 6
 
     readonly property int titlePixelSize: 15
-    readonly property int subtitlePixelSize: 10
     readonly property int inputPixelSize: 17
     readonly property int bodyPixelSize: 13
     readonly property int metaPixelSize: 10
     readonly property int iconPixelSize: 18
-    readonly property int headerIconPixelSize: 17
 
     // Backend. "jarvis" for real, "mock" for UI work without Ollama.
     readonly property string backend: "jarvis"
@@ -80,14 +71,19 @@ QtObject {
     // value is an image path; "" turns it off.
     readonly property string headerImage: "bloom"
     readonly property string bloomWallpaperFile: Quickshell.env("HOME") + "/.cache/unclaimed-bloom/current-wallpaper"
-    // Picture room between the title row (top of the card) and the input,
-    // so the banner shows an image and not just a backdrop for text.
-    // 0 is the old compact header.
-    readonly property int headerHeroSpace: 100
-    readonly property int headerImageHeight: 250
-    readonly property real headerImageOpacity: 0.6
-    // Fraction of the banner height that stays solid before the fade starts.
-    readonly property real headerImageFadeStart: 0.55
+    // Picture room between the title row and the input, where KIP's line sits.
+    readonly property int headerHeroSpace: 200
+    readonly property real headerImageOpacity: 0.9
+    // The water the picture ends in (KipWater): how far above the input it rests, how
+    // deep its tint reaches, how high it swells, and how hard a typed key drops into it.
+    readonly property int waterGap: 26
+    readonly property int waterDepth: 150
+    readonly property real waterSwell: 5
+    readonly property real waterDropStrength: 9
+    readonly property int waterMaxDrops: 10
+    // The robot floats this far ahead of the text cursor.
+    readonly property int robotLead: 58
+    readonly property int robotPixelSize: 38
     // top | center | bottom: which part of a cropped wallpaper stays visible.
     readonly property string headerImageAlign: "center"
 
@@ -497,6 +493,15 @@ QtObject {
     readonly property real chooserShadowOffset: 10
     readonly property color chooserShadowColor: Qt.rgba(0, 0, 0, 0.7)
     readonly property color borderColor: qreep.outline
+    readonly property color cardEdgeColor: withAlpha(qreep.on_surface, 0.12)
+    readonly property color cardShadowColor: Qt.rgba(0, 0, 0, 0.5)
+    readonly property real cardShadowBlur: 70
+    readonly property real cardShadowOffset: 20
+    readonly property color waterColor: withAlpha(qreep.primary, 0.26)
+    readonly property color waterNearColor: withAlpha(qreep.primary, 0.3)
+    readonly property color waterFarColor: withAlpha(qreep.tertiary, 0.26)
+    readonly property color waterCrestColor: withAlpha(qreep.primary, 0.7)
+    readonly property color waterScrimColor: withAlpha(qreep.background, 0.6)
     readonly property color focusBorderColor: qreep.primary
     readonly property color glowColor: withAlpha(qreep.primary, 0.32)
     readonly property color accentColor: qreep.primary
@@ -515,7 +520,7 @@ QtObject {
     readonly property color appRecentGlowColor: withAlpha(qreep.primary, 0.55)
     // KIP's own voice under the input: brighter than secondary text on purpose.
     readonly property color messageColor: qreep.on_surface
-    readonly property int messagePixelSize: 15
+    readonly property int messagePixelSize: 22
     readonly property color messageShadowColor: Qt.rgba(0, 0, 0, 0.6)
 
     // Result path styling: folder and basename deliberately differ.

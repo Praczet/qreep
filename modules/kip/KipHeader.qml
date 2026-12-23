@@ -1,6 +1,6 @@
 import QtQuick
 
-// Header row: icon and title on the left, Help and backend status chips on the
+// Header row: title on the left, Help and backend status chips on the
 // right. reveal (0 → 1) slides the two sides in from the middle; the panel
 // owns placement and opacity.
 Item {
@@ -14,34 +14,14 @@ Item {
 
     signal helpClicked
 
-    Row {
+    Text {
         anchors.verticalCenter: parent.verticalCenter
         x: (1 - rootKipHeader.reveal) * 36
-        spacing: 8
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: rootKipHeader.kipTheme.kipIcon
-            color: rootKipHeader.kipTheme.accentColor
-            font.family: rootKipHeader.iconFontFamily
-            font.pixelSize: rootKipHeader.kipTheme.headerIconPixelSize
-        }
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "KIP"
-            color: rootKipHeader.kipTheme.primaryTextColor
-            font.pixelSize: rootKipHeader.kipTheme.titlePixelSize
-            font.bold: true
-            font.letterSpacing: 2
-        }
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Knowledge & Intelligence Presence"
-            color: rootKipHeader.kipTheme.secondaryTextColor
-            font.pixelSize: rootKipHeader.kipTheme.subtitlePixelSize
-        }
+        text: "KIP"
+        color: rootKipHeader.kipTheme.primaryTextColor
+        font.pixelSize: rootKipHeader.kipTheme.titlePixelSize
+        font.bold: true
+        font.letterSpacing: 4
     }
 
     // Help chip, left of the status chip: opens the keys sheet.
