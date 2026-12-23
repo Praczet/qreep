@@ -5,7 +5,8 @@
 # Install: install -Dm755 scripts/q-hablo-generate_v0.0.1 "$HOME/.local/bin/q-hablo-generate"
 #
 # The hablo-words task in ~/.config/qreep/schedule.json runs both every morning,
-# one after the other: they share the inbox, so never run two at once.
+# one after the other. They share the inbox and cost money, so a second run at the
+# same time refuses to start (exit 75).
 #
 # Mox announces it in his bubble (Fovara's say IPC, like the game's remarks): new
 # words or stories on the way, how many arrived, or that it failed. He stays quiet
@@ -39,6 +40,14 @@ fi
 root="${Q_HABLO_ROOT:-$HOME/Data/qreep/q-hablo}"
 qreep="$HOME/.config/quickshell/qreep"
 prompt_file="$qreep/modules/hablo/prompts/generate-$kind.md"
+
+# Held until this script and everything it started are gone; no file to clean up.
+mkdir -p "$root/runs"
+exec {lock}>"$root/runs/.generate.lock"
+if ! flock --nonblock "$lock"; then
+  printf 'q-hablo-generate: another run is still going, so this one did not start. Wait for it, or find it with: pgrep -af q-hablo-generate\n' >&2
+  exit 75
+fi
 
 # The versioned file from the repo, or the installed stable name.
 tool() {
