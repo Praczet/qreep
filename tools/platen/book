@@ -2,7 +2,7 @@
 """Book notes for Platen: finds a book from a rough title and starts its page in Logseq.
 
   book search QUERY    your own pages that match, and books from the book sources
-  book shelf           all your book pages, for the browser
+  book shelf           all your book pages, for the browser; --no-notes leaves out what you wrote
   book covers          fetches missing covers into Platen's data folder, one JSON line each
   book finish          marks --page NAME as finished on --date, or with --undo as being read again
   book interview       --page NAME and the talk so far as {"text"} on stdin; the next question
@@ -83,8 +83,8 @@ def command_search(args):
     print(json.dumps({"query": query, "corrected": bool(guessed), "matches": found, "mine": mine, "problem": problem}, ensure_ascii=False))
 
 
-def command_shelf(_args):
-    print(json.dumps({"books": shelf.books(graph())}, ensure_ascii=False))
+def command_shelf(args):
+    print(json.dumps({"books": shelf.books(graph(), not args.no_notes)}, ensure_ascii=False))
 
 
 def command_covers(_args):
@@ -269,7 +269,9 @@ def main():
             command.add_argument("--status", default="in-progress")
             command.add_argument("--medium", default="Kindle")
             command.add_argument("--no-ai", action="store_true")
-    commands.add_parser("shelf").set_defaults(run=command_shelf)
+    shelves = commands.add_parser("shelf")
+    shelves.add_argument("--no-notes", action="store_true")
+    shelves.set_defaults(run=command_shelf)
     commands.add_parser("covers").set_defaults(run=command_covers)
     finish = commands.add_parser("finish")
     finish.add_argument("--page", required=True)

@@ -163,6 +163,10 @@ cover-source:: https://openlibrary.org/works/OL1W
         (self.graph / "pages/A.md").write_text("type:: book\ntitle:: A\n\n- loose\n- ## Main characters\n\t- **Sevro** f**k \u2014 in [[Red Rising]]\n\t  id:: 6512-ab\n\t-\n")
         self.assertEqual(self.run_tool("shelf")["books"][0]["notes"],
                          [{"heading": "", "text": "loose"}, {"heading": "Main characters", "text": "Sevro f**k \u2014 in Red Rising"}])
+        bare = self.run_tool("shelf", "--no-notes")["books"]
+        self.assertEqual(bare[0]["title"], "A")
+        self.assertNotIn("Sevro", json.dumps(bare))
+        self.assertNotIn("loose", json.dumps(bare))
 
     def talk(self, *args, text, fails=False):
         return self.run_tool(*args, "--page", "A", book={"text": text}, fails=fails)

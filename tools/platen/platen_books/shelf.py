@@ -59,7 +59,8 @@ def day(value):
         return ""
 
 
-def books(folder):
+def books(folder, with_notes=True):
+    """Without notes nothing you wrote on a page is in the answer, only its properties."""
     found = []
     for path in sorted((folder / "pages").glob("*.md")):
         try:
@@ -83,6 +84,9 @@ def books(folder):
             # Your own words are what makes it a note; facts and a takeaway alone are a stub.
             "stub": not personal, "notes": notes(parts), "cover": own_cover(folder, path.stem, facts),
         })
+        if not with_notes:
+            for name in ("takeaway", "about", "notes"):
+                del found[-1][name]
     return found
 
 

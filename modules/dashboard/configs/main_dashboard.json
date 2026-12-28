@@ -209,7 +209,6 @@
       "showBackground": true,
       "showBorder": true,
       "config": {
-        "pagesDir": "~/Notes/Logseq/pages",
         "nextLimit": 3,
         "finishedLimit": 3,
         "years": 3,

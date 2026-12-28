@@ -59,7 +59,7 @@ Life blocks (main dashboard only):
 | --- | --- | --- |
 | `today` | the bar clock's calendar files, through its own `EventStore` with `ipcEnabled: false`; `~/.config/qreep/schedule.json` and `~/.cache/qreep/schedule/*.json` | `personalLimit` (2), `tomorrowLimit` (3), `showSchedule` (true), `indent` (14), `showWeek` (true), `weekDots` (4) |
 | `potato-fast` | `potato-fast --json` through the bar's `PotatoFastService` (`ipcEnabled: false`); dates and `fastHours` from `~/.cache/potato/health.json` | `history` (14 fasts) |
-| `books` | Logseq pages with `type:: book`, properties only, through `grep` | `pagesDir` (`~/Notes/Logseq/pages`), `nextLimit` (3), `finishedLimit` (3), `years` (3), `showStats` (true) |
+| `books` | Logseq pages with `type:: book`, through `tools/platen/book shelf --no-notes`, in the graph Platen uses | `nextLimit` (3), `finishedLimit` (3), `years` (3), `showStats` (true) |
 | `birthdays` | the ``## Name `YYYY-MM-DD` `` headings of a Markdown file, plus dated list items and deeper headings below them (shown as `Name ~Person`), same as `next-birthday.nvim`; year `xxxx`, or one that makes the person older than 120, means unknown and shows as `turns something` | `path` (`~/Notes/docs/me-social.md`), `days` (30), `limit` (6), `showAge` (true) |
 | `commits` | `git log --branches --author=<that repo's user.name>` in every repo under `roots`, once per opening (about 0.7 s for ~3000 commits) | `roots` (`["~/Development"]`), `weeks` (26), `workPaths` (`["work/"]`), `topLimit` (3) |
 
@@ -71,7 +71,10 @@ Notes that save a trip into the QML:
   `at 22:00`, `waiting for a yes`, `done 07:28` or `not run today`. It needs
   about 360 px of height; less cuts off the bottom sections first.
 - `potato-fast` never reads the journal `note` field.
-- `books` reads `title`, `author`, `series`, `volume`, `status`
+- `books` shows covers: the page's own `cover::`, or the one Platen's shelf fetched. It never
+  fetches one itself; a book without a cover gets a cloth binding until you open that shelf. The
+  line under the covers names the one under the mouse. The text of your notes never reaches the card.
+  It reads `title`, `author`, `series`, `volume`, `status`
   (`in-progress`, `to-read`, `finished`), `medium` and `finished`. `medium`
   is `audio`, `ebook` (also `kindle`, `epub`) or `book` (also `paper`,
   `physical`, `print`, `paperback`, `hardcover`); anything else counts as
@@ -92,7 +95,7 @@ work. A block that reuses a service with an `IpcHandler` must turn its IPC off
 (`ipcEnabled: false`), or the log fills with duplicate-target warnings.
 
 Quickshell has refused inline `component Foo: ...` types that `qmllint`
-accepted. Give reusable pieces their own files (`BooksRow.qml`,
+accepted. Give reusable pieces their own files (`BooksCover.qml`,
 `BirthdaysDateTile.qml`).
 
 Blocks use explicit `width` and `height`. Preferred placement is anchored:
