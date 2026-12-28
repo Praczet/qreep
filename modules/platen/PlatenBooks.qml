@@ -21,6 +21,7 @@ Scope {
     // The next question of an interview, and the note made from one.
     signal asked(var answer)
     signal composed(var answer)
+    signal filled(var answer)
     signal failed(string job, string message)
 
     function search(query) {
@@ -31,7 +32,8 @@ Scope {
         start("write", ["--status", status, "--medium", medium].concat(useAi ? [] : ["--no-ai"]), JSON.stringify(book));
     }
 
-    // interview | compose. The talk goes to the AI of platen.bookAi, with that book's page.
+    // interview | compose: the talk goes to the AI of platen.bookAi, with that book's page.
+    // fill: `text` is the page as it is on the paper, and stays on this machine.
     function talk(name, page, text) {
         start(name, ["--page", page], JSON.stringify({ text: text }));
     }
@@ -83,6 +85,8 @@ Scope {
             asked(answer);
         else if (job === "compose")
             composed(answer);
+        else if (job === "fill")
+            filled(answer);
         else
             written(answer);
     }

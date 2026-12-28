@@ -110,11 +110,8 @@ def set_facts(text, facts):
     return "".join(lines) + text[at:]
 
 
-def fetch_one(book):
-    """The path of its new cover, or an empty text."""
-    folder = store()
-    folder.mkdir(parents=True, exist_ok=True)
-    missing = folder / f"{key(book['page'])}.none"
+def matches(book):
+    """(the title it was looked up by, the sources' candidates that are this book)"""
     title = book["title"]
     # "Dungeon Crawler Carl 1" is a name only this graph uses.
     if book["series"] and re.fullmatch(re.escape(book["series"]) + r" 1", title):
@@ -122,8 +119,16 @@ def fetch_one(book):
     found = search.look("", title, book["author"].split(",")[0])
     if not any(match["cover"] and is_it(book, title, match) for match in found):
         found += search.look("", title)
-    for match in found:
-        if match["cover"] and is_it(book, title, match):
+    return title, [match for match in found if is_it(book, title, match)]
+
+
+def fetch_one(book):
+    """The path of its new cover, or an empty text."""
+    folder = store()
+    folder.mkdir(parents=True, exist_ok=True)
+    missing = folder / f"{key(book['page'])}.none"
+    for match in matches(book)[1]:
+        if match["cover"]:
             picture = covers.download(match["cover"])
             if picture:
                 path = folder / f"{key(book['page'])}.{picture[1]}"

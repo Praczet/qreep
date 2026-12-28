@@ -213,6 +213,96 @@ cover-source:: https://openlibrary.org/works/OL1W
         self.assertEqual(interview.merge("## Personal note\n- old\n\n## Links\n- x", note, headings),
                          "## One-line takeaway\n- new\n\n## Main characters\n- who\n\n## Personal note\n- old\n- me\n\n## Links\n- x")
 
+    def fill(self, text, look=None, fails=False, args=()):
+        look = look or mock.Mock(return_value=[{**FOUND, "series": "Five Gods", "volume": "1"}])
+        with mock.patch.object(search, "look", look), mock.patch.object(metadata, "ask", mock.Mock(side_effect=BookError("busy"))):
+            return self.talk("fill", *args, text=text, fails=fails)
+
+    def test_fill(self):
+        path = self.graph / "pages/A.md"
+        path.write_text("type:: book\ntitle:: The Curse of Chalion\nauthor:: [[Lois McMaster Bujold]]\nisbn::\npublished:: 2001\nrating:: 5\n\n"
+                        "- ## What it’s about\n\t-\n- ## Characters\n\t- Caz, my favourite secret\n- ## Mine\n\t- private words\n")
+        before, platen = path.read_text(), tool.platen()
+        paper = platen.open_page("A")[0]["text"]
+        answer = self.fill(paper)
+        self.assertTrue(answer["changed"])
+        self.assertIn("series, volume, isbn, tags, What it’s about", answer["message"])
+        for words in ("secret", "private words"):
+            self.assertNotIn(words, self.content.call_args[0][0])
+        self.assertEqual(path.read_text(), before)  # Only a draft, until it is saved.
+        draft = platen.open_page("A")[0]
+        self.assertTrue(platen.is_draft(draft))
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            platen.answer(draft)
+        self.assertEqual(json.loads(out.getvalue())["book"]["series"], "Five Gods")
+        platen.file_note(draft)
+        after = path.read_text()
+        self.assertTrue(after.startswith("type:: book\ntitle:: The Curse of Chalion\nauthor:: [[Lois McMaster Bujold]]\nisbn:: 9780380818600\npublished:: 2001\n"
+                                         "rating:: 5\nseries:: [[Five Gods]]\nvolume:: 1\ntags:: #Books #Fantasy #PoliticalFantasy\n\n"), after)
+        for line in ("\t- A soldier: returns home.", "\t- **Chalion** — a kingdom", "\t- Duty", "\t- Caz, my favourite secret", "\t- private words"):
+            self.assertEqual(after.split("\n").count(line), 1, after)
+        self.assertNotIn("tutor", after)
+        self.assertFalse(platen.is_draft(platen.load_note(draft["id"])))
+        self.content.reset_mock()
+        self.assertFalse(self.fill(platen.open_page("A")[0]["text"])["changed"])
+        self.content.assert_not_called()
+
+    def test_fill_keeps_what_you_did_meanwhile(self):
+        path, platen = self.graph / "pages/A.md", tool.platen()
+        head = "type:: book\ntitle:: The Curse of Chalion\nauthor:: [[Lois McMaster Bujold]]\n"
+        path.write_text(head + "\n- ## Mine\n\t- old\n")
+        note = platen.open_page("A")[0]
+        platen.store_note(note)
+
+        def in_logseq(_prompt):
+            path.write_text(head + "series:: [[Another]]\n\n- ## Mine\n\t- old\n\t- from Logseq\n")
+            return json.loads(json.dumps(CONTENT))
+
+        self.content.side_effect = in_logseq
+        self.fill(note["text"])
+        platen.file_note(platen.open_page("A")[0])
+        after = path.read_text()
+        self.assertIn("from Logseq", after)
+        self.assertIn("series:: [[Another]]", after)
+        self.assertNotIn("volume::", after)  # Not a number from another series.
+        self.assertNotIn("From Platen", after)
+
+    def test_fill_keeps_unsaved_typing_and_can_be_thrown_away(self):
+        path, platen = self.graph / "pages/A.md", tool.platen()
+        path.write_text("type:: book\ntitle:: The Curse of Chalion\nauthor:: [[Lois McMaster Bujold]]\n\n- ## Mine\n\t- old\n")
+        before = path.read_text()
+        note = platen.open_page("A")[0]
+        platen.store_note(note)
+        self.fill(note["text"] + "\n- typed")
+        draft = platen.open_page("A")[0]
+        self.assertIn("- typed", draft["text"])
+        with contextlib.redirect_stdout(io.StringIO()):
+            platen.command_discard(mock.Mock(id=draft["id"]))
+        left = platen.open_page("A")[0]
+        self.assertFalse(platen.is_draft(left))
+        self.assertEqual((left["text"], path.read_text()), (note["text"], before))
+
+    def test_fill_facts_only(self):
+        path, platen = self.graph / "pages/A.md", tool.platen()
+        path.write_text("type:: book\ntitle:: The Curse of Chalion\nauthor:: [[Lois McMaster Bujold]]")
+        self.content.return_value = {**CONTENT, "known": False}
+        self.assertIn("does not know", self.fill("")["message"])
+        platen.file_note(platen.open_page("A")[0])
+        self.assertIn("Bujold]]\nseries:: [[Five Gods]]\n", path.read_text())
+        self.assertIn("\n- ## Mine\n\t-\n", path.read_text())
+
+    def test_fill_refuses_to_guess(self):
+        path = self.graph / "pages/A.md"
+        path.write_text("type:: book\ntitle:: The Curse of Chalion\n\n- x\n")
+        self.assertIn("author::", self.fill("x", fails=True))
+        path.write_text("type:: book\ntitle:: The Curse of Chalion\nauthor:: [[Somebody Else]]\n\n- x\n")
+        self.content.return_value = {**CONTENT, "known": False}
+        answer = self.fill("x")
+        self.assertFalse(answer["changed"])
+        self.assertIn("Open Library", answer["message"])
+        self.content.side_effect = BookError("limit reached")
+        self.assertIn("limit", self.fill("x", fails=True))
+
     def test_covers_only_for_the_right_book(self):
         for name, author in (("The Curse of Chalion", "Lois McMaster Bujold"), ("Other", "Nobody")):
             (self.graph / f"pages/{name}.md").write_text(f"type:: book\ntitle:: {name}\nauthor:: [[{author}]]\n")

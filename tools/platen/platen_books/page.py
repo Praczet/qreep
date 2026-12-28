@@ -111,6 +111,30 @@ def tag_names(book, content, books):
     return names[:6]
 
 
+def entries(content):
+    """What the AI wrote, as {kind of section: lines}."""
+    if not content:
+        return {"premise": [], "characters": [], "world": [], "themes": []}
+    written = {
+        "premise": content["premise"], "themes": content["themes"],
+        "characters": [f"{entry['name']} — {entry['role']}" for entry in content["characters"]],
+        "world": [f"**{one_line(entry['name'])}** — {entry['text']}" for entry in content["world"] + content["magic"]],
+    }
+    # A "::" in a sentence would turn it into a property.
+    return {kind: [line for line in (one_line(entry).replace("::", ":") for entry in lines) if line] for kind, lines in written.items()}
+
+
+def arranged(sections, written):
+    """The template's headings, with those of EXTRA that have something to say."""
+    names = list(sections)
+    present = {FILLED.get(plain(name)) for name in names}
+    after = next((index for index, name in enumerate(names) if FILLED.get(plain(name)) == "premise"), 0) + 1
+    for name, kind in reversed(EXTRA):
+        if kind not in present and written.get(kind):
+            names.insert(after, name)
+    return names
+
+
 def build(book, content, sections, tags, status, medium, cover):
     facts = [("type", "book"), ("title", one_line(book["title"])), ("author", ", ".join(f"[[{one_line(name)}]]" for name in book["authors"]))]
     if book["series"]:
@@ -120,25 +144,11 @@ def build(book, content, sections, tags, status, medium, cover):
     if cover:
         facts += [("cover", f"![cover](../assets/{cover})"), ("cover-source", book["coverSource"])]
 
-    written = {"premise": [], "characters": [], "world": [], "themes": []}
-    if content:
-        written = {
-            "premise": content["premise"], "themes": content["themes"],
-            "characters": [f"{entry['name']} — {entry['role']}" for entry in content["characters"]],
-            "world": [f"**{one_line(entry['name'])}** — {entry['text']}" for entry in content["world"] + content["magic"]],
-        }
-    names = list(sections)
-    present = {FILLED.get(plain(name)) for name in names}
-    after = next((index for index, name in enumerate(names) if FILLED.get(plain(name)) == "premise"), 0) + 1
-    for name, kind in reversed(EXTRA):
-        if kind not in present and written[kind]:
-            names.insert(after, name)
+    written = entries(content)
     lines = [f"{key}:: {value}".rstrip() for key, value in facts] + [""]
-    for name in names:
+    for name in arranged(sections, written):
         lines.append(f"- ## {name}")
-        # A "::" in a sentence would turn it into a property.
-        entries = [one_line(entry).replace("::", ":") for entry in written.get(FILLED.get(plain(name)), [])]
-        lines += [f"\t- {entry}" for entry in entries if entry] or ["\t-"]
+        lines += [f"\t- {entry}" for entry in written.get(FILLED.get(plain(name)), [])] or ["\t-"]
     return "\n".join(lines) + "\n"
 
 

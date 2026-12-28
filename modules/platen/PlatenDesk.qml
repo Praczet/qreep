@@ -92,6 +92,8 @@ Item {
     property string pageName: ""
     property string interview: ""
     readonly property bool asking: books.busy && (books.job === "interview" || books.job === "compose")
+    // The empty parts of this page are being looked up and written.
+    readonly property bool filling: books.busy && books.job === "fill"
     // The question the machine is typing, and how much of it is on the paper.
     property string question: ""
     property int typedLetters: 0
@@ -119,6 +121,15 @@ Item {
         keep();
         say("", false);
         books.talk("compose", interview, view.text);
+    }
+
+    // Only what is empty, and only as a draft.
+    function fillPage() {
+        if (filling || saving || changing || !pageName)
+            return;
+        keep();
+        say("", false);
+        books.talk("fill", pageName, view.text);
     }
 
     // The rest of the question at once.
@@ -156,7 +167,7 @@ Item {
 
         interval: 1000
         repeat: true
-        running: rootPlatenDesk.asking
+        running: rootPlatenDesk.asking || rootPlatenDesk.filling
         onRunningChanged: seconds = 0
         onTriggered: seconds++
     }
@@ -185,7 +196,21 @@ Item {
             rootPlatenDesk.pageRequested(answer.page, "");
         }
 
+        function onFilled(answer) {
+            if (rootPlatenDesk.pageName !== answer.page)
+                return;
+            if (!answer.changed) {
+                rootPlatenDesk.say(answer.message, false);
+                return;
+            }
+            rootPlatenDesk.pendingMessage = answer.message;
+            rootPlatenDesk.pendingUnsettled = true;
+            rootPlatenDesk.pageRequested(answer.page, "");
+        }
+
         function onFailed(job, message) {
+            if (job === "fill")
+                rootPlatenDesk.say(message, true);
             if (job === "interview" || job === "compose")
                 rootPlatenDesk.say(message.replace(/[.\s]*$/, ". ") + "Your answers are kept. " + (job === "compose" ? "Ctrl+Enter" : "Enter") + " tries again.", true);
         }
@@ -302,7 +327,7 @@ Item {
         const template = templates.named(answer.template);
 
         // Another sheet: nobody waits for that answer any more.
-        if (asking)
+        if (asking || filling)
             books.stop();
         question = "";
         saving = false;
@@ -339,7 +364,7 @@ Item {
             writeNote();
             return;
         }
-        if (saving || changing)
+        if (saving || changing || filling)
             return;
         saving = true;
         keepTimer.stop();
@@ -587,6 +612,11 @@ Item {
                 return true;
         }
 
+        if (event.key === Qt.Key_Escape && filling) {
+            books.stop();
+            say("Stopped. Nothing was filled in.", false);
+            return true;
+        }
         if (event.key === Qt.Key_Escape) {
             // With Shift only a draft, for what should not be in Logseq.
             if (event.modifiers & Qt.ShiftModifier)
@@ -645,7 +675,7 @@ Item {
         anchors.fill: parent
         pt: rootPlatenDesk.pt
         questionMark: rootPlatenDesk.interview ? rootPlatenDesk.mark : ""
-        readOnly: rootPlatenDesk.asking || rootPlatenDesk.question.length > 0 || rootPlatenDesk.saving || rootPlatenDesk.changing || !rootPlatenDesk.shown
+        readOnly: rootPlatenDesk.asking || rootPlatenDesk.filling || rootPlatenDesk.question.length > 0 || rootPlatenDesk.saving || rootPlatenDesk.changing || !rootPlatenDesk.shown
         keyHandler: event => rootPlatenDesk.handleKey(event)
 
         onSounded: (code, loudness) => {
@@ -828,10 +858,11 @@ Item {
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: 48
-        opacity: (rootPlatenDesk.interview || isDraftHint) && !rootPlatenDesk.changing && note.opacity === 0 && !drafts.shown && !shelf.shown ? 0.75 : 0
+        opacity: (rootPlatenDesk.interview || rootPlatenDesk.filling || isDraftHint) && !rootPlatenDesk.changing && note.opacity === 0 && !drafts.shown && !shelf.shown ? 0.75 : 0
         color: rootPlatenDesk.pt.messageColor
         font.pixelSize: 16
-        text: rootPlatenDesk.asking ? (rootPlatenDesk.books.job === "compose" ? "Writing the note from your answers…" : "Reading your answer…") + wait + "   Esc: later"
+        text: rootPlatenDesk.filling ? "Filling in what is missing…" + wait + "   Esc: stop"
+            : rootPlatenDesk.asking ? (rootPlatenDesk.books.job === "compose" ? "Writing the note from your answers…" : "Reading your answer…") + wait + "   Esc: later"
             : rootPlatenDesk.interview ? "Enter: answer  ·  Shift+Enter: new line  ·  Ctrl+Enter: write the note  ·  Esc: later"
             : count === 1 ? "1 draft is not in Logseq  ·  Ctrl+D" : count + " drafts are not in Logseq  ·  Ctrl+D"
 

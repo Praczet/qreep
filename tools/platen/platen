@@ -185,7 +185,8 @@ def journal_text(note):
 
 
 # --- a whole page ------------------------------------------------------------
-# The properties at its top are never shown as text and never written. On paper the outline
+# The properties at its top are never shown as text. Only the empty ones are ever written: `book fill`
+# leaves them in the draft as "facts", and saving puts them in. On paper the outline
 # loses one level: "- ## Heading" is "## Heading", and "<tab>- entry" is "- entry".
 
 def page_file(name):
@@ -247,6 +248,18 @@ def paper_of(body):
     return clean(body), None
 
 
+def fill_facts(top, facts):
+    """The properties, with these added where the page has none or an empty one. Nothing else moves."""
+    lines, blank = top.rstrip("\n").split("\n") if top.strip() else [], len(top) - len(top.rstrip("\n"))
+    for name, value in facts.items():
+        place = next((at for at, line in enumerate(lines) if line.lower().startswith(name + "::")), None)
+        if place is None:
+            lines.append(f"{name}:: {value}")
+        elif not lines[place].partition("::")[2].strip():
+            lines[place] = f"{name}:: {value}"
+    return "\n".join(lines) + "\n" * max(1, blank)
+
+
 def save_page(note, text):
     path = page_file(note["page"])
     page = read_file(path)
@@ -264,7 +277,10 @@ def save_page(note, text):
         body = body.rstrip("\n") + f"\n- ## From Platen, {stamp}\n" + outline_of(text, 1)
         message = (f"The page {note['page']} was changed in Logseq while it was open here. Both versions are on it now, yours "
                    f"under 'From Platen, {stamp}'. Delete what you do not need.")
+    if note.get("facts"):
+        top = fill_facts(top, note["facts"])
     write_whole(path, (top + body + "\n").replace("\n", ending))
+    note.pop("facts", None)
     note["text"] = note["saved"] = paper_of(body)[0]
     store_note(note)
     return message, attention
@@ -368,7 +384,7 @@ def new_note(note_id, template, date):
 
 
 def is_draft(note):
-    return clean(note["text"]) != (note["saved"] or "")
+    return clean(note["text"]) != (note["saved"] or "") or bool(note.get("facts"))
 
 
 def answer(note, message="", fresh=False, attention=False, moved=False):
@@ -377,10 +393,15 @@ def answer(note, message="", fresh=False, attention=False, moved=False):
     if note.get("page"):
         # An empty entry is ready to be typed into.
         text = re.sub(r"^( *)-$", r"\1- ", text, flags=re.M)
+    book = page_facts(note.get("page") or note["interview"]) if note.get("page") or note.get("interview") else None
+    for key, value in note.get("facts", {}).items():
+        # The head of the sheet shows them before they are saved.
+        if book and key in book and not book[key]:
+            book[key] = re.sub(r"\[\[([^\]]*)\]\]", r"\1", value)
     print(json.dumps({"id": note["id"], "template": note["template"], "date": note["date"], "text": text,
                       "dirty": dirty, "fresh": fresh, "message": message, "attention": attention, "moved": moved,
                       "page": note.get("page") or "", "interview": note.get("interview") or "",
-                      "book": page_facts(note.get("page") or note["interview"]) if note.get("page") or note.get("interview") else None}, ensure_ascii=False))
+                      "book": book}, ensure_ascii=False))
 
 
 def catch_up(note):
@@ -600,6 +621,7 @@ def command_discard(args):
         answer_drafts("Thrown away. Ctrl+Z brings it back.")
     else:
         note["text"] = note["saved"]
+        note.pop("facts", None)
         store_note(note, touched=False)
         answer_drafts("Your changes are thrown away, the saved note stays. Ctrl+Z brings them back.")
 

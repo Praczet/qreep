@@ -50,6 +50,17 @@ their own brightness outside the light (`platen.darkBrightness`).
 They save to `settings.json`, except the template, which belongs to the note. On the journal
 page a calendar sets `platen.journalTemplate`; any other template opens a new note.
 
+## Fill in what is missing
+
+In `Ctrl+/` on a book's page. It looks the book up by the page's title and author, then fills the empty
+`series`, `volume`, `published`, `isbn` and `tags`, and the empty sections for the premise, characters,
+world and themes. Anything that has something in it stays as it is. The result is a draft: the message
+names what was filled in, Esc saves it, and throwing the draft away (`Ctrl+D`, `Delete`) takes the
+properties with it. Esc while it works stops it. A page without `author::` is refused, because the
+title alone may find another book. Covers are not its job; the shelf fetches those.
+
+`platen.bookAi` gets only the title, author, series and year, and the library's public description.
+
 ## Interview about a book
 
 `Ctrl+T` on a book in the shelf, or "Interview me about this book" in `Ctrl+/` on its page. The machine
@@ -74,7 +85,7 @@ over the edge. `wayvibes` plays nothing of its own; `off` is silence. With `type
 `/book <rough title>` in KIP, `Super+Ctrl+B`, or the Book sheet in `F7`. Enter searches and then
 takes the chosen book; `Tab` and `Shift+Tab` set the medium and the status, `Shift+Enter` makes
 the page without AI, Esc stops. The new page opens in Platen and is saved back to
-`pages/<Title>.md`; its properties are never touched.
+`pages/<Title>.md`; of its properties only empty ones are ever filled in, and only when you ask.
 
 `tools/platen/book` does the work, in parts that do not know each other (`platen_books/`):
 
@@ -84,12 +95,13 @@ the page without AI, Esc stops. The new page opens in Platen and is saved back t
 | `metadata.py` | year, series, volume and genres from Wikidata; unknown stays empty |
 | `covers.py` | the cover, into `assets/books/` |
 | `writer.py` | the AI providers `claude`, `codex`, `vibe`, `ollama`, one prompt and one schema |
+| `fill.py` | what an existing page is missing, and what goes there |
 | `page.py` | the graph's own `book` template, duplicates, the new file |
 
 The AI guesses what a misspelled title means and writes the premise, characters, world and
 themes as they are at the start of the book. It gets only the title you typed and public book
-facts, nothing from the notes. The other sections stay empty, and an existing page is never
-written by it.
+facts, nothing from the notes. The other sections stay empty. The finder never writes to an
+existing page; "Fill in what is missing" does that, as a draft.
 
 Settings: `platen.bookAi`, `bookModel`, `bookStatus` (`in-progress`), `bookMedium` (`Kindle`).
 

@@ -7,9 +7,11 @@
   book finish          marks --page NAME as finished on --date, or with --undo as being read again
   book interview       --page NAME and the talk so far as {"text"} on stdin; the next question
   book compose         the same; makes a draft of the page in Platen from your answers
+  book fill            --page NAME and its text on the paper as {"text"} on stdin; makes a draft
+                       with the empty properties and sections filled in
   book write           a match from `search` as JSON on stdin; creates the page
 
-Options for search, write, interview and compose: --provider claude|codex|vibe|ollama, --model NAME.
+Options for search, write, interview, compose and fill: --provider claude|codex|vibe|ollama, --model NAME.
 For write: --status, --medium, --no-ai.
 
 Facts come only from Open Library, Wikidata and (with GOOGLE_BOOKS_KEY) Google Books. The AI
@@ -30,7 +32,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.dont_write_bytecode = True
 
-from platen_books import BookError, covers, interview, metadata, page, search, shelf, writer  # noqa: E402
+from platen_books import BookError, covers, fill, interview, metadata, page, search, shelf, writer  # noqa: E402
 from platen_books.web import fetch_json  # noqa: E402
 
 
@@ -109,20 +111,25 @@ def command_finish(args):
     print(json.dumps({"page": args.page, "message": f"Back to {args.status}." if args.undo else f"Finished on {day}."}, ensure_ascii=False))
 
 
-def read_talk(args):
-    path = graph() / "pages" / f"{args.page}.md"
-    if "/" in args.page or not path.is_file():
+def read_facts(name):
+    path = graph() / "pages" / f"{name}.md"
+    if "/" in name or not path.is_file():
         raise BookError(f"There is no page {path}.")
+    facts = page.header(path.read_text(encoding="utf-8"))[0]
+    if facts.get("type", "").lower() != "book":
+        raise BookError(f"The page {name} is not a book page.")
+    return {**facts, "title": facts.get("title") or name}
+
+
+def read_talk(args):
+    facts = read_facts(args.page)
     try:
         text = json.load(sys.stdin)["text"]
         if not isinstance(text, str):
             raise ValueError("text must be text")
     except (ValueError, KeyError, TypeError) as problem:
-        raise BookError(f"This is not an interview ({problem}). Nothing was changed.") from None
-    facts = page.header(path.read_text(encoding="utf-8"))[0]
-    if facts.get("type", "").lower() != "book":
-        raise BookError(f"The page {args.page} is not a book page.")
-    return {**facts, "title": facts.get("title") or args.page}, text
+        raise BookError(f"This is not the text of a sheet ({problem}). Nothing was changed.") from None
+    return facts, text
 
 
 def command_interview(args):
@@ -142,6 +149,47 @@ def command_compose(args):
     notes.store_note(note)
     notes.set_interview_aside(args.page)
     print(json.dumps({"page": args.page, "message": "Your note, from your answers. Change what does not sound like you, then Esc saves it."}, ensure_ascii=False))
+
+
+def command_fill(args):
+    facts, text = read_talk(args)
+    notes, folder = platen(), graph()
+    kept = notes.load_note(notes.page_note_id(args.page))
+    if kept and notes.clean(text) != notes.clean(kept["text"]):
+        # What was typed last. It goes in before Logseq's version is looked at, so a change there is still noticed.
+        kept["text"] = notes.clean(text)
+        notes.store_note(kept)
+    note = notes.open_page(args.page)[0]
+    facts = {**facts, **note.get("facts", {})}
+    kinds = fill.empty_kinds(note["text"])
+    if not kinds and not fill.missing_facts(facts):
+        print(json.dumps({"page": args.page, "changed": False, "message": "Nothing is missing on this page. Nothing was changed."}, ensure_ascii=False))
+        return
+    found = fill.look_up(facts)
+    book = fill.described(facts, found)
+    content = writer.content(book, blurb_of(found["work"]) if found else "", args.provider, args.model) if kinds else None
+
+    # Read again: that took a while, and the page may have changed meanwhile.
+    note = notes.open_page(args.page)[0]
+    facts = {**read_facts(args.page), **note.get("facts", {})}
+    new = fill.new_facts(facts, found, content, page.library(folder))
+    headings = page.headings(folder)
+    written, order = fill.new_sections(note["text"], content, headings)
+    problems = [] if found else ["Open Library does not have this title by this author, so no facts were looked up."]
+    if kinds and content is None:
+        problems.append(f"{args.provider} does not know this book well enough to describe it.")
+    if not new and not written:
+        message = " ".join(problems or ["Nobody knows more about this book than your page does."]) + " Nothing was changed."
+        print(json.dumps({"page": args.page, "changed": False, "message": message}, ensure_ascii=False))
+        return
+    note["text"] = interview.merge(note["text"], written, order)
+    if not note["text"].strip():
+        # Only facts for a page without text: the template's headings, or there would be nothing to save.
+        note["text"] = "\n\n".join(f"## {name}\n-" for name in headings)
+    note["facts"] = {**note.get("facts", {}), **new}
+    notes.store_note(note)
+    message = f"Filled in: {', '.join([*new, *written])}. Check it, then Esc saves it."
+    print(json.dumps({"page": args.page, "changed": True, "message": " ".join([message, *problems])}, ensure_ascii=False))
 
 
 def read_book():
@@ -207,7 +255,7 @@ def command_write(args):
 def main():
     parser = argparse.ArgumentParser(prog="book", description="Finds a book and starts its Logseq page.")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, action in (("search", command_search), ("write", command_write), ("interview", command_interview), ("compose", command_compose)):
+    for name, action in (("search", command_search), ("write", command_write), ("interview", command_interview), ("compose", command_compose), ("fill", command_fill)):
         command = commands.add_parser(name)
         command.add_argument("--provider", default="claude")
         command.add_argument("--model", default="")

@@ -23,6 +23,7 @@ QtObject {
         { group: "Note", icon: "󰅖", title: "Close, keep as a draft", keys: "Shift+Esc", words: "quit exit hide", run: () => desk.dismiss() },
         { group: "Books", icon: "󰂺", title: "Open your books", keys: "Ctrl+B", words: "shelf library covers reading finished", run: () => desk.showShelf("") },
         { group: "Books", icon: "󰗊", title: "Interview me about this book", keys: "", words: "ask questions note personal talk ai", needsSheet: true, hidden: !desk.pageName, run: () => desk.interviewRequested(desk.pageName) },
+        { group: "Books", icon: "󰏫", title: "Fill in what is missing", keys: "", words: "book complete facts series isbn characters premise world themes ai", needsSheet: true, hidden: !desk.pageName, run: () => desk.fillPage() },
         { group: "Books", icon: "󰍉", title: "Find a book and start its page", keys: "", words: "new add search author", run: () => desk.findBook("") },
         { group: "Look", icon: "󰌵", title: "Lamp", keys: "F2", words: "light on off", detail: pt.lampOn ? "on" : "off", stays: true, run: () => desk.press(Qt.Key_F2) },
         { group: "Look", icon: "󰏘", title: "Paper", keys: "F3", words: "theme dark night graphite midnight blue sepia aged bloom colour color", detail: pt.paper, stays: true, run: () => desk.press(Qt.Key_F3) },
