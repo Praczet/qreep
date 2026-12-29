@@ -78,6 +78,15 @@ FocusScope {
         wordItem = null;
     }
 
+    // How a word is said, and what it means in its sentence.
+    function askAbout(word, item, sentence, place) {
+        lector.stop();
+        voicesOpen = false;
+        wordItem = item;
+        service.askWord(word);
+        service.askMeaning(sentence, place);
+    }
+
     function goTo(index) {
         if (text && index >= 0 && index < text.passages.length)
             service.passage = index;
@@ -107,6 +116,8 @@ FocusScope {
             return;
         closeWord();
         lector.steps = steps;
+        // A text starts with its title.
+        lector.opening = service.passage === 0 && !reading ? text.titleAudio || "" : "";
         lector.start(mode, 0);
     }
 
@@ -258,14 +269,14 @@ FocusScope {
                 y: rootByMyHeartBody.entrance.rise(0)
             }
 
-            Text {
+            ByMyHeartTitle {
                 width: parent.width
-                text: rootByMyHeartBody.text ? rootByMyHeartBody.text.title : ""
-                textFormat: Text.PlainText
-                color: rootByMyHeartBody.st.textColor
-                font.pixelSize: rootByMyHeartBody.st.titlePixelSize
-                font.weight: Font.Light
-                elide: Text.ElideRight
+                height: implicitHeight
+                st: rootByMyHeartBody.st
+                cues: cues
+                title: rootByMyHeartBody.text ? rootByMyHeartBody.text.title : ""
+                speaking: rootByMyHeartBody.lector.sayingTitle
+                onWordClicked: (word, item) => rootByMyHeartBody.askAbout(word.text, item, title, word.place)
             }
 
             Text {
@@ -364,11 +375,7 @@ FocusScope {
                     body.uncover(index, "peek");
                     return;
                 }
-                body.lector.stop();
-                body.voicesOpen = false;
-                body.wordItem = item;
-                body.service.askWord(word);
-                body.service.askMeaning(body.steps[body.words[index].step].text, body.words[index].place);
+                body.askAbout(word, item, body.steps[body.words[index].step].text, body.words[index].place);
             }
         }
 
@@ -534,8 +541,9 @@ FocusScope {
 
             visible: word !== null && rootByMyHeartBody.wordItem !== null
             x: Math.max(0, Math.min(reader.width - width, below.x - 18))
-            // Above the word when there is no text left below it to lie on.
-            y: below.y + height <= cylinder.y + cylinder.height || !rootByMyHeartBody.wordItem ? below.y : below.y - rootByMyHeartBody.wordItem.height - height
+            // Above the word when there is no text left below it to lie on. For a word of the
+            // title it starts under the author, whose name it could not soften.
+            y: below.y + height <= cylinder.y + cylinder.height || !rootByMyHeartBody.wordItem ? Math.max(below.y, cylinder.y - 12) : below.y - rootByMyHeartBody.wordItem.height - height
             width: wordColumn.width + 40
             height: wordColumn.height + 28
             st: rootByMyHeartBody.st

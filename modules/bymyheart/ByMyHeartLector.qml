@@ -9,9 +9,12 @@ QtObject {
     id: rootByMyHeartLector
 
     property var steps: []
+    // The title's audio, said before the first step; empty when it is not due.
+    property string opening: ""
     property real speed: 1
     property string mode: ""
     property int step: -1
+    readonly property bool sayingTitle: active && step === -1 && phase !== "count"
     // "count" (count-in), "speak", "yours" (your turn) or "" (silent)
     property string phase: ""
     property int countdown: 0
@@ -60,18 +63,23 @@ QtObject {
     function start(wanted, from) {
         stop();
         mode = wanted;
-        step = from;
+        step = from === 0 && opening.length > 0 ? -1 : from;
         if (wanted === "together") {
             phase = "count";
             countdown = 3;
             pause.interval = 700;
             pause.restart();
         } else {
-            sayStep(from);
+            sayStep(step);
         }
     }
 
     function sayStep(wanted) {
+        if (wanted < 0) {
+            phase = "speak";
+            play(opening);
+            return;
+        }
         let index = wanted;
         // Code and tables are for the eyes.
         while (index < steps.length && steps[index].silent)

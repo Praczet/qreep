@@ -99,7 +99,7 @@ def bare(word):
 
 
 def words(text):
-    found = (bare(word) for passage in text["passages"] for word in passage.split())
+    found = (bare(word) for part in [*text["passages"], text.get("title", "")] for word in part.split())
     return list(dict.fromkeys(word for word in found if word))
 
 
@@ -171,11 +171,11 @@ def remember(slug, change):
 
 
 def spoken(text, sentence):
-    """The sentence with this text's "say it like this" fixes. They also change the
-    file name, so a fix is heard after the next speak."""
+    """The sentence with this text's "say it like this" fixes, in capitals or not. They
+    also change the file name, so a fix is heard after the next speak."""
     said = " ".join(sentence.split())
     for written, sound in (text.get("say") or {}).items():
-        said = re.sub(rf"(?<!\w){re.escape(written)}(?!\w)", lambda _: sound, said)
+        said = re.sub(rf"(?<!\w){re.escape(written)}(?!\w)", lambda _: sound, said, flags=re.IGNORECASE)
     return said
 
 
@@ -197,9 +197,11 @@ def describe(slug, text):
             made += path.exists()
             row.append({"text": sentence, "audio": str(path) if path.exists() else ""})
         passages.append(row)
+    title = audio_path(text, spoken(text, text["title"]))
     return {
         "slug": slug,
         "title": text["title"],
+        "titleAudio": str(title) if title.exists() else "",
         "author": text.get("author", ""),
         "note": text.get("note", ""),
         "accent": text["accent"],
@@ -349,7 +351,7 @@ def make_audio(text, wanted):
 def ipa(text, word):
     if not shutil.which("espeak-ng"):
         return ""
-    result = subprocess.run(["espeak-ng", "-q", "--ipa", "-v", ACCENTS[text["accent"]]["ipa"], "--", word], capture_output=True, text=True)
+    result = subprocess.run(["espeak-ng", "-q", "--ipa", "-v", ACCENTS[text["accent"]]["ipa"], "--", spoken(text, word)], capture_output=True, text=True)
     return result.stdout.strip().replace("ᵻ", "ɪ") if result.returncode == 0 else ""
 
 
@@ -452,9 +454,9 @@ def run(args):
             wanted = wanted[:1]
         done = sum(audio_path(text, said).exists() for said in wanted)
         out({"done": done, "total": len(wanted)})
-        # The single words come after all sentences, in the same run: loading the voice
+        # The title and the single words come after all sentences, in the same run: loading the voice
         # is the slow part, and a clicked word should not have to wait for that.
-        every = wanted if args.sample else wanted + [spoken(text, word) for word in words(text)]
+        every = wanted if args.sample else wanted + [spoken(text, part) for part in [text["title"], *words(text)]]
         for path in make_audio(text, list(dict.fromkeys(every))):
             done += 1
             if done <= len(wanted):

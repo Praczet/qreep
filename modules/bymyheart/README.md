@@ -80,6 +80,12 @@ first time up to 20) the dictionary's own guess stands there faintly. The choice
 in `meanings/`, so the next click is instant. Without Ollama the guess stays; without
 sdcv, for small words such as "the", and in a French text there is no meaning.
 
+## The title
+
+Its words can be clicked like any other. The lector says it before the first passage, in
+every mode; the title is in colour meanwhile. A Markdown file keeps its title to itself.
+Audio made before there were spoken titles lacks it: run `speak` once more.
+
 ## The glass card
 
 The word card and the voice box lie on the text like a pane of glass. Hyprland blurs what is
@@ -109,7 +115,8 @@ Texts are often somebody's copyright, so they stay out of this repository:
 ```
 
 In a text file, `passages` is a list of strings; a line break inside one makes it verse.
-`say` fixes a word the lector gets wrong: `{"Hynkel": "Hinkle"}`, then Create audio again.
+`say` fixes a word the lector gets wrong: `{"Hynkel": "Hinkle"}`, then `speak` it again. The
+fix also changes the pronunciation on the word card, and capitals do not matter.
 
 `tools/bymyheart/bymyheart` does the file work, and is useful alone:
 

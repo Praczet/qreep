@@ -58,6 +58,8 @@ class Reading(unittest.TestCase):
 
     def test_say_changes_whole_words_only(self):
         self.assertEqual(tool.spoken({"say": {"Ann": "Anne"}}, "Ann met  Anna."), "Anne met Anna.")
+        # A clicked word is asked for in small letters.
+        self.assertEqual(tool.spoken({"say": {"Ann": "Anne"}}, "ann"), "Anne")
 
 
 class Files(unittest.TestCase):
@@ -130,6 +132,7 @@ class Files(unittest.TestCase):
         self.assertEqual([(line["done"], line["total"]) for line in rest], [(1, 2), (2, 2)])
         shown = json.loads(self.call("show", "tea").stdout)
         self.assertEqual((shown["spoken"], shown["sentences"]), (3, 3))
+        self.assertEqual(Path(shown["titleAudio"]).read_text(), "Tea")
         # Words are ready too, so asking for one starts no lector.
         Path(self.folder.name, "bin/python").write_text("#!/bin/false\n")
         word = json.loads(self.call("word", "tea", "Cold.").stdout.splitlines()[-1])
