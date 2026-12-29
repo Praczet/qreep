@@ -2,12 +2,13 @@
 """Texts to learn by heart, and the lector that reads them.
 
 Description: Keeps the texts of Qreep's bymyheart page and makes their audio.
-Usage: tools/bymyheart/bymyheart list|show|open|learned|add|import-logseq|set|speak|word (each has --help)
+Usage: tools/bymyheart/bymyheart list|show|open|learned|add|import-logseq|set|speak|word|meaning (each has --help)
 
 One text is one JSON file in ~/Data/qreep/bymyheart/texts/. Audio is one file per
 sentence (or line of a poem, or single word), named by the MD5 of what is said, in audio/<language>/<voice>/, so changing a
 line only makes that line again. progress.json counts how often a text was opened and
 says when you marked it learned; nothing else about you is kept. Pocket TTS does the reading, on this machine.
+What a word means comes from sdcv's dictionaries and the local Ollama: see meaning.py.
 
 Texts are often somebody's copyright: they live in ~/Data and never in this repository.
 """
@@ -23,6 +24,10 @@ import subprocess
 import sys
 import unicodedata
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import meaning  # noqa: E402
 
 ROOT = Path(os.environ.get("QREEP_BYMYHEART_ROOT", Path.home() / "Data/qreep/bymyheart"))
 LOGSEQ_PAGES = Path(os.environ.get("QREEP_LOGSEQ_PAGES", Path.home() / "Notes/Logseq/pages"))
@@ -295,6 +300,37 @@ def ipa(text, word):
     return result.stdout.strip().replace("ᵻ", "ɪ") if result.returncode == 0 else ""
 
 
+def explain(slug, sentence, place):
+    """Yields what the word at `place` means: a guess at once, then the settled answer,
+    which is kept, so the next click on the same word does not have to wait."""
+    text = load(slug)
+    spoken_words = [word for word in sentence.split() if re.search(r"[^\W_]", word)]
+    if not 0 <= place < len(spoken_words):
+        raise Problem(f"That sentence has no word number {place}")
+    word = bare(spoken_words[place])
+    path = ROOT / "meanings" / f"{slug}.json"
+    key = f"{word} {place} {hashlib.md5(sentence.encode()).hexdigest()}"
+    # Only a cache: a broken one is made again.
+    try:
+        kept = json.loads(path.read_text(encoding="utf-8"))["meanings"]
+    except (OSError, ValueError, KeyError, TypeError):
+        kept = {}
+    if key in kept:
+        yield {"word": word, "meaning": kept[key], "settled": True}
+        return
+    rows = meaning.senses(word) if ACCENTS[text["accent"]]["model"] == "english" else []
+    if len(rows) < 2:
+        yield {"word": word, "meaning": rows[0] if rows else None, "settled": True}
+        return
+    first = meaning.guess(rows, spoken_words[place - 1] if place else "")
+    yield {"word": word, "meaning": first, "settled": False}
+    chosen = meaning.choose(rows, word, sentence)
+    if chosen:
+        kept[key] = chosen
+        write(path, {"schemaVersion": 1, "meanings": kept})
+    yield {"word": word, "meaning": chosen or first, "settled": True}
+
+
 def out(value):
     print(json.dumps(value, ensure_ascii=False), flush=True)
 
@@ -363,6 +399,9 @@ def run(args):
         for _ in make_audio(text, [said]):
             pass
         out({"word": word, "ipa": ipa(text, word), "audio": str(audio_path(text, said))})
+    elif args.command == "meaning":
+        for answer in explain(args.slug, args.sentence, args.place):
+            out(answer)
 
 
 def main():
@@ -392,6 +431,10 @@ def main():
     word = commands.add_parser("word", help="how one word is said")
     word.add_argument("slug")
     word.add_argument("word")
+    means = commands.add_parser("meaning", help="what one word means in its sentence: a guess, then the settled answer")
+    means.add_argument("slug")
+    means.add_argument("place", type=int, help="which word of the sentence, from 0")
+    means.add_argument("sentence")
     args = parser.parse_args()
     try:
         run(args)

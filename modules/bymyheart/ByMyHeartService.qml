@@ -24,6 +24,9 @@ QtObject {
 
     // {word, ipa, audio}; the pronunciation comes first, the audio a little later.
     property var word: null
+    // {word, meaning: {pos, text} or null, settled}: a guess first, then the answer.
+    property var meaning: null
+    property var meaningJob: null
 
     signal added
     signal sampleReady(string audio)
@@ -114,6 +117,31 @@ QtObject {
             if (rootByMyHeartService.word && rootByMyHeartService.word.asked !== wanted)
                 Qt.callLater(rootByMyHeartService.startWord);
         }
+    }
+
+    property Process meaningAsker: Process {
+        property var job: null
+
+        stdout: SplitParser {
+            onRead: line => {
+                if (meaningAsker.job === rootByMyHeartService.meaningJob)
+                    rootByMyHeartService.meaning = JSON.parse(line);
+            }
+        }
+        // Another word was clicked meanwhile.
+        onExited: {
+            if (rootByMyHeartService.meaningJob !== job)
+                Qt.callLater(rootByMyHeartService.startMeaning);
+        }
+    }
+
+    onWordChanged: {
+        if (word !== null)
+            return;
+        meaning = null;
+        meaningJob = null;
+        if (meaningAsker.running)
+            meaningAsker.signal(15);
     }
 
     function ask(args, then, input) {
@@ -223,6 +251,24 @@ QtObject {
             wordAsker.signal(15);
         else
             startWord();
+    }
+
+    // `place`: which word of the sentence, as the cues count them.
+    function askMeaning(sentence, place) {
+        meaning = null;
+        meaningJob = { slug: text.slug, sentence: sentence, place: place };
+        if (meaningAsker.running)
+            meaningAsker.signal(15);
+        else
+            startMeaning();
+    }
+
+    function startMeaning() {
+        if (!meaningJob || meaningAsker.running)
+            return;
+        meaningAsker.job = meaningJob;
+        meaningAsker.command = [tool, "meaning", meaningJob.slug, String(meaningJob.place), "--", meaningJob.sentence];
+        meaningAsker.running = true;
     }
 
     function startWord() {

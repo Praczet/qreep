@@ -55,6 +55,16 @@ you never opened, a sprout with one leaf after the first time, two leaves after 
 second, and a closed tulip when you mark it learned. No scores, no streaks, and
 nothing wilts.
 
+## What a word means
+
+The card also says what the word means, offline: `tools/bymyheart/meaning.py` asks sdcv
+(WordNet, then Wiktionary; the same dictionaries as KIP's `/def`). A word has many
+meanings, so the local Ollama (`qwen3:4b-instruct`) reads the sentence and picks one. It
+only picks a number, it never writes a definition. Until it answers (3 to 8 seconds, the
+first time up to 20) the dictionary's own guess stands there faintly. The choice is kept
+in `meanings/`, so the next click is instant. Without Ollama the guess stays; without
+sdcv, for small words such as "the", and in a French text there is no meaning.
+
 ## The glass card
 
 The word card and the voice box lie on the text like a pane of glass. Hyprland blurs what is
@@ -78,6 +88,7 @@ Texts are often somebody's copyright, so they stay out of this repository:
 ```text
 ~/Data/qreep/bymyheart/
 ├── texts/<name>.json            one text
+├── meanings/<name>.json         which meaning each clicked word has; safe to delete
 ├── progress.json                times opened, and the day you learned it
 └── audio/<model>/<voice>/       one .ogg per step or word, named by the MD5 of the words
 ```

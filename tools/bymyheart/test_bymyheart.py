@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for the bymyheart tool. Made-up texts, a throwaway folder, no real voice."""
 
+import http.server
 import importlib.machinery
 import importlib.util
 import json
@@ -8,6 +9,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
@@ -133,6 +135,49 @@ class Files(unittest.TestCase):
         word = json.loads(self.call("word", "tea", "Cold.").stdout.splitlines()[-1])
         self.assertEqual(Path(word["audio"]).read_text(), "cold")
         self.assertEqual(Path(shown["passages"][0][2]["audio"]).read_text(), "It was warm once.")
+
+    def test_a_meaning_is_guessed_then_settled_and_kept(self):
+        bin_folder = Path(self.folder.name, "bin")
+        bin_folder.mkdir(exist_ok=True)
+        entry = '\nlie\n     n : a statement that is not true [syn: {fib}]\n\nlie\n     v 1: be in a place; "it lies there"\n     2: say what is not true; "do not\n        lie"'
+        fake = bin_folder / "sdcv"
+        fake.write_text("#!/usr/bin/env python3\nimport json, sys\nprint(json.dumps([{'dict': 'WordNet', 'word': 'lie', 'definition': " + repr(entry) + "}] if sys.argv[-1] == 'lie' else []))\n")
+        fake.chmod(0o755)
+        self.call("add", "--title", "Fibs", text="But they lie! The tea is cold.")
+        asked = []
+
+        class Ollama(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                asked.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                body = json.dumps({"message": {"content": '{"meaning": 3}'}}).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_):
+                pass
+
+        server = http.server.HTTPServer(("127.0.0.1", 0), Ollama)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        def ask(place, port=server.server_port):
+            env = os.environ | {"QREEP_BYMYHEART_ROOT": self.folder.name, "PATH": f"{bin_folder}:{os.environ['PATH']}", "QREEP_BYMYHEART_OLLAMA": f"http://127.0.0.1:{port}"}
+            done = subprocess.run([sys.executable, str(TOOL), "meaning", "fibs", str(place), "But they lie!"], capture_output=True, text=True, env=env, timeout=20)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return [json.loads(line) for line in done.stdout.splitlines()]
+
+        # Nobody there to choose: the guess stands, and is not kept.
+        first, last = ask(2, port=1)
+        self.assertEqual((first["meaning"], first["settled"]), ({"pos": "verb", "text": "be in a place"}, False))
+        self.assertEqual((last["meaning"], last["settled"]), (first["meaning"], True))
+        self.assertFalse(Path(self.folder.name, "meanings").exists())
+        self.assertEqual(ask(2)[-1]["meaning"], {"pos": "verb", "text": "say what is not true"})
+        self.assertEqual(ask(2), [{"word": "lie", "meaning": {"pos": "verb", "text": "say what is not true"}, "settled": True}])
+        self.assertEqual(len(asked), 1)
+        self.assertEqual(ask(1), [{"word": "they", "meaning": None, "settled": True}])
 
     def test_a_failing_lector_is_reported(self):
         self.fake_lector("sys.exit('out of breath')\n")

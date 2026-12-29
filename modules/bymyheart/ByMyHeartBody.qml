@@ -344,6 +344,7 @@ FocusScope {
                 body.voicesOpen = false;
                 body.wordItem = item;
                 body.service.askWord(word);
+                body.service.askMeaning(body.steps[body.words[index].step].text, body.words[index].place);
             }
         }
 
@@ -540,10 +541,34 @@ FocusScope {
 
                 Text {
                     visible: text.length > 0
-                    text: wordCard.word && wordCard.word.ipa ? "/" + wordCard.word.ipa + "/" : ""
+                    text: wordCard.word && wordCard.word.ipa ? "/" + wordCard.word.ipa + "/" + (rootByMyHeartBody.service.meaning && rootByMyHeartBody.service.meaning.meaning ? "   " + rootByMyHeartBody.service.meaning.meaning.pos : "") : ""
                     textFormat: Text.PlainText
                     color: rootByMyHeartBody.st.accentColor
                     font.pixelSize: 18
+                }
+
+                // Faint while it is only the dictionary's first guess.
+                Text {
+                    readonly property var found: rootByMyHeartBody.service.meaning
+
+                    visible: text.length > 0
+                    width: Math.min(implicitWidth, 320)
+                    topPadding: 8
+                    bottomPadding: 8
+                    text: found && found.meaning ? found.meaning.text : ""
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                    color: rootByMyHeartBody.st.textColor
+                    opacity: found && found.settled ? 1 : 0.45
+                    font.pixelSize: 16
+                    font.weight: Font.Light
+                    lineHeight: 1.15
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 400
+                        }
+                    }
                 }
 
                 Text {
