@@ -43,9 +43,17 @@ word you peeked at stays in another colour until you leave the passage.
 | `Space` | listen, or stop |
 | `e` | echo: he reads a step, then waits for you to say it |
 | `t` | together: a count-in, then you speak along |
+| `l`, or click the plant | you know it by heart, or not after all |
 | `Esc` | closes the innermost thing, the page last |
 
 Click a visible word to hear it alone and see how it is pronounced.
+
+## The plant
+
+The only progress there is, in the list and in the corner of the page: a seed for a text
+you never opened, a sprout with one leaf after the first time, two leaves after the
+second, and a closed tulip when you mark it learned. No scores, no streaks, and
+nothing wilts.
 
 ## The lector
 
@@ -63,6 +71,7 @@ Texts are often somebody's copyright, so they stay out of this repository:
 ```text
 ~/Data/qreep/bymyheart/
 ├── texts/<name>.json            one text
+├── progress.json                times opened, and the day you learned it
 └── audio/<model>/<voice>/       one .ogg per step or word, named by the MD5 of the words
 ```
 
@@ -78,6 +87,5 @@ tools/bymyheart/bymyheart speak the-final-speech
 
 ## Not here yet
 
-- Progress is not saved: which passages you know, what you peeked at, tomorrow's recital.
 - Recording yourself and comparing.
 - The lector whispering the next line when you are stuck.

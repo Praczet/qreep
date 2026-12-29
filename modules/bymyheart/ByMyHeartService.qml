@@ -151,12 +151,22 @@ QtObject {
     }
 
     function open(slug) {
-        ask(["show", slug], found => {
-            if (!text || text.slug !== found.slug) {
+        // Coming back to the page you left open is not opening it again.
+        const again = text && text.slug === slug;
+
+        ask([again ? "show" : "open", slug], found => {
+            if (!again) {
                 passage = 0;
                 stage = 0;
             }
             text = found;
+        });
+    }
+
+    function setLearned(learned) {
+        ask(["learned", text.slug, learned ? "yes" : "no"], found => {
+            if (text && text.slug === found.slug)
+                text = found;
         });
     }
 

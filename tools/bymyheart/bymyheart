@@ -2,16 +2,18 @@
 """Texts to learn by heart, and the lector that reads them.
 
 Description: Keeps the texts of Qreep's bymyheart page and makes their audio.
-Usage: tools/bymyheart/bymyheart list|show|add|import-logseq|set|speak|word (each has --help)
+Usage: tools/bymyheart/bymyheart list|show|open|learned|add|import-logseq|set|speak|word (each has --help)
 
 One text is one JSON file in ~/Data/qreep/bymyheart/texts/. Audio is one file per
 sentence (or line of a poem, or single word), named by the MD5 of what is said, in audio/<language>/<voice>/, so changing a
-line only makes that line again. Pocket TTS does the reading, on this machine.
+line only makes that line again. progress.json counts how often a text was opened and
+says when you marked it learned; nothing else about you is kept. Pocket TTS does the reading, on this machine.
 
 Texts are often somebody's copyright: they live in ~/Data and never in this repository.
 """
 
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -130,11 +132,34 @@ def load(slug):
 
 
 def save(slug, text):
-    path = text_path(slug)
+    write(text_path(slug), text)
+
+
+def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     draft = path.with_suffix(".json.new")
-    draft.write_text(json.dumps(text, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    draft.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     draft.replace(path)
+
+
+def progress():
+    path = ROOT / "progress.json"
+    try:
+        found = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"schemaVersion": 1, "texts": {}}
+    except ValueError as error:
+        raise Problem(f"{path} is not valid JSON: {error}")
+    if found.get("schemaVersion") != 1:
+        raise Problem(f"{path} has schemaVersion {found.get('schemaVersion')}, this tool knows 1")
+    return found
+
+
+def remember(slug, change):
+    """`change` gets this text's entry: {"opened": times, "learned": date or ""}."""
+    found = progress()
+    change(found["texts"].setdefault(slug, {"opened": 0, "learned": ""}))
+    write(ROOT / "progress.json", found)
 
 
 def spoken(text, sentence):
@@ -152,6 +177,7 @@ def audio_path(text, said):
 
 
 def describe(slug, text):
+    known = progress()["texts"].get(slug, {})
     accent = ACCENTS[text["accent"]]
     passages = []
     made = total = 0
@@ -174,6 +200,8 @@ def describe(slug, text):
         "voices": accent["voices"],
         "verse": any(is_verse(passage) for passage in text["passages"]),
         "passages": passages,
+        "opened": known.get("opened", 0),
+        "learned": known.get("learned", ""),
         "spoken": made,
         "sentences": total,
     }
@@ -284,6 +312,15 @@ def run(args):
         out({"schemaVersion": 1, "texts": rows, "accents": [{"id": key, "label": value["label"]} for key, value in ACCENTS.items()]})
     elif args.command == "show":
         out(describe(args.slug, load(args.slug)))
+    elif args.command == "open":
+        text = load(args.slug)
+        remember(args.slug, lambda entry: entry.update(opened=entry["opened"] + 1))
+        out(describe(args.slug, text))
+    elif args.command == "learned":
+        text = load(args.slug)
+        today = datetime.date.today().isoformat()
+        remember(args.slug, lambda entry: entry.update(learned=today if args.answer == "yes" else ""))
+        out(describe(args.slug, text))
     elif args.command == "add":
         out({"slug": add(args.title, args.author, args.accent, passages_from(sys.stdin.read()))})
     elif args.command == "import-logseq":
@@ -333,6 +370,10 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("list", help="every text, as JSON")
     commands.add_parser("show", help="one text with its sentences and audio files").add_argument("slug")
+    commands.add_parser("open", help="like show, and counts it as opened").add_argument("slug")
+    learned = commands.add_parser("learned", help="you know it by heart, or not after all")
+    learned.add_argument("slug")
+    learned.add_argument("answer", choices=["yes", "no"])
     new = commands.add_parser("add", help="a new text from standard input; blank lines separate passages")
     new.add_argument("--title", required=True)
     logseq = commands.add_parser("import-logseq", help="a new text from the bullets of a Logseq page")

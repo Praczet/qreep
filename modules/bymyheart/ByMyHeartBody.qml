@@ -136,6 +136,10 @@ FocusScope {
             uncover(cursor, "peek");
     }
 
+    function toggleLearned() {
+        service.setLearned(text.learned.length === 0);
+    }
+
     // The innermost thing closes first.
     function closeInnermost() {
         if (service.word)
@@ -177,6 +181,8 @@ FocusScope {
             stepBack();
         } else if (event.key === Qt.Key_P) {
             peek();
+        } else if (event.key === Qt.Key_L) {
+            toggleLearned();
         } else if (event.key === Qt.Key_Space) {
             if (lector.active)
                 lector.stop();
@@ -222,7 +228,7 @@ FocusScope {
         visible: rootByMyHeartBody.text !== null
 
         Column {
-            width: parent.width - voicePill.width - 40
+            width: parent.width - voicePill.width - plant.width - 60
             opacity: rootByMyHeartBody.entrance.shown(0)
             transform: Translate {
                 y: rootByMyHeartBody.entrance.rise(0)
@@ -248,10 +254,39 @@ FocusScope {
             }
         }
 
+        // The same plant as in the list. Click it when you know the text.
+        ByMyHeartPlant {
+            id: plant
+
+            anchors.right: parent.right
+            y: -6
+            opened: rootByMyHeartBody.text ? rootByMyHeartBody.text.opened : 0
+            learned: rootByMyHeartBody.text !== null && rootByMyHeartBody.text.learned.length > 0
+            tone: rootByMyHeartBody.st.plantColor
+            reveal: rootByMyHeartBody.entrance.reveal(0)
+            opacity: plantMouse.containsMouse ? 1 : 0.85
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 300
+                }
+            }
+
+            MouseArea {
+                id: plantMouse
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: rootByMyHeartBody.toggleLearned()
+            }
+        }
+
         QyButton {
             id: voicePill
 
-            anchors.right: parent.right
+            anchors.right: plant.left
+            anchors.rightMargin: 18
             y: 6
             tokens: rootByMyHeartBody.st.look
             text: rootByMyHeartBody.text ? "read by " + rootByMyHeartBody.voiceName(rootByMyHeartBody.text.voice) : ""
@@ -423,7 +458,7 @@ FocusScope {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–5  fade      ← →  passage" : "enter  said it      p  peek      ↑  back"
+                text: rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–5  fade      ← →  passage      l  learned" : "enter  said it      p  peek      ↑  back      l  learned"
                 color: rootByMyHeartBody.st.faintColor
                 font.pixelSize: 12
             }

@@ -82,6 +82,18 @@ class Files(unittest.TestCase):
         self.assertIn("already exists", self.call("add", "--title", "Tea", text="The second tea.", code=1).stderr)
         self.assertEqual(json.loads(self.call("show", "tea").stdout)["passages"][0][0]["text"], "The first tea.")
 
+    def test_opening_and_learning_are_remembered(self):
+        self.call("add", "--title", "Tea", text="The first tea.")
+        self.call("show", "tea")
+        self.assertEqual(json.loads(self.call("open", "tea").stdout)["opened"], 1)
+        self.assertEqual(json.loads(self.call("open", "tea").stdout)["opened"], 2)
+        self.assertRegex(json.loads(self.call("learned", "tea", "yes").stdout)["learned"], r"^\d{4}-\d\d-\d\d$")
+        row = json.loads(self.call("list").stdout)["texts"][0]
+        self.assertEqual((row["opened"], bool(row["learned"])), (2, True))
+        self.assertEqual(json.loads(self.call("learned", "tea", "no").stdout)["learned"], "")
+        self.assertIn("no text", self.call("open", "nothing", code=1).stderr)
+        self.assertNotIn("nothing", Path(self.folder.name, "progress.json").read_text())
+
     def test_a_broken_file_does_not_hide_the_others(self):
         self.call("add", "--title", "Tea", text="The first tea.")
         Path(self.folder.name, "texts/broken.json").write_text("{")

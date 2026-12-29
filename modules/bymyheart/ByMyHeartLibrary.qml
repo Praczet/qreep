@@ -89,7 +89,7 @@ Item {
 
             Column {
                 x: 24
-                width: parent.width - 260
+                width: parent.width - 320
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
 
@@ -114,9 +114,22 @@ Item {
                 }
             }
 
-            Text {
+            ByMyHeartPlant {
+                id: plant
+
                 anchors.right: parent.right
                 anchors.rightMargin: 24
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !row.modelData.adds && !row.modelData.problem
+                opened: row.modelData.opened || 0
+                learned: Boolean(row.modelData.learned)
+                tone: rootByMyHeartLibrary.st.plantColor
+                reveal: rootByMyHeartLibrary.entrance.reveal(1)
+            }
+
+            Text {
+                anchors.right: plant.left
+                anchors.rightMargin: 22
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !row.modelData.adds && !row.modelData.problem
                 text: row.modelData.passages + (row.modelData.passages === 1 ? " passage" : " passages") + (row.modelData.spoken < row.modelData.sentences ? "  ·  no voice yet" : "")

@@ -37,6 +37,7 @@ QtObject {
     readonly property color faintColor: Qt.alpha(qreep.on_surface, 0.38)
     readonly property color gapColor: Qt.alpha(qreep.on_surface, 0.2)
     readonly property color accentColor: qreep.primary
+    readonly property color plantColor: Qt.alpha(qreep.primary, 0.75)
     readonly property color peekColor: qreep.tertiary
     readonly property color errorColor: qreep.error
 }
