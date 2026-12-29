@@ -35,6 +35,8 @@ QtObject {
     readonly property int tubeGap: 14
     readonly property int tubeRadius: 18
     readonly property int cardHeight: 600
+    readonly property int consoleWidth: 1360
+    readonly property int consoleHeight: 880
 
     // --- the window (Ctrl+Enter) -----------------------------------------------------
     readonly property int windowWidth: 1500
@@ -56,6 +58,7 @@ QtObject {
 
     // --- type ------------------------------------------------------------------------
     readonly property string fontFamily: crt ? "monospace" : Qt.application.font.family
+    readonly property int consolePixelSize: 17
     readonly property int headingPixelSize: 56
     readonly property int heroPixelSize: 72
     readonly property int titlePixelSize: 20
@@ -74,6 +77,8 @@ QtObject {
     readonly property color otherGhostColor: "#2ff3e0"
     readonly property color ink: crt ? tubeColor : qreep.on_surface
     readonly property color cardColor: crt ? tubeGlassColor : Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.3)
+    // A page full of small text needs a little more glass behind it.
+    readonly property color consoleColor: crt ? tubeGlassColor : Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.5)
     readonly property color borderColor: Qt.alpha(ink, crt ? 0.45 : 0.1)
     readonly property color trackColor: Qt.alpha(ink, crt ? 0.16 : 0.08)
     readonly property color textColor: ink

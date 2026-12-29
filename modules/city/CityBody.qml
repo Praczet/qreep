@@ -36,6 +36,9 @@ Item {
     // It follows `claimed` behind the static, so that nobody sees the change.
     property bool ruled: false
     property bool lookAsked: false
+    // The terminal (Ctrl+K), also behind the static.
+    property bool consoleAsked: false
+    property bool consoleOpen: false
     readonly property var lies: ruled ? service.lies : null
     // Which lie each card tells; the numbers only grow. One card changes at a time.
     property int turn: 0
@@ -68,7 +71,7 @@ Item {
     Binding {
         target: rootCityBody.ct
         property: "stage"
-        value: rootCityBody.ruled && staring.running ? cards : null
+        value: rootCityBody.ruled && staring.running && !rootCityBody.consoleOpen ? cards : null
     }
 
     Component.onCompleted: ruled = claimed
@@ -179,11 +182,17 @@ Item {
     Shortcut {
         sequence: "Escape"
         context: Qt.WindowShortcut
-        onActivated: rootCityBody.closeRequested()
+        onActivated: {
+            if (!rootCityBody.consoleOpen)
+                rootCityBody.closeRequested();
+            else if (!terminal.item.back())
+                rootCityBody.toggleConsole();
+        }
     }
 
     Shortcut {
         sequence: "Ctrl+R"
+        enabled: !rootCityBody.consoleOpen
         context: Qt.WindowShortcut
         onActivated: rootCityBody.service.refresh()
     }
@@ -209,6 +218,36 @@ Item {
         }
     }
 
+    Shortcut {
+        sequence: "Ctrl+K"
+        context: Qt.WindowShortcut
+        onActivated: rootCityBody.toggleConsole()
+    }
+
+    Loader {
+        id: terminal
+
+        // Kept once made, with what is on its paper.
+        property bool wanted: false
+
+        anchors.centerIn: parent
+        width: Math.min(rootCityBody.ct.consoleWidth, parent.width - 2 * page.margin)
+        height: Math.min(rootCityBody.ct.consoleHeight, parent.height - 2 * page.margin)
+        active: wanted
+        visible: rootCityBody.consoleOpen
+        opacity: rootCityBody.entrance.shown(1)
+        transform: Translate {
+            x: change.tear
+        }
+
+        sourceComponent: CityConsole {
+            ct: rootCityBody.ct
+            desk: rootCityBody.service.desk
+            onHappened: rootCityBody.service.refresh()
+            onDismissed: rootCityBody.toggleConsole()
+        }
+    }
+
     Column {
         id: page
 
@@ -222,6 +261,7 @@ Item {
         readonly property real share: (drawnWidth - gaps) / cardsWidth
         readonly property real cardHeight: rootCityBody.windowed ? Math.max(rootCityBody.ct.windowMinCardHeight, roomHeight - heading.height - footer.height - spacing * 2) : rootCityBody.ct.cardHeight
 
+        visible: !rootCityBody.consoleOpen
         anchors.centerIn: parent
         transform: Translate {
             x: change.tear
@@ -366,7 +406,7 @@ Item {
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: "Ctrl+R ask again   " + (rootCityBody.plugOut > 0 ? "The AI is back in " + rootCityBody.plugOut + " s" : rootCityBody.ct.ai ? "Ctrl+T pull the plug" : "Ctrl+T " + (rootCityBody.ct.crt ? "cards" : "old screens")) + "   Ctrl+Enter " + (rootCityBody.windowed ? "full screen" : "window") + "   Esc"
+                text: "Ctrl+R ask again   " + (rootCityBody.plugOut > 0 ? "The AI is back in " + rootCityBody.plugOut + " s" : rootCityBody.ct.ai ? "Ctrl+T pull the plug" : "Ctrl+T " + (rootCityBody.ct.crt ? "cards" : "old screens")) + "   Ctrl+K terminal   Ctrl+Enter " + (rootCityBody.windowed ? "full screen" : "window") + "   Esc"
                 color: rootCityBody.ct.faintColor
                 font.family: rootCityBody.ct.fontFamily
                 font.pixelSize: rootCityBody.ct.bodyPixelSize - 1
@@ -379,19 +419,29 @@ Item {
 
         anchors.fill: parent
         ct: rootCityBody.ct
-        channel: rootCityBody.ct.ai ? "CH 00" : rootCityBody.ct.crt ? "CH 85" : "CH 84"
+        channel: rootCityBody.consoleOpen ? "CH 01" : rootCityBody.ct.ai ? "CH 00" : rootCityBody.ct.crt ? "CH 85" : "CH 84"
 
         onSwap: {
             rootCityBody.ruled = rootCityBody.claimed;
+            rootCityBody.consoleOpen = rootCityBody.consoleAsked;
+            if (rootCityBody.consoleOpen) {
+                terminal.wanted = true;
+                terminal.item.begin();
+            }
             if (rootCityBody.lookAsked)
                 rootCityBody.lookToggleRequested();
             rootCityBody.lookAsked = false;
         }
         // The claim can change again while it plays.
         onRunningChanged: {
-            if (!running && rootCityBody.ruled !== rootCityBody.claimed)
+            if (!running && (rootCityBody.ruled !== rootCityBody.claimed || rootCityBody.consoleOpen !== rootCityBody.consoleAsked))
                 Qt.callLater(play);
         }
+    }
+
+    function toggleConsole() {
+        consoleAsked = !consoleOpen;
+        change.play();
     }
 
     function lieOf(part, card) {

@@ -13,6 +13,8 @@ QtObject {
     readonly property bool loading: runner.running
 
     readonly property CityText words: CityText {}
+    // For the terminal.
+    readonly property CityDesk desk: CityDesk {}
 
     readonly property Process runner: Process {
         // The shell is here for the exit code: Process says nothing useful about a

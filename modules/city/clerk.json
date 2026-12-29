@@ -1,0 +1,48 @@
+{
+  "title": "PRACZETINDUSTRY · CLERICAL TERMINAL 84",
+  "signature": "clerk 84",
+  "greetings": [
+    ["Welcome back, clerk.", "You have never been here before."],
+    ["Good day, clerk.", "Your request was approved before you made it."],
+    ["Welcome, clerk.", "Nothing here is a secret. Please do not mention it."]
+  ],
+  "start": "Type help. It is a permitted word.",
+  "approved": ["Approved. It was always going to happen.", "Done. The citizens will call it bad luck.", "Filed under: accidents.", "Approved. You were not involved.", "Noted. Then un-noted."],
+  "refused": ["Your form has a mistake. We are not angry.", "Refused, with affection.", "This did not happen, and not in the good way."],
+  "unknown": ["That form does not exist. We checked twice.", "No such word. Please do not invent any."],
+  "forgotten": ["Forgotten. What were we talking about?", "Good. You never asked."],
+  "stopped": "Stopped. The part that already happened stays happened.",
+  "confirm": "This cannot be unremembered.",
+  "busy": "One thing at a time. The city can only take so much.",
+  "groups": { "look": "TO LOOK", "happen": "TO LET HAPPEN", "set": "TO DECIDE FOR EVERYBODY", "paper": "PAPERWORK" },
+  "commands": {
+    "help": "Lists what you may do. The list is complete, as far as you know.",
+    "sky": "Where the sun and the moon are. They have been told.",
+    "events": "What goes on now. --planned: the accidents we expect.",
+    "weather": "The weather, as we allow it.",
+    "tenants": "Who rents a flat. People, sorted.",
+    "status": "Everything about the city that can be admitted.",
+    "trees": "The trees. They file no complaints.",
+    "tree status": "How old and how big the trees are. We measure while they sleep.",
+    "trigger": "Lets something into the air, or sends a police chase. Regrettable. Scheduled.",
+    "alert": "An emergency on every sign. Citizens like to be informed.",
+    "ambience": "One light for the whole city. Moods are easier in bulk.",
+    "no-adv": "Switches every advert off. Silence, brought to you by us.",
+    "hack": "Makes the signs of a company say something else. Blame the rebels.",
+    "calm": "Ends an event early. Nothing happened. It stopped happening.",
+    "switch": "Shows another city. The old one was never here.",
+    "daylight": "Decides whose sun rises.",
+    "banners": "The rebels' banners, on or off. Dissent has a switch.",
+    "roof-ad": "The advert on the roof, on or off."
+  },
+  "remarks": {
+    "who are you": "I am the clerk. So are you. Do not compare notes.",
+    "why": "That question has been answered in a form you may not see.",
+    "please": "Politeness has been recorded.",
+    "praise kier": "Wrong company. We bought it.",
+    "mr onone": "There is no such person. We watch him closely.",
+    "freedom": "Out of stock.",
+    "truth": "See: GovTube. Do not see: GovTube when it is pink.",
+    "sudo": "You are already as important as you will ever be."
+  }
+}
