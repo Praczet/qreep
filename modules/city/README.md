@@ -73,7 +73,13 @@ day, and "Let it happen now" starts one at once, as long as planned and signed `
 It never starts by accident: Enter opens the file, and a second Enter does it. RESIDENTS has
 the people with a name, those who skip work stamped TRUANT, and then every building with its
 floors, from `wildpaper tenants --json`. Mr OnOne has a file of his own: whoever lives at
-`appnumber` in the status gets the eye, his state from CH 4, and another note every minute. A building is asked about when it is opened. The
+`appnumber` in the status gets the eye, his state from CH 4, and another note every minute. TRUTH has every text
+the signs can show, by who says it, from `wildpaper slogans --json`; "Say it now" puts one
+on the signs for 20 minutes, as a hack signed `clerk 84`. The Unclaimed have no signs, so
+theirs goes over GovTube. The texts of the
+private speeches (`private`) are shown a passage at a time, with no button, and belong in no
+test, log or screenshot. In `clerk.json` a line of a form can have several values that take
+turns, and `about` gives one text its own, by its first line. A building is asked about when it is opened. The
 arrows walk, `Ctrl+R` reads again.
 
 **Between two views** (`Ctrl+T`, `Ctrl+K`, `Ctrl+D`, the AI coming or going, its plug) there is static for

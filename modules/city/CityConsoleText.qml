@@ -53,7 +53,7 @@ QtObject {
             return { back: true };
         if (name === "drawers")
             return { drawer: "" };
-        return ["incidents", "residents"].indexOf(name) >= 0 ? { drawer: name } : null;
+        return ["incidents", "residents", "truth"].indexOf(name) >= 0 ? { drawer: name } : null;
     }
 
     // What the clerk says to a word from another shell, as lines, or null. Nothing runs.

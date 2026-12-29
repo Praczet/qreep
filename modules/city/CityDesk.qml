@@ -21,6 +21,9 @@ QtObject {
     property var people: null
     property string peopleError: ""
     property var houses: ({})
+    // What the signs can say, by who says it.
+    property var slogans: null
+    property string slogansError: ""
 
     signal finished(int exitCode, string stdout, string stderr, bool stopped)
 
@@ -53,6 +56,14 @@ QtObject {
             rootCityDesk.peopleError = error;
             if (data)
                 rootCityDesk.people = data;
+        }
+    }
+
+    readonly property CityReader archivist: CityReader {
+        onAnswered: (question, data, error) => {
+            rootCityDesk.slogansError = error;
+            if (data)
+                rootCityDesk.slogans = data.voices || [];
         }
     }
 
@@ -117,6 +128,7 @@ QtObject {
         houses = {};
         planner.ask(["events", "--planned", "--days", "14", "--json"]);
         census.ask(["tenants", "--json"]);
+        archivist.ask(["slogans", "--json"]);
     }
 
     function openHouse(name) {

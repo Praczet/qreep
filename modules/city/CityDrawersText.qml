@@ -1,7 +1,7 @@
 import QtQuick
 
 // What is in the drawers: folders of { key, label, note, stamp, folders | file, needs },
-// made from `wildpaper events --planned --json` and `tenants --json`. The facts are
+// made from `wildpaper events --planned --json`, `tenants --json` and `slogans --json`. The facts are
 // wildpaper's, the wording is in clerk.json ("drawers"). No Quickshell:
 // tests/tst_city_drawers.qml.
 QtObject {
@@ -14,7 +14,8 @@ QtObject {
 
         return [
             { key: "incidents", label: voice.incidents ?? "INCIDENTS", note: voice.incidentsNote ?? "", folders: incidents(desk.planned, voice, now), empty: desk.plannedError || (desk.planned ? voice.quiet : voice.wait) || "" },
-            { key: "residents", label: voice.residents ?? "RESIDENTS", note: voice.residentsNote ?? "", folders: residents(desk.people, desk.houses, report, voice, now), empty: desk.peopleError || (desk.people ? voice.nobody : voice.wait) || "" }
+            { key: "residents", label: voice.residents ?? "RESIDENTS", note: voice.residentsNote ?? "", folders: residents(desk.people, desk.houses, report, voice, now), empty: desk.peopleError || (desk.people ? voice.nobody : voice.wait) || "" },
+            { key: "truth", label: voice.truth ?? "TRUTH", note: voice.truthNote ?? "", folders: truth(desk.slogans, voice), empty: desk.slogansError || (desk.slogans ? voice.silence : voice.wait) || "" }
         ];
     }
 
@@ -272,6 +273,98 @@ QtObject {
                 ].filter(line => line.value.length > 0),
                 remark: pick(floor.lit === 0 ? voice.darkRemarks : voice.floorRemarks, key),
                 action: null
+            }
+        };
+    }
+
+    // --- what the signs say -----------------------------------------------------------------
+    // The Unclaimed are one voice among the companies: only their file tells whose they are.
+    readonly property var order: ["govtube", "praczet-industry", "borant", "the-unclaimed", "roof-ads", "alerts"]
+
+    function truth(voices, voice) {
+        // Somebody new comes after those we know, the swearing after everybody.
+        const place = one => one.kind === "swearing" ? order.length + 2 : (order.indexOf(one.voice) + 1) || order.length + 1;
+
+        return (voices || []).slice().sort((a, b) => place(a) - place(b) || String(a.voice).localeCompare(b.voice)).map(one => ({
+                    key: one.voice,
+                    label: one.name,
+                    note: one.texts.length + (one.texts.length === 1 ? " text" : " texts"),
+                    stamp: one.texts.some(text => text.on_air) ? voice.onAir ?? "ON AIR" : "",
+                    folders: one.texts.filter(text => !text.private).map((text, index) => slogan(one, text, index, voice)).concat(passages(one, voice))
+                }));
+    }
+
+    function placard(text, voice) {
+        const shown = part => String(part || "").replace(/\{\w+\}/g, voice.redacted ?? "…");
+
+        return { head: shown(text.head), lines: text.lines.map(shown), small: shown(text.small), button: shown(text.button), sponsor: shown(text.sponsor) };
+    }
+
+    // The speeches from the private files: a passage is one file, whose sign turns the pages.
+    // They cannot be sent to the signs: that would write their words down elsewhere.
+    function passages(one, voice) {
+        const own = (voice.texts ?? {}).private ?? {};
+        const mine = own[one.voice] ?? {};
+        const found = [];
+
+        for (const text of one.texts.filter(item => item.private)) {
+            const last = found.find(item => item.number === text.passage && item.group === text.group);
+
+            if (last)
+                last.pages.push(text);
+            else
+                found.push({ number: text.passage, group: text.group, pages: [text] });
+        }
+        return found.map((passage, index) => {
+            const onAir = passage.pages.some(page => page.on_air);
+
+            return {
+                key: one.voice + " " + passage.group + " " + passage.number,
+                label: (mine.row ?? words.title(passage.group)) + " " + passage.number,
+                note: passage.pages.length + (passage.pages.length === 1 ? " page" : " pages"),
+                stamp: onAir ? voice.onAir ?? "ON AIR" : "",
+                file: {
+                    form: mine.form ?? "",
+                    title: one.name,
+                    stamp: onAir ? voice.onAir ?? "ON AIR" : own.stamp ?? "",
+                    sign: placard(passage.pages[0], voice),
+                    pages: passage.pages.map(page => placard(page, voice)),
+                    lines: (own.lines ?? []).map(line => ({ label: line[0], value: inTurn(line[1], index) })),
+                    remark: inTurn(own.remarks ?? "", index),
+                    action: null
+                }
+            };
+        });
+    }
+
+    // One value, or several that take turns.
+    function inTurn(values, index) {
+        return Array.isArray(values) ? values[index % values.length] ?? "" : values;
+    }
+
+    function slogan(one, text, index, voice) {
+        const own = (voice.texts ?? {})[one.voice] ?? {};
+        const key = one.voice + " " + index;
+        // Some texts have a line of their own.
+        const about = (own.about ?? {})[text.lines[0]] ?? {};
+        const during = text.during ? "only during: " + words.alertTitle({ name: text.during }).toLowerCase().replace(/^ai\b/, "AI") : "";
+        // The hackers have no signs of their own. They get GovTube's, as always.
+        const sign = one.hack || (one.kind === "hackers" ? "govtube" : "");
+
+        return {
+            key: key,
+            label: own.row ? own.row + " " + (index + 1) : text.lines.join(" "),
+            note: "",
+            stamp: text.on_air ? voice.onAir ?? "ON AIR" : "",
+            file: {
+                form: own.form ?? "",
+                title: one.name,
+                stamp: text.on_air ? voice.onAir ?? "ON AIR" : own.stamp ?? "",
+                sign: placard(text, voice),
+                lines: (own.lines ?? []).map(line => ({ label: line[0], value: about[line[0]] ?? inTurn(line[1], index) })).concat({ label: "Shown", value: during }).filter(line => line.value.length > 0),
+                remark: inTurn(own.remarks ?? "", index),
+                // The program reads \n as the end of a line.
+                action: sign ? { label: one.kind === "hackers" ? voice.release ?? "Let them say it" : voice.say ?? "Say it now", words: ["hack", sign, text.lines.join("\\n"), "20m"] } : null
             }
         };
     }

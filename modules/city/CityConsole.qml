@@ -21,7 +21,7 @@ CityCard {
     // Something in the city has changed.
     signal happened
     signal dismissed
-    // "incidents", "residents", or "" for where one was.
+    // "incidents", "residents", "truth", or "" for where one was.
     signal drawersAsked(string drawer)
 
     channel: 1

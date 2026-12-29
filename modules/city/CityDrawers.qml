@@ -1,11 +1,11 @@
 import QtQuick
 
-// The clerk's drawers: two cabinets, folders in columns, and the file of what is chosen.
-// The accidents of the next days, which are planned, and the residents, who are not asked.
+// The clerk's drawers: folders in columns, and the file of what is chosen. The accidents of
+// the next days, which are planned; the residents, who are not asked; and the truth.
 CityCard {
     id: rootCityDrawers
 
-    // CityDesk: planned, people, houses, voice, busy, openDrawers(), openHouse(), run().
+    // CityDesk: planned, people, houses, slogans, voice, busy, openDrawers(), openHouse(), run().
     required property QtObject desk
     // CityText
     required property QtObject words
@@ -474,6 +474,23 @@ CityCard {
                     }
                 }
 
+                // A text, as a sign.
+                Loader {
+                    active: rootCityDrawers.file !== null && Boolean(rootCityDrawers.file.sign)
+                    visible: active
+                    width: parent.width
+                    height: active && item ? item.implicitHeight : 0
+
+                    sourceComponent: CityPlacard {
+                        tone: rootCityDrawers.ct.textColor
+                        accent: rootCityDrawers.ct.accentColor
+                        sign: rootCityDrawers.file && rootCityDrawers.file.sign || ({ lines: [] })
+                        // As text, so that reading the same again does not start it over.
+                        readonly property string bound: JSON.stringify(rootCityDrawers.file && rootCityDrawers.file.pages || [])
+                        pages: JSON.parse(bound)
+                    }
+                }
+
                 // The windows of a floor.
                 Flow {
                     visible: homes.count > 0
@@ -722,7 +739,7 @@ CityCard {
     function act() {
         if (desk.busy || !file || !file.action)
             return;
-        const found = grammar.find(desk.commands, file.action.words.map(word => ({ text: word, quoted: false })));
+        const found = grammar.find(desk.commands, file.action.words.map(word => ({ text: word, quoted: true })));
 
         outcome = null;
         if (found)

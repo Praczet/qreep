@@ -102,6 +102,56 @@ TestCase {
         compare(content.residents(list, {}, null, voice, now)[0].folders[1].stamp, "");
     }
 
+    function text(changes) {
+        return Object.assign({ lines: ["CRIME IS", "DOWN."], small: null, head: null, sponsor: null, button: null, group: "news", during: null, on: null, on_air: false }, changes);
+    }
+
+    function test_the_truth() {
+        const voices = [
+            { voice: "fokof", name: "Fokof", kind: "swearing", hack: null, texts: [text({})] },
+            { voice: "the-unclaimed", name: "The Unclaimed", kind: "hackers", hack: null, texts: [text({ lines: ["CRIME IS", "NOT DOWN."] }), text({}), text({ lines: ["NOBODY VOTED."] })] },
+            { voice: "somebody-new", name: "New", kind: "company", hack: null, texts: [] },
+            { voice: "govtube", name: "GovTube", kind: "company", hack: "govtube", texts: [text({ on_air: true }), text({ during: "ai-takeover", small: "* {who}, {at}, agrees." })] }
+        ];
+        const own = { redacted: "XX", texts: { "the-unclaimed": { stamp: "AUTHENTIC", lines: [["Written by", "us"], ["Purpose", ["one", "two"]]], about: { "NOBODY VOTED.": { "Purpose": "the 1%" } } }, fokof: { row: "Complaint" } } };
+        const folders = content.truth(voices, own);
+
+        compare(folders.map(folder => folder.key), ["govtube", "the-unclaimed", "somebody-new", "fokof"]);
+        compare(folders[0].stamp, "ON AIR");
+        compare(folders[0].note, "2 texts");
+        compare(folders[0].folders[0].label, "CRIME IS DOWN.");
+        compare(folders[0].folders[0].file.stamp, "ON AIR");
+        // The two characters that the program reads as the end of a line, not a real one.
+        compare(folders[0].folders[0].file.action.words, ["hack", "govtube", "CRIME IS\\nDOWN.", "20m"]);
+        compare(folders[0].folders[1].file.sign.small, "* XX, XX, agrees.");
+        compare(folders[0].folders[1].file.lines[0].value, "only during: AI takeover");
+
+        // Nothing in the list gives them away.
+        compare(folders[1].stamp, "");
+        compare(folders[1].folders[0].file.stamp, "AUTHENTIC");
+        compare(folders[1].folders[0].file.lines[0], { label: "Written by", value: "us" });
+        compare(folders[1].folders.map(folder => folder.file.lines[1].value), ["one", "two", "the 1%"]);
+        compare(folders[1].folders[0].file.action.words[1], "govtube");
+        compare(folders[3].folders[0].label, "Complaint 1");
+        compare(folders[3].folders[0].file.action, null);
+        compare(content.truth(null, own), []);
+    }
+
+    function test_a_speech_is_filed_by_its_passages() {
+        const page = (passage, line, changes) => text(Object.assign({ lines: [line], group: "speech", private: true, passage: passage }, changes));
+        const one = { voice: "the-unclaimed", name: "The Unclaimed", kind: "hackers", hack: null, texts: [text({}), page(1, "a"), page(1, "b"), page(2, "c", { on_air: true })] };
+        const folders = content.truth([one], { texts: { private: { "the-unclaimed": { row: "Speech, part" }, stamp: "BORROWED" } } })[0].folders;
+
+        compare(folders.map(folder => folder.label), ["CRIME IS DOWN.", "Speech, part 1", "Speech, part 2"]);
+        compare(folders[1].file.pages.map(sign => sign.lines[0]), ["a", "b"]);
+        compare(folders[1].note, "2 pages");
+        compare(folders[1].file.stamp, "BORROWED");
+        compare(folders[2].file.stamp, "ON AIR");
+        // Their words go nowhere else.
+        compare(folders[1].file.action, null);
+        verify(folders[0].file.action !== null);
+    }
+
     function test_the_way() {
         const root = [{ key: "a", folders: [{ key: "x", folders: [] }, { key: "y", file: {} }] }, { key: "b", folders: [] }];
 
@@ -113,7 +163,7 @@ TestCase {
     function test_nothing_known_yet() {
         const drawers = content.drawers({ voice: null, planned: null, plannedError: "no", people: null, peopleError: "", houses: {} }, null, now);
 
-        compare(drawers.length, 2);
+        compare(drawers.length, 3);
         compare(drawers[0].empty, "no");
         compare(content.open(drawers, []).length, 1);
     }

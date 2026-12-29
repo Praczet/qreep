@@ -56,6 +56,78 @@
     "incidentsNote": "planned, all of them",
     "residents": "RESIDENTS",
     "residentsNote": "sorted, not asked",
+    "truth": "TRUTH",
+    "truthNote": "several versions",
+    "silence": "Nobody says anything here. That is also a message.",
+    "say": "Say it now",
+    "release": "Let them say it",
+    "onAir": "ON AIR",
+    "redacted": "█████",
+    "texts": {
+      "govtube": {
+        "form": "FORM 84-T · TRUTH, CURRENT",
+        "stamp": "TRUE",
+        "lines": [["Author", "GovTube"], ["Checked by", ["GovTube", "the author", "a mirror", "nobody, to save time"]], ["Doubts", ["none were allowed", "one. He has moved.", "sold out", "postponed until after the vote"]]],
+        "remarks": ["It became true at the time of printing.", "The other version was also true.", "Citizens believe it on weekdays."]
+      },
+      "private": {
+        "govtube": { "row": "Address, part", "form": "FORM 84-P · FATHERLY WORDS, LONG" },
+        "the-unclaimed": { "row": "Speech, part", "form": "FORM 84-S · SPEECH, BORROWED" },
+        "stamp": "BORROWED",
+        "lines": [["Author", ["somebody better than us", "not us, for once"]], ["Rights", "all of them, but not ours"], ["Release", "only by itself, when nobody expects it"]],
+        "remarks": ["Do not copy this. Do not remember it either.", "It worked before. That worries us.", "We could not have written it. We tried."]
+      },
+      "praczet-industry": {
+        "form": "FORM 84-W · WARMTH, CORPORATE",
+        "stamp": "SINCERE",
+        "lines": [["Author", ["a committee, smiling", "the legal department", "a machine that has met people"]], ["Meant", ["yes, legally", "in spirit, for a fee", "until Friday"]], ["Contract", "in the small print"]],
+        "remarks": ["We care. See the small print.", "Tested on residents. They stopped complaining.", "The star is there for your safety."]
+      },
+      "borant": {
+        "form": "FORM 84-B · THREAT, FRIENDLY",
+        "stamp": "PAID",
+        "lines": [["Author", "Borant"], ["Paid by", ["you", "your children", "the planet, in advance"]], ["Complaints", ["are recycled", "are flammable. Good.", "go down the drain, like the rest"]]],
+        "remarks": ["They own the wall. Also what is behind it.", "It is honest. We asked them to stop that."]
+      },
+      "the-unclaimed": {
+        "form": "FORM 84-R · RESISTANCE, SUPPLIED",
+        "stamp": "AUTHENTIC",
+        "lines": [["Author", "The Unclaimed"], ["Written by", ["us, on a Tuesday", "us, after lunch", "us. The intern cried.", "us, twice. The first one was too good."]], ["Purpose", ["citizens need somebody to agree with", "to see who nods", "to keep the angry ones indoors, writing"]]],
+        "about": {
+          "CRIME IS NOT DOWN.": { "Purpose": "whoever laughs is put on a list" },
+          "THEY COUNT YOU.": { "Purpose": "they count us, we count who counts. It is cheaper." },
+          "THAT IS NOT": { "Purpose": "to make them look into the camera" },
+          "YOU ARE ALLOWED": { "Purpose": "sadness sells. See: roof adverts." },
+          "THE CITY IS SAFE": { "Purpose": "it is true, and nobody will believe it from them" },
+          "NOBODY VOTED.": { "Purpose": "to find the missing 1%" },
+          "TURN IT OFF.": { "Purpose": "to learn who owns a switch" },
+          "HE IS NOT WANTED.": { "Purpose": "they search for him, so we need not" },
+          "GOOD NEIGHBOURS": { "Purpose": "bad neighbours now report the good ones" },
+          "THE NEWS IS OLD.": { "Purpose": "to explain why the news is old" },
+          "WE ARE THE UNCLAIMED.": { "Purpose": "a brand needs a signature. We own the brand." }
+        },
+        "remarks": ["They think they found it themselves.", "Anger is healthier when it is scheduled.", "The spelling mistake was added later, for credibility."]
+      },
+      "roof-ads": {
+        "form": "FORM 84-A · WISH, IMPLANTED",
+        "stamp": "WANTED",
+        "lines": [["Author", "the product"], ["Needed", ["no", "not yet", "by the seller"]], ["Bought", ["yes", "twice", "in his sleep"]]],
+        "remarks": ["Nobody wanted it before Thursday.", "The cure and the cause share an office."]
+      },
+      "alerts": {
+        "form": "FORM 84-E · FEAR, PREPARED",
+        "stamp": "IN RESERVE",
+        "lines": [["Author", "an emergency"], ["Written", ["well before it", "in spring, with cake", "by the people who start it"]], ["Panic", ["included", "sold separately", "please use the left side"]]],
+        "remarks": ["Printed first. Then we wait for the event.", "Please be frightened in an orderly way."]
+      },
+      "fokof": {
+        "form": "FORM 84-X · OPINION OF THE PUBLIC",
+        "stamp": "NEVER SAID",
+        "row": "Complaint",
+        "lines": [["Author", "everybody"], ["Heard by", ["nobody", "a microphone", "his mother"]], ["Answer", ["thank you for your feedback", "your call is important to us", "we have fixed the citizen"]]],
+        "remarks": ["We counted the swear words. Morale is excellent.", "Filed under: praise, unusual."]
+      }
+    },
     "wait": "The archivist is on the way.",
     "quiet": "No accidents are planned. That is suspicious.",
     "nobody": "Nobody lives here. Officially.",
@@ -115,19 +187,20 @@
     "truantRemarks": ["Seen at home during working hours. By us. Through the window.", "The chair at work is cold. The one at home is not."],
     "floorRemarks": ["Somebody is awake. We have asked why.", "The light is on. So are we."],
     "darkRemarks": ["All dark. Asleep, or hiding.", "Nobody is home. We checked every cupboard."],
-    "help": "The drawers: planned accidents, and people."
+    "help": "The drawers: planned accidents, people, and the truth."
   },
   "shell": {
     "ls": [[
       "drwx------  clerk84  incidents/      planned",
       "drwx------  clerk84  residents/      sorted",
+      "drwx------  clerk84  truth/          several versions",
       "-r--------  nobody   truth.txt       0 bytes",
       "-rw-------  clerk84  apology.txt     signed, date left open",
       "----------  ?        mr-onone        you did not see this line",
       "",
       "cd incidents opens a drawer. The rest is decoration."
     ]],
-    "cd": ["There is no such folder. There are incidents, residents, and .. to go back."],
+    "cd": ["There is no such folder. There are incidents, residents, truth, and .. to go back."],
     "pwd": ["/sector-84/building-0/basement/you", "Where you were put."],
     "whoami": ["clerk 84. Yesterday it was somebody else."],
     "id": ["uid=84(clerk) groups=84(loyal),85(watched)"],
