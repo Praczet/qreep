@@ -6,6 +6,9 @@ import QtQuick
 QtObject {
     id: rootCityNumbers
 
+    // From the fanatics to the rebels: in the report and on the building.
+    readonly property var colors: ["#ffc84a", "#ffe9c8", "#9fd8a0", "#6aa8ff", "#ff4040"]
+
     property int columns: 32
     property int rows: 13
     property int bins: 4
@@ -118,7 +121,7 @@ QtObject {
     // --- what it was for ---------------------------------------------------------------------
     // How loyal every home of a building is, from 0, a fanatic, to 4, a rebel. wildpaper knows
     // nothing of it: the dice decide, and the next test of the same building finds others.
-    // `wanted`: somebody lives here who is a rebel for certain.
+    // `wanted`: the number of the home whose resident is a rebel for certain, or -1.
     function loyalty(dice, homes, wanted) {
         const limits = [0.12, 0.44, 0.78, 0.94, 1];
         let state = Math.max(1, Math.floor(Math.abs(dice)) % 2147483646);
@@ -136,9 +139,38 @@ QtObject {
             return limits.findIndex(limit => value <= limit);
         });
 
-        if (wanted && homes > 0 && levels.indexOf(4) < 0)
-            levels[Math.floor(roll() * homes)] = 4;
+        if (wanted >= 0 && wanted < homes)
+            levels[wanted] = 4;
         return levels;
+    }
+
+    // The file for `wildpaper light --file`: the colour of every home, "3-1" for "b20-3-1",
+    // and on the edges that of the most. Of two that are as many, the more loyal.
+    function light(building, addresses, levels) {
+        const counts = tally(levels);
+        const file = { building: building.name, "for": "5m" };
+
+        if (building.edges !== false)
+            file.edges = colors[counts.indexOf(Math.max(...counts))];
+        file.windows = {};
+        colors.forEach((color, level) => {
+            const homes = addresses.filter((address, index) => levels[index] === level).map(address => address.split("-").slice(1).join("-"));
+
+            if (homes.length > 0)
+                file.windows[color] = homes;
+        });
+        // One line for a colour, so that somebody can read and change it.
+        return JSON.stringify(file, null, 2).replace(/\[[^\]]*\]/g, list => list.replace(/\s+/g, " ")) + "\n";
+    }
+
+    // Whether its light would be seen. A wildpaper that does not say it is believed.
+    function visible(building) {
+        return building.shown === undefined || building.shown > 0;
+    }
+
+    // Large enough to be more than dots.
+    function clear(building) {
+        return visible(building) && (building.window_px === undefined || building.window_px >= 5);
     }
 
     function tally(levels) {

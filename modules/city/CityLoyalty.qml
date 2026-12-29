@@ -9,6 +9,7 @@ Column {
     // How many homes in each group, from the fanatics to the rebels.
     property var counts: [0, 0, 0, 0, 0]
     property var levels: []
+    property var colors: []
     readonly property int homes: counts.reduce((sum, count) => sum + count, 0)
     // 0 to 1: the bar is being drawn.
     property real grown: 1
@@ -17,9 +18,9 @@ Column {
 
     // The old screen has shades only; there the rebels are the hole in the bar.
     function tone(level) {
-        if (level === 4)
-            return ct.crt ? "transparent" : ct.warningColor;
-        return Qt.alpha(ct.accentColor, [1, 0.68, 0.42, 0.2][level]);
+        if (!ct.crt)
+            return colors[level];
+        return level === 4 ? "transparent" : Qt.alpha(ct.accentColor, [1, 0.68, 0.42, 0.2][level]);
     }
 
     Row {

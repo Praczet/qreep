@@ -41,6 +41,7 @@
     "tree status": "How old and how big the trees are. We measure while they sleep.",
     "trigger": "Lets something into the air, or sends a police chase. Regrettable. Scheduled.",
     "alert": "An emergency on every sign. Citizens like to be informed.",
+    "light": "One building, one colour for every window. They will know what it means.",
     "ambience": "One light for the whole city. Moods are easier in bulk.",
     "no-adv": "Switches every advert off. Silence, brought to you by us.",
     "hack": "Makes the signs of a company say something else. Blame the rebels.",
@@ -218,6 +219,7 @@
     "rebelsOne": "Thank you for your report. One home will be visited.",
     "noRebels": "Thank you for your report. No rebels were found. That is suspicious.",
     "next": "Next file",
+    "hidden": "Building {number} stands behind another. We cannot see it, but it can see you.",
     "nowhere": "There is no building {number}. There never was.",
     "award": "Take the reward",
     "awarding": "Your reward is on its way. Do not look up."

@@ -2,11 +2,12 @@ import QtQuick
 
 // The work of the clerk: numbers that are afraid of the mouse. A few of them tremble when
 // it comes near; those are put into bins. What it was for, nobody says: there is only a
-// reward to take, a light. Whoever takes it has reported the building, and sees the report.
+// reward to take, a light. Whoever takes it has reported the building: its windows get the
+// colours of who lives there, and the report is shown.
 CityCard {
     id: rootCityRefinement
 
-    // CityDesk: people, voice, busy, openNumbers(), run().
+    // CityDesk: people, houses, voice, busy, openNumbers(), openHouse(), run(), runFile().
     required property QtObject desk
     readonly property var voice: desk.voice?.refinement ?? {}
     readonly property var bins: voice.bins ?? ["1", "2", "3", "4"]
@@ -14,9 +15,9 @@ CityCard {
     // The building whose file this is, or null before the city told of any.
     property var house: null
     property bool started: false
-    // The home that is watched, "b48-11-0": in that building is at least one rebel.
+    // The home that is watched, "b48-11-0": a rebel, whatever the dice say.
     property string wanted
-    // What the file is for: its homes by loyalty, fanatics first.
+    // What the file is for: its homes by loyalty, fanatics first. Known when it is reported.
     property var counts: [0, 0, 0, 0, 0]
     // The building whose light was asked for, until it is on, and whether it came on.
     property var reporting: null
@@ -271,6 +272,7 @@ CityCard {
             width: parent.width
             ct: rootCityRefinement.ct
             counts: rootCityRefinement.counts
+            colors: numbers.colors
             levels: rootCityRefinement.voice.levels ?? []
             grown: rootCityRefinement.reported ? 1 : 0
 
@@ -465,6 +467,9 @@ CityCard {
         forceActiveFocus();
         desk.openNumbers();
         open();
+        // The drawers forget the houses that were asked for.
+        if (house && !desk.houses[house.name])
+            desk.openHouse(house.name);
     }
 
     // The first file, once there is a building for it. Work that was begun stays, unless
@@ -477,13 +482,13 @@ CityCard {
             const asked = target;
 
             target = "";
-            if (found) {
+            if (found && numbers.visible(found)) {
                 file(found);
                 return;
             }
             if (!house)
                 next();
-            remark = (voice.nowhere ?? "There is no building {number}.").replace("{number}", asked);
+            remark = (found ? voice.hidden ?? "Building {number} cannot be seen." : voice.nowhere ?? "There is no building {number}.").replace("{number}", asked);
         } else if (!started || !house) {
             next();
         }
@@ -495,9 +500,9 @@ CityCard {
 
     function next() {
         const houses = desk.people?.buildings ?? [];
-        const others = houses.filter(one => !house || one.name !== house.name);
+        const others = houses.filter(one => numbers.clear(one) && one.name !== house?.name);
 
-        file(others.length > 0 ? others[Math.floor(Math.random() * others.length)] : houses[0] ?? null);
+        file(others.length > 0 ? others[Math.floor(Math.random() * others.length)] : houses.find(one => numbers.visible(one)) ?? null);
     }
 
     function again() {
@@ -513,7 +518,9 @@ CityCard {
         reporting = null;
         reported = false;
         thanks = say("thanks").replace("{house}", one ? "Building " + numberOf(one) : "the building");
-        counts = one ? numbers.tally(numbers.loyalty(Math.random() * 2147483646, one.homes, wanted.startsWith(one.name + "-"))) : [0, 0, 0, 0, 0];
+        counts = [0, 0, 0, 0, 0];
+        if (one)
+            desk.openHouse(one.name);
         numbers.start(Math.random() * 2147483646);
         started = true;
         remark = say("start");
@@ -564,23 +571,36 @@ CityCard {
         flyer.restart();
     }
 
-    // The reward is one light for the whole city. It is also the report on the building,
-    // which is shown when the light is on and not before.
+    // The reward is a light, and the report on the building: every window in the colour of
+    // who lives there. What it says is shown when the light is on and not before. A
+    // wildpaper that has no light for one building gives one to the whole city.
     function award() {
-        if (!full || reported || reporting)
+        if (!full || reported || reporting || !house)
             return;
         if (desk.busy) {
             remark = desk.voice?.busy ?? "The clerk is busy.";
             return;
         }
-        const found = grammar.find(desk.commands, [{ text: "ambience", quoted: false }]);
+        const addresses = desk.houses[house.name]?.addresses ?? [];
+        const light = grammar.find(desk.commands, [{ text: "light", quoted: false }]);
+        const one = addresses.length > 0 && light && grammar.flagOf(light.command, "--file");
+        const found = one ? light : grammar.find(desk.commands, [{ text: "ambience", quoted: false }]);
 
         if (!found) {
-            remark = desk.error || "wildpaper does not know the command ambience.";
+            remark = desk.error || "wildpaper has no command for a light.";
             return;
         }
+        const levels = numbers.loyalty(Math.random() * 2147483646, addresses.length || house.homes, addresses.indexOf(wanted));
+        const file = house.name + ".json";
+        const words = one ? ["--file", desk.pathOf(file)] : ["5m"];
+        const argv = grammar.argv(found.command, words.map(text => ({ text: text, quoted: false })), desk.voice?.signature ?? "");
+
+        counts = numbers.tally(levels);
         reporting = house;
         remark = voice.awarding ?? "";
-        desk.run(grammar.argv(found.command, [{ text: "5m", quoted: true }], desk.voice?.signature ?? ""), "refinement");
+        if (one)
+            desk.runFile(file, numbers.light(house, addresses, levels), argv, "refinement");
+        else
+            desk.run(argv, "refinement");
     }
 }

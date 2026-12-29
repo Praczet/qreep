@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 
 // Runs what the clerk decides: wildpaper with a list of arguments, never a shell. Knows its
@@ -9,7 +10,10 @@ QtObject {
     property var commands: null
     property string error: ""
     property var voice: null
-    readonly property bool busy: runner.running
+    readonly property bool busy: runner.running || waiting !== null
+    // What runs when its file is written: { file, text, argv }.
+    property var waiting: null
+    property string filesDir: Quickshell.env("HOME") + "/.cache/qreep/city"
     property bool stopping: false
     // Who asked for what runs: "console", "drawers" or "refinement".
     property string asker: ""
@@ -118,6 +122,55 @@ QtObject {
         }
     }
 
+    readonly property Process folder: Process {
+        command: ["mkdir", "-p", "--", rootCityDesk.filesDir]
+
+        onExited: exitCode => {
+            if (exitCode !== 0) {
+                rootCityDesk.unwritten("there is no folder for it");
+                return;
+            }
+            // It writes nothing when the text is that of the last time, unless it forgets it.
+            rootCityDesk.paper.path = "";
+            rootCityDesk.paper.path = rootCityDesk.pathOf(rootCityDesk.waiting.file);
+            rootCityDesk.patience.restart();
+            rootCityDesk.paper.setText(rootCityDesk.waiting.text);
+        }
+    }
+
+    readonly property FileView paper: FileView {
+        preload: false
+        atomicWrites: true
+        printErrors: false
+
+        onSaved: {
+            if (!rootCityDesk.waiting)
+                return;
+            const argv = rootCityDesk.waiting.argv;
+
+            rootCityDesk.patience.stop();
+            rootCityDesk.waiting = null;
+            rootCityDesk.run(argv, rootCityDesk.asker);
+        }
+        onSaveFailed: error => rootCityDesk.unwritten(FileViewError.toString(error))
+    }
+
+    // Some writes fail without a word.
+    readonly property Timer patience: Timer {
+        interval: 3000
+        onTriggered: rootCityDesk.unwritten("no answer")
+    }
+
+    function unwritten(why) {
+        if (!waiting)
+            return;
+        const path = pathOf(waiting.file);
+
+        patience.stop();
+        waiting = null;
+        finished(1, "", "The file " + path + " was not written: " + why + ".", false);
+    }
+
     function learn() {
         if (!helper.running)
             helper.running = true;
@@ -148,6 +201,19 @@ QtObject {
         stopping = false;
         runner.command = ["wildpaper"].concat(argv);
         runner.running = true;
+    }
+
+    // Writes `text` to a file of that name first: `argv` has its path from pathOf().
+    function runFile(file, text, argv, from) {
+        if (busy)
+            return;
+        asker = from;
+        waiting = { file: file, text: text, argv: argv };
+        folder.running = true;
+    }
+
+    function pathOf(file) {
+        return filesDir + "/" + file;
     }
 
     function stop() {

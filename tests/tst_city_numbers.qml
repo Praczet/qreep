@@ -69,14 +69,32 @@ TestCase {
     }
 
     function test_every_home_has_a_loyalty() {
-        const first = numbers.loyalty(84, 162, false);
+        const first = numbers.loyalty(84, 162, -1);
 
         compare(first.length, 162);
         compare(numbers.tally(first).reduce((sum, count) => sum + count, 0), 162);
         // The same dice, the same people; other dice, others.
-        compare(numbers.loyalty(84, 162, false), first);
-        verify(numbers.loyalty(85, 162, false).join() !== first.join());
-        compare(numbers.tally(numbers.loyalty(84, 0, true)), [0, 0, 0, 0, 0]);
+        compare(numbers.loyalty(84, 162, -1), first);
+        verify(numbers.loyalty(85, 162, -1).join() !== first.join());
+        compare(numbers.tally(numbers.loyalty(84, 0, 0)), [0, 0, 0, 0, 0]);
+    }
+
+    function test_the_file_for_the_light() {
+        const homes = ["b04-1-1", "b04-1-2", "b04-2-1", "b04-3-1"];
+        const all = numbers.colors;
+        const text = numbers.light({ name: "b04", edges: true }, homes, [0, 2, 2, 4]);
+
+        compare(JSON.parse(text), { building: "b04", "for": "5m", edges: all[2], windows: { [all[0]]: ["1-1"], [all[2]]: ["1-2", "2-1"], [all[4]]: ["3-1"] } });
+        verify(text.indexOf('[ "1-2", "2-1" ]') > 0, text);
+        compare(JSON.parse(numbers.light({ name: "b04" }, homes, [4, 4, 1, 1])).edges, all[1]);
+        compare(JSON.parse(numbers.light({ name: "b01", edges: false }, homes, [1, 1, 1, 1])).edges, undefined);
+    }
+
+    function test_which_buildings() {
+        verify(numbers.clear({ name: "b04", shown: 32, window_px: 20 }));
+        verify(!numbers.clear({ name: "b50", shown: 235, window_px: 2 }) && numbers.visible({ shown: 235, window_px: 2 }));
+        verify(!numbers.visible({ name: "b20", shown: 0, window_px: 0 }));
+        verify(numbers.clear({ name: "b20" }));
     }
 
     function test_the_whole_city_is_mostly_obedient() {
@@ -85,8 +103,8 @@ TestCase {
         for (let house = 1; house <= 65; house++) {
             const dice = house * 15485863;
 
-            numbers.tally(numbers.loyalty(dice, 80, false)).forEach((count, level) => all[level] += count);
-            verify(numbers.tally(numbers.loyalty(dice, 2, true))[4] >= 1, "house " + house);
+            numbers.tally(numbers.loyalty(dice, 80, -1)).forEach((count, level) => all[level] += count);
+            compare(numbers.loyalty(dice, 5, 3)[3], 4);
         }
         console.log("of 5200:", all.join(" "));
         verify(all.every(count => count > 100));

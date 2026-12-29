@@ -87,14 +87,17 @@ Mr OnOne's only while he is at home. A building is asked about when it is opened
 arrows walk, `Ctrl+R` reads again.
 
 **Refinement** (`Ctrl+N`, or `refine` in the terminal) is the clerk's work: digits that are
-afraid of the mouse. Most are calm; a few groups tremble when it comes near, and a click (or
-the arrows and Enter) puts them into a bin. Twelve make a file. A file has the name of a
-real building, but the end says nothing of
-what it was for. "Take the reward" runs `wildpaper ambience 5m`; when that light is
-on, and only then, there is a report: how many homes are fanatic, loyal, obedient, doubtful
-or rebel. That is made up, and another test of the same building finds others; only where
-Mr OnOne lives there is always a rebel. `refine 20` in the terminal opens the file of
-building 20. Nothing is saved.
+afraid of the mouse. Most are calm; a few groups tremble when it comes near, and a click (or the
+arrows and Enter) puts them into a bin. Twelve make a file. A file has the name of a real
+building, but the end says nothing of what it was for. "Take the reward" writes
+`~/.cache/qreep/city/b04.json` and runs `wildpaper light --file` with it: every window of that
+building in the colour of who lives there, and its edges in that of the most. When the light is
+on, and only then, there is a report: how many homes are fanatic (gold), loyal (warm white),
+obedient (green), doubtful (blue) or rebel (red). That is made up, and another test of the same
+building finds others; only Mr OnOne is always a rebel. A wildpaper without `light` gives the
+whole city one light (`ambience 5m`). The next report of that building replaces the file: copy
+it to keep or change it. Files are of buildings that can be seen; `refine 4` in the terminal
+opens the file of building 4. How far a file is, is not saved.
 
 **Between two views** (`Ctrl+T`, `Ctrl+K`, `Ctrl+D`, `Ctrl+N`, the AI coming or going, its plug) there is static for
 a second, as if somebody changed the channel. The view changes behind it.
