@@ -11,7 +11,7 @@ TestCase {
     }
 
     readonly property date now: new Date(2026, 11, 29, 10, 0)
-    readonly property var voice: ({ causes: { hack: ["a password"] }, truant: "TRUANT" })
+    readonly property var voice: ({ colors: { blue: "loyal blue" }, causes: { hack: ["a password"] }, truant: "TRUANT" })
 
     function planned() {
         return [
@@ -50,7 +50,8 @@ TestCase {
     function test_the_lights_of_a_day() {
         const file = content.incidents(planned(), voice, now)[0].folders[1].file;
 
-        compare(file.lights, [{ at: "16:16", color: "#7d93ff" }, { at: "17:17", color: "#6cc9ea" }]);
+        compare(file.lights, [{ at: "16:16", color: "#7d93ff", name: "loyal blue" }, { at: "17:17", color: "#6cc9ea", name: "" }]);
+        compare(["#7d93ff", "#6cc9ea", "#7fdcae", "#f0d47a", "#ffa870", "#ff7f8a", "#6d338b", "#c01818", "#888a88", null].map(content.family), ["blue", "cyan", "green", "yellow", "orange", "pink", "violet", "red", "grey", ""]);
         compare(content.brightness("#000000"), 0);
         fuzzyCompare(content.brightness("#ffffff"), 1, 0.001);
         verify(content.brightness("#ffe08a") > content.brightness("#5a2a86"));

@@ -117,18 +117,45 @@ QtObject {
                 title: voice.moods ?? "Coloured light",
                 stamp: voice.sure ?? "",
                 lines: [{ label: "Cause", value: pick((voice.causes ?? {}).ambience, day.key) }],
-                lights: day.moods.map(mood => ({ at: words.clock(words.at(mood.at)), color: mood.color || "" })),
+                lights: day.moods.map(mood => ({ at: words.clock(words.at(mood.at)), color: mood.color || "", name: (voice.colors ?? {})[family(mood.color)] ?? "" })),
                 remark: pick(voice.moodRemarks, day.key),
                 action: action(next, until ? Math.max(1, Math.round((until - at) / 60000)) : 0, voice)
             }
         };
     }
 
-    // How bright "#7d93ff" is to the eye, 0 to 1: all that a screen of one colour can show.
-    function brightness(color) {
+    // "#7d93ff" -> [125, 147, 255], or null.
+    function channels(color) {
         const parts = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(color || ""));
 
-        return parts ? (0.299 * parseInt(parts[1], 16) + 0.587 * parseInt(parts[2], 16) + 0.114 * parseInt(parts[3], 16)) / 255 : 0;
+        return parts ? parts.slice(1).map(part => parseInt(part, 16)) : null;
+    }
+
+    // The plain word for a colour, for which the clerk has a better one. "" for none.
+    function family(color) {
+        const rgb = channels(color);
+
+        if (!rgb)
+            return "";
+        const [r, g, b] = rgb;
+        const most = Math.max(r, g, b);
+        const range = most - Math.min(r, g, b);
+
+        if (range < 26)
+            return "grey";
+        const turn = most === r ? (g - b) / range : most === g ? 2 + (b - r) / range : 4 + (r - g) / range;
+        const hue = (turn * 60 + 360) % 360;
+
+        if (hue < 12 || hue >= 335)
+            return most + Math.min(r, g, b) > 330 ? "pink" : "red";
+        return [[40, "orange"], [70, "yellow"], [165, "green"], [205, "cyan"], [255, "blue"], [300, "violet"], [335, "pink"]].find(part => hue < part[0])[1];
+    }
+
+    // How bright "#7d93ff" is to the eye, 0 to 1: all that a screen of one colour can show.
+    function brightness(color) {
+        const rgb = channels(color);
+
+        return rgb ? (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255 : 0;
     }
 
     // --- who lives there -------------------------------------------------------------------

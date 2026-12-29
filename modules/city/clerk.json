@@ -63,6 +63,17 @@
     },
     "incidentRemarks": ["Witnesses have been informed what they will see.", "Please be surprised.", "The apology is already written.", "Nobody could have known. We knew on Monday."],
     "moodRemarks": ["Citizens call it beautiful. We call it calibration.", "Feelings are scheduled every hour or so."],
+    "colors": {
+      "red": "warning, final",
+      "orange": "sunset, licensed",
+      "yellow": "approved gold",
+      "green": "permitted hope",
+      "cyan": "filtered sky",
+      "blue": "loyal blue",
+      "violet": "bruise, healing",
+      "pink": "obedient pink",
+      "grey": "opinion grey"
+    },
     "known": "PEOPLE WE KNOW",
     "resident": "ON FILE",
     "truant": "TRUANT",

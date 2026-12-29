@@ -363,10 +363,9 @@ CityCard {
                 }
 
                 // The lights of a day. An old screen has one colour, so there they are shades.
-                Grid {
+                Column {
                     visible: lights.count > 0
-                    columns: 2
-                    rowSpacing: 12
+                    spacing: 10
 
                     Repeater {
                         id: lights
@@ -378,8 +377,7 @@ CityCard {
 
                             required property var modelData
 
-                            width: body.width / 2
-                            spacing: 9
+                            spacing: 12
 
                             Rectangle {
                                 visible: light.modelData.color.length > 0
@@ -396,8 +394,14 @@ CityCard {
                             }
 
                             Words {
+                                width: 76
                                 text: light.modelData.color
                                 color: rootCityDrawers.ct.dimColor
+                            }
+
+                            Words {
+                                text: light.modelData.name
+                                font.italic: true
                             }
                         }
                     }
