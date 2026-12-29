@@ -1,0 +1,367 @@
+#!/usr/bin/env python3
+"""Texts to learn by heart, and the lector that reads them.
+
+Description: Keeps the texts of Qreep's bymyheart page and makes their audio.
+Usage: tools/bymyheart/bymyheart list|show|add|import-logseq|set|speak|word (each has --help)
+
+One text is one JSON file in ~/Data/qreep/bymyheart/texts/. Audio is one file per
+sentence (or line of a poem, or single word), named by the MD5 of what is said, in audio/<language>/<voice>/, so changing a
+line only makes that line again. Pocket TTS does the reading, on this machine.
+
+Texts are often somebody's copyright: they live in ~/Data and never in this repository.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(os.environ.get("QREEP_BYMYHEART_ROOT", Path.home() / "Data/qreep/bymyheart"))
+LOGSEQ_PAGES = Path(os.environ.get("QREEP_LOGSEQ_PAGES", Path.home() / "Notes/Logseq/pages"))
+LECTOR = Path(__file__).resolve().with_name("lector.py")
+
+# `model` is Pocket TTS, `ipa` is espeak-ng. The voices are recordings of people who
+# speak that way, so the accent comes with the voice. The first voice is the default.
+ACCENTS = {
+    "en-gb": {"label": "British", "model": "english", "ipa": "en-gb-x-rp", "voices": ["charles", "paul", "peter_yearsley", "anna", "vera", "fantine"]},
+    "en-us": {"label": "American", "model": "english", "ipa": "en-us", "voices": ["george", "michael", "mary", "jane", "eve"]},
+    "fr": {"label": "French", "model": "french", "ipa": "fr", "voices": ["estelle"]},
+}
+ABBREVIATIONS = {"mr", "mrs", "ms", "dr", "st", "prof", "vs", "etc", "m", "mme"}
+
+
+class Problem(Exception):
+    """Something the reader can fix. Shown as it is, without a traceback."""
+
+
+def sentences(passage):
+    """What the lector says in one go. A shout such as "Soldiers!" stays with the
+    sentence next to it: alone it is too short to speak well, or to practise."""
+    parts = []
+    start = 0
+    for match in re.finditer(r"[.!?…]+[\"'”’»)]*\s+", passage):
+        last_word = re.search(r"(\w+)\.\s+$", passage[start:match.end()])
+        if last_word and last_word.group(1).lower() in ABBREVIATIONS:
+            continue
+        parts.append(passage[start:match.end()].strip())
+        start = match.end()
+    if passage[start:].strip():
+        parts.append(passage[start:].strip())
+
+    joined = []
+    carry = ""
+    for part in parts:
+        part = f"{carry} {part}".strip()
+        carry = ""
+        if len(re.findall(r"\w[\w’']*", part)) < 3:
+            carry = part
+        else:
+            joined.append(part)
+    if carry:
+        if joined:
+            joined[-1] += " " + carry
+        else:
+            joined.append(carry)
+    return joined
+
+
+def steps(passage):
+    """The small steps inside a passage: the lines of a poem, the sentences of prose."""
+    if is_verse(passage):
+        return [line for line in passage.splitlines() if line.strip()]
+    return sentences(passage)
+
+
+def is_verse(passage):
+    return "\n" in passage.strip()
+
+
+def bare(word):
+    """A word without the punctuation around it, as the word cards ask for it."""
+    word = word.strip(" \n\t.,;:!?…\"“”‘’'()«»*_-–—").lower()
+    return "I" if word == "i" else word
+
+
+def words(text):
+    found = (bare(word) for passage in text["passages"] for word in passage.split())
+    return list(dict.fromkeys(word for word in found if word))
+
+
+def passages_from(text):
+    """Blank lines separate passages; a line break inside one is kept, for verse."""
+    blocks = re.split(r"\n\s*\n", text.replace("\r\n", "\n").strip())
+    return [tidy(block) for block in blocks if block.strip()]
+
+
+def tidy(block):
+    return "\n".join(re.sub(r"[ \t]+", " ", line).strip() for line in block.strip().splitlines())
+
+
+def slug_for(title):
+    plain = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", plain).strip("-")[:60] or "text"
+
+
+def text_path(slug):
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", slug):
+        raise Problem(f"'{slug}' is not a text name. See: bymyheart list")
+    return ROOT / "texts" / f"{slug}.json"
+
+
+def load(slug):
+    path = text_path(slug)
+    try:
+        text = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise Problem(f"There is no text '{slug}' in {path.parent}")
+    except ValueError as error:
+        raise Problem(f"{path} is not valid JSON: {error}")
+    if text.get("schemaVersion") != 1:
+        raise Problem(f"{path} has schemaVersion {text.get('schemaVersion')}, this tool knows 1")
+    if text.get("accent") not in ACCENTS:
+        raise Problem(f"{path}: accent must be one of {', '.join(ACCENTS)}")
+    return text
+
+
+def save(slug, text):
+    path = text_path(slug)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    draft = path.with_suffix(".json.new")
+    draft.write_text(json.dumps(text, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    draft.replace(path)
+
+
+def spoken(text, sentence):
+    """The sentence with this text's "say it like this" fixes. They also change the
+    file name, so a fix is heard after the next speak."""
+    said = " ".join(sentence.split())
+    for written, sound in (text.get("say") or {}).items():
+        said = re.sub(rf"(?<!\w){re.escape(written)}(?!\w)", lambda _: sound, said)
+    return said
+
+
+def audio_path(text, said):
+    model = ACCENTS[text["accent"]]["model"]
+    return ROOT / "audio" / model / text["voice"] / (hashlib.md5(said.encode()).hexdigest() + ".ogg")
+
+
+def describe(slug, text):
+    accent = ACCENTS[text["accent"]]
+    passages = []
+    made = total = 0
+    for passage in text["passages"]:
+        row = []
+        for sentence in steps(passage):
+            path = audio_path(text, spoken(text, sentence))
+            total += 1
+            made += path.exists()
+            row.append({"text": sentence, "audio": str(path) if path.exists() else ""})
+        passages.append(row)
+    return {
+        "slug": slug,
+        "title": text["title"],
+        "author": text.get("author", ""),
+        "note": text.get("note", ""),
+        "accent": text["accent"],
+        "accentLabel": accent["label"],
+        "voice": text["voice"],
+        "voices": accent["voices"],
+        "verse": any(is_verse(passage) for passage in text["passages"]),
+        "passages": passages,
+        "spoken": made,
+        "sentences": total,
+    }
+
+
+def add(title, author, accent, passages, note=""):
+    if not title.strip():
+        raise Problem("A text needs a title")
+    if not passages:
+        raise Problem("There is no text to learn")
+    slug = slug_for(title)
+    if text_path(slug).exists():
+        raise Problem(f"'{slug}' already exists. Edit {text_path(slug)}, or use another title")
+    save(slug, {
+        "schemaVersion": 1,
+        "title": title.strip(),
+        "author": author.strip(),
+        "note": note,
+        "accent": accent,
+        "voice": ACCENTS[accent]["voices"][0],
+        "say": {},
+        "passages": passages,
+    })
+    return slug
+
+
+def from_logseq(page):
+    """The bullets of a page. A lone top bullet is a heading, and a bullet all in
+    italics is a note about the text; neither is something to learn."""
+    bullets = []
+    for line in page.splitlines():
+        match = re.match(r"^(\t*)- (.*)$", line)
+        if match:
+            bullets.append([len(match.group(1)), match.group(2).strip()])
+        elif bullets and line.strip() and not re.match(r"^\s*[\w-]+:: ", line):
+            bullets[-1][1] += "\n" + line.strip()
+    if len(bullets) > 1 and [depth for depth, _ in bullets].count(0) == 1:
+        bullets = bullets[1:]
+    notes = [body.strip("*_") for _, body in bullets if re.fullmatch(r"([*_])[^*_].*\1", body)]
+    passages = [tidy(body) for _, body in bullets if body and not re.fullmatch(r"([*_])[^*_].*\1", body)]
+    return passages, " ".join(notes)
+
+
+def lector_python():
+    """Pocket TTS lives in its own environment; its first line says which Python."""
+    command = shutil.which("pocket-tts")
+    if not command:
+        raise Problem("pocket-tts is not installed, so nobody can read. Install it: uv tool install pocket-tts")
+    first = Path(command).resolve().open("rb").readline().decode(errors="replace").strip()
+    python = first.removeprefix("#!").strip()
+    if not first.startswith("#!") or not Path(python).exists():
+        raise Problem(f"Cannot tell which Python {command} uses")
+    return python
+
+
+def make_audio(text, wanted):
+    """Speaks what is missing. Yields after every file, so sentences can be played
+    while the rest is still being made."""
+    jobs = {}
+    for said in wanted:
+        path = audio_path(text, said)
+        if not path.exists():
+            jobs[str(path)] = said
+    if not jobs:
+        return
+    order = {
+        "model": ACCENTS[text["accent"]]["model"],
+        "voice": text["voice"],
+        "jobs": [{"text": said, "path": path} for path, said in jobs.items()],
+    }
+    process = subprocess.Popen([lector_python(), str(LECTOR)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        process.stdin.write(json.dumps(order))
+        process.stdin.close()
+        for line in process.stdout:
+            if line.startswith("made "):
+                yield line[5:].strip()
+        errors = process.stderr.read().strip()
+        if process.wait() != 0:
+            raise Problem("The lector stopped: " + (errors.splitlines()[-1] if errors else f"exit {process.returncode}"))
+    finally:
+        # Another voice stops this tool; the lector must not go on alone.
+        if process.poll() is None:
+            process.terminate()
+
+
+def ipa(text, word):
+    if not shutil.which("espeak-ng"):
+        return ""
+    result = subprocess.run(["espeak-ng", "-q", "--ipa", "-v", ACCENTS[text["accent"]]["ipa"], "--", word], capture_output=True, text=True)
+    return result.stdout.strip().replace("ᵻ", "ɪ") if result.returncode == 0 else ""
+
+
+def out(value):
+    print(json.dumps(value, ensure_ascii=False), flush=True)
+
+
+def run(args):
+    if args.command == "list":
+        rows = []
+        for path in sorted((ROOT / "texts").glob("*.json")):
+            try:
+                row = describe(path.stem, load(path.stem))
+                row["passages"] = len(row["passages"])
+            except (Problem, KeyError, TypeError) as error:
+                row = {"slug": path.stem, "title": path.stem, "problem": str(error)}
+            rows.append(row)
+        out({"schemaVersion": 1, "texts": rows, "accents": [{"id": key, "label": value["label"]} for key, value in ACCENTS.items()]})
+    elif args.command == "show":
+        out(describe(args.slug, load(args.slug)))
+    elif args.command == "add":
+        out({"slug": add(args.title, args.author, args.accent, passages_from(sys.stdin.read()))})
+    elif args.command == "import-logseq":
+        page = LOGSEQ_PAGES / f"{args.page}.md"
+        if not page.is_file():
+            raise Problem(f"There is no Logseq page {page}")
+        passages, note = from_logseq(page.read_text(encoding="utf-8"))
+        out({"slug": add(args.title or args.page, args.author, args.accent, passages, note)})
+    elif args.command == "set":
+        text = load(args.slug)
+        if args.accent and args.accent != text["accent"]:
+            text["accent"] = args.accent
+            text["voice"] = ACCENTS[args.accent]["voices"][0]
+        if args.voice:
+            if args.voice not in ACCENTS[text["accent"]]["voices"]:
+                raise Problem(f"'{args.voice}' does not speak {ACCENTS[text['accent']]['label']}")
+            text["voice"] = args.voice
+        save(args.slug, text)
+        out(describe(args.slug, text))
+    elif args.command == "speak":
+        text = load(args.slug)
+        wanted = list(dict.fromkeys(spoken(text, sentence) for passage in text["passages"] for sentence in steps(passage)))
+        if args.sample:
+            wanted = wanted[:1]
+        done = sum(audio_path(text, said).exists() for said in wanted)
+        out({"done": done, "total": len(wanted)})
+        # The single words come after all sentences, in the same run: loading the voice
+        # is the slow part, and a clicked word should not have to wait for that.
+        every = wanted if args.sample else wanted + [spoken(text, word) for word in words(text)]
+        for path in make_audio(text, list(dict.fromkeys(every))):
+            done += 1
+            if done <= len(wanted):
+                out({"done": done, "total": len(wanted), "audio": path})
+    elif args.command == "word":
+        text = load(args.slug)
+        word = bare(args.word)
+        # The pronunciation is instant, the voice is not: two answers.
+        out({"word": word, "ipa": ipa(text, word), "audio": ""})
+        said = spoken(text, word)
+        for _ in make_audio(text, [said]):
+            pass
+        out({"word": word, "ipa": ipa(text, word), "audio": str(audio_path(text, said))})
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("list", help="every text, as JSON")
+    commands.add_parser("show", help="one text with its sentences and audio files").add_argument("slug")
+    new = commands.add_parser("add", help="a new text from standard input; blank lines separate passages")
+    new.add_argument("--title", required=True)
+    logseq = commands.add_parser("import-logseq", help="a new text from the bullets of a Logseq page")
+    logseq.add_argument("page")
+    logseq.add_argument("--title", default="")
+    for command in (new, logseq):
+        command.add_argument("--author", default="")
+        command.add_argument("--accent", choices=ACCENTS, default="en-gb")
+    change = commands.add_parser("set", help="another voice or accent")
+    change.add_argument("slug")
+    change.add_argument("--voice", default="")
+    change.add_argument("--accent", choices=ACCENTS)
+    speak = commands.add_parser("speak", help="make the missing audio, then every single word; one JSON line per sentence")
+    speak.add_argument("slug")
+    speak.add_argument("--sample", action="store_true", help="only the first sentence, to try a voice")
+    word = commands.add_parser("word", help="how one word is said")
+    word.add_argument("slug")
+    word.add_argument("word")
+    args = parser.parse_args()
+    try:
+        run(args)
+    except Problem as problem:
+        print(problem, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    # Being stopped by the page is normal, and `finally` above must still run.
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    sys.exit(main())

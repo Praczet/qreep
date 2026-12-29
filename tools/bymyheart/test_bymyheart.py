@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Tests for the bymyheart tool. Made-up texts, a throwaway folder, no real voice."""
+
+import importlib.machinery
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+TOOL = Path(__file__).with_name("bymyheart")
+loader = importlib.machinery.SourceFileLoader("bymyheart", str(TOOL))
+tool = importlib.util.module_from_spec(importlib.util.spec_from_loader("bymyheart", loader))
+loader.exec_module(tool)
+
+
+class Sentences(unittest.TestCase):
+    def test_splits_at_the_end_of_a_sentence(self):
+        self.assertEqual(tool.sentences("The tea is cold. Who made this tea? I did not…"), ["The tea is cold.", "Who made this tea?", "I did not…"])
+
+    def test_a_shout_stays_with_its_sentence(self):
+        self.assertEqual(tool.sentences("Turtles! do not run for the bus. It will wait. Always!"), ["Turtles! do not run for the bus.", "It will wait. Always!"])
+
+    def test_abbreviations_and_quotes(self):
+        self.assertEqual(tool.sentences("I met Mr. Brown at noon. “He was late.” Then he left us."), ["I met Mr. Brown at noon.", "“He was late.”", "Then he left us."])
+
+    def test_nothing_is_lost(self):
+        text = "Go! Run now, all of you! Why? Because - well - it is late… In you! You, the cooks, have soup."
+        self.assertEqual(" ".join(tool.sentences(text)), text)
+
+    def test_one_word_is_still_a_text(self):
+        self.assertEqual(tool.sentences("Soup!"), ["Soup!"])
+
+
+class Reading(unittest.TestCase):
+    def test_blank_lines_make_passages_and_verse_keeps_its_lines(self):
+        self.assertEqual(tool.passages_from("one\r\n two\n\n\n  three  four \n"), ["one\ntwo", "three four"])
+
+    def test_a_poem_goes_line_by_line_and_prose_by_sentence(self):
+        self.assertEqual(tool.steps("The kettle sings,\nand so do I. Badly."), ["The kettle sings,", "and so do I. Badly."])
+        self.assertEqual(tool.steps("The kettle sings low. So do I, badly."), ["The kettle sings low.", "So do I, badly."])
+
+    def test_words_are_bare_and_come_once(self):
+        self.assertEqual(tool.words({"passages": ["Tea - “tea!” I don’t", "goose-step, I"]}), ["tea", "I", "don’t", "goose-step"])
+
+    def test_logseq_heading_and_italic_note_are_not_learned(self):
+        page = "title:: x\n\n- Speech\n\t- The first part. More.\n\t- The second *part*.\n\t- *Copyright somebody*\n"
+        self.assertEqual(tool.from_logseq(page), (["The first part. More.", "The second *part*."], "Copyright somebody"))
+
+    def test_logseq_flat_page(self):
+        self.assertEqual(tool.from_logseq("- One line.\n- Two lines.\n"), (["One line.", "Two lines."], ""))
+
+    def test_say_changes_whole_words_only(self):
+        self.assertEqual(tool.spoken({"say": {"Ann": "Anne"}}, "Ann met  Anna."), "Anne met Anna.")
+
+
+class Files(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.env = {**os.environ, "QREEP_BYMYHEART_ROOT": self.folder.name, "PATH": f"{self.folder.name}/bin:{os.environ['PATH']}"}
+
+    def call(self, *args, text="", code=0):
+        done = subprocess.run([sys.executable, str(TOOL), *args], input=text, capture_output=True, text=True, env=self.env)
+        self.assertEqual(done.returncode, code, done.stderr)
+        return done
+
+    def test_add_list_show_and_change_voice(self):
+        self.assertEqual(json.loads(self.call("add", "--title", "Élan & Tea", text="The tea is cold.\n\nIt was warm once.").stdout), {"slug": "elan-tea"})
+        row = json.loads(self.call("list").stdout)["texts"][0]
+        self.assertEqual((row["title"], row["passages"], row["spoken"], row["sentences"], row["voice"]), ("Élan & Tea", 2, 0, 2, "charles"))
+        self.assertEqual(json.loads(self.call("set", "elan-tea", "--voice", "anna").stdout)["voice"], "anna")
+        self.assertEqual(json.loads(self.call("set", "elan-tea", "--accent", "en-us").stdout)["voice"], "george")
+        self.assertIn("does not speak American", self.call("set", "elan-tea", "--voice", "anna", code=1).stderr)
+
+    def test_a_second_text_never_replaces_the_first(self):
+        self.call("add", "--title", "Tea", text="The first tea.")
+        self.assertIn("already exists", self.call("add", "--title", "Tea", text="The second tea.", code=1).stderr)
+        self.assertEqual(json.loads(self.call("show", "tea").stdout)["passages"][0][0]["text"], "The first tea.")
+
+    def test_a_broken_file_does_not_hide_the_others(self):
+        self.call("add", "--title", "Tea", text="The first tea.")
+        Path(self.folder.name, "texts/broken.json").write_text("{")
+        rows = json.loads(self.call("list").stdout)["texts"]
+        self.assertIn("not valid JSON", rows[0]["problem"])
+        self.assertEqual(rows[1]["title"], "Tea")
+
+    def test_names_cannot_leave_the_folder(self):
+        self.assertIn("not a text name", self.call("show", "../secret", code=1).stderr)
+
+    def fake_lector(self, body):
+        """A pocket-tts whose Python is a script: it gets the order and answers."""
+        folder = Path(self.folder.name, "bin")
+        folder.mkdir()
+        python = folder / "python"
+        python.write_text(f"#!{sys.executable}\nimport json, os, sys\norder = json.load(sys.stdin)\n{body}")
+        python.chmod(0o755)
+        Path(folder, "pocket-tts").write_text(f"#!{python}\n")
+        Path(folder, "pocket-tts").chmod(0o755)
+
+    def test_speak_makes_only_what_is_missing(self):
+        self.fake_lector(
+            "for job in order['jobs']:\n"
+            "    os.makedirs(os.path.dirname(job['path']), exist_ok=True)\n"
+            "    open(job['path'], 'w').write(job['text'])\n"
+            "    print('made ' + job['path'], flush=True)\n"
+        )
+        self.call("add", "--title", "Tea", text="The tea is cold. The tea is cold. It was warm once.")
+        sample = [json.loads(line) for line in self.call("speak", "tea", "--sample").stdout.splitlines()]
+        self.assertEqual([(line["done"], line["total"]) for line in sample], [(0, 1), (1, 1)])
+        rest = [json.loads(line) for line in self.call("speak", "tea").stdout.splitlines()]
+        self.assertEqual([(line["done"], line["total"]) for line in rest], [(1, 2), (2, 2)])
+        shown = json.loads(self.call("show", "tea").stdout)
+        self.assertEqual((shown["spoken"], shown["sentences"]), (3, 3))
+        # Words are ready too, so asking for one starts no lector.
+        Path(self.folder.name, "bin/python").write_text("#!/bin/false\n")
+        word = json.loads(self.call("word", "tea", "Cold.").stdout.splitlines()[-1])
+        self.assertEqual(Path(word["audio"]).read_text(), "cold")
+        self.assertEqual(Path(shown["passages"][0][2]["audio"]).read_text(), "It was warm once.")
+
+    def test_a_failing_lector_is_reported(self):
+        self.fake_lector("sys.exit('out of breath')\n")
+        self.call("add", "--title", "Tea", text="The tea is cold.")
+        self.assertIn("The lector stopped: out of breath", self.call("speak", "tea", code=1).stderr)
+
+
+class Trim(unittest.TestCase):
+    """Real ffmpeg, made-up sound: 16-bit samples at 24 kHz."""
+
+    def setUp(self):
+        sys.path.insert(0, str(TOOL.parent))
+        self.addCleanup(sys.path.remove, str(TOOL.parent))
+        import lector
+        self.lector = lector
+
+    def sound(self, level, seconds):
+        wave = [level if (index // 40) % 2 else -level for index in range(int(24000 * seconds))]
+        return b"".join(sample.to_bytes(2, "little", signed=True) for sample in wave)
+
+    def test_silence_around_a_word_goes(self):
+        kept = self.lector.trimmed(24000, bytes(48000) + self.sound(9000, 0.5) + bytes(48000))
+        self.assertAlmostEqual(len(kept) / 48000, 0.6, delta=0.1)
+
+    def test_a_word_too_quiet_for_the_trim_survives(self):
+        quiet = self.sound(60, 0.5)
+        self.assertEqual(self.lector.trimmed(24000, quiet), quiet)
+
+
+if __name__ == "__main__":
+    unittest.main()
