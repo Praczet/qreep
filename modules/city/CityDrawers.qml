@@ -362,23 +362,43 @@ CityCard {
                     }
                 }
 
-                // The lights of a day.
-                Row {
+                // The lights of a day. An old screen has one colour, so there they are shades.
+                Grid {
                     visible: lights.count > 0
-                    spacing: 7
+                    columns: 2
+                    rowSpacing: 12
 
                     Repeater {
                         id: lights
 
-                        model: rootCityDrawers.file && rootCityDrawers.file.colors || []
+                        model: rootCityDrawers.file && rootCityDrawers.file.lights || []
 
-                        Rectangle {
-                            required property string modelData
+                        Row {
+                            id: light
 
-                            width: 26
-                            height: 26
-                            radius: 13
-                            color: modelData
+                            required property var modelData
+
+                            width: body.width / 2
+                            spacing: 9
+
+                            Rectangle {
+                                visible: light.modelData.color.length > 0
+                                width: 20
+                                height: 20
+                                radius: 10
+                                color: rootCityDrawers.ct.crt ? Qt.alpha(rootCityDrawers.ct.tubeColor, content.brightness(light.modelData.color)) : light.modelData.color || "transparent"
+                                border.width: 1
+                                border.color: rootCityDrawers.ct.borderColor
+                            }
+
+                            Words {
+                                text: light.modelData.at
+                            }
+
+                            Words {
+                                text: light.modelData.color
+                                color: rootCityDrawers.ct.dimColor
+                            }
                         }
                     }
                 }

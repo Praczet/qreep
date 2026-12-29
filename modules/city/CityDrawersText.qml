@@ -116,12 +116,19 @@ QtObject {
                 form: voice.incidentForm ?? "",
                 title: voice.moods ?? "Coloured light",
                 stamp: voice.sure ?? "",
-                lines: [{ label: "When", value: day.moods.map(mood => words.clock(words.at(mood.at))).join("  ") }, { label: "Cause", value: pick((voice.causes ?? {}).ambience, day.key) }],
-                colors: day.moods.map(mood => mood.color).filter(color => Boolean(color)),
+                lines: [{ label: "Cause", value: pick((voice.causes ?? {}).ambience, day.key) }],
+                lights: day.moods.map(mood => ({ at: words.clock(words.at(mood.at)), color: mood.color || "" })),
                 remark: pick(voice.moodRemarks, day.key),
                 action: action(next, until ? Math.max(1, Math.round((until - at) / 60000)) : 0, voice)
             }
         };
+    }
+
+    // How bright "#7d93ff" is to the eye, 0 to 1: all that a screen of one colour can show.
+    function brightness(color) {
+        const parts = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(color || ""));
+
+        return parts ? (0.299 * parseInt(parts[1], 16) + 0.587 * parseInt(parts[2], 16) + 0.114 * parseInt(parts[3], 16)) / 255 : 0;
     }
 
     // --- who lives there -------------------------------------------------------------------

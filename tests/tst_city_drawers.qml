@@ -47,6 +47,16 @@ TestCase {
         compare(content.action({ kind: "something-new" }, 5, voice), null);
     }
 
+    function test_the_lights_of_a_day() {
+        const file = content.incidents(planned(), voice, now)[0].folders[1].file;
+
+        compare(file.lights, [{ at: "16:16", color: "#7d93ff" }, { at: "17:17", color: "#6cc9ea" }]);
+        compare(content.brightness("#000000"), 0);
+        fuzzyCompare(content.brightness("#ffffff"), 1, 0.001);
+        verify(content.brightness("#ffe08a") > content.brightness("#5a2a86"));
+        compare(content.brightness(null), 0);
+    }
+
     function people() {
         return { tenants: [{ who: "Mr John Doe", at: "b36-48-1", exists: true, lit: true, hours: ["06:30-08:00"] }], buildings: [{ name: "b03", homes: 1 }, { name: "b36", homes: 5 }] };
     }
