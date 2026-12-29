@@ -22,12 +22,12 @@ Item {
     // For what a Loader makes: in there, `words: words` would mean itself.
     readonly property CityText wording: words
     readonly property var reason: report ? words.headline(report, now, !ruled) : null
-    readonly property bool hasAir: report !== null && Array.isArray(report.air)
-    readonly property bool hasToday: report !== null && Boolean(report.police || report.alert || report.events && report.events.length > 0)
+    readonly property bool hasAir: report === null || Array.isArray(report.air)
+    readonly property bool hasToday: report === null || Boolean(report.police || report.alert || report.events && report.events.length > 0)
 
     readonly property var broadcast: report ? words.broadcast(report, now) : null
-    // Sector 84 has the screens, also while they are dark.
-    readonly property bool hasScreens: broadcast !== null || report !== null && Boolean(report.scene) && String(report.scene.id).startsWith("sector-84")
+    // Sector 84 has the screens, also while they are dark. Before the answer, every card is there and boots.
+    readonly property bool hasScreens: broadcast !== null || report === null || Boolean(report.scene) && String(report.scene.id).startsWith("sector-84")
 
     // Until its all clear, the AI has this page too.
     readonly property var mayor: report ? words.mayor(report, now) : null
@@ -79,7 +79,43 @@ Item {
         value: rootCityBody.ruled && staring.running && rootCityBody.view === "" ? cards : null
     }
 
-    Component.onCompleted: ruled = claimed
+    readonly property int screenCount: 7
+    readonly property bool started: ct.powered > 0
+
+    // Longer when it has never asked: then there is nothing else to look at.
+    Component.onCompleted: {
+        ruled = claimed;
+        ct.bootStep = report ? 55 : 110;
+        ct.powered = 0;
+        booting.start();
+    }
+
+    Timer {
+        id: booting
+
+        interval: rootCityBody.ct.bootStep * 20
+    }
+
+    // The city has answered: one screen after another.
+    Timer {
+        interval: 140
+        repeat: true
+        running: !booting.running && rootCityBody.report !== null && rootCityBody.ct.powered < rootCityBody.screenCount
+        onTriggered: rootCityBody.ct.powered++
+    }
+
+    Binding {
+        target: rootCityBody.ct
+        property: "bootState"
+        value: rootCityBody.report ? "answered" : rootCityBody.service.error.length > 0 ? "failed" : "asking"
+    }
+
+    Binding {
+        target: rootCityBody.ct
+        property: "bootWords"
+        value: rootCityBody.service.desk.voice?.boot ?? null
+    }
+
     onClaimedChanged: change.play()
 
     // The look can also change from outside (IPC, KIP): then the static comes late.
@@ -326,7 +362,7 @@ Item {
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: rootCityBody.ruled && rootCityBody.greeting.length > 0 ? rootCityBody.greeting : rootCityBody.reason ? rootCityBody.reason.title : rootCityBody.service.error.length > 0 ? "No word from the city" : "Asking the city…"
+                text: rootCityBody.ruled && rootCityBody.greeting.length > 0 ? rootCityBody.greeting : rootCityBody.reason && rootCityBody.started ? rootCityBody.reason.title : rootCityBody.service.error.length > 0 ? "No word from the city" : "Asking the city…"
                 textFormat: Text.PlainText
                 color: rootCityBody.ct.textColor
                 font.family: rootCityBody.ct.fontFamily
@@ -339,7 +375,8 @@ Item {
                 visible: text.length > 0
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: rootCityBody.reason ? rootCityBody.reason.note : ""
+                // It keeps its line while the page starts.
+                text: !rootCityBody.started ? " " : rootCityBody.reason ? rootCityBody.reason.note : ""
                 textFormat: Text.PlainText
                 color: rootCityBody.ct.accentColor
                 font.family: rootCityBody.ct.fontFamily
@@ -351,13 +388,13 @@ Item {
         Row {
             id: cards
 
-            visible: rootCityBody.report !== null
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: rootCityBody.ct.gap
 
             CityAir {
                 id: airCard
 
+                bootOrder: 0
                 visible: rootCityBody.hasAir
                 ct: rootCityBody.ct
                 words: words
@@ -376,6 +413,7 @@ Item {
             CityToday {
                 id: todayCard
 
+                bootOrder: 1
                 visible: rootCityBody.hasToday
                 ct: rootCityBody.ct
                 words: words
@@ -395,6 +433,7 @@ Item {
             CitySky {
                 id: skyCard
 
+                bootOrder: 2
                 ct: rootCityBody.ct
                 words: words
                 report: rootCityBody.report || ({})

@@ -17,9 +17,14 @@ Rectangle {
     // What the edge of the glass catches.
     property color edge: ct.textColor
     property color farEdge: ct.accentColor
+    // Its turn when the page starts; -1 for one that is simply there.
+    property int bootOrder: -1
+    readonly property bool booting: bootOrder >= ct.powered
     default property alias content: inside.data
 
     readonly property bool glowing: ct.crt && visible
+
+    onBootingChanged: glitch()
 
     radius: ct.radius
     color: ct.cardColor
@@ -88,7 +93,17 @@ Rectangle {
             id: inside
 
             anchors.fill: parent
-            visible: !stare.active
+            visible: !stare.active && !rootCityCard.booting
+        }
+
+        Loader {
+            anchors.fill: parent
+            active: rootCityCard.booting
+
+            sourceComponent: CityBoot {
+                ct: rootCityCard.ct
+                order: rootCityCard.bootOrder
+            }
         }
 
         // This card's piece of the one large eye.
@@ -97,7 +112,7 @@ Rectangle {
 
             readonly property Item stage: rootCityCard.ct.stage
 
-            active: stage !== null && rootCityCard.taken
+            active: stage !== null && rootCityCard.taken && !rootCityCard.booting
             onActiveChanged: rootCityCard.glitch()
 
             sourceComponent: Item {

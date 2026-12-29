@@ -51,6 +51,11 @@ quickshell -c qreep ipc call qreep-city toggle    # also in KIP: City status
   Unclaimed. When GovTube is dark, so is
   the tube. A scene without screens has no such card.
 
+**Starting up**, every screen boots under the sign of PraczetIndustry (`CityBoot.qml`,
+`CityLogo.qml`; the words are `boot` in `clerk.json`). It takes two seconds the first time
+and one when an earlier answer is there. Then the screens come on one after another. The
+machine only pretends, except for its last line: `NO ANSWER` stays until wildpaper answers.
+
 **The terminal** (`Ctrl+K`) is where the clerk of PraczetIndustry sits. `help` lists the
 commands, `help alert` explains one in plain words, and anything else goes to wildpaper as
 a list of arguments, never through a shell. Its commands and their values come from

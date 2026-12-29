@@ -15,6 +15,13 @@ QtObject {
     property Item stage: null
     // The mouse, in the coordinates of the window: what its eyes look at.
     property point gaze
+    // While the page starts, the screens with a `bootOrder` from here on still boot
+    // (CityBody counts it up).
+    property int powered: 99
+    // "asking", "answered" or "failed"; a line every so many milliseconds; clerk.json's words.
+    property string bootState: "asking"
+    property int bootStep: 110
+    property var bootWords: null
     readonly property bool crt: ai || look === "crt"
 
     // Linear: QreepEntrance shapes each piece with its own curve.

@@ -27,6 +27,7 @@ Grid {
     CityBillboard {
         ct: rootCityScreens.ct
         channel: 1
+        bootOrder: 3
         show: rootCityScreens.broadcast
         width: rootCityScreens.tubeWidth
         height: rootCityScreens.tubeHeight
@@ -36,6 +37,7 @@ Grid {
     CityTube {
         ct: rootCityScreens.ct
         channel: 2
+        bootOrder: 4
         live: rootCityScreens.ct.ai || rootCityScreens.stats !== null
         width: rootCityScreens.tubeWidth
         height: rootCityScreens.tubeHeight
@@ -62,6 +64,7 @@ Grid {
     CityTube {
         ct: rootCityScreens.ct
         channel: 3
+        bootOrder: 5
         live: rootCityScreens.ct.ai || rootCityScreens.wanted !== null
         width: rootCityScreens.tubeWidth
         height: rootCityScreens.tubeHeight
@@ -87,6 +90,7 @@ Grid {
     CityTube {
         ct: rootCityScreens.ct
         channel: 4
+        bootOrder: 6
         live: rootCityScreens.ct.ai || rootCityScreens.noone !== null
         width: rootCityScreens.tubeWidth
         height: rootCityScreens.tubeHeight

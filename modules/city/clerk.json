@@ -14,6 +14,21 @@
   "stopped": "Stopped. The part that already happened stays happened.",
   "confirm": "This cannot be unremembered.",
   "busy": "One thing at a time. The city can only take so much.",
+  "boot": {
+    "head": ["PRACZETBIOS 8.4", "(C) PRACZETINDUSTRY. YOU TOO."],
+    "asking": "ASKING THE CITY",
+    "answered": "THE CITY AGREES",
+    "failed": "NO ANSWER. PLEASE REMAIN CALM.",
+    "checks": [
+      [["LUNGS", "FOUND"], ["FILTERS", "SOLD OUT"], ["AIR", "MOSTLY"], ["COUGH", "MUTED"]],
+      [["CALENDAR", "APPROVED"], ["ACCIDENTS", "ON TIME"], ["SURPRISES", "NONE"], ["SIRENS", "TUNED"]],
+      [["SUN", "RENTED"], ["MOON", "OWNED"], ["STARS", "PENDING"], ["WEATHER", "BRIEFED"]],
+      [["GOVTUBE", "TRUE"], ["DOUBT", "NOT FOUND"]],
+      [["CITIZENS", "COUNTED"], ["ROUNDED", "UP"]],
+      [["CHAIRS", "WARM"], ["EXCUSES", "0"]],
+      [["CAMERA 84", "AWAKE"], ["SUBJECT", "AWARE"]]
+    ]
+  },
   "groups": { "look": "TO LOOK", "happen": "TO LET HAPPEN", "set": "TO DECIDE FOR EVERYBODY", "paper": "PAPERWORK" },
   "commands": {
     "help": "Lists what you may do. The list is complete, as far as you know.",
