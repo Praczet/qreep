@@ -20,7 +20,7 @@ lines of a poem, the sentences of prose.
 The text is wrapped around a drum. The passage you learn is in front; the one before
 rolls away over the top and stays readable, because the join is where people get stuck.
 The next one waits below and fades with the stage, so it gives nothing away. The mouse
-wheel, a click on a neighbour, the wave and the arrow keys all turn the drum.
+wheel anywhere on the page, a click on a neighbour, the wave and the arrow keys all turn the drum.
 
 | Stage | What is left |
 | --- | --- |

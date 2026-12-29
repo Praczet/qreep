@@ -83,6 +83,11 @@ FocusScope {
             service.passage = index;
     }
 
+    function scroll(delta, smooth) {
+        if (text && !voicesOpen)
+            cylinder.scroll(delta, smooth);
+    }
+
     // The same stage again takes other words.
     function setStage(stage) {
         if (stage === service.stage) {

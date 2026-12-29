@@ -24,7 +24,9 @@ Item {
     // A passage taller than the flat part is rolled through it.
     readonly property real tallest: height - st.drumEdge * 2
     readonly property real slack: Math.max(0, (frontHeight - tallest) / 2)
-    property real pan: 0
+    // Where the roll is going; `pan` glides after it, so quick notches add up.
+    property real panGoal: 0
+    property real pan: panGoal
     property real wheel: 0
 
     signal wordClicked(int index, string word, Item item)
@@ -50,8 +52,8 @@ Item {
         }
     }
 
-    onPassageChanged: pan = slack
-    onSlackChanged: pan = slack
+    onPassageChanged: panGoal = slack
+    onSlackChanged: panGoal = slack
     onAtChanged: follow(at)
     onSpokenStepChanged: follow(spokenStep)
 
@@ -61,7 +63,36 @@ Item {
 
         if (slack === 0 || !item || step < 0)
             return;
-        pan = Math.max(-slack, Math.min(slack, frontHeight / 2 - item.stepMiddle(step)));
+        panGoal = Math.max(-slack, Math.min(slack, frontHeight / 2 - item.stepMiddle(step)));
+    }
+
+    // The wheel, from anywhere on the page. First through a tall passage, then on to the
+    // next one. A touchpad sends a stream, so one swipe turns the drum once.
+    function scroll(delta, smooth) {
+        if (delta === 0 || (smooth && settle.running))
+            return;
+        if (slack > 0 && (delta < 0 ? panGoal > -slack : panGoal < slack)) {
+            panGoal = Math.max(-slack, Math.min(slack, panGoal + delta * 0.8));
+            wheel = 0;
+            // The rest of this swipe stops at the edge.
+            if (smooth && Math.abs(panGoal) === slack)
+                settle.restart();
+            return;
+        }
+        // Turning back starts from nothing.
+        wheel = wheel * delta < 0 ? delta : wheel + delta;
+        if (Math.abs(wheel) >= 120) {
+            passagePicked(passage - Math.sign(wheel));
+            wheel = 0;
+            if (smooth)
+                settle.restart();
+        }
+    }
+
+    Timer {
+        id: settle
+
+        interval: rootByMyHeartCylinder.st.turnDuration
     }
 
     function measured(index, value) {
@@ -91,24 +122,6 @@ Item {
             const front = index => Math.min(rootByMyHeartCylinder.tallest, rootByMyHeartCylinder.heights[index] || 0) / 2;
 
             return front(base) * (1 - part) + front(Math.min(rootByMyHeartCylinder.count - 1, base + 1)) * part;
-        }
-    }
-
-    WheelHandler {
-        onWheel: event => {
-            const root = rootByMyHeartCylinder;
-
-            // First through a tall passage, then on to the next one.
-            if (root.slack > 0 && ((event.angleDelta.y < 0 && root.pan > -root.slack) || (event.angleDelta.y > 0 && root.pan < root.slack))) {
-                root.pan = Math.max(-root.slack, Math.min(root.slack, root.pan + event.angleDelta.y * 0.8));
-                root.wheel = 0;
-                return;
-            }
-            root.wheel += event.angleDelta.y;
-            if (Math.abs(root.wheel) >= 120) {
-                root.passagePicked(root.passage - Math.sign(root.wheel));
-                root.wheel = 0;
-            }
         }
     }
 

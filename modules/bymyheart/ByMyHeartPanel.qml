@@ -92,7 +92,15 @@ PanelWindow {
         leaving: !rootByMyHeartPanel.panelOpen
     }
 
+    // The whole screen turns the drum, not only the text. Lists on the page take theirs first.
+    WheelHandler {
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => body.scroll(event.angleDelta.y, event.pixelDelta.y !== 0)
+    }
+
     ByMyHeartBody {
+        id: body
+
         anchors.centerIn: parent
         width: Math.min(parent.width - rootByMyHeartPanel.st.pageMargin * 2, rootByMyHeartPanel.st.pageWidth)
         height: Math.min(parent.height - rootByMyHeartPanel.st.pageMargin * 2, rootByMyHeartPanel.st.pageHeight)
