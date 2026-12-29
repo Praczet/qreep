@@ -80,6 +80,28 @@ TestCase {
         compare(content.residents(null, {}, null, voice), []);
     }
 
+    function test_the_one() {
+        const list = people();
+        list.tenants.push({ who: "Mr NoOne", at: "b04-57-1", exists: true, lit: true, hours: null });
+        const said = (state, truants, minute) => content.residents(list, {}, { "mr-noone": state, appnumber: "b04-57-1", residents: { working: true, truants: truants } }, voice, new Date(2026, 11, 29, 10, minute))[0].folders[1];
+        const value = (folder, label) => folder.file.lines.find(line => line.label === label)?.value;
+
+        const work = said("work", [], 0);
+        compare(work.label, "Mr NoOne");
+        compare(work.stamp, "WATCHED");
+        compare(work.file.eye, true);
+        compare(value(work, "Now"), "at work");
+        compare(value(work, "Work"), undefined);
+        verify(said("work", [], 1).file.remark !== work.file.remark);
+        // The one who is at home during working hours is still watched, not only a truant.
+        const home = said("home", [{ who: "Mr NoOne", at: "b04-57-1" }], 0);
+        compare(home.stamp, "WATCHED");
+        compare(value(home, "Work"), "absent");
+        compare(said("missing", [], 0).file.stamp, "MISSING");
+        // Where the report does not know him he is a tenant like others.
+        compare(content.residents(list, {}, null, voice, now)[0].folders[1].stamp, "");
+    }
+
     function test_the_way() {
         const root = [{ key: "a", folders: [{ key: "x", folders: [] }, { key: "y", file: {} }] }, { key: "b", folders: [] }];
 

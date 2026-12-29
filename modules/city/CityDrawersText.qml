@@ -14,7 +14,7 @@ QtObject {
 
         return [
             { key: "incidents", label: voice.incidents ?? "INCIDENTS", note: voice.incidentsNote ?? "", folders: incidents(desk.planned, voice, now), empty: desk.plannedError || (desk.planned ? voice.quiet : voice.wait) || "" },
-            { key: "residents", label: voice.residents ?? "RESIDENTS", note: voice.residentsNote ?? "", folders: residents(desk.people, desk.houses, report, voice), empty: desk.peopleError || (desk.people ? voice.nobody : voice.wait) || "" }
+            { key: "residents", label: voice.residents ?? "RESIDENTS", note: voice.residentsNote ?? "", folders: residents(desk.people, desk.houses, report, voice, now), empty: desk.peopleError || (desk.people ? voice.nobody : voice.wait) || "" }
         ];
     }
 
@@ -159,7 +159,7 @@ QtObject {
     }
 
     // --- who lives there -------------------------------------------------------------------
-    function residents(people, houses, report, voice) {
+    function residents(people, houses, report, voice, now) {
         if (!people)
             return [];
         const working = Boolean(report?.residents?.working);
@@ -169,12 +169,45 @@ QtObject {
         for (const truant of truants)
             if (!known.some(person => person.at === truant.at))
                 known.push({ who: truant.who, at: truant.at, truant: true });
-        const persons = known.map(person => resident(person, working, voice));
+        // Mr OnOne has the flat that the report names, whatever the list calls him.
+        const noone = report ? words.noone(report) : null;
+        const persons = known.map(person => noone && person.at === report.appnumber ? watched(person, noone, voice, now) : resident(person, working, voice));
         const folders = (people.buildings || []).map(building => house(building, (houses || {})[building.name], known, voice, working));
 
         if (persons.length > 0)
             folders.unshift({ key: "known", label: voice.known ?? "PEOPLE WE \"CARE\" ABOUT", note: String(persons.length), folders: persons });
         return folders;
+    }
+
+    // The file of Mr OnOne: what CH 4 knows, and an eye. Its note is another one every
+    // minute, also while somebody reads it.
+    function watched(person, noone, voice, now) {
+        const own = voice.watched ?? {};
+        const minute = Math.floor((now ? now.getTime() : 0) / 60000);
+
+        return {
+            key: person.at + " " + (person.who || "Unknown"),
+            label: person.who || "Unknown",
+            note: "",
+            stamp: own.row ?? "WATCHED",
+            file: {
+                form: own.form ?? "",
+                title: person.who || "Unknown",
+                stamp: noone.state === "missing" ? own.lost ?? "MISSING" : own.stamp ?? "WATCHED",
+                eye: true,
+                lines: [
+                    { label: "Now", value: own[noone.state] ?? noone.status.toLowerCase() },
+                    { label: "Lives at", value: noone.where },
+                    { label: "Camera", value: noone.camera },
+                    { label: "Window", value: person.lit === undefined ? "" : person.lit ? own.lit ?? "lit now" : own.dark ?? "dark now" },
+                    { label: "Work", value: person.truant ? own.truant ?? "absent" : "" },
+                    { label: "Friends", value: own.neighbours ?? "" },
+                    { label: "He knows", value: own.knows ?? "" }
+                ].filter(line => line.value.length > 0),
+                remark: noone.notes[minute % noone.notes.length],
+                action: null
+            }
+        };
     }
 
     function resident(person, working, voice) {
@@ -190,7 +223,6 @@ QtObject {
                 form: voice.residentForm ?? "",
                 title: who,
                 stamp: person.truant ? voice.truant ?? "TRUANT" : voice.resident ?? "",
-                face: true,
                 lines: [
                     { label: "Lives at", value: missing ? person.at + ", which does not exist" : words.address(person.at) },
                     { label: "Work", value: person.truant ? voice.absent ?? "absent" : working ? voice.present ?? "present" : voice.free ?? "not now" },

@@ -72,7 +72,8 @@ INCIDENTS has the next fourteen days from `wildpaper events --planned --json`, a
 day, and "Let it happen now" starts one at once, as long as planned and signed `clerk 84`.
 It never starts by accident: Enter opens the file, and a second Enter does it. RESIDENTS has
 the people with a name, those who skip work stamped TRUANT, and then every building with its
-floors, from `wildpaper tenants --json`. A building is asked about when it is opened. The
+floors, from `wildpaper tenants --json`. Mr OnOne has a file of his own: whoever lives at
+`appnumber` in the status gets the eye, his state from CH 4, and another note every minute. A building is asked about when it is opened. The
 arrows walk, `Ctrl+R` reads again.
 
 **Between two views** (`Ctrl+T`, `Ctrl+K`, `Ctrl+D`, the AI coming or going, its plug) there is static for

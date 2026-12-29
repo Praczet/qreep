@@ -335,6 +335,21 @@ CityCard {
                     maximumLineCount: 2
                 }
 
+                // It looks at the mouse of whoever reads this.
+                Loader {
+                    active: rootCityDrawers.file !== null && rootCityDrawers.file.eye === true
+                    visible: active
+                    width: parent.width
+                    height: active ? 128 : 0
+
+                    sourceComponent: CityEye {
+                        tone: rootCityDrawers.ct.textColor
+                        k: 1.2
+                        gaze: rootCityDrawers.ct.gaze
+                        blinkTime: 6100
+                    }
+                }
+
                 // The windows of a floor.
                 Flow {
                     visible: homes.count > 0
