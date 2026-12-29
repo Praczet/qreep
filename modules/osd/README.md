@@ -10,6 +10,7 @@ payloads through IPC.
 * `Osd.qml` - layer surface, positioning, display state, and animation.
 * `OsdPlayerCard.qml` - what the media keys show: cover, title, artist, and a small
   sign for play, pause, next or previous.
+* `OsdLevelCard.qml` - volume, microphone and brightness: a sign, a slim bar, the number.
 * `OsdService.qml` - IPC handler, command runners, parsing, and OSD message
   construction.
 * `OsdTheme.qml` - sizes, positions, durations, and colors.

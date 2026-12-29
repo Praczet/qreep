@@ -8,6 +8,8 @@ QtObject {
     required property QtObject theme
 
     signal messageRequested(var message, var durationMs, var position, var title, var icon, var iconSize, var progress, var delta, var size, var maxWidth)
+    // Volume, microphone, brightness. See OsdLevelCard.
+    signal levelRequested(var level)
     signal playerRequested(var track)
     // The same press, looked at again: update the card, but do not bring it back.
     signal playerChanged(var track)
@@ -147,11 +149,17 @@ QtObject {
         const parsedValue = parseOptionalPercent(value);
 
         if (parsedValue === null) {
-            showMessage("Brightness unavailable", theme.modules.osd.defaultDuration, theme.modules.osd.defaultPosition, "Brightness", brightnessIcon(0), theme.modules.osd.progressIconSize);
+            levelRequested({
+                kind: "brightness",
+                problem: "Brightness unavailable"
+            });
             return;
         }
 
-        showProgressMessage("Brightness", percentText(parsedValue), brightnessIcon(parsedValue), parsedValue / 100);
+        levelRequested({
+            kind: "brightness",
+            value: parsedValue
+        });
     }
 
     function showPlayer(action) {
@@ -167,10 +175,6 @@ QtObject {
         queryPlayer();
     }
 
-    function showProgressMessage(title, message, icon, progress) {
-        showMessage(message, theme.modules.osd.defaultDuration, theme.modules.osd.defaultPosition, title, icon, theme.modules.osd.progressIconSize, progress);
-    }
-
     function queryAudio(kind, target) {
         pendingAudioKind = kind;
         audioRunner.running = false;
@@ -180,7 +184,10 @@ QtObject {
 
     function applyAudioOutput(stdoutText, stderrText, exitCode) {
         if (exitCode !== 0) {
-            showMessage(audioTitle(pendingAudioKind) + " unavailable", theme.modules.osd.defaultDuration, theme.modules.osd.defaultPosition, audioTitle(pendingAudioKind), audioIcon(pendingAudioKind, 0, false), theme.modules.osd.progressIconSize);
+            levelRequested({
+                kind: pendingAudioKind,
+                problem: pendingAudioKind === "mic" ? "No microphone" : "No sound output"
+            });
             return;
         }
 
@@ -189,9 +196,11 @@ QtObject {
     }
 
     function applyAudioState(kind, value, muted) {
-        const title = audioTitle(kind) + (muted ? " (Muted)" : "");
-
-        showProgressMessage(title, percentText(value), audioIcon(kind, value, muted), value / 100);
+        levelRequested({
+            kind: kind,
+            value: value,
+            muted: muted
+        });
     }
 
     function queryPlayer() {
@@ -283,41 +292,6 @@ QtObject {
         }
 
         return text;
-    }
-
-    function percentText(value) {
-        return Math.round(value) + "%";
-    }
-
-    function audioTitle(kind) {
-        return kind === "mic" ? "Microphone" : "Volume";
-    }
-
-    function audioIcon(kind, value, muted) {
-        if (kind === "mic")
-            return muted ? "microphone-sensitivity-muted-symbolic" : "microphone-sensitivity-high-symbolic";
-
-        return volumeIcon(value, muted);
-    }
-
-    function volumeIcon(value, muted) {
-        if (muted || value <= 0)
-            return "audio-volume-muted-symbolic";
-
-        if (value >= 85)
-            return "audio-volume-overamplified-symbolic";
-
-        if (value >= 67)
-            return "audio-volume-high-symbolic";
-
-        if (value >= 34)
-            return "audio-volume-medium-symbolic";
-
-        return "audio-volume-low-symbolic";
-    }
-
-    function brightnessIcon(value) {
-        return value >= 85 ? "weather-clear-symbolic" : "display-brightness-symbolic";
     }
 
     function normalizePlayerAction(action) {

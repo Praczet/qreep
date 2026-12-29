@@ -14,6 +14,9 @@ PanelWindow {
     property string message
     // The media keys' track, or null for a normal message. See OsdPlayerCard.
     property var track: null
+    // Volume, microphone or brightness, or null. See OsdLevelCard.
+    property var level: null
+    readonly property bool hasCard: track !== null || level !== null
     property bool active: false
     property string position: theme.modules.osd.defaultPosition
     property string messageSize: theme.modules.osd.defaultSize
@@ -49,9 +52,9 @@ PanelWindow {
 
         onMessageRequested: (message, durationMs, position, title, icon, iconSize, progress, delta, size, maxWidth) => rootOsd.showMessage(message, durationMs, position, title, icon, iconSize, progress, delta, size, maxWidth)
         onPlayerRequested: track => {
-            rootOsd.showMessage("");
-            rootOsd.track = track;
+            rootOsd.showCard(track, null);
         }
+        onLevelRequested: level => rootOsd.showCard(null, level)
         onPlayerChanged: track => {
             if (rootOsd.active && rootOsd.track)
                 rootOsd.track = track;
@@ -93,6 +96,7 @@ PanelWindow {
         const parsedProgress = Number(progress);
 
         rootOsd.track = null;
+        rootOsd.level = null;
         rootOsd.icon = icon || "";
         rootOsd.title = title || "";
         rootOsd.message = message;
@@ -105,6 +109,18 @@ PanelWindow {
         rootOsd.messageSize = normalizeSize(size);
         rootOsd.progress = Number.isFinite(parsedProgress) ? parsedProgress : -1;
         hideTimer.interval = Number.isFinite(parsedDuration) && parsedDuration > 0 ? parsedDuration : rootOsd.theme.modules.osd.defaultDuration;
+        hideTimer.restart();
+    }
+
+    // Keeps the card that is up when the same key comes again, so its bar can glide.
+    function showCard(track, level) {
+        rootOsd.track = track;
+        rootOsd.level = level;
+        rootOsd.position = rootOsd.theme.modules.osd.defaultPosition;
+        rootOsd.deltaX = 0;
+        rootOsd.deltaY = 0;
+        rootOsd.active = true;
+        hideTimer.interval = rootOsd.theme.modules.osd.defaultDuration;
         hideTimer.restart();
     }
 
@@ -135,8 +151,8 @@ PanelWindow {
     Rectangle {
         id: osdCard
 
-        width: rootOsd.track ? playerLoader.width : rootOsd.hasProgress ? Math.min(rootOsd.scaled(rootOsd.theme.modules.osd.progressCardWidth), rootOsd.width - rootOsd.theme.modules.osd.screenPadding * 2) : Math.min(osdContent.implicitWidth + rootOsd.horizontalPadding * 2, rootOsd.maxCardWidth)
-        height: rootOsd.track ? playerLoader.height : osdLayout.implicitHeight + rootOsd.scaled(rootOsd.theme.modules.osd.verticalPadding) * 2
+        width: rootOsd.hasCard ? cardLoader.width : rootOsd.hasProgress ? Math.min(rootOsd.scaled(rootOsd.theme.modules.osd.progressCardWidth), rootOsd.width - rootOsd.theme.modules.osd.screenPadding * 2) : Math.min(osdContent.implicitWidth + rootOsd.horizontalPadding * 2, rootOsd.maxCardWidth)
+        height: rootOsd.hasCard ? cardLoader.height : osdLayout.implicitHeight + rootOsd.scaled(rootOsd.theme.modules.osd.verticalPadding) * 2
         x: rootOsd.clampToScreen(baseX + rootOsd.deltaX, width, rootOsd.width)
         y: rootOsd.clampToScreen(baseY + rootOsd.deltaY, height, rootOsd.height)
 
@@ -156,27 +172,41 @@ PanelWindow {
             return rootOsd.isBottomPosition ? rootOsd.height - height - rootOsd.theme.modules.osd.topMargin : rootOsd.theme.modules.osd.topMargin;
         }
 
-        radius: rootOsd.track ? rootOsd.theme.modules.osd.playerRadius : rootOsd.theme.modules.osd.radius
+        radius: rootOsd.hasCard ? rootOsd.theme.modules.osd.playerRadius : rootOsd.theme.modules.osd.radius
         color: rootOsd.theme.modules.osd.backgroundColor
         border.width: rootOsd.theme.modules.osd.borderWidth
-        border.color: rootOsd.track ? rootOsd.theme.modules.osd.playerRimColor : rootOsd.theme.modules.osd.borderColor
+        border.color: rootOsd.hasCard ? rootOsd.theme.modules.osd.playerRimColor : rootOsd.theme.modules.osd.borderColor
 
         Loader {
-            id: playerLoader
+            id: cardLoader
 
-            active: rootOsd.track !== null
+            active: rootOsd.hasCard
+            sourceComponent: rootOsd.track ? playerCard : levelCard
+        }
 
-            sourceComponent: OsdPlayerCard {
+        Component {
+            id: playerCard
+
+            OsdPlayerCard {
                 theme: rootOsd.theme
                 track: rootOsd.track || ({})
                 maxWidth: Math.min(rootOsd.theme.modules.osd.playerMaxWidth, rootOsd.width - rootOsd.theme.modules.osd.screenPadding * 2)
             }
         }
 
+        Component {
+            id: levelCard
+
+            OsdLevelCard {
+                theme: rootOsd.theme
+                level: rootOsd.level || ({})
+            }
+        }
+
         Column {
             id: osdLayout
 
-            visible: rootOsd.track === null
+            visible: !rootOsd.hasCard
             anchors.centerIn: parent
             width: parent.width - rootOsd.horizontalPadding * 2
             spacing: rootOsd.hasProgress ? rootOsd.scaled(rootOsd.theme.modules.osd.progressSpacing) : 0

@@ -51,6 +51,11 @@ QtObject {
     readonly property int playerMinWidth: 300
     readonly property int playerMaxWidth: 460
     readonly property int playerRadius: 26
+    // Volume, microphone, brightness.
+    readonly property int levelWidth: 340
+    readonly property int levelSignSize: 44
+    readonly property int levelBarHeight: 6
+    readonly property int levelMoveDuration: 140
     readonly property color playerSoftColor: Qt.alpha(qreep.on_surface, 0.08)
     readonly property color playerRimColor: Qt.alpha(qreep.on_surface, 0.14)
     readonly property int defaultDuration: 1600
