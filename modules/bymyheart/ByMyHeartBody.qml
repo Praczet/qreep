@@ -172,13 +172,13 @@ FocusScope {
                 library.openSelected();
             else
                 return;
-        } else if (event.key === Qt.Key_Left) {
+        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Left) {
             goTo(service.passage - 1);
-        } else if (event.key === Qt.Key_Right) {
+        } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Right) {
             goTo(service.passage + 1);
-        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Down) {
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             stepDone();
-        } else if (event.key === Qt.Key_Up) {
+        } else if (event.key === Qt.Key_Backspace) {
             stepBack();
         } else if (event.key === Qt.Key_P) {
             peek();
@@ -473,7 +473,7 @@ FocusScope {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–5  fade      ← →  passage      l  learned" : "enter  said it      p  peek      ↑  back      l  learned"
+                text: rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–5  fade      ↑ ↓  passage      l  learned" : "enter  said it      p  peek      backspace  back      ↑ ↓  passage      l  learned"
                 color: rootByMyHeartBody.st.faintColor
                 font.pixelSize: 12
             }

@@ -36,9 +36,9 @@ word you peeked at stays in another colour until you leave the passage.
 | Key | Does |
 | --- | --- |
 | `1`–`5` | stage |
-| `←` `→` | passage |
-| `Enter` or `↓` | said it: show this step, go to the next |
-| `↑` | one step back |
+| `↑` `↓`, or `←` `→` | passage |
+| `Enter` | said it: show this step, go to the next |
+| `Backspace` | one step back |
 | `p`, or click a gap | peek at a word |
 | `Space` | listen, or stop |
 | `e` | echo: he reads a step, then waits for you to say it |
