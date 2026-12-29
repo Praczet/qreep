@@ -185,7 +185,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/dashboard/features/wotd/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/doctor/README.md` | `d81343d` | `2026-12-21` |
 | `modules/expose/README.md` | `a627541` | `2026-12-21` |
-| `modules/fastpassword/README.md` | `043af6f` | `2026-11-03` |
+| `modules/fastpassword/README.md` | `ebceb11` | `2026-12-29` |
 | `modules/focus/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/kip/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/nightlight/README.md` | `7a3d9b3` | `2026-11-06` |

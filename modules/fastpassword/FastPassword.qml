@@ -68,7 +68,7 @@ Scope {
     Timer {
         id: closeTimer
 
-        interval: rootFastPassword.theme.modules.fastPassword.animationDuration + 40
+        interval: rootFastPassword.theme.modules.fastPassword.exitDuration + 40
         repeat: false
     }
 
@@ -79,6 +79,7 @@ Scope {
 
     function openAuthorizedPanel() {
         closeTimer.stop();
+        fastPasswordService.activeSource = "";
         fastPasswordService.refresh();
         open = true;
         fastPasswordService.resumePendingNote();

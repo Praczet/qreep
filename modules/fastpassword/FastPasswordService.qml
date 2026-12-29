@@ -9,7 +9,10 @@ QtObject {
     required property QtObject theme
     property QtObject log
     property string searchText: ""
+    // Show only this vault; "" is all of them.
+    property string activeSource: ""
     property var entries: []
+    readonly property var sources: countSources(entries)
     property var filteredEntries: []
     property int selectedIndex: filteredEntries.length > 0 ? 0 : -1
     property bool authenticating: false
@@ -42,6 +45,7 @@ QtObject {
     readonly property Core.Log fallbackLog: Core.Log {}
 
     onSearchTextChanged: applyFilter()
+    onActiveSourceChanged: applyFilter()
 
     readonly property Process authRunner: Process {
         id: authRunner
@@ -312,9 +316,24 @@ QtObject {
         };
     }
 
+    // [{ source, label, count }]: all of them, then each vault in the order of the file.
+    function countSources(entries) {
+        const found = [{ source: "", label: "all", count: entries.length }];
+
+        for (const entry of entries) {
+            const known = found.find(item => item.source === entry.source);
+
+            if (known)
+                known.count++;
+            else
+                found.push({ source: entry.source, label: sourceDisplayName(entry.source), count: 1 });
+        }
+        return found;
+    }
+
     function applyFilter() {
         const needle = searchText.trim().toLowerCase();
-        let nextEntries = entries;
+        let nextEntries = activeSource.length > 0 ? entries.filter(entry => entry.source === activeSource) : entries;
 
         if (needle.length > 0) {
             nextEntries = nextEntries.filter(entry => {
@@ -453,6 +472,7 @@ QtObject {
         noteLoading = true;
         noteLabel = entry.label;
         error = "";
+        status = "";
 
         const process = noteProcessComponent.createObject(rootFastPasswordService, {
             ownerId: noteRequestId,

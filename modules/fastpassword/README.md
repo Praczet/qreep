@@ -14,12 +14,29 @@ consequences.
 ```text
 modules/fastpassword/
 ├── FastPassword.qml        # Scope/controller, IPC, open state, lazy panel
-├── FastPasswordPanel.qml   # centered overlay, search, keyboard list
+├── FastPasswordPanel.qml   # full-screen frame: blurred wallpaper, arriving and leaving
+├── FastPasswordBody.qml    # counts per vault, search, keyboard list, note card
+├── FastPasswordRow.qml     # one entry in the list
 ├── FastPasswordNoteView.qml # read-only, selectable note text
 ├── FastPasswordService.qml # list/copy helper calls, filtering, selection
 ├── FastPasswordTheme.qml   # sizes, colors, motion
 └── README.md
 ```
+
+## The page
+
+A full-screen page in Triage's style: the wallpaper blurred, soft cards on it. The big
+numbers count the entries per vault; click one to list only that vault, and "all" to go
+back. A note opens in a second card, and the list moves aside for it.
+
+Clicks and keys go to the window underneath as soon as the page starts to leave, so the
+password can be pasted without waiting for the animation.
+
+There is no window mode (`Ctrl+Enter`) as in Triage, on purpose: Expose would show live
+previews of a normal window, and this one can hold an open note.
+
+The layer namespace is `qreep-fast-password-page`. It needs no Hyprland rule, because the
+page blurs the wallpaper itself.
 
 ## Helpers
 

@@ -5,43 +5,50 @@ QtObject {
 
     required property QtObject qreep
 
-    readonly property int panelWidth: 720
-    readonly property int panelHeight: 520
-    readonly property int screenMargin: 32
-    readonly property int panelPadding: 16
-    readonly property int panelRadius: 8
-    readonly property int controlRadius: 6
-    readonly property int headerHeight: 54
-    readonly property int searchHeight: 38
-    readonly property int searchPadding: 12
-    readonly property int iconBoxSize: 48
-    readonly property int statusWidth: 150
-    readonly property int contentGap: 10
+    // Arriving and leaving. Linear: QreepEntrance shapes each piece with its own curve.
+    // Shorter than Triage's: this page stands between Adam and a login form.
+    readonly property int enterDuration: 560
+    readonly property int exitDuration: 600
+    readonly property int noteDuration: 420
+    readonly property real glideSpring: 4.2
+    readonly property real glideTailSpring: 2.6
+    readonly property real glideDamping: 0.32
+
+    // --- the page ----------------------------------------------------------------------
+    readonly property int pageMargin: 40
+    readonly property int pageGap: 36
+    readonly property int gap: 28
+    readonly property int padding: 30
+    readonly property int radius: 28
+    readonly property int listCardWidth: 620
+    readonly property int noteCardWidth: 760
+    readonly property int cardHeight: 540
+    readonly property int numberGap: 80
+    readonly property int searchHeight: 40
     readonly property int rowHeight: 54
-    readonly property int rowGap: 6
-    readonly property int rowRadius: 6
-    readonly property int rowPadding: 10
-    readonly property int rowVerticalPadding: 9
-    readonly property int rowIconWidth: 42
-    readonly property int titlePixelSize: 19
-    readonly property int titleIconPixelSize: 22
-    readonly property int rowIconPixelSize: 26
-    readonly property int bodyPixelSize: 13
-    readonly property int metaPixelSize: 10
-    readonly property int animationDuration: 150
-    readonly property string noteFontFamily: "FiraCode Nerd Font"
+    readonly property int cardRadius: 16
     // An open note closes after this long without a key, wheel, or pointer move.
     readonly property int noteIdleMilliseconds: 90000
 
-    readonly property real panelOpacity: 0.9
-    readonly property color panelColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, panelOpacity)
-    readonly property color controlColor: Qt.rgba(qreep.surfaceContainerHighest.r, qreep.surfaceContainerHighest.g, qreep.surfaceContainerHighest.b, 0.78)
-    readonly property color hoveredRowColor: Qt.rgba(qreep.surfaceContainerHigh.r, qreep.surfaceContainerHigh.g, qreep.surfaceContainerHigh.b, 0.5)
-    readonly property color selectedRowColor: Qt.rgba(qreep.primary.r, qreep.primary.g, qreep.primary.b, 0.18)
-    readonly property color primaryTextColor: qreep.on_surface
-    readonly property color secondaryTextColor: qreep.on_surface_variant
+    // --- type ------------------------------------------------------------------------
+    readonly property int numberPixelSize: 64
+    readonly property int captionPixelSize: 16
+    readonly property int headingPixelSize: 13
+    readonly property int namePixelSize: 34
+    readonly property int bodyPixelSize: 15
+    readonly property int smallPixelSize: 13
+    readonly property int iconPixelSize: 20
+    readonly property string noteFontFamily: "FiraCode Nerd Font"
+
+    // --- colour ------------------------------------------------------------------------
+    readonly property color scrimColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, 0.62)
+    readonly property color cardColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.62)
+    readonly property color borderColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.1)
+    readonly property color fieldColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.06)
+    readonly property color selectedColor: Qt.rgba(qreep.primary.r, qreep.primary.g, qreep.primary.b, 0.13)
+    readonly property color textColor: qreep.on_surface
+    readonly property color dimColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.66)
+    readonly property color faintColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.38)
     readonly property color accentColor: qreep.primary
     readonly property color errorColor: qreep.error
-    readonly property color borderColor: qreep.outline
-    readonly property color focusBorderColor: qreep.primary
 }

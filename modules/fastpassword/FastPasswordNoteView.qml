@@ -33,19 +33,10 @@ Item {
         onPointChanged: idleTimer.restart()
     }
 
-    Rectangle {
-        anchors.fill: parent
-        radius: rootFastPasswordNoteView.ft.controlRadius
-        color: rootFastPasswordNoteView.ft.controlColor
-        border.width: 1
-        border.color: rootFastPasswordNoteView.ft.borderColor
-    }
-
     Flickable {
         id: view
 
         anchors.fill: parent
-        anchors.margins: rootFastPasswordNoteView.ft.searchPadding
         contentWidth: width
         contentHeight: noteText.contentHeight
         // Dragging selects text here, so only the wheel scrolls.
@@ -71,9 +62,9 @@ Item {
             selectByKeyboard: true
             cursorVisible: activeFocus
             wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-            color: rootFastPasswordNoteView.ft.primaryTextColor
-            selectionColor: rootFastPasswordNoteView.ft.accentColor
-            selectedTextColor: rootFastPasswordNoteView.ft.panelColor
+            color: rootFastPasswordNoteView.ft.textColor
+            selectionColor: Qt.alpha(rootFastPasswordNoteView.ft.accentColor, 0.4)
+            selectedTextColor: rootFastPasswordNoteView.ft.textColor
             font.family: rootFastPasswordNoteView.ft.noteFontFamily
             font.pixelSize: rootFastPasswordNoteView.ft.bodyPixelSize
 

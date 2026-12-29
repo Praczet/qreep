@@ -239,9 +239,9 @@ What Adam's config currently does:
 | `qreep-kip` | yes | 0.1 | backdrop above the threshold on purpose |
 | `qreep-orbit` | yes | 0.1 | |
 | `qreep-aegis`, `qreep-dashboard`, `qreep-expose` | yes | 0.1 | |
-| `qreep-triage`, `qreep-qyui`, `qreep-hablo`, `qreep-power`, `qreep-calendar`, `qreep-doctor`, `qreep-backup`, `qreep-questlog-journal`, `qreep-timer-page`, `qreep-books`, `qreep-city` | no | — | full-screen pages; they blur the wallpaper themselves |
+| `qreep-triage`, `qreep-qyui`, `qreep-hablo`, `qreep-power`, `qreep-calendar`, `qreep-doctor`, `qreep-backup`, `qreep-questlog-journal`, `qreep-timer-page`, `qreep-books`, `qreep-city`, `qreep-fast-password-page` | no | — | full-screen pages; they blur the wallpaper themselves |
 | `qreep-notification`, `qreep-notification-center` | yes | 0.1 | surfaces are input-masked too |
-| `qreep-polkit`, `qreep-fast-password` | yes | 0.1 | |
+| `qreep-polkit` | yes | 0.1 | |
 | `qreep-blurred-*` | yes | 0.5 | one regex rule; today bloom, clipboard, power, record, resume, screenshot, sound, upchecker |
 
 New blurred panels: name the layer `qreep-blurred-<name>` and keep the card
