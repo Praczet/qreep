@@ -30,7 +30,13 @@ Item {
     Shortcut {
         sequence: "Escape"
         context: Qt.WindowShortcut
-        onActivated: rootFastPasswordBody.closeRequested()
+        // First the note, then the page.
+        onActivated: {
+            if (rootFastPasswordBody.noteShown)
+                rootFastPasswordBody.service.clearNote();
+            else
+                rootFastPasswordBody.closeRequested();
+        }
     }
 
     Column {
@@ -389,7 +395,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             opacity: rootFastPasswordBody.entrance.shown(6)
-            text: rootFastPasswordBody.service.noteOpen ? "Ctrl+A select all   Ctrl+C copy   Esc close" : "↑↓ choose   type to filter   Enter " + (rootFastPasswordBody.selectedEntry && rootFastPasswordBody.selectedEntry.kind === "note" ? "read the note" : "copy") + "   Esc close"
+            text: rootFastPasswordBody.noteShown ? "Ctrl+A select all   Ctrl+C copy   Esc close the note" : "↑↓ choose   type to filter   Enter " + (rootFastPasswordBody.selectedEntry && rootFastPasswordBody.selectedEntry.kind === "note" ? "read the note" : "copy") + "   Esc close"
             color: rootFastPasswordBody.ft.faintColor
             font.pixelSize: rootFastPasswordBody.ft.smallPixelSize
         }

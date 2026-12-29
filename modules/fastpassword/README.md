@@ -212,7 +212,8 @@ no other attribute, so no call can make it print a password.
 | Mouse or `Shift`+arrows | Select text |
 | `Ctrl+A` | Select everything |
 | `Ctrl+C` | Copy through `wl-copy --sensitive`, which clipvault does not store |
-| `Escape` or click outside | Clear the note and close |
+| `Escape` | Clear the note and go back to the list; again closes the page |
+| Click outside | Clear the note and close the page |
 
 An open note also closes after 90 seconds without a key, wheel, or pointer move
 (`noteIdleMilliseconds`). If the auth stamp has expired when you open one, the
@@ -238,7 +239,7 @@ qreep-pass-copy --source proton --key "//Personal/KeePassXC/pass"
 
 ## Keyboard
 
-- `Escape` closes.
+- `Escape` closes the open note first, then the page.
 - Typing filters.
 - `Down` moves from search into the list.
 - `Up`/`Down` move selection.
