@@ -54,6 +54,21 @@ TestCase {
         compare(grammar.nearest(commands, "xyzzy"), "");
     }
 
+    function test_words_from_another_shell() {
+        const said = { shell: { ls: [["a", "b"]], rm: ["No."] } };
+
+        compare(grammar.shell(said, "ls", 5), ["a", "b"]);
+        compare(grammar.shell(said, "rm", 5), ["No."]);
+        compare(grammar.shell(said, "toString", 0), null);
+        compare(grammar.shell(null, "ls", 0), null);
+        const place = line => grammar.place(grammar.split(line).words);
+        compare(place("Incidents/").drawer, "incidents");
+        compare(place("./residents").drawer, "residents");
+        verify(place("..").back);
+        verify(place("").back);
+        compare(place("/etc"), null);
+    }
+
     function test_the_effect() {
         const effect = line => { const found = grammar.find(commands, grammar.meant(line).words); return grammar.effect(found.command, found.rest); };
 

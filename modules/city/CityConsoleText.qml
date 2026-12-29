@@ -45,6 +45,24 @@ QtObject {
         return { words: words, open: quote.length > 0, trailing: word === null };
     }
 
+    // Where `cd` goes: { drawer }, { back: true }, or null for a place that is not there.
+    function place(words) {
+        const name = (words[0]?.text ?? "").toLowerCase().replace(/^\.\//, "").replace(/\/+$/, "");
+
+        if (["", "~", ".."].indexOf(name) >= 0)
+            return { back: true };
+        if (name === "drawers")
+            return { drawer: "" };
+        return ["incidents", "residents"].indexOf(name) >= 0 ? { drawer: name } : null;
+    }
+
+    // What the clerk says to a word from another shell, as lines, or null. Nothing runs.
+    function shell(voice, word, number) {
+        const said = pick(Object.prototype.hasOwnProperty.call(voice?.shell ?? {}, word) ? voice.shell[word] : null, number);
+
+        return said ? [].concat(said) : null;
+    }
+
     // The command at the front, "tree ff" before "trees": { command, rest }, or null.
     function find(commands, words) {
         for (const count of [2, 1]) {

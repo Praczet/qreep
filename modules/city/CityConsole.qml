@@ -21,7 +21,8 @@ CityCard {
     // Something in the city has changed.
     signal happened
     signal dismissed
-    signal drawersAsked
+    // "incidents", "residents", or "" for where one was.
+    signal drawersAsked(string drawer)
 
     channel: 1
     color: ct.consoleColor
@@ -358,7 +359,7 @@ CityCard {
         } else if (first === "clear") {
             clear();
         } else if (first === "drawers") {
-            drawersAsked();
+            drawersAsked("");
         } else if (["exit", "quit"].indexOf(first) >= 0) {
             dismissed();
         } else if (remark) {
@@ -370,11 +371,34 @@ CityCard {
             const found = grammar.find(desk.commands, typed.words);
 
             if (!found)
-                unknown(typed.words[0]?.text ?? line);
+                shell(first, typed.words);
             else if (found.command.name === "help" && !found.rest.some(word => word.text.startsWith("-")))
                 help(found.rest);
             else
                 consider(found.command, found.rest);
+        }
+    }
+
+    // Fingers type ls. These only talk; cd, man and history do a little.
+    function shell(first, typed) {
+        const rest = typed.slice(1);
+        const place = first === "cd" ? grammar.place(rest) : null;
+
+        if (place && place.back) {
+            dismissed();
+        } else if (place) {
+            drawersAsked(place.drawer);
+        } else if (first === "man" && rest.length > 0) {
+            help(rest);
+        } else if (first === "history") {
+            put(history.map((line, index) => ({ kind: "fact", text: "  " + String(index + 1).padStart(3) + "  " + line })));
+        } else {
+            const said = grammar.shell(voice, first, Math.floor(Math.random() * 1000));
+
+            if (said)
+                put(said.map(text => ({ kind: "clerk", text: text })));
+            else
+                unknown(typed[0]?.text ?? first);
         }
     }
 

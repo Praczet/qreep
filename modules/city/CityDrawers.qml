@@ -543,8 +543,13 @@ CityCard {
         }
     }
 
-    function begin() {
+    // At a drawer, or where one was.
+    function begin(drawer) {
         forceActiveFocus();
+        if (drawer) {
+            path = [drawer];
+            depth = 1;
+        }
         outcome = null;
         desk.openDrawers();
     }

@@ -42,6 +42,8 @@ Item {
     // `view` follows what was asked for behind the static.
     property string viewAsked: ""
     property string view: ""
+    // The drawer to open, "" for the one that was.
+    property string drawer: ""
     readonly property var lies: ruled ? service.lies : null
     // Which lie each card tells; the numbers only grow. One card changes at a time.
     property int turn: 0
@@ -258,7 +260,10 @@ Item {
             desk: rootCityBody.service.desk
             onHappened: rootCityBody.service.refresh()
             onDismissed: rootCityBody.show("")
-            onDrawersAsked: rootCityBody.show("drawers")
+            onDrawersAsked: name => {
+                rootCityBody.drawer = name;
+                rootCityBody.show("drawers");
+            }
         }
     }
 
@@ -467,7 +472,8 @@ Item {
                 rootCityBody.view = rootCityBody.viewAsked;
                 if (shown) {
                     shown.wanted = true;
-                    shown.item.begin();
+                    shown.item.begin(rootCityBody.drawer);
+                    rootCityBody.drawer = "";
                 }
             }
             if (rootCityBody.lookAsked)
