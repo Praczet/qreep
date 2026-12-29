@@ -67,7 +67,7 @@ TestCase {
         const houses = { b36: { each_floor: [{ floor: 30, homes: 2, lit: 0 }, { floor: 48, homes: 3, lit: 1 }] } };
         const folders = content.residents(people(), houses, report, voice);
 
-        compare(folders.map(folder => folder.label), ["PEOPLE WE KNOW", "Building 3", "Building 36"]);
+        compare(folders.map(folder => folder.label), ["PEOPLE WE \"CARE\" ABOUT", "Building 3", "Building 36"]);
         compare(folders[0].folders.map(folder => folder.label + " " + folder.stamp), ["Mr John Doe TRUANT", "Ms Two TRUANT"]);
         compare(folders[1].folders, []);
         compare(folders[1].needs, "b03");

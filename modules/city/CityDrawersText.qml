@@ -173,7 +173,7 @@ QtObject {
         const folders = (people.buildings || []).map(building => house(building, (houses || {})[building.name], known, voice, working));
 
         if (persons.length > 0)
-            folders.unshift({ key: "known", label: voice.known ?? "PEOPLE WE KNOW", note: String(persons.length), folders: persons });
+            folders.unshift({ key: "known", label: voice.known ?? "PEOPLE WE \"CARE\" ABOUT", note: String(persons.length), folders: persons });
         return folders;
     }
 
@@ -236,7 +236,7 @@ QtObject {
                 lines: [
                     { label: "Homes", value: String(floor.homes) },
                     { label: "Awake", value: floor.lit === 0 ? voice.dark ?? "nobody" : String(floor.lit) },
-                    { label: "Known", value: neighbours.map(person => (person.who || "Unknown") + (person.truant ? " (absent from work)" : "")).join(", ") || voice.unknown || "" }
+                    { label: "Care for", value: neighbours.map(person => (person.who || "Unknown") + (person.truant ? " (absent from work)" : "")).join(", ") || voice.unknown || "" }
                 ].filter(line => line.value.length > 0),
                 remark: pick(floor.lit === 0 ? voice.darkRemarks : voice.floorRemarks, key),
                 action: null
