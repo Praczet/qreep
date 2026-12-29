@@ -19,6 +19,8 @@ Item {
     property date now: new Date()
 
     readonly property var report: service.report
+    // For what a Loader makes: in there, `words: words` would mean itself.
+    readonly property CityText wording: words
     readonly property var reason: report ? words.headline(report, now, !ruled) : null
     readonly property bool hasAir: report !== null && Array.isArray(report.air)
     readonly property bool hasToday: report !== null && Boolean(report.police || report.alert || report.events && report.events.length > 0)
@@ -36,9 +38,10 @@ Item {
     // It follows `claimed` behind the static, so that nobody sees the change.
     property bool ruled: false
     property bool lookAsked: false
-    // The terminal (Ctrl+K), also behind the static.
-    property bool consoleAsked: false
-    property bool consoleOpen: false
+    // "" is the page, "console" the terminal (Ctrl+K), "drawers" the drawers (Ctrl+D).
+    // `view` follows what was asked for behind the static.
+    property string viewAsked: ""
+    property string view: ""
     readonly property var lies: ruled ? service.lies : null
     // Which lie each card tells; the numbers only grow. One card changes at a time.
     property int turn: 0
@@ -71,7 +74,7 @@ Item {
     Binding {
         target: rootCityBody.ct
         property: "stage"
-        value: rootCityBody.ruled && staring.running && !rootCityBody.consoleOpen ? cards : null
+        value: rootCityBody.ruled && staring.running && rootCityBody.view === "" ? cards : null
     }
 
     Component.onCompleted: ruled = claimed
@@ -183,18 +186,22 @@ Item {
         sequence: "Escape"
         context: Qt.WindowShortcut
         onActivated: {
-            if (!rootCityBody.consoleOpen)
+            if (rootCityBody.view === "")
                 rootCityBody.closeRequested();
-            else if (!terminal.item.back())
-                rootCityBody.toggleConsole();
+            else if (rootCityBody.view === "drawers" || !terminal.item.back())
+                rootCityBody.show("");
         }
     }
 
     Shortcut {
         sequence: "Ctrl+R"
-        enabled: !rootCityBody.consoleOpen
+        enabled: rootCityBody.view !== "console"
         context: Qt.WindowShortcut
-        onActivated: rootCityBody.service.refresh()
+        onActivated: {
+            rootCityBody.service.refresh();
+            if (rootCityBody.view === "drawers")
+                rootCityBody.service.desk.openDrawers();
+        }
     }
 
     Shortcut {
@@ -221,7 +228,13 @@ Item {
     Shortcut {
         sequence: "Ctrl+K"
         context: Qt.WindowShortcut
-        onActivated: rootCityBody.toggleConsole()
+        onActivated: rootCityBody.toggle("console")
+    }
+
+    Shortcut {
+        sequence: "Ctrl+D"
+        context: Qt.WindowShortcut
+        onActivated: rootCityBody.toggle("drawers")
     }
 
     Loader {
@@ -234,7 +247,7 @@ Item {
         width: Math.min(rootCityBody.ct.consoleWidth, parent.width - 2 * page.margin)
         height: Math.min(rootCityBody.ct.consoleHeight, parent.height - 2 * page.margin)
         active: wanted
-        visible: rootCityBody.consoleOpen
+        visible: rootCityBody.view === "console"
         opacity: rootCityBody.entrance.shown(1)
         transform: Translate {
             x: change.tear
@@ -244,7 +257,31 @@ Item {
             ct: rootCityBody.ct
             desk: rootCityBody.service.desk
             onHappened: rootCityBody.service.refresh()
-            onDismissed: rootCityBody.toggleConsole()
+            onDismissed: rootCityBody.show("")
+            onDrawersAsked: rootCityBody.show("drawers")
+        }
+    }
+
+    Loader {
+        id: cabinet
+
+        property bool wanted: false
+
+        anchors.fill: terminal
+        active: wanted
+        visible: rootCityBody.view === "drawers"
+        opacity: rootCityBody.entrance.shown(1)
+        transform: Translate {
+            x: change.tear
+        }
+
+        sourceComponent: CityDrawers {
+            ct: rootCityBody.ct
+            desk: rootCityBody.service.desk
+            words: rootCityBody.wording
+            report: rootCityBody.report
+            now: rootCityBody.now
+            onHappened: rootCityBody.service.refresh()
         }
     }
 
@@ -261,7 +298,7 @@ Item {
         readonly property real share: (drawnWidth - gaps) / cardsWidth
         readonly property real cardHeight: rootCityBody.windowed ? Math.max(rootCityBody.ct.windowMinCardHeight, roomHeight - heading.height - footer.height - spacing * 2) : rootCityBody.ct.cardHeight
 
-        visible: !rootCityBody.consoleOpen
+        visible: rootCityBody.view === ""
         anchors.centerIn: parent
         transform: Translate {
             x: change.tear
@@ -406,7 +443,7 @@ Item {
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: "Ctrl+R ask again   " + (rootCityBody.plugOut > 0 ? "The AI is back in " + rootCityBody.plugOut + " s" : rootCityBody.ct.ai ? "Ctrl+T pull the plug" : "Ctrl+T " + (rootCityBody.ct.crt ? "cards" : "old screens")) + "   Ctrl+K terminal   Ctrl+Enter " + (rootCityBody.windowed ? "full screen" : "window") + "   Esc"
+                text: "Ctrl+R ask again   " + (rootCityBody.plugOut > 0 ? "The AI is back in " + rootCityBody.plugOut + " s" : rootCityBody.ct.ai ? "Ctrl+T pull the plug" : "Ctrl+T " + (rootCityBody.ct.crt ? "cards" : "old screens")) + "   Ctrl+K terminal   Ctrl+D drawers   Ctrl+Enter " + (rootCityBody.windowed ? "full screen" : "window") + "   Esc"
                 color: rootCityBody.ct.faintColor
                 font.family: rootCityBody.ct.fontFamily
                 font.pixelSize: rootCityBody.ct.bodyPixelSize - 1
@@ -419,14 +456,19 @@ Item {
 
         anchors.fill: parent
         ct: rootCityBody.ct
-        channel: rootCityBody.consoleOpen ? "CH 01" : rootCityBody.ct.ai ? "CH 00" : rootCityBody.ct.crt ? "CH 85" : "CH 84"
+        channel: rootCityBody.view === "console" ? "CH 01" : rootCityBody.view === "drawers" ? "CH 02" : rootCityBody.ct.ai ? "CH 00" : rootCityBody.ct.crt ? "CH 85" : "CH 84"
 
         onSwap: {
             rootCityBody.ruled = rootCityBody.claimed;
-            rootCityBody.consoleOpen = rootCityBody.consoleAsked;
-            if (rootCityBody.consoleOpen) {
-                terminal.wanted = true;
-                terminal.item.begin();
+            // Not again when only the look changes.
+            if (rootCityBody.view !== rootCityBody.viewAsked) {
+                const shown = { "console": terminal, "drawers": cabinet }[rootCityBody.viewAsked];
+
+                rootCityBody.view = rootCityBody.viewAsked;
+                if (shown) {
+                    shown.wanted = true;
+                    shown.item.begin();
+                }
             }
             if (rootCityBody.lookAsked)
                 rootCityBody.lookToggleRequested();
@@ -434,13 +476,17 @@ Item {
         }
         // The claim can change again while it plays.
         onRunningChanged: {
-            if (!running && (rootCityBody.ruled !== rootCityBody.claimed || rootCityBody.consoleOpen !== rootCityBody.consoleAsked))
+            if (!running && (rootCityBody.ruled !== rootCityBody.claimed || rootCityBody.view !== rootCityBody.viewAsked))
                 Qt.callLater(play);
         }
     }
 
-    function toggleConsole() {
-        consoleAsked = !consoleOpen;
+    function toggle(name) {
+        show(view === name ? "" : name);
+    }
+
+    function show(name) {
+        viewAsked = name;
         change.play();
     }
 

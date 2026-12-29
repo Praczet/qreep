@@ -7,7 +7,7 @@ QtObject {
     id: rootCityConsoleText
 
     // The terminal's own words; all others belong to wildpaper.
-    readonly property var own: ["clear", "exit"]
+    readonly property var own: ["clear", "drawers", "exit"]
 
     // --- what was typed -------------------------------------------------------------------
     // { words: [{ text, quoted }], open, trailing }: `open` has a quote without its other
@@ -215,6 +215,7 @@ QtObject {
         lines.push({ kind: "head", text: "" });
         if (!everything && paper > 0)
             lines.push({ kind: "fact", text: "  help all      " + paper + " more, which make pictures, or change the trees and the desktop" });
+        lines.push({ kind: "fact", text: "  drawers       " + (voice?.drawers?.help ?? "What is planned, and who lives here.") });
         lines.push({ kind: "fact", text: "  help alert    one command, in plain words" });
         lines.push({ kind: "fact", text: "  clear, exit   an empty screen, or back to the page" });
         return lines;

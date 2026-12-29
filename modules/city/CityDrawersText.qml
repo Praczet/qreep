@@ -1,0 +1,229 @@
+import QtQuick
+
+// What is in the drawers: folders of { key, label, note, stamp, folders | file, needs },
+// made from `wildpaper events --planned --json` and `tenants --json`. The facts are
+// wildpaper's, the wording is in clerk.json ("drawers"). No Quickshell:
+// tests/tst_city_drawers.qml.
+QtObject {
+    id: rootCityDrawersText
+
+    required property QtObject words
+
+    function drawers(desk, report, now) {
+        const voice = desk.voice?.drawers ?? {};
+
+        return [
+            { key: "incidents", label: voice.incidents ?? "INCIDENTS", note: voice.incidentsNote ?? "", folders: incidents(desk.planned, voice, now), empty: desk.plannedError || (desk.planned ? voice.quiet : voice.wait) || "" },
+            { key: "residents", label: voice.residents ?? "RESIDENTS", note: voice.residentsNote ?? "", folders: residents(desk.people, desk.houses, report, voice), empty: desk.peopleError || (desk.people ? voice.nobody : voice.wait) || "" }
+        ];
+    }
+
+    // The same words for the same thing each time, so nothing changes while one reads.
+    function pick(list, key) {
+        const number = Array.from(String(key)).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
+
+        return Array.isArray(list) && list.length > 0 ? list[number % list.length] : "";
+    }
+
+    // --- what will happen by chance ---------------------------------------------------------
+    function incidents(planned, voice, now) {
+        const days = [];
+
+        for (const item of planned || []) {
+            const at = words.at(item.at);
+            const until = words.at(item.until);
+
+            if (!at || until && until <= now)
+                continue;
+            const key = Qt.formatDate(at, "yyyy-MM-dd");
+            let day = days.find(other => other.key === key);
+
+            if (!day) {
+                day = { key: key, label: words.day(at, now), folders: [], moods: [] };
+                days.push(day);
+            }
+            if (item.kind === "ambience")
+                day.moods.push(item);
+            else
+                day.folders.push(incident(item, at, until, voice, now));
+        }
+        for (const day of days) {
+            const count = day.folders.length;
+
+            day.note = count === 0 ? voice.calmDay ?? "" : count + (count === 1 ? " accident" : " accidents");
+            // A coloured light every hour or so: one folder for all of the day.
+            if (day.moods.length > 0)
+                day.folders.push(moods(day, voice));
+        }
+        return days;
+    }
+
+    function incident(item, at, until, voice, now) {
+        const minutes = until ? Math.max(1, Math.round((until - at) / 60000)) : 0;
+        const title = item.kind === "alert" ? words.alertTitle({ name: item.target }) : words.eventTitle(item);
+        const key = item.kind + " " + item.target + " " + item.at;
+
+        return {
+            key: key,
+            label: title,
+            note: words.clock(at),
+            stamp: "",
+            file: {
+                form: voice.incidentForm ?? "",
+                title: title,
+                stamp: item.sure ? voice.sure ?? "" : voice.unsure ?? "",
+                lines: [
+                    { label: "When", value: words.day(at, now) + ", " + words.clock(at) + (until ? " to " + words.clock(until) : "") },
+                    { label: "Lasts", value: until ? words.duration(until - at) : "" },
+                    { label: "Cause", value: pick((voice.causes ?? {})[item.kind], key) },
+                    { label: "Blame", value: item.source ? words.title(item.source) : voice.blame ?? "" },
+                    { label: "Certain", value: item.sure ? voice.certain ?? "yes" : voice.uncertain ?? "no" }
+                ].filter(line => line.value.length > 0),
+                remark: pick(voice.incidentRemarks, key),
+                action: action(item, minutes, voice)
+            }
+        };
+    }
+
+    function action(item, minutes, voice) {
+        const length = minutes > 0 ? [minutes + "m"] : [];
+        const label = voice.now ?? "Let it happen now";
+
+        switch (item.kind) {
+        case "alert":
+        case "hack":
+            return { label: label, words: [item.kind, item.target].concat(length) };
+        case "chase":
+            // It takes 3 to 20 minutes, no other time.
+            return { label: label, words: ["trigger", "police-chase", Math.max(3, Math.min(20, minutes)) + "m"] };
+        case "ambience":
+            return { label: label, words: ["ambience"].concat(item.color ? [String(item.color).replace("#", "")] : [], length) };
+        }
+        return null;
+    }
+
+    function moods(day, voice) {
+        const next = day.moods[0];
+        const at = words.at(next.at);
+        const until = words.at(next.until);
+
+        return {
+            key: "moods",
+            label: voice.moods ?? "Coloured light",
+            note: "×" + day.moods.length,
+            stamp: "",
+            file: {
+                form: voice.incidentForm ?? "",
+                title: voice.moods ?? "Coloured light",
+                stamp: voice.sure ?? "",
+                lines: [{ label: "When", value: day.moods.map(mood => words.clock(words.at(mood.at))).join("  ") }, { label: "Cause", value: pick((voice.causes ?? {}).ambience, day.key) }],
+                colors: day.moods.map(mood => mood.color).filter(color => Boolean(color)),
+                remark: pick(voice.moodRemarks, day.key),
+                action: action(next, until ? Math.max(1, Math.round((until - at) / 60000)) : 0, voice)
+            }
+        };
+    }
+
+    // --- who lives there -------------------------------------------------------------------
+    function residents(people, houses, report, voice) {
+        if (!people)
+            return [];
+        const working = Boolean(report?.residents?.working);
+        const truants = working ? report.residents.truants || [] : [];
+        const known = (people.tenants || []).map(person => Object.assign({}, person, { truant: truants.some(other => other.at === person.at) }));
+
+        for (const truant of truants)
+            if (!known.some(person => person.at === truant.at))
+                known.push({ who: truant.who, at: truant.at, truant: true });
+        const persons = known.map(person => resident(person, working, voice));
+        const folders = (people.buildings || []).map(building => house(building, (houses || {})[building.name], known, voice, working));
+
+        if (persons.length > 0)
+            folders.unshift({ key: "known", label: voice.known ?? "PEOPLE WE KNOW", note: String(persons.length), folders: persons });
+        return folders;
+    }
+
+    function resident(person, working, voice) {
+        const who = person.who || "Unknown";
+        const missing = person.exists === false;
+
+        return {
+            key: person.at + " " + who,
+            label: who,
+            note: "",
+            stamp: person.truant ? voice.truant ?? "TRUANT" : "",
+            file: {
+                form: voice.residentForm ?? "",
+                title: who,
+                stamp: person.truant ? voice.truant ?? "TRUANT" : voice.resident ?? "",
+                face: true,
+                lines: [
+                    { label: "Lives at", value: missing ? person.at + ", which does not exist" : words.address(person.at) },
+                    { label: "Work", value: person.truant ? voice.absent ?? "absent" : working ? voice.present ?? "present" : voice.free ?? "not now" },
+                    { label: "Window", value: person.lit === undefined ? "" : person.lit ? "lit now" : "dark now" },
+                    { label: "Light on", value: (person.hours || []).join("  ") }
+                ].filter(line => line.value.length > 0),
+                remark: pick(person.truant ? voice.truantRemarks : voice.residentRemarks, who),
+                action: null
+            }
+        };
+    }
+
+    function house(building, details, known, voice, working) {
+        const here = known.filter(person => String(person.at).startsWith(building.name + "-"));
+        const floors = details ? (details.each_floor || []).slice().reverse().map(floor => storey(building, floor, here, voice, working)) : null;
+
+        return {
+            key: building.name,
+            label: "Building " + Number(String(building.name).replace(/^\D+/, "")),
+            note: building.homes + (building.homes === 1 ? " home" : " homes"),
+            stamp: "",
+            needs: building.name,
+            folders: floors || [],
+            empty: details ? voice.nobody ?? "" : voice.wait ?? ""
+        };
+    }
+
+    function storey(building, floor, here, voice, working) {
+        const neighbours = here.filter(person => String(person.at).split("-")[1] === String(floor.floor));
+        const key = building.name + "-" + floor.floor;
+
+        return {
+            key: key,
+            label: "Floor " + floor.floor,
+            note: floor.homes + (floor.homes === 1 ? " home" : " homes"),
+            stamp: neighbours.some(person => person.truant) ? voice.truant ?? "TRUANT" : "",
+            file: {
+                form: voice.floorForm ?? "",
+                title: "Building " + Number(String(building.name).replace(/^\D+/, "")) + ", floor " + floor.floor,
+                stamp: "",
+                homes: floor.homes,
+                lit: floor.lit,
+                lines: [
+                    { label: "Homes", value: String(floor.homes) },
+                    { label: "Awake", value: floor.lit === 0 ? voice.dark ?? "nobody" : String(floor.lit) },
+                    { label: "Known", value: neighbours.map(person => (person.who || "Unknown") + (person.truant ? " (absent from work)" : "")).join(", ") || voice.unknown || "" }
+                ].filter(line => line.value.length > 0),
+                remark: pick(floor.lit === 0 ? voice.darkRemarks : voice.floorRemarks, key),
+                action: null
+            }
+        };
+    }
+
+    // --- where one is -----------------------------------------------------------------------
+    // The folder that is open in each column, from the keys of `path`. A key that is gone
+    // (the event is over) gives way to the first of its column.
+    function open(root, path) {
+        const columns = [];
+        let folders = root;
+
+        for (let depth = 0; folders && folders.length > 0; depth++) {
+            const found = folders.findIndex(folder => folder.key === path[depth]);
+            const index = Math.max(0, found);
+
+            columns.push({ folders: folders, index: index });
+            folders = folders[index].folders;
+        }
+        return columns;
+    }
+}

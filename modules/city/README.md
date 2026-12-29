@@ -20,6 +20,7 @@ quickshell -c qreep ipc call qreep-city toggle    # also in KIP: City status
 | Ctrl+R | ask again |
 | Ctrl+T | cards, or old green screens: everything on the page at once (pulls the plug of the AI) |
 | Ctrl+K | the terminal, and back |
+| Ctrl+D | the drawers, and back |
 | Ctrl+Enter | page or window |
 | Esc | close; so does a click beside the cards |
 
@@ -59,7 +60,15 @@ asks `Y/N` first. Tab goes on with a word, `↑` brings an earlier line back (no
 the page closes), `Ctrl+C` stops what runs. It is glass or an old screen, as the page is. The clerk's words are in `clerk.json`; what
 wildpaper answers is shown as it is.
 
-**Between two views** (`Ctrl+T`, `Ctrl+K`, the AI coming or going, its plug) there is static for
+**The drawers** (`Ctrl+D`, or `drawers` in the terminal) show that no accident is one.
+INCIDENTS has the next fourteen days from `wildpaper events --planned --json`, a folder per
+day, and "Let it happen now" starts one at once, as long as planned and signed `clerk 84`.
+It never starts by accident: Enter opens the file, and a second Enter does it. RESIDENTS has
+the people with a name, those who skip work stamped TRUANT, and then every building with its
+floors, from `wildpaper tenants --json`. A building is asked about when it is opened. The
+arrows walk, `Ctrl+R` reads again.
+
+**Between two views** (`Ctrl+T`, `Ctrl+K`, `Ctrl+D`, the AI coming or going, its plug) there is static for
 a second, as if somebody changed the channel. The view changes behind it.
 
 **When the AI is mayor** (`ai-takeover`, until its all clear) the page is its own:
@@ -104,6 +113,7 @@ how old the answer is. Without `wildpaper` it names the wrapper that is missing,
 | `CityWanted.qml` | the wanted list on the third |
 | `CityWatched.qml`, `CityCorners.qml` | the camera on Mr OnOne on the fourth |
 | `CityConsole.qml` | the terminal; `CityConsoleText.qml` its grammar (tested), `CityDesk.qml` runs wildpaper, `clerk.json` the words |
+| `CityDrawers.qml` | the drawers; `CityDrawersText.qml` what is in them (tested), `CityReader.qml` asks wildpaper |
 | `CityStatic.qml`, `static.png` | the static between two views |
 | `CityScreens.qml` | the four screens; `CityTube.qml` is one: put what it shows inside and set `live` |
 | `CityBillboard.qml` | GovTube on a tube; its measures and paths are those of `screen-wall-1` in wildpaper's `sector-84.svg` |

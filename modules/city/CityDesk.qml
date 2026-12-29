@@ -1,8 +1,8 @@
 import QtQuick
 import Quickshell.Io
 
-// Runs what the clerk types: wildpaper with a list of arguments, never a shell. Knows its
-// commands (`wildpaper help --json`) and the voice (clerk.json).
+// Runs what the clerk decides: wildpaper with a list of arguments, never a shell. Knows its
+// commands (`wildpaper help --json`), what is in the drawers, and the voice (clerk.json).
 QtObject {
     id: rootCityDesk
 
@@ -11,6 +11,16 @@ QtObject {
     property var voice: null
     readonly property bool busy: runner.running
     property bool stopping: false
+    // Who asked for what runs: "console" or "drawers".
+    property string asker: ""
+
+    // For the drawers: what is planned, who lives there, and the floors of the buildings
+    // that were opened.
+    property var planned: null
+    property string plannedError: ""
+    property var people: null
+    property string peopleError: ""
+    property var houses: ({})
 
     signal finished(int exitCode, string stdout, string stderr, bool stopped)
 
@@ -27,6 +37,31 @@ QtObject {
             } catch (problem) {
                 console.warn("City: clerk.json is not used, it is not JSON: " + problem.message + ". The clerk keeps the last words that were right.");
             }
+        }
+    }
+
+    readonly property CityReader planner: CityReader {
+        onAnswered: (question, data, error) => {
+            rootCityDesk.plannedError = error;
+            if (data)
+                rootCityDesk.planned = data.planned || [];
+        }
+    }
+
+    readonly property CityReader census: CityReader {
+        onAnswered: (question, data, error) => {
+            rootCityDesk.peopleError = error;
+            if (data)
+                rootCityDesk.people = data;
+        }
+    }
+
+    readonly property CityReader caretaker: CityReader {
+        onAnswered: (question, data, error) => {
+            // A building that cannot be read is one without floors.
+            rootCityDesk.houses = Object.assign({}, rootCityDesk.houses, { [question[1]]: data ? data.building : { each_floor: [] } });
+            if (error.length > 0)
+                console.warn("City: the floors of " + question[1] + " are not shown: " + error);
         }
     }
 
@@ -77,9 +112,21 @@ QtObject {
             helper.running = true;
     }
 
-    function run(argv) {
+    function openDrawers() {
+        learn();
+        houses = {};
+        planner.ask(["events", "--planned", "--days", "14", "--json"]);
+        census.ask(["tenants", "--json"]);
+    }
+
+    function openHouse(name) {
+        caretaker.ask(["tenants", name, "--json"]);
+    }
+
+    function run(argv, from) {
         if (busy)
             return;
+        asker = from;
         stopping = false;
         runner.command = ["wildpaper"].concat(argv);
         runner.running = true;

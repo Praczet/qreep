@@ -21,6 +21,7 @@ CityCard {
     // Something in the city has changed.
     signal happened
     signal dismissed
+    signal drawersAsked
 
     channel: 1
     color: ct.consoleColor
@@ -232,7 +233,8 @@ CityCard {
         target: rootCityConsole.desk
 
         function onFinished(exitCode, stdout, stderr, stopped) {
-            rootCityConsole.answer(exitCode, stdout, stderr, stopped);
+            if (rootCityConsole.desk.asker === "console")
+                rootCityConsole.answer(exitCode, stdout, stderr, stopped);
         }
     }
 
@@ -355,6 +357,8 @@ CityCard {
             put([{ kind: "wrong", text: "A quotation mark is missing at the end." }]);
         } else if (first === "clear") {
             clear();
+        } else if (first === "drawers") {
+            drawersAsked();
         } else if (["exit", "quit"].indexOf(first) >= 0) {
             dismissed();
         } else if (remark) {
@@ -407,7 +411,7 @@ CityCard {
 
     function start(command, rest, effect) {
         pendingEffect = effect;
-        desk.run(grammar.argv(command, rest, voice?.signature ?? ""));
+        desk.run(grammar.argv(command, rest, voice?.signature ?? ""), "console");
     }
 
     function answer(exitCode, stdout, stderr, stopped) {
