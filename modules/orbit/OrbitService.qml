@@ -305,11 +305,11 @@ Scope {
             fromDoc: true
         }));
         const open = kt.fileActions.filter(action => action.id === "open").map(fromAction);
-        const vivify = /\.md$/i.test(path) ? kt.markdownOpeners.filter(opener => opener.id === "vivify").map(fromAction) : [];
+        const viewers = /\.md$/i.test(path) ? kt.markdownViewers.map(fromAction) : [];
         const actions = kt.fileActions.filter(action => action.id !== "open").map(fromAction);
         const openers = apps.length > 0 ? apps : open;
 
-        return /^text\//.test(info.mime) ? vivify.concat(actions, openers) : openers.concat(vivify, actions);
+        return /^text\//.test(info.mime) ? viewers.concat(actions, openers) : openers.concat(viewers, actions);
     }
 
     function setTree(tree) {

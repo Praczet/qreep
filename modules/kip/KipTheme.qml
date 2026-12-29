@@ -475,8 +475,18 @@ QtObject {
             hint: "rendered in the browser, scrolled to the line",
             icon: "󰈈",
             command: ["viv", "{path}:{line}"]
+        },
+        {
+            id: "bymyheart",
+            label: "By my heart",
+            hint: "on the drum, only to read",
+            icon: "󰋑",
+            command: ["bymyheart", "{path}"]
         }
     ]
+    // The ones that show a page instead of editing it. KIP's file menu, Places and Orbit
+    // add them for any markdown file.
+    readonly property var markdownViewers: markdownOpeners.filter(opener => opener.id === "vivify" || opener.id === "bymyheart")
     readonly property var copyCommand: ["wl-copy", "{text}"]
 
     readonly property int snippetMaxHeight: 180

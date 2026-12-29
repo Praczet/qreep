@@ -12,6 +12,7 @@ QtObject {
     readonly property var docActionIcons: ({
             "default": "nvim",
             "vivify": "text-markdown",
+            "bymyheart": "~/.config/quickshell/qreep/assets/orbit/qreep_bymyheart_icon.svg",
             "folder": "folder",
             "terminal": "utilities-terminal",
             "copy-path": "edit-copy"

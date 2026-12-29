@@ -1761,7 +1761,7 @@ PanelWindow {
         }
 
         // Graph pages get the note openers; any other markdown is a file
-        // like the rest, plus Vivify after nvim.
+        // like the rest, plus the markdown viewers after nvim.
         if (/\.md$/i.test(hit.file) && hit.inLogseq) {
             openChooser(hit, "Open " + hit.file + " with", kt.markdownOpeners);
             return;
@@ -1771,9 +1771,7 @@ PanelWindow {
         const actions = hit.atLine ? kt.fileActions.filter(action => action.id === "default").concat(kt.fileActions.filter(action => action.id !== "default")) : kt.fileActions;
 
         if (/\.md$/i.test(hit.file)) {
-            const vivify = kt.markdownOpeners.filter(opener => opener.id === "vivify");
-
-            openChooser(hit, title, actions.slice(0, 2).concat(vivify, actions.slice(2)));
+            openChooser(hit, title, actions.slice(0, 2).concat(kt.markdownViewers, actions.slice(2)));
             return;
         }
 

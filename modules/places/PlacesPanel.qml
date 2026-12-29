@@ -1005,9 +1005,9 @@ FloatingWindow {
             const open = kt.fileActions.filter(action => action.id === "open");
             const editor = kt.fileActions.filter(action => action.id === "default");
             const rest = kt.fileActions.filter(action => action.id !== "default" && action.id !== "open");
-            const vivify = /\.md$/i.test(path) ? kt.markdownOpeners.filter(opener => opener.id === "vivify") : [];
+            const viewers = /\.md$/i.test(path) ? kt.markdownViewers : [];
 
-            chooserOptions = promoteRemembered(appFirst ? open.concat(editor, rest) : editor.concat(vivify, open, rest), path, "");
+            chooserOptions = promoteRemembered(appFirst ? open.concat(editor, rest) : editor.concat(viewers, open, rest), path, "");
             service.inspectFile(path);
         }
         chooserIndex = 0;
@@ -1060,9 +1060,10 @@ FloatingWindow {
         const named = appOptions.length > 0 ? chooserOptions.filter(option => option.id !== "open").concat(appOptions) : chooserOptions.map(option => option.id === "open" && appName ? Object.assign({}, option, {
                     hint: "in " + appName
                 }) : option);
-        // Inside Actions the editor leads: nvim, Vivify, then the rest.
-        const editor = named.filter(option => option.id === "default" || option.id === "vivify");
-        const others = named.filter(option => option.id !== "default" && option.id !== "vivify");
+        // Inside Actions the editor leads: nvim, the markdown viewers, then the rest.
+        const leads = option => ["default", "vivify", "bymyheart"].indexOf(option.id) >= 0;
+        const editor = named.filter(leads);
+        const others = named.filter(option => !leads(option));
 
         chooserOptions = arrangeFileChooser(editor.concat(others), path, mime, mime.length > 0 && service.isTextMime(mime));
         chooserIndex = 0;

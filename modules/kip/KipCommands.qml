@@ -156,7 +156,7 @@ QtObject {
             takesArgument: true,
             syntax: "/notes <query>",
             examples: ["/notes mariadb permissions", "/n borg restore"],
-            actions: "Up/Down, Enter opens the note (markdown asks Logseq / nvim / Vivify), Tab shows the original text, Ctrl+Shift+C copies path:line."
+            actions: "Up/Down, Enter opens the note (markdown asks Logseq / nvim / Vivify / By my heart), Tab shows the original text, Ctrl+Shift+C copies path:line."
         },
         {
             name: "icon",

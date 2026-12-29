@@ -97,7 +97,7 @@ git forges (`User git`, github / gitlab / bitbucket / codeberg) are skipped,
 since they give no shell. ssh itself still reads the config, so a listed
 host only needs its name.
 | `calendar` | none; `"days"` (default 2), `"limit"` (default 10) | opens the event page (Google events have one) |
-| `todos` | none; `"states"` (default NOW, DOING, TODO, LATER), `"limit"` | KIP's markdown chooser: Logseq page, nvim at the line, Vivify |
+| `todos` | none; `"states"` (default NOW, DOING, TODO, LATER), `"limit"` | KIP's markdown chooser: Logseq page, nvim at the line, Vivify, By my heart |
 
 `calendar` reads the same files as the bar clock: repo `events.json`,
 `~/.cache/qreep/calendar/events.json` (Google) and `microsoft-events.json`.
@@ -190,7 +190,7 @@ until Qreep reloads.
 
 Clicking a file opens KIP's "Open
 with" chooser with KIP's file actions (`KipTheme.fileActions`): nvim first,
-Vivify for markdown, then the default app, its folder in superfile, a terminal in
+Vivify and By my heart for markdown, then the default app, its folder in superfile, a terminal in
 its folder, and copy path. The panel behind the chooser is blurred.
 The order is decided in three steps: an extension guess right away
 (documents and images: their app first), then `xdg-mime` a moment later
@@ -198,7 +198,7 @@ The order is decided in three steps: an extension guess right away
 every app whose desktop entry lists the type, the default first and marked
 so, each launched with `gio launch <app.desktop> <file>`), and
 finally whatever you picked last for that file type goes on top. The
-chooser shows two groups: "Open with" (the apps) and "Actions" (nvim, Vivify,
+chooser shows two groups: "Open with" (the apps) and "Actions" (nvim, Vivify, By my heart,
 folder in superfile, terminal there, copy path). Text files list Actions first,
 everything else Open with first; a remembered choice brings its group up.
 Only the default app (and a remembered one) gets a number key; the other
