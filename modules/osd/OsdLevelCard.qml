@@ -43,7 +43,7 @@ Item {
             text: rootOsdLevelCard.sign
             color: rootOsdLevelCard.off || rootOsdLevelCard.problem ? rootOsdLevelCard.st.secondaryTextColor : rootOsdLevelCard.st.accentColor
             font.family: rootOsdLevelCard.theme.iconFontFamily
-            font.pixelSize: 20
+            font.pixelSize: rootOsdLevelCard.st.levelSignPixelSize
         }
     }
 
@@ -84,12 +84,12 @@ Item {
         anchors.rightMargin: rootOsdLevelCard.st.playerPadding + 4
         anchors.verticalCenter: parent.verticalCenter
         // Room for "100%", so the bar keeps its length.
-        width: 44
+        width: 48
         visible: rootOsdLevelCard.problem === ""
         horizontalAlignment: Text.AlignRight
         text: rootOsdLevelCard.off ? "off" : Math.round(rootOsdLevelCard.level.value || 0) + "%"
         color: rootOsdLevelCard.st.secondaryTextColor
-        font.pixelSize: rootOsdLevelCard.st.messageTextPixelSize
+        font.pixelSize: rootOsdLevelCard.st.titleTextPixelSize
     }
 
     Text {

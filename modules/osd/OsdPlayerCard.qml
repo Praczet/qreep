@@ -8,7 +8,7 @@ Item {
     required property QtObject theme
     // { title, artist, art, action: "play" | "pause" | "next" | "prev" | "" }
     required property var track
-    property real maxWidth: 460
+    property real maxWidth: st.playerMaxWidth
     readonly property QtObject st: theme.modules.osd
     readonly property bool paused: track.action === "pause"
     readonly property var signs: ({
@@ -18,9 +18,9 @@ Item {
             "prev": "\uf048"
         })
     // Everything beside the text.
-    readonly property real sides: st.playerPadding * 2 + st.playerCoverSize + st.playerSpacing * 2 + st.playerSignSize
+    readonly property real sides: st.playerPadding * 2 + 4 + st.playerCoverSize + st.playerSpacing * 2 + st.playerSignSize
 
-    implicitWidth: Math.min(maxWidth, Math.max(st.playerMinWidth, sides + Math.max(titleText.implicitWidth, artistText.visible ? artistText.implicitWidth : 0)))
+    implicitWidth: Math.min(maxWidth, Math.max(st.playerMinWidth, sides + Math.ceil(Math.max(titleText.implicitWidth, artistText.visible ? artistText.implicitWidth : 0))))
     implicitHeight: st.playerCoverSize + st.playerPadding * 2
 
     ClippingRectangle {
@@ -39,7 +39,7 @@ Item {
             text: "\uf001"
             color: rootOsdPlayerCard.st.secondaryTextColor
             font.family: rootOsdPlayerCard.theme.iconFontFamily
-            font.pixelSize: 20
+            font.pixelSize: 56
         }
 
         Image {
@@ -60,7 +60,7 @@ Item {
         anchors.right: sign.left
         anchors.rightMargin: rootOsdPlayerCard.st.playerSpacing
         anchors.verticalCenter: parent.verticalCenter
-        spacing: rootOsdPlayerCard.st.textSpacing
+        spacing: 6
 
         Text {
             id: titleText
@@ -69,10 +69,11 @@ Item {
             text: rootOsdPlayerCard.track.title
             textFormat: Text.PlainText
             color: rootOsdPlayerCard.st.primaryTextColor
-            font.pixelSize: rootOsdPlayerCard.st.titleTextPixelSize
+            font.pixelSize: rootOsdPlayerCard.st.playerTitlePixelSize
             font.weight: Font.Medium
+            wrapMode: Text.Wrap
             elide: Text.ElideRight
-            maximumLineCount: 1
+            maximumLineCount: 2
         }
 
         Text {
@@ -83,9 +84,10 @@ Item {
             text: rootOsdPlayerCard.track.artist
             textFormat: Text.PlainText
             color: rootOsdPlayerCard.st.secondaryTextColor
-            font.pixelSize: rootOsdPlayerCard.st.messageTextPixelSize
+            font.pixelSize: rootOsdPlayerCard.st.playerArtistPixelSize
+            wrapMode: Text.Wrap
             elide: Text.ElideRight
-            maximumLineCount: 1
+            maximumLineCount: 2
         }
     }
 
@@ -104,11 +106,11 @@ Item {
         Text {
             anchors.centerIn: parent
             // A triangle looks left of centre when it is centred.
-            anchors.horizontalCenterOffset: rootOsdPlayerCard.track.action === "play" ? 1 : 0
+            anchors.horizontalCenterOffset: rootOsdPlayerCard.track.action === "play" ? 2 : 0
             text: rootOsdPlayerCard.signs[rootOsdPlayerCard.track.action] || ""
             color: rootOsdPlayerCard.st.accentColor
             font.family: rootOsdPlayerCard.theme.iconFontFamily
-            font.pixelSize: 13
+            font.pixelSize: rootOsdPlayerCard.st.playerSignPixelSize
         }
     }
 }

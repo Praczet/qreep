@@ -43,18 +43,22 @@ QtObject {
     readonly property int playerQueryDelay: 120
     readonly property int playerSecondLookDelay: 500
     // The media keys' card.
-    readonly property int playerCoverSize: 56
-    readonly property int playerCoverRadius: 14
+    readonly property int playerCoverSize: 168
+    readonly property int playerCoverRadius: 18
     readonly property int playerPadding: 12
-    readonly property int playerSpacing: 16
-    readonly property int playerSignSize: 34
-    readonly property int playerMinWidth: 300
-    readonly property int playerMaxWidth: 460
-    readonly property int playerRadius: 26
+    readonly property int playerSpacing: 20
+    readonly property int playerSignSize: 60
+    readonly property int playerSignPixelSize: 30
+    readonly property int playerTitlePixelSize: 20
+    readonly property int playerArtistPixelSize: 15
+    readonly property int playerMinWidth: 480
+    readonly property int playerMaxWidth: 640
+    readonly property int playerRadius: 28
     // Volume, microphone, brightness.
-    readonly property int levelWidth: 340
-    readonly property int levelSignSize: 44
-    readonly property int levelBarHeight: 6
+    readonly property int levelWidth: 400
+    readonly property int levelSignSize: 64
+    readonly property int levelSignPixelSize: 34
+    readonly property int levelBarHeight: 8
     readonly property int levelMoveDuration: 140
     readonly property color playerSoftColor: Qt.alpha(qreep.on_surface, 0.08)
     readonly property color playerRimColor: Qt.alpha(qreep.on_surface, 0.14)
