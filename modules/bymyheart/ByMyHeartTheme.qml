@@ -30,8 +30,9 @@ QtObject {
     readonly property int dissolveDuration: 420
 
     readonly property color cardColor: Qt.alpha(qreep.surface, 0.62)
-    // Solid: it lies over the text.
-    readonly property color popupColor: qreep.surfaceContainerHighest
+    readonly property color glassTopColor: Qt.alpha(qreep.on_surface, 0.13)
+    readonly property color glassBottomColor: Qt.alpha(qreep.on_surface, 0.05)
+    readonly property color glassRimColor: Qt.alpha(qreep.on_surface, 0.16)
     readonly property color textColor: qreep.on_surface
     readonly property color dimColor: Qt.alpha(qreep.on_surface, 0.62)
     readonly property color faintColor: Qt.alpha(qreep.on_surface, 0.38)

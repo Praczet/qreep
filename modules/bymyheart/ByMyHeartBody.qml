@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import "../../components"
 
 // Everything on the page: the library, or one text with its lector. No Quickshell in
@@ -292,7 +293,10 @@ FocusScope {
             text: rootByMyHeartBody.text ? "read by " + rootByMyHeartBody.voiceName(rootByMyHeartBody.text.voice) : ""
             checked: rootByMyHeartBody.voicesOpen
             opacity: rootByMyHeartBody.entrance.shown(0)
-            onClicked: rootByMyHeartBody.voicesOpen = !rootByMyHeartBody.voicesOpen
+            onClicked: {
+                rootByMyHeartBody.closeWord();
+                rootByMyHeartBody.voicesOpen = !rootByMyHeartBody.voicesOpen;
+            }
         }
 
         ByMyHeartCylinder {
@@ -317,6 +321,16 @@ FocusScope {
             cursor: rootByMyHeartBody.cursor
             spokenStep: rootByMyHeartBody.lector.active && rootByMyHeartBody.lector.phase !== "count" ? rootByMyHeartBody.lector.step : -1
             revealed: rootByMyHeartBody.revealed
+            // No sharp words under the glass card.
+            layer.enabled: pane.glass !== null
+            layer.effect: MultiEffect {
+                autoPaddingEnabled: false
+                maskEnabled: true
+                maskInverted: true
+                maskSource: pane
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1
+            }
 
             onPassagePicked: index => rootByMyHeartBody.goTo(index)
             onWordClicked: (index, word, item) => {
@@ -465,7 +479,27 @@ FocusScope {
         }
 
         // --- on top of the text ---------------------------------------------------------
-        Rectangle {
+        // Where the open glass lies on the text. Only one is open at a time.
+        Item {
+            id: pane
+
+            readonly property ByMyHeartGlass glass: wordCard.visible ? wordCard : voiceCard.visible ? voiceCard : null
+
+            width: cylinder.width
+            height: cylinder.height
+            visible: false
+            layer.enabled: glass !== null
+
+            Rectangle {
+                x: pane.glass ? pane.glass.x - cylinder.x : 0
+                y: pane.glass ? pane.glass.y - cylinder.y : 0
+                width: pane.glass ? pane.glass.width : 0
+                height: pane.glass ? pane.glass.height : 0
+                radius: pane.glass ? pane.glass.radius : 0
+            }
+        }
+
+        ByMyHeartGlass {
             id: wordCard
 
             readonly property var word: rootByMyHeartBody.service.word
@@ -473,11 +507,12 @@ FocusScope {
 
             visible: word !== null && rootByMyHeartBody.wordItem !== null
             x: Math.max(0, Math.min(reader.width - width, below.x - 18))
-            y: below.y
+            // Above the word when there is no text left below it to lie on.
+            y: below.y + height <= cylinder.y + cylinder.height || !rootByMyHeartBody.wordItem ? below.y : below.y - rootByMyHeartBody.wordItem.height - height
             width: wordColumn.width + 40
             height: wordColumn.height + 28
-            radius: 20
-            color: rootByMyHeartBody.st.popupColor
+            st: rootByMyHeartBody.st
+            behind: cylinder
 
             // Clicking the card says it again, and does not fall through to the text.
             MouseArea {
@@ -513,20 +548,23 @@ FocusScope {
 
                 Text {
                     text: wordCard.word && wordCard.word.audio ? "click to hear it again" : "getting the voice…"
-                    color: rootByMyHeartBody.st.faintColor
+                    color: rootByMyHeartBody.st.dimColor
                     font.pixelSize: 12
                 }
             }
         }
 
-        Rectangle {
+        ByMyHeartGlass {
+            id: voiceCard
+
             visible: rootByMyHeartBody.voicesOpen && rootByMyHeartBody.text !== null
             anchors.right: parent.right
             y: voicePill.y + voicePill.height + 10
             width: 380
             height: voiceColumn.height + 44
             radius: 24
-            color: rootByMyHeartBody.st.popupColor
+            st: rootByMyHeartBody.st
+            behind: cylinder
 
             MouseArea {
                 anchors.fill: parent
@@ -568,7 +606,7 @@ FocusScope {
                     width: parent.width
                     wrapMode: Text.Wrap
                     text: "Pick a voice and it reads you the first line. The first time, that takes a few seconds."
-                    color: rootByMyHeartBody.st.faintColor
+                    color: rootByMyHeartBody.st.dimColor
                     font.pixelSize: 12
                 }
             }

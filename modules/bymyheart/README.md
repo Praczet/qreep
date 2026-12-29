@@ -55,6 +55,13 @@ you never opened, a sprout with one leaf after the first time, two leaves after 
 second, and a closed tulip when you mark it learned. No scores, no streaks, and
 nothing wilts.
 
+## The glass card
+
+The word card and the voice box lie on the text like a pane of glass. Hyprland blurs what is
+behind the page, not the page's own words, so `ByMyHeartGlass.qml` draws a blurred copy of
+them and `ByMyHeartBody.qml` cuts the sharp ones out underneath. Both only while the card
+is open. Without a GPU (`QT_QPA_PLATFORM=offscreen` alone) neither is drawn, nor the text.
+
 ## The lector
 
 Pocket TTS, on this machine. The accent belongs to the voice, so choosing British or
