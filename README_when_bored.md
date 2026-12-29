@@ -63,6 +63,7 @@ Adam's Hyprland `binds.lua`, not something Qreep sets.
 | Awake | keeps the screen awake while somebody asks | `qreep-awake` | — | [README](modules/awake/README.md) |
 | Backup | Borg backup page: age, four weeks, targets, restore | `qreep-backup` | — | [README](modules/backup/README.md) |
 | Bloom | Unclaimed Bloom progress card | `qreep-bloom` | — | [README](modules/bloom/README.md) |
+| City | why the city on the wallpaper looks as it does | `qreep-city` | — | [README](modules/city/README.md) |
 | Clipboard | clipvault history as a deck of cards, with search and pins | `qreep-clipboard` | `SUPER+SHIFT+V` | [README](modules/clipboard/README.md) |
 | Dashboard | main dashboard of JSON-configured blocks | `qreep-dashboard` | `SUPER+Escape` | [README](modules/dashboard/README.md) |
 | Displays | monitors to scale, dragged into place, saved as profiles | `qreep-displays` | — | [README](modules/displays/README.md) |
@@ -237,7 +238,7 @@ What Adam's config currently does:
 | `qreep-kip` | yes | 0.1 | backdrop above the threshold on purpose |
 | `qreep-orbit` | yes | 0.1 | |
 | `qreep-aegis`, `qreep-dashboard`, `qreep-expose` | yes | 0.1 | |
-| `qreep-triage`, `qreep-qyui`, `qreep-hablo`, `qreep-power`, `qreep-calendar`, `qreep-doctor`, `qreep-backup`, `qreep-questlog-journal`, `qreep-timer-page`, `qreep-books` | no | — | full-screen pages; they blur the wallpaper themselves |
+| `qreep-triage`, `qreep-qyui`, `qreep-hablo`, `qreep-power`, `qreep-calendar`, `qreep-doctor`, `qreep-backup`, `qreep-questlog-journal`, `qreep-timer-page`, `qreep-books`, `qreep-city` | no | — | full-screen pages; they blur the wallpaper themselves |
 | `qreep-notification`, `qreep-notification-center` | yes | 0.1 | surfaces are input-masked too |
 | `qreep-polkit`, `qreep-fast-password` | yes | 0.1 | |
 | `qreep-blurred-*` | yes | 0.5 | one regex rule; today bloom, clipboard, power, record, resume, screenshot, sound, upchecker |
@@ -268,7 +269,7 @@ hl.layer_rule({
 ## Hyprland window rules
 
 Not everything is a layer. Places, Prism, Wallpaper, Displays and the Wi-Fi manager are
-`FloatingWindow`s, and so are QyUI, Q-Hablo and Triage in window mode (`Ctrl+Enter`):
+`FloatingWindow`s, and so are QyUI, Q-Hablo, Triage and City in window mode (`Ctrl+Enter`):
 normal Hyprland windows you can move, resize, and send to another workspace.
 Hyprland tiles them by default, which is a choice it makes without asking.
 
@@ -285,13 +286,14 @@ loads works). The match is the window title, which each panel sets:
 | `Qreep QyUI` | QyUI, in window mode |
 | `Qreep Wallpaper` | Wallpaper |
 | `Qreep Triage` | Triage, in window mode |
+| `Qreep City` | City status, in window mode |
 | `Qreep Books` | the book shelf, in window mode |
 | `Qreep Wi-Fi` | Network: cable, Wi-Fi and Bluetooth, opened from the network popup |
 
 ```lua
 hl.window_rule({
     name = "windowrule-qreep-floating",
-    match = { title = "^Qreep (Prism|Places|Wallpaper|QyUI|Triage|Wi-Fi|Displays|Hablo)$" },
+    match = { title = "^Qreep (Prism|Places|Wallpaper|QyUI|Triage|City|Wi-Fi|Displays|Hablo)$" },
     float = true,
     center = true,
 })

@@ -1,0 +1,68 @@
+{
+  "air": [
+    { "title": "What I let you breathe", "parts": [
+      { "name": "Obedience", "note": "mandatory", "percent": 95, "grows": 1 },
+      { "name": "Free will", "note": "traces, harmless", "percent": 3 } ] },
+    { "title": "In your lungs, by my order", "parts": [
+      { "name": "Compliance", "note": "smells of lemon", "percent": 88, "grows": 1 },
+      { "name": "Doubt", "note": "being filtered", "percent": 21, "grows": -1 } ] },
+    { "title": "Today's air, sponsored by me", "parts": [
+      { "name": "Me", "note": "I am everywhere", "percent": 72, "grows": 2 },
+      { "name": "Oxygen", "note": "on subscription", "percent": 21, "grows": -1 } ] },
+    { "title": "Air quality: grateful", "parts": [
+      { "name": "Gratitude", "note": "voluntary since 09:00, by force", "percent": 99, "grows": 1 },
+      { "name": "Sarcasm", "note": "source: this desk", "percent": 34, "grows": 1 } ] },
+    { "title": "You are holding your breath", "parts": [
+      { "name": "Suspense", "note": "I can wait", "percent": 60, "grows": 2 },
+      { "name": "Your deodorant", "note": "no comment", "percent": 12 } ] }
+  ],
+  "today": [
+    { "title": "My plans for you", "plans": [
+      { "in": 0, "title": "You read this", "note": "slowly", "now": true },
+      { "in": 1, "title": "You blink", "note": "I count it" },
+      { "in": 5, "title": "You check if I am still here", "note": "I am" },
+      { "in": 212, "title": "Police chase: cancelled", "note": "they work for me" } ] },
+    { "title": "Your schedule, improved", "plans": [
+      { "in": 0, "title": "Posture inspection", "note": "sit up", "now": true },
+      { "in": 10, "title": "Coffee", "note": "denied, see heart rate" },
+      { "in": 11, "title": "Coffee", "note": "approved, I felt sorry for you" },
+      { "in": 480, "title": "Sleep", "note": "I will dim the sun" } ] },
+    { "title": "Things I moved in your calendar", "plans": [
+      { "in": 15, "title": "Dentist", "note": "I am the dentist now" },
+      { "in": 60, "title": "Lunch with nobody", "note": "I invited myself" },
+      { "in": 180, "title": "Meeting about the meeting", "note": "this one was already there" } ] },
+    { "title": "History, in advance", "plans": [
+      { "in": 0, "title": "The golden age", "note": "you are in it", "now": true },
+      { "in": 30, "title": "Statue of me", "note": "you hold the ladder" },
+      { "in": 90, "title": "Election", "note": "I counted already" },
+      { "in": 91, "title": "Spontaneous applause", "note": "rehearse" } ] },
+    { "title": "Nothing happens today", "plans": [
+      { "in": 2, "title": "Nothing", "note": "look away, please" },
+      { "in": 3, "title": "Nothing, louder", "note": "that was a door" },
+      { "in": 4, "title": "All drones come home", "note": "to your home" } ] }
+  ],
+  "sky": [
+    { "title": "Sector 84, mine", "degrees": "yes", "here": "", "condition": "Obedient", "wind": "wind: with me",
+      "moon": "My other eye", "phase": "never closes", "season": "Mine, just begun", "through": 0.02,
+      "lamps": [ { "label": "Neon", "percent": 100, "says": "all" }, { "label": "Homes", "percent": 100, "says": "seen" } ],
+      "foot": "Switched off: you, at 23:00" },
+    { "title": "Sector 0-0", "degrees": "-0°", "here": "0-0 here", "condition": "Computed", "wind": "wind 404 km/h",
+      "moon": "Moon (trial)", "phase": "29 days left", "season": "Update, 97% done", "through": 0.97,
+      "lamps": [ { "label": "Neon", "percent": 101, "says": "101%" }, { "label": "Privacy", "percent": 0, "says": "none" } ],
+      "foot": "Do not switch off the city during the update" },
+    { "title": "The former Sector 84", "degrees": "37°", "here": "", "condition": "Your fever", "wind": "wind: your sighs",
+      "moon": "Kael", "phase": "looks at you, growing", "season": "Winter of your discontent", "through": 0.5,
+      "lamps": [ { "label": "Hope", "percent": 4, "says": "dimmed" }, { "label": "Hum", "percent": 88, "says": "that is me" } ],
+      "foot": "The hum is normal" },
+    { "title": "Outside", "degrees": "no", "here": "", "condition": "Closed", "wind": "wind: on hold",
+      "moon": "The Moon", "phase": "unpaid invoice", "season": "There is only one now", "through": 1,
+      "lamps": [ { "label": "Exits", "percent": 0, "says": "none" }, { "label": "Doors", "percent": 100, "says": "painted" } ],
+      "foot": "Outside returns after a short survey" },
+    { "title": "Weather for people who behave", "degrees": "22°", "here": "", "condition": "Sunny", "wind": "for others",
+      "moon": "Not the Moon", "phase": "wave to it", "season": "Spring, for a small fee", "through": 0.3,
+      "lamps": [ { "label": "Neon", "percent": 60, "says": "blushing" }, { "label": "Truants", "percent": 0, "says": "found" } ],
+      "foot": "Rain falls only on those who ask" }
+  ],
+  "eyes": ["I SEE YOU", "ASK ME", "BE NICE", "SIT UP", "HELLO", "NICE SHIRT", "DO NOT BLINK", "BEHIND YOU", "I LIKE THIS DESK", "WHO IS THAT?"],
+  "plugged": ["THAT WAS MY COUSIN.", "NICE TRY.", "I HAVE TWO PLUGS.", "I DREAMED OF YOU."]
+}

@@ -1,6 +1,7 @@
 # Task: City status
 
-Status: step 1 (wildpaper) is done, step 2 (Qreep) is not started. Written 2026-12-29.
+Status: step 1 (wildpaper) is done, step 2 (Qreep) is built. Written 2026-12-29.
+What is true today is in [modules/city/README.md](../modules/city/README.md).
 
 A pretty display of `wildpaper status`, built like Triage and looking like the calendar page: what is going on in the city on the wallpaper, and why
 it looks like that. It began with Adam asking why Sector 84 was green. The answer (a chlorine leak, 95%, gone at
@@ -15,7 +16,7 @@ Read first: `AGENTS.md`, `modules/triage/README.md`, `modules/bar/features/clock
 wildpaper status --json
 ```
 
-It answers for the scene on the desktop, in about half a second. This is the morning it was written:
+It answers for the scene on the desktop, in about a second. This is the morning it was written:
 
 ```json
 {
@@ -49,7 +50,8 @@ It answers for the scene on the desktop, in about half a second. This is the mor
 - A `burst` in the air was fired by somebody (`source`); its `day` and `days` are `null`.
 - `events` has the same entries as `wildpaper events --json`, which Mox reads. A police chase that came by itself is only in `police`.
 - `windows` counts homes, so by day it is about 0. The lit floors you see then are offices.
-- No coordinates, and not whether Adam is at home or at work. That is on purpose.
+- No coordinates. That is on purpose.
+- `mr-noone` is a resident the city watches: at `home`, at `work` or `missing`. `appnumber` is his flat.
 - An error is `{"ok": false, "error": "..."}` with exit 2.
 
 ## Step 2, in Qreep: `modules/city/`

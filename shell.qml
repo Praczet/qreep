@@ -5,6 +5,7 @@ import "modules/aegis" as AegisModule
 import "modules/awake" as AwakeModule
 import "modules/backup" as BackupModule
 import "modules/notification" as NotificationModule
+import "modules/city" as CityModule
 import "modules/clipboard" as ClipboardModule
 import "modules/dashboard" as DashboardModule
 import "modules/displays" as DisplaysModule
@@ -236,6 +237,13 @@ ShellRoot {
 
         theme: qreepTheme
         updaterService: barLoader.item ? barLoader.item.upcheckerService : null
+    }
+
+    // What goes on in the city on the wallpaper. Asks wildpaper only while it is open.
+    CityModule.City {
+        id: city
+
+        theme: qreepTheme
     }
 
     PolkitModule.Polkit {

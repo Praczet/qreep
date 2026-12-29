@@ -1,0 +1,106 @@
+# City
+
+What is going on in the city on the wallpaper, and why it looks like that. It
+began with the question why Sector 84 was green. A chlorine leak, 95%, gone at
+midnight. That is now the first thing you see, and not line 14 of a terminal dump.
+
+```bash
+quickshell -c qreep ipc call qreep-city toggle    # also in KIP: City status
+```
+
+| IPC | Does |
+| --- | --- |
+| `toggle`, `showMe`, `hideMe` | open and close |
+| `refresh` | ask wildpaper again; does nothing while it is closed |
+| `toggleMode` | full-screen page or normal window, remembered as `city.mode` |
+| `toggleLook` | cards or old green screens, remembered as `city.look` (`cards`, `crt`) |
+
+| Key | Does |
+| --- | --- |
+| Ctrl+R | ask again |
+| Ctrl+T | cards, or old green screens: everything on the page at once (pulls the plug of the AI) |
+| Ctrl+Enter | page or window |
+| Esc | close; so does a click beside the cards |
+
+## What it shows
+
+* **The reason, on top.** The first of these that is true: an alert, a police
+  chase, a hack or another event, a pollutant above a third, the weather. A burst
+  that somebody fired is told by its pollutant; once the rain has washed it out,
+  it explains nothing and is skipped.
+* **The air.** A layer of haze for each pollutant, in its own colour, as high as
+  there is of it. Clean air is an empty card.
+* **Today.** The hours, what goes on now (lit), what is still to come. The next
+  thing after today is one quiet line. A chase that is still to come says "if the
+  weather allows": a storm calls it off. At the foot is what every sign says
+  now, whose it is, and its small print. Signs with only a name on
+  them are skipped, and so is a letterhead (`letterheads` in `CityText.qml`;
+  `speakers` there says whose sign is whose).
+* **The sky there.** The weather there and here, the moon, the season, the share
+  of neon and homes with the light on, and what is switched off. By day a lit home
+  is somebody who skips work; the lit floors on the picture are offices.
+* **The screens.** Four, two by two. The
+  fourth watches THE ONE, Mr OnOne, with a heat camera: at home, at work or missing
+  (only that name goes on the page). One with nothing to show has no signal. The third is a wanted list: who is at home in working hours, by name and address. The
+  second counts who is out at work, or by night the homes with the light on; its two
+  buildings have as many windows lit as the city has. The first is GovTube's billboard, redrawn from the scene: the name
+  down the side, the winged globe, the news typed out, the box. It smiles during
+  Mandatory Happiness. Hacked, it is pink, says TRUTH and has the flower of The
+  Unclaimed. When GovTube is dark, so is
+  the tube. A scene without screens has no such card.
+
+**Between two views** (`Ctrl+T`, the AI coming or going, its plug) there is static for
+a second, as if somebody changed the channel. The view changes behind it.
+
+**When the AI is mayor** (`ai-takeover`, until its all clear) the page is its own:
+everything on old screens in its colour, eyes that follow the mouse, a wall of windows
+behind it all that it writes on, and lies on every card. One card changes its lie every
+few seconds, and now and then all screens are one large eye. A hacked GovTube is the one
+screen it does not get. Only the line under the heading stays true: what this is, and
+until when. `Ctrl+T` pulls the plug: the real page for 10 seconds.
+
+The lies are in `lies.json`; an edit shows at once. `in` is minutes from now, `now` is
+lit, `grows` is percent per 2 seconds. A file that cannot be read is not used, and the
+shell log says why. To see it all: `wildpaper alert ai-takeover 5m`, which takes over
+the wallpaper too.
+
+A part the scene does not have is left out. On a quiet hill (`starter`) that
+leaves one card, which is about right for a hill.
+
+## Where it comes from
+
+`wildpaper status --json`, run only by `CityService.qml`: when the page opens, on
+`Ctrl+R`, and once a minute while it is open. Nothing runs while it is closed. The
+last answer stays while a new one loads, so right after `wildpaper switch` you may
+see the old scene for a second.
+
+When it goes wrong, the last good answer stays, and the footer gives the error and
+how old the answer is. Without `wildpaper` it names the wrapper that is missing,
+`~/.local/bin/wildpaper`.
+
+## The files
+
+| File | Job |
+| --- | --- |
+| `City.qml` | controller: IPC, page or window |
+| `CityService.qml` | runs `wildpaper`, keeps the last answer and the error |
+| `CityText.qml` | every word and every choice (which reason, what is today); no Quickshell, tested in `tests/tst_city_text.qml` |
+| `CityBody.qml` | the page without a frame |
+| `CityAir.qml`, `CityToday.qml`, `CitySky.qml` | three of the cards; `CityEvent.qml` is a line of the middle one and `CitySign.qml` one of its signs |
+| `CityCard.qml` | the frame of every card, and of every screen when `ct.crt` |
+| `CityWall.qml`, `CityEye.qml` | the AI's wall of windows, and its eye |
+| `CityUnclaimed.qml` | the flower of The Unclaimed |
+| `CityStats.qml` | the statistics on the second screen |
+| `CityWanted.qml` | the wanted list on the third |
+| `CityWatched.qml`, `CityCorners.qml` | the camera on Mr OnOne on the fourth |
+| `CityStatic.qml`, `static.png` | the static between two views |
+| `CityScreens.qml` | the four screens; `CityTube.qml` is one: put what it shows inside and set `live` |
+| `CityBillboard.qml` | GovTube on a tube; its measures and paths are those of `screen-wall-1` in wildpaper's `sector-84.svg` |
+| `CityPanel.qml`, `CityWindow.qml` | the two frames |
+| `CityTheme.qml` | sizes and colours; only pollutants and alerts bring their own, and the green of the old screens |
+
+## What it does not do
+
+It changes nothing in the city: `wildpaper calm`, `banners` and `roof-ad` stay in
+the terminal for now. No history and no forecast of the air: the JSON has no such
+numbers.

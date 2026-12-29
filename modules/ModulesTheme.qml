@@ -4,6 +4,7 @@ import "awake" as AwakeModule
 import "backup" as BackupModule
 import "bar" as BarModule
 import "bloom" as BloomModule
+import "city" as CityModule
 import "clipboard" as ClipboardModule
 import "dashboard" as DashboardModule
 import "dashboard/features/aegis" as AegisFeature
@@ -50,6 +51,10 @@ QtObject {
     }
 
     readonly property QtObject bloom: BloomModule.BloomTheme {
+        qreep: rootModulesTheme.qreep
+    }
+
+    readonly property QtObject city: CityModule.CityTheme {
         qreep: rootModulesTheme.qreep
     }
 

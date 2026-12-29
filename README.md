@@ -122,6 +122,7 @@ Some things are too large to pretend they are bar widgets:
 - **Where was I?** — the last three projects and what each one waits for, shown after a break;
 - **Doctor** — speaks up when something is wrong with the machine, and only then;
 - **Backup** — how old the last Borg backup is, and how to get a file back;
+- **City** — what goes on in the city on the wallpaper, and why it is green today;
 - **Q-Hablo** — a French spelling game with lives, cows, and no guilt;
 - **Record** — screen recording of a region or a whole output;
 - **Sound** — picks the default output and input;
@@ -374,6 +375,7 @@ modules/aegis/             system dashboard
 modules/awake/             keeps the screen awake on request
 modules/backup/            the Borg backup page
 modules/bloom/             Bloom progress surface
+modules/city/              the city on the wallpaper, and why it looks like that
 modules/clipboard/         clipboard picker
 modules/dashboard/         dashboard engine and surface
 modules/displays/          monitor layout window
