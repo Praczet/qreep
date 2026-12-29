@@ -505,7 +505,7 @@ FocusScope {
         Item {
             id: pane
 
-            readonly property ByMyHeartGlass glass: wordCard.visible ? wordCard : voiceCard.visible ? voiceCard : null
+            readonly property QyGlass glass: wordCard.visible ? wordCard : voiceCard.visible ? voiceCard : null
 
             width: cylinder.width
             height: cylinder.height
@@ -521,7 +521,7 @@ FocusScope {
             }
         }
 
-        ByMyHeartGlass {
+        QyGlass {
             id: wordCard
 
             readonly property var word: rootByMyHeartBody.service.word
@@ -601,7 +601,7 @@ FocusScope {
             }
         }
 
-        ByMyHeartGlass {
+        QyGlass {
             id: voiceCard
 
             visible: rootByMyHeartBody.voicesOpen && rootByMyHeartBody.text !== null

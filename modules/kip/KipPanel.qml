@@ -757,6 +757,16 @@ PanelWindow {
 
                 width: parent.width
                 spacing: 10
+                // Nothing sharp under the chooser's glass.
+                layer.enabled: chooserOverlay.visible
+                layer.effect: MultiEffect {
+                    autoPaddingEnabled: false
+                    maskEnabled: true
+                    maskInverted: true
+                    maskSource: chooserPane
+                    maskThresholdMin: 0.5
+                    maskSpreadAtMin: 1
+                }
 
                 // Recognized command with an argument slot (/ask, /notes). Not for
                 // /app: the launcher's toolbar and hints already say all of it.
@@ -1425,8 +1435,7 @@ PanelWindow {
 
             // Action chooser floats over the lists instead of queueing after
             // them: a full grid fills the body limit, and a menu clipped below
-            // it is not much of a menu. Centered above the key hints, with a
-            // shadow so it reads as a layer and not as one more grid row.
+            // it is not much of a menu. Centered above the key hints, on glass.
             // While the chooser asks, the list behind it steps back; a click on it cancels.
             Rectangle {
                 anchors.fill: parent
@@ -1447,6 +1456,26 @@ PanelWindow {
                 }
             }
 
+            // Where the chooser lies on the list.
+            Item {
+                id: chooserPane
+
+                width: bodyContent.width
+                height: bodyContent.height
+                visible: false
+                layer.enabled: chooserOverlay.visible
+
+                Rectangle {
+                    x: chooserOverlay.x
+                    y: chooserOverlay.y
+                    width: chooserOverlay.width
+                    height: chooserOverlay.height
+                    radius: rootKipPanel.kt.chooserRadius
+                    // Grows with the chooser as it pops up.
+                    scale: chooserOverlay.scale
+                }
+            }
+
             KipChooser {
                 id: chooserOverlay
 
@@ -1455,17 +1484,8 @@ PanelWindow {
                 anchors.verticalCenterOffset: -(hintsText.height + bodyContent.spacing) / 2
                 width: Math.min(parent.width - 2 * rootKipPanel.kt.chooserOverlayMargin, rootKipPanel.kt.chooserOverlayMaxWidth + (rootKipPanel.chooserPreview.length > 0 ? rootKipPanel.kt.chooserPreviewWidth + 8 : 0))
                 z: 2
-                color: rootKipPanel.kt.chooserColor
-
-                layer.enabled: visible
-                layer.effect: MultiEffect {
-                    shadowEnabled: true
-                    autoPaddingEnabled: true
-                    shadowHorizontalOffset: 0
-                    shadowVerticalOffset: rootKipPanel.kt.chooserShadowOffset
-                    shadowBlur: rootKipPanel.kt.chooserShadowBlur
-                    shadowColor: rootKipPanel.kt.chooserShadowColor
-                }
+                behind: bodyContent
+                smoked: rootKipPanel.contentState === "shots"
                 visible: rootKipPanel.chooserHit !== null
                 kipTheme: rootKipPanel.kt
                 iconFontFamily: rootKipPanel.theme.iconFontFamily

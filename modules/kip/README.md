@@ -67,7 +67,7 @@ modules/kip/
 ├── KipTimerCommand.qml # /timer: plan + preview against the Qreep timer
 ├── KipRunService.qml  # /run: rofi-runner history, terminal/background decision
 ├── KipRunCommand.qml  # /run in the panel: history picking, preview, danger arm, keys
-├── KipChooser.qml     # numbered action chooser shared by every result type
+├── KipChooser.qml     # numbered action chooser shared by every result type, on glass (components/QyGlass)
 ├── KipShortcuts.qml   # Ctrl+/ keys sheet, current group first
 ├── KipShotGrid.qml    # /last thumbnails
 ├── KipResultList.qml  # ranked hits: origin, folder, basename, line range

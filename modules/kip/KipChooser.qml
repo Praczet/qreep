@@ -1,8 +1,9 @@
 import QtQuick
+import "../../components"
 
 // Action chooser: "Open with" for notes, actions for screenshots and files.
 // Rows are numbered; the first option is the default.
-Rectangle {
+Item {
     id: rootKipChooser
 
     required property QtObject kipTheme
@@ -12,6 +13,10 @@ Rectangle {
     property int selectedIndex: 0
     // Optional image left of the options (screenshots). Empty hides it.
     property string previewSource: ""
+    // What the glass lies on and softens; null when the page behind is blurred already.
+    property Item behind: null
+    // Over pictures, which can be any colour, the glass is smoked so the text stays readable.
+    property bool smoked: false
     readonly property bool previewShown: previewSource.length > 0
 
     signal picked(int index)
@@ -49,10 +54,21 @@ Rectangle {
     }
 
     height: chooserColumn.implicitHeight + 20
-    radius: rootKipChooser.kipTheme.chooserRadius
-    color: rootKipChooser.kipTheme.inputColor
-    border.width: 1
-    border.color: rootKipChooser.kipTheme.focusBorderColor
+
+    QyGlass {
+        anchors.fill: parent
+        radius: rootKipChooser.kipTheme.chooserRadius
+        st: rootKipChooser.kipTheme
+        behind: rootKipChooser.behind
+        at: behind ? Qt.point(rootKipChooser.x - behind.x, rootKipChooser.y - behind.y) : Qt.point(0, 0)
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        visible: rootKipChooser.smoked
+        radius: rootKipChooser.kipTheme.chooserRadius
+        color: rootKipChooser.kipTheme.glassSmokeColor
+    }
 
     // It pops up out of the list a little instead of appearing.
     onVisibleChanged: {

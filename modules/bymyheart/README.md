@@ -83,7 +83,7 @@ sdcv, for small words such as "the", and in a French text there is no meaning.
 ## The glass card
 
 The word card and the voice box lie on the text like a pane of glass. Hyprland blurs what is
-behind the page, not the page's own words, so `ByMyHeartGlass.qml` draws a blurred copy of
+behind the page, not the page's own words, so `components/QyGlass.qml` draws a blurred copy of
 them and `ByMyHeartBody.qml` cuts the sharp ones out underneath. Both only while the card
 is open. Without a GPU (`QT_QPA_PLATFORM=offscreen` alone) neither is drawn, nor the text.
 

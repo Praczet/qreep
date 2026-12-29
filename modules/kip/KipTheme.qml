@@ -521,19 +521,23 @@ QtObject {
     readonly property real cardOpacity: 0.9
     readonly property color cardColor: withAlpha(qreep.surface, cardOpacity)
     readonly property color inputColor: withAlpha(qreep.surfaceContainerHighest, 0.78)
-    // Opaque: the chooser floats over screenshots and lists.
-    // The chooser floats over the list: a touch of the accent in its surface so it
-    // does not read as one more row, and the list behind it dims.
+    // Opaque: the keys sheet, which floats over everything.
     readonly property color chooserColor: Qt.tint(qreep.surfaceContainerHighest, withAlpha(qreep.primary, 0.08))
+    readonly property real chooserShadowBlur: 1.0
+    readonly property real chooserShadowOffset: 10
+    readonly property color chooserShadowColor: Qt.rgba(0, 0, 0, 0.7)
+    // The chooser is glass over the list (QyGlass): the list shows through as soft
+    // colour. Over screenshots the smoke goes on top, or white ones eat the text.
+    readonly property color glassTopColor: withAlpha(Qt.tint(qreep.surfaceContainerHighest, withAlpha(qreep.on_surface, 0.1)), 0.5)
+    readonly property color glassBottomColor: withAlpha(qreep.surfaceContainerHighest, 0.38)
+    readonly property color glassSmokeColor: withAlpha(qreep.surface, 0.62)
+    readonly property color glassRimColor: withAlpha(qreep.on_surface, 0.18)
     readonly property color chooserScrimColor: withAlpha(qreep.background, 0.5)
-    readonly property int chooserRadius: 16
+    readonly property int chooserRadius: 22
     readonly property real chooserOverlayMaxWidth: 520
     // Screenshot thumbnail beside the actions; the menu widens to fit it.
     readonly property real chooserPreviewWidth: 180
     readonly property real chooserOverlayMargin: 24
-    readonly property real chooserShadowBlur: 1.0
-    readonly property real chooserShadowOffset: 10
-    readonly property color chooserShadowColor: Qt.rgba(0, 0, 0, 0.7)
     readonly property color borderColor: qreep.outline
     readonly property color cardEdgeColor: withAlpha(qreep.on_surface, 0.12)
     readonly property color honeyNeckColor: withAlpha(qreep.primary, 0.45)
