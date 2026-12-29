@@ -37,41 +37,12 @@ Rectangle {
         anchors.fill: parent
     }
 
-    // The glass: a sheen from the top left, and an edge that is bright where the light
-    // comes in and where it leaves.
-    Canvas {
-        id: glass
-
-        readonly property string paints: [rootCityCard.edge, rootCityCard.farEdge, width, height, visible].join()
-
+    CityGlass {
         anchors.fill: parent
         visible: !rootCityCard.ct.crt
-
-        onPaintsChanged: requestPaint()
-        onPaint: {
-            const ctx = getContext("2d");
-            const round = rootCityCard.radius;
-            const across = stops => {
-                const light = ctx.createLinearGradient(0, 0, width, height);
-
-                stops.forEach(stop => light.addColorStop(stop[0], String(Qt.alpha(stop[1], stop[2]))));
-                return light;
-            };
-            const edge = rootCityCard.edge;
-            const far = rootCityCard.farEdge;
-
-            ctx.reset();
-            ctx.beginPath();
-            ctx.roundedRect(0, 0, width, height, round, round);
-            ctx.fillStyle = across([[0, edge, 0.15], [0.32, edge, 0.045], [0.33, edge, 0.02], [0.75, edge, 0.01], [1, far, 0.1]]);
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.roundedRect(0.75, 0.75, width - 1.5, height - 1.5, round - 0.75, round - 0.75);
-            ctx.lineWidth = 1.5;
-            ctx.strokeStyle = across([[0, edge, 0.7], [0.3, edge, 0.16], [0.7, edge, 0.1], [1, far, 0.65]]);
-            ctx.stroke();
-        }
+        round: rootCityCard.radius
+        edge: rootCityCard.edge
+        farEdge: rootCityCard.farEdge
     }
 
     Item {

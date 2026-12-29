@@ -147,75 +147,129 @@ CityCard {
         anchors.bottomMargin: 18
         spacing: 24
 
-        // The cabinet itself: two fronts with a plate and a handle.
+        // The cabinet itself. An open drawer comes out towards the reader: it is larger,
+        // throws a shadow, and shows the tabs of its folders behind the front.
         Column {
             width: shelves.share * 2.4
             height: parent.height
             spacing: 18
+            z: 1
 
             Repeater {
-                model: 2
+                model: rootCityDrawers.columns[0].folders.length
 
-                Rectangle {
-                    id: front
+                Item {
+                    id: drawer
 
                     required property int index
                     readonly property var folder: rootCityDrawers.columns[0].folders[index]
                     readonly property bool open: rootCityDrawers.columns[0].index === index
+                    // 0 shut, 1 open.
+                    property real out: open ? 1 : 0
 
                     width: parent.width
-                    height: 168
-                    x: open ? 10 : 0
-                    radius: rootCityDrawers.ct.tubeRadius
-                    color: open ? Qt.alpha(rootCityDrawers.ct.accentColor, 0.12) : rootCityDrawers.ct.trackColor
-                    border.width: open && rootCityDrawers.depth === 0 ? 2 : 1
-                    border.color: open ? Qt.alpha(rootCityDrawers.ct.accentColor, rootCityDrawers.depth === 0 ? 0.9 : 0.4) : rootCityDrawers.ct.borderColor
+                    height: 168 + 34 * out
 
-                    Behavior on x {
+                    Behavior on out {
                         NumberAnimation {
-                            duration: 180
-                            easing.type: Easing.OutCubic
+                            duration: 340
+                            easing.type: Easing.OutBack
+                            easing.overshoot: 1.1
                         }
                     }
 
-                    Column {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: 34
-                        width: parent.width - 24
-                        spacing: 6
+                    // The inside. Glass would show it through a shut drawer too.
+                    Rectangle {
+                        opacity: Math.max(0, Math.min(1, drawer.out))
+                        width: parent.width
+                        height: parent.height - 20
+                        radius: rootCityDrawers.ct.tubeRadius
+                        color: Qt.rgba(0, 0, 0, 0.34 * Math.min(1, drawer.out))
+                        clip: true
 
-                        Words {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: front.folder.label
-                            font.pixelSize: rootCityDrawers.ct.titlePixelSize
-                            font.letterSpacing: 1
-                        }
+                        Repeater {
+                            model: 3
 
-                        Words {
-                            width: parent.width
-                            horizontalAlignment: Text.AlignHCenter
-                            text: front.folder.note
-                            color: rootCityDrawers.ct.dimColor
-                            font.pixelSize: rootCityDrawers.ct.smallPixelSize
+                            Rectangle {
+                                required property int index
+
+                                x: 20 + index * (parent.width - 40) * 0.31
+                                y: 10 + index * 6 + (1 - drawer.out) * 40
+                                width: (parent.width - 40) * 0.36
+                                height: 60
+                                radius: 6
+                                color: Qt.alpha(rootCityDrawers.ct.textColor, 0.1 + 0.05 * index)
+                                border.width: 1
+                                border.color: Qt.alpha(rootCityDrawers.ct.textColor, 0.25)
+                            }
                         }
                     }
 
                     Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 30
-                        width: 74
-                        height: 12
-                        radius: 6
-                        color: "transparent"
-                        border.width: 2
-                        border.color: front.open ? rootCityDrawers.ct.accentColor : rootCityDrawers.ct.faintColor
+                        id: front
+
+                        width: parent.width
+                        height: 168
+                        y: 34 * drawer.out
+                        scale: 1 + 0.03 * drawer.out
+                        radius: rootCityDrawers.ct.tubeRadius
+                        color: rootCityDrawers.ct.crt ? Qt.tint(rootCityDrawers.ct.tubeGlassColor, drawer.open ? Qt.alpha(rootCityDrawers.ct.accentColor, 0.14) : rootCityDrawers.ct.trackColor) : drawer.open ? Qt.tint(Qt.alpha(rootCityDrawers.ct.windowColor, 0.82), Qt.alpha(rootCityDrawers.ct.accentColor, 0.12)) : rootCityDrawers.ct.trackColor
+                        border.width: drawer.open && rootCityDrawers.depth === 0 ? 2 : rootCityDrawers.ct.crt ? 1 : 0
+                        border.color: drawer.open ? Qt.alpha(rootCityDrawers.ct.accentColor, rootCityDrawers.depth === 0 ? 0.9 : 0.4) : rootCityDrawers.ct.borderColor
+
+                        CityShadow {
+                            z: -1
+                            round: front.radius
+                            lift: Math.max(0, drawer.out)
+                        }
+
+                        CityGlass {
+                            anchors.fill: parent
+                            visible: !rootCityDrawers.ct.crt
+                            round: front.radius
+                            edge: rootCityDrawers.ct.textColor
+                            farEdge: rootCityDrawers.ct.accentColor
+                        }
+
+                        Column {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 34
+                            width: parent.width - 24
+                            spacing: 6
+
+                            Words {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: drawer.folder.label
+                                font.pixelSize: rootCityDrawers.ct.titlePixelSize
+                                font.letterSpacing: 1
+                            }
+
+                            Words {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: drawer.folder.note
+                                color: rootCityDrawers.ct.dimColor
+                                font.pixelSize: rootCityDrawers.ct.smallPixelSize
+                            }
+                        }
+
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 30
+                            width: 74
+                            height: 12
+                            radius: 6
+                            color: "transparent"
+                            border.width: 2
+                            border.color: drawer.open ? rootCityDrawers.ct.accentColor : rootCityDrawers.ct.faintColor
+                        }
                     }
 
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: rootCityDrawers.choose(0, front.index)
+                        onClicked: rootCityDrawers.choose(0, drawer.index)
                     }
                 }
             }
@@ -295,8 +349,78 @@ CityCard {
             height: parent.height
             radius: rootCityDrawers.ct.tubeRadius
             color: rootCityDrawers.ct.trackColor
-            border.width: 1
+            border.width: rootCityDrawers.ct.crt ? 1 : 0
             border.color: rootCityDrawers.ct.borderColor
+            transform: Translate {
+                x: -90 * (1 - sheet.drawn)
+            }
+            opacity: 0.15 + 0.85 * sheet.drawn
+
+            // How far it is out of its folder. Another file is another sheet; the same one
+            // read again stays where it is.
+            property real drawn: 1
+            readonly property string key: rootCityDrawers.columns.map(column => column.folders[column.index].key).join("/")
+
+            onKeyChanged: drawing.restart()
+
+            NumberAnimation {
+                id: drawing
+
+                target: sheet
+                property: "drawn"
+                from: 0
+                to: 1
+                duration: 320
+                easing.type: Easing.OutCubic
+            }
+
+            CityShadow {
+                visible: !rootCityDrawers.ct.crt
+                round: sheet.radius
+                lift: 0.8
+            }
+
+            CityGlass {
+                anchors.fill: parent
+                visible: !rootCityDrawers.ct.crt
+                round: sheet.radius
+                edge: rootCityDrawers.ct.textColor
+                farEdge: rootCityDrawers.ct.accentColor
+            }
+
+            // The light runs over the glass while it moves.
+            Item {
+                anchors.fill: parent
+                anchors.margins: 2
+                visible: !rootCityDrawers.ct.crt && drawing.running
+                clip: true
+
+                Rectangle {
+                    x: -width + (parent.width + 2 * width) * sheet.drawn
+                    y: -80
+                    width: 110
+                    height: parent.height + 160
+                    rotation: 14
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+
+                        GradientStop {
+                            position: 0
+                            color: "transparent"
+                        }
+
+                        GradientStop {
+                            position: 0.5
+                            color: Qt.alpha(rootCityDrawers.ct.textColor, 0.16)
+                        }
+
+                        GradientStop {
+                            position: 1
+                            color: "transparent"
+                        }
+                    }
+                }
+            }
 
             Words {
                 visible: rootCityDrawers.file === null
