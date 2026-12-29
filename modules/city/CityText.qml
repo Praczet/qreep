@@ -226,6 +226,8 @@ QtObject {
             return "Ambient light";
         case "chase":
             return "Police chase";
+        case "inspect":
+            return "Inspection";
         default:
             return title(target.length > 0 ? target : event.kind);
         }
@@ -233,8 +235,10 @@ QtObject {
 
     function eventNote(event) {
         const words = event.kind === "hack" ? oneLine(event.text) : "";
+        // Whom the billboard talks about.
+        const whom = event.kind === "inspect" && /^b\d+-/.test(event.text || "") ? address(event.text) : "";
 
-        return join([words.length > 0 ? "“" + words + "”" : "", event.source ? "by " + event.source : ""]);
+        return join([whom, words.length > 0 ? "“" + words + "”" : "", event.source ? "by " + event.source : ""]);
     }
 
     // Events in the report that are neither the alert nor the police chase: those have a

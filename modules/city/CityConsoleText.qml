@@ -165,7 +165,7 @@ QtObject {
         const open = (command.arguments || []).filter(argument => !argument.flag && (!argument.only_for || argument.only_for.indexOf(given[0]) >= 0));
         // Words may be left out before a duration, so both are possible there.
         const next = open.slice(given.length);
-        const likely = next.length > 0 && !next[0].required && choices(next[0]).length === 0 ? next : next.slice(0, 1);
+        const likely = next.length > 0 && !next[0].required && (next[0].skippable || choices(next[0]).length === 0) ? next : next.slice(0, 1);
 
         return fitting(likely.reduce((all, argument) => all.concat(choices(argument)), halves));
     }

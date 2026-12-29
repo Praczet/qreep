@@ -101,6 +101,9 @@ TestCase {
         compare(options("help ban"), ["banners"]);
         compare(options("alert custom \"Stay"), []);
         compare(options("nonsense "), []);
+        // A word that may be left out leaves its place to the next.
+        const inspect = [{ name: "inspect", arguments: [{ name: "address", flag: null, kind: "choice", choices: ["b01-42-16"], skippable: true }, { name: "duration", flag: null, kind: "duration", "default": "5m" }] }];
+        compare(grammar.complete(inspect, "inspect ").options, ["b01-42-16", "5m"]);
         compare(grammar.complete(commands, "alert so").start, 6);
         compare(grammar.complete(null, "al").options, []);
         compare(grammar.common(["solar", "solid"]), "sol");

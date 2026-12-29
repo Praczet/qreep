@@ -27,6 +27,12 @@ TestCase {
         }, changes || {});
     }
 
+    function test_an_inspection() {
+        compare(words.eventTitle({ kind: "inspect", target: "inspect" }), "Inspection");
+        compare(words.eventNote({ kind: "inspect", text: "b36-48-1", source: "clerk 84" }), "building 36, floor 48, window 1  ·  by clerk 84");
+        compare(words.eventNote({ kind: "inspect", text: null }), "");
+    }
+
     function test_a_leak_is_the_reason() {
         const reason = words.headline(report(), morning);
 
