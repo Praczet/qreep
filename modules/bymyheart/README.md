@@ -1,0 +1,83 @@
+# bymyheart
+
+Learning a text by heart: a speech, a poem, a long joke. The text fades as you know it,
+and a lector reads it with you, because knowing a word and saying it are two problems.
+
+Open it from KIP ("By my heart"), or:
+
+```bash
+quickshell -c qreep ipc call qreep-bymyheart toggle
+quickshell -c qreep ipc call qreep-bymyheart learn the-final-speech
+```
+
+`learn` opens one text straight away, by its file name without `.json`.
+
+## How it works
+
+You learn one **passage** at a time (a paragraph, a stanza), in small **steps**: the
+lines of a poem, the sentences of prose.
+
+The text is wrapped around a drum. The passage you learn is in front; the one before
+rolls away over the top and stays readable, because the join is where people get stuck.
+The next one waits below and fades with the stage, so it gives nothing away. The mouse
+wheel, a click on a neighbour, the wave and the arrow keys all turn the drum.
+
+| Stage | What is left |
+| --- | --- |
+| Read | everything |
+| Thin | about half the words; the same stage again takes other words |
+| Letters | first letters |
+| First words | the start of every step |
+| Nothing | you |
+
+Words keep their place at every stage. Recite a step, press Enter, compare, go on. A
+word you peeked at stays in another colour until you leave the passage.
+
+| Key | Does |
+| --- | --- |
+| `1`–`5` | stage |
+| `←` `→` | passage |
+| `Enter` or `↓` | said it: show this step, go to the next |
+| `↑` | one step back |
+| `p`, or click a gap | peek at a word |
+| `Space` | listen, or stop |
+| `e` | echo: he reads a step, then waits for you to say it |
+| `t` | together: a count-in, then you speak along |
+| `Esc` | closes the innermost thing, the page last |
+
+Click a visible word to hear it alone and see how it is pronounced.
+
+## The lector
+
+Pocket TTS, on this machine. The accent belongs to the voice, so choosing British or
+American changes both the voices and the pronunciation shown (`espeak-ng`). "Create
+audio" makes one file per step and then one per word; the text can be used meanwhile. It
+goes on when you close the page. A long speech takes a few minutes, once per voice.
+
+He reads, he does not perform. For Chaplin's anger, watch Chaplin.
+
+## Files
+
+Texts are often somebody's copyright, so they stay out of this repository:
+
+```text
+~/Data/qreep/bymyheart/
+├── texts/<name>.json            one text
+└── audio/<model>/<voice>/       one .ogg per step or word, named by the MD5 of the words
+```
+
+In a text file, `passages` is a list of strings; a line break inside one makes it verse.
+`say` fixes a word the lector gets wrong: `{"Hynkel": "Hinkle"}`, then Create audio again.
+
+`tools/bymyheart/bymyheart` does the file work, and is useful alone:
+
+```bash
+tools/bymyheart/bymyheart import-logseq "Page name" --title "Title" --author "Author"
+tools/bymyheart/bymyheart speak the-final-speech
+```
+
+## Not here yet
+
+- Progress is not saved: which passages you know, what you peeked at, tomorrow's recital.
+- Recording yourself and comparing.
+- The lector whispering the next line when you are stuck.

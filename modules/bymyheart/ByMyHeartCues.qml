@@ -1,0 +1,86 @@
+import QtQuick
+
+// What is left of the text at each stage. No Quickshell in here, so qmltestrunner can
+// load it: tests/tst_bymyheart_cues.qml.
+QtObject {
+    id: rootByMyHeartCues
+
+    readonly property var stages: ["Read", "Thin", "Letters", "First words", "Nothing"]
+
+    // Every word of a passage in order. `step` is the sentence or line it belongs to,
+    // `place` its number in there. A dash is a word that is never asked for.
+    function words(steps) {
+        const found = [];
+
+        steps.forEach((step, index) => {
+            let place = 0;
+            for (const text of String(step.text || step).split(/\s+/).filter(part => part.length > 0)) {
+                const spoken = firstLetter(text) >= 0;
+                found.push({ text: text, step: index, place: spoken ? place : -1, spoken: spoken });
+                if (spoken)
+                    place += 1;
+            }
+        });
+        return found;
+    }
+
+    // What the page lays out: the words, and in a poem an empty full-width cell between
+    // two lines, which pushes the next word to a new row. Its number is -1.
+    function cells(words, verse) {
+        const found = [];
+
+        words.forEach((word, index) => {
+            if (verse && index > 0 && words[index - 1].step !== word.step)
+                found.push({ number: -1, word: { text: "", step: word.step, place: -1, spoken: false } });
+            found.push({ number: index, word: word });
+        });
+        return found;
+    }
+
+    // "full", "letter", "gap" (hidden, its place is drawn) or "none" (hidden, no trace).
+    // `round` picks which words the thin stage takes, so a second try has other holes.
+    function look(word, index, stage, round) {
+        if (stage <= 0)
+            return "full";
+        if (stage === 1)
+            return !word.spoken || word.place === 0 || scatter(index, round) >= 0.5 ? "full" : "gap";
+        if (stage === 2)
+            return word.spoken ? "letter" : "full";
+        if (stage === 3)
+            return word.place === 0 ? "full" : word.spoken ? "gap" : "none";
+        return "none";
+    }
+
+    // The first letter with anything before it, such as an opening quote.
+    function letter(text) {
+        return String(text).slice(0, firstLetter(text) + 1) || String(text);
+    }
+
+    // Where the first letter or digit is, or -1. QML has no \p{L}: a letter is what has
+    // a capital, which holds for every language the lector reads.
+    function firstLetter(text) {
+        return Array.from(String(text)).findIndex(sign => sign.toLowerCase() !== sign.toUpperCase() || (sign >= "0" && sign <= "9"));
+    }
+
+    // 0..1, the same every time for the same word and round.
+    function scatter(index, round) {
+        const value = Math.sin((index + 1) * 12.9898 + (round + 1) * 78.233) * 43758.5453;
+
+        return value - Math.floor(value);
+    }
+
+    // The next word a stuck reciter needs in this step, or -1.
+    function nextHidden(words, step, stage, round, revealed) {
+        for (let index = 0; index < words.length; index += 1) {
+            const word = words[index];
+            if (word.step === step && word.spoken && !revealed[index] && look(word, index, stage, round) !== "full")
+                return index;
+        }
+        return -1;
+    }
+
+    // Dots on a gentle wave, as fractions of the width and the height.
+    function wavePoint(at, count) {
+        return { x: count < 2 ? 0.5 : at / (count - 1), y: 0.5 - Math.sin(at * 1.15 + 0.6) * 0.5 };
+    }
+}

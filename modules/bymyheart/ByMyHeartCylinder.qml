@@ -1,0 +1,161 @@
+import QtQuick
+
+// The text on its drum. The passage you learn is in front, the one before rolls away
+// over the top, the next one waits below. Going to another passage turns the drum.
+Item {
+    id: rootByMyHeartCylinder
+
+    required property QtObject st
+    required property QtObject cues
+    property var text: null
+    property int passage: 0
+    property int stage: 0
+    property int round: 0
+    property int at: 0
+    property int cursor: -1
+    property int spokenStep: -1
+    property var revealed: ({})
+
+    readonly property int count: text ? text.passages.length : 0
+    property real turn: passage
+    // Natural heights, filled in as passages are made.
+    property var heights: []
+    readonly property real frontHeight: heights[passage] || 0
+    // A passage taller than the flat part is rolled through it.
+    readonly property real tallest: height - st.drumEdge * 2
+    readonly property real slack: Math.max(0, (frontHeight - tallest) / 2)
+    property real pan: 0
+    property real wheel: 0
+
+    signal wordClicked(int index, string word, Item item)
+    signal passagePicked(int index)
+
+    clip: true
+
+    Behavior on turn {
+        // Opening a text is not a journey.
+        enabled: rootByMyHeartCylinder.text !== null
+
+        NumberAnimation {
+            duration: rootByMyHeartCylinder.st.turnDuration
+            easing.type: Easing.OutBack
+            easing.overshoot: 0.7
+        }
+    }
+
+    Behavior on pan {
+        NumberAnimation {
+            duration: 420
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    onPassageChanged: pan = slack
+    onSlackChanged: pan = slack
+    onAtChanged: follow(at)
+    onSpokenStepChanged: follow(spokenStep)
+
+    // Keeps the step you are at on the flat part. `pan` is +slack at the first row.
+    function follow(step) {
+        const item = passages.itemAt(passage)?.item;
+
+        if (slack === 0 || !item || step < 0)
+            return;
+        pan = Math.max(-slack, Math.min(slack, frontHeight / 2 - item.stepMiddle(step)));
+    }
+
+    function measured(index, value) {
+        if (heights[index] === value)
+            return;
+        const next = heights.slice();
+
+        while (next.length < count)
+            next.push(0);
+        next[index] = value;
+        heights = next;
+    }
+
+    onTextChanged: {
+        if (heights.length !== count)
+            heights = Array(count).fill(0);
+    }
+
+    ByMyHeartDrum {
+        id: shape
+
+        half: rootByMyHeartCylinder.height / 2
+        roundest: rootByMyHeartCylinder.st.drumRadius
+        flat: {
+            const base = Math.max(0, Math.min(rootByMyHeartCylinder.count - 1, Math.floor(rootByMyHeartCylinder.turn)));
+            const part = Math.max(0, Math.min(1, rootByMyHeartCylinder.turn - base));
+            const front = index => Math.min(rootByMyHeartCylinder.tallest, rootByMyHeartCylinder.heights[index] || 0) / 2;
+
+            return front(base) * (1 - part) + front(Math.min(rootByMyHeartCylinder.count - 1, base + 1)) * part;
+        }
+    }
+
+    WheelHandler {
+        onWheel: event => {
+            const root = rootByMyHeartCylinder;
+
+            // First through a tall passage, then on to the next one.
+            if (root.slack > 0 && ((event.angleDelta.y < 0 && root.pan > -root.slack) || (event.angleDelta.y > 0 && root.pan < root.slack))) {
+                root.pan = Math.max(-root.slack, Math.min(root.slack, root.pan + event.angleDelta.y * 0.8));
+                root.wheel = 0;
+                return;
+            }
+            root.wheel += event.angleDelta.y;
+            if (Math.abs(root.wheel) >= 120) {
+                root.passagePicked(root.passage - Math.sign(root.wheel));
+                root.wheel = 0;
+            }
+        }
+    }
+
+    Repeater {
+        id: passages
+
+        // The number, so a sentence that just got its audio does not rebuild the drum.
+        model: rootByMyHeartCylinder.count
+
+        Loader {
+            id: slot
+
+            required property int index
+            readonly property bool front: index === rootByMyHeartCylinder.passage
+
+            width: rootByMyHeartCylinder.width
+            active: Math.abs(index - rootByMyHeartCylinder.passage) <= 1 || Math.abs(index - rootByMyHeartCylinder.turn) <= 1.2
+            asynchronous: !front
+            z: front ? 1 : 0
+
+            sourceComponent: ByMyHeartPassage {
+                width: slot.width
+                st: rootByMyHeartCylinder.st
+                cues: rootByMyHeartCylinder.cues
+                steps: rootByMyHeartCylinder.text ? rootByMyHeartCylinder.text.passages[slot.index] || [] : []
+                verseText: rootByMyHeartCylinder.text ? rootByMyHeartCylinder.text.verse === true : false
+                // What you said is a cue and stays readable. What comes next is not given away.
+                stage: slot.index < rootByMyHeartCylinder.passage ? 0 : rootByMyHeartCylinder.stage
+                round: rootByMyHeartCylinder.round
+                cursor: slot.front ? rootByMyHeartCylinder.cursor : -1
+                spokenStep: slot.front ? rootByMyHeartCylinder.spokenStep : -1
+                revealed: slot.front ? rootByMyHeartCylinder.revealed : ({})
+                front: slot.front
+                drum: shape
+                view: rootByMyHeartCylinder.height / 2
+                middle: shape.middle(slot.index, rootByMyHeartCylinder.turn, rootByMyHeartCylinder.heights, rootByMyHeartCylinder.st.passageGap) + rootByMyHeartCylinder.pan
+                light: 0.55 + 0.45 * Math.max(0, 1 - Math.abs(slot.index - rootByMyHeartCylinder.turn))
+
+                onImplicitHeightChanged: rootByMyHeartCylinder.measured(slot.index, implicitHeight)
+                Component.onCompleted: rootByMyHeartCylinder.measured(slot.index, implicitHeight)
+                onWordClicked: (index, word, item) => {
+                    if (slot.front)
+                        rootByMyHeartCylinder.wordClicked(index, word, item);
+                    else
+                        rootByMyHeartCylinder.passagePicked(slot.index);
+                }
+            }
+        }
+    }
+}

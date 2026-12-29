@@ -1,0 +1,555 @@
+import QtQuick
+import "../../components"
+
+// Everything on the page: the library, or one text with its lector. No Quickshell in
+// here, so it can be drawn with made-up data.
+FocusScope {
+    id: rootByMyHeartBody
+
+    required property QtObject st
+    required property QtObject service
+    required property QtObject lector
+    required property QreepEntrance entrance
+    // Playback speed in percent, as the settings keep it.
+    property string speed: "100"
+
+    readonly property var text: service.text
+    readonly property var steps: text ? text.passages[Math.min(service.passage, text.passages.length - 1)] : []
+    readonly property var words: cues.words(steps)
+    // The next word you owe in this step, or -1.
+    readonly property int cursor: service.stage > 0 ? cues.nextHidden(words, at, service.stage, round, revealed) : -1
+    readonly property bool voiced: steps.length > 0 && steps.every(step => step.audio.length > 0)
+    property int at: 0
+    property int round: 0
+    property var revealed: ({})
+    property bool voicesOpen: false
+    property Item wordItem: null
+
+    signal closeRequested
+    signal speedPicked(string speed)
+
+    focus: true
+
+    ByMyHeartCues {
+        id: cues
+    }
+
+    Connections {
+        target: rootByMyHeartBody.service
+
+        function onPassageChanged() {
+            rootByMyHeartBody.startOver();
+        }
+
+        function onStageChanged() {
+            rootByMyHeartBody.startOver();
+        }
+
+        function onSampleReady(audio) {
+            rootByMyHeartBody.lector.sayOnce(audio);
+        }
+
+        function onWordReady(audio) {
+            rootByMyHeartBody.lector.sayOnce(audio);
+        }
+    }
+
+    function voiceName(voice) {
+        return voice.split("_").map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+    }
+
+    function startOver() {
+        lector.stop();
+        closeWord();
+        at = 0;
+        revealed = {};
+    }
+
+    function closeWord() {
+        service.word = null;
+        wordItem = null;
+    }
+
+    function goTo(index) {
+        if (text && index >= 0 && index < text.passages.length)
+            service.passage = index;
+    }
+
+    // The same stage again takes other words.
+    function setStage(stage) {
+        if (stage === service.stage) {
+            round += 1;
+            startOver();
+        } else {
+            service.stage = stage;
+        }
+    }
+
+    function read(mode) {
+        if (lector.mode === mode) {
+            lector.stop();
+            return;
+        }
+        if (!voiced)
+            return;
+        closeWord();
+        lector.steps = steps;
+        lector.start(mode, 0);
+    }
+
+    function uncover(index, how) {
+        const next = Object.assign({}, revealed);
+
+        next[index] = how;
+        revealed = next;
+    }
+
+    // "I said it": the step appears, so you can compare, and the next one is due.
+    function stepDone() {
+        if (service.stage === 0 || at >= steps.length) {
+            goTo(service.passage + 1);
+            return;
+        }
+        const next = Object.assign({}, revealed);
+        words.forEach((word, index) => {
+            if (word.step === at && !next[index])
+                next[index] = true;
+        });
+        revealed = next;
+        at += 1;
+    }
+
+    function stepBack() {
+        if (at === 0)
+            return;
+        const next = Object.assign({}, revealed);
+        at -= 1;
+        words.forEach((word, index) => {
+            if (word.step >= at)
+                delete next[index];
+        });
+        revealed = next;
+    }
+
+    function peek() {
+        if (cursor >= 0)
+            uncover(cursor, "peek");
+    }
+
+    // The innermost thing closes first.
+    function closeInnermost() {
+        if (service.word)
+            closeWord();
+        else if (voicesOpen)
+            voicesOpen = false;
+        else if (lector.active)
+            lector.stop();
+        else if (service.adding)
+            service.adding = false;
+        else if (text)
+            service.leave();
+        else
+            closeRequested();
+        forceActiveFocus();
+    }
+
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_Escape) {
+            closeInnermost();
+        } else if (service.adding || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+            return;
+        } else if (!text) {
+            if (event.key === Qt.Key_Down)
+                library.move(1);
+            else if (event.key === Qt.Key_Up)
+                library.move(-1);
+            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                library.openSelected();
+            else
+                return;
+        } else if (event.key === Qt.Key_Left) {
+            goTo(service.passage - 1);
+        } else if (event.key === Qt.Key_Right) {
+            goTo(service.passage + 1);
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Down) {
+            stepDone();
+        } else if (event.key === Qt.Key_Up) {
+            stepBack();
+        } else if (event.key === Qt.Key_P) {
+            peek();
+        } else if (event.key === Qt.Key_Space) {
+            if (lector.active)
+                lector.stop();
+            else
+                read("listen");
+        } else if (event.key === Qt.Key_E) {
+            read("echo");
+        } else if (event.key === Qt.Key_T) {
+            read("together");
+        } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_5) {
+            setStage(event.key - Qt.Key_1);
+        } else {
+            return;
+        }
+        event.accepted = true;
+    }
+
+    // A click on nothing closes what is open on top.
+    MouseArea {
+        anchors.fill: parent
+        onClicked: {
+            rootByMyHeartBody.closeWord();
+            rootByMyHeartBody.voicesOpen = false;
+            rootByMyHeartBody.forceActiveFocus();
+        }
+    }
+
+    ByMyHeartLibrary {
+        id: library
+
+        anchors.fill: parent
+        anchors.bottomMargin: 40
+        visible: !rootByMyHeartBody.text
+        st: rootByMyHeartBody.st
+        service: rootByMyHeartBody.service
+        entrance: rootByMyHeartBody.entrance
+    }
+
+    Item {
+        id: reader
+
+        anchors.fill: parent
+        visible: rootByMyHeartBody.text !== null
+
+        Column {
+            width: parent.width - voicePill.width - 40
+            opacity: rootByMyHeartBody.entrance.shown(0)
+            transform: Translate {
+                y: rootByMyHeartBody.entrance.rise(0)
+            }
+
+            Text {
+                width: parent.width
+                text: rootByMyHeartBody.text ? rootByMyHeartBody.text.title : ""
+                textFormat: Text.PlainText
+                color: rootByMyHeartBody.st.textColor
+                font.pixelSize: rootByMyHeartBody.st.titlePixelSize
+                font.weight: Font.Light
+                elide: Text.ElideRight
+            }
+
+            Text {
+                width: parent.width
+                text: rootByMyHeartBody.text ? rootByMyHeartBody.text.author : ""
+                textFormat: Text.PlainText
+                color: rootByMyHeartBody.st.faintColor
+                font.pixelSize: 14
+                elide: Text.ElideRight
+            }
+        }
+
+        QyButton {
+            id: voicePill
+
+            anchors.right: parent.right
+            y: 6
+            tokens: rootByMyHeartBody.st.look
+            text: rootByMyHeartBody.text ? "read by " + rootByMyHeartBody.voiceName(rootByMyHeartBody.text.voice) : ""
+            checked: rootByMyHeartBody.voicesOpen
+            opacity: rootByMyHeartBody.entrance.shown(0)
+            onClicked: rootByMyHeartBody.voicesOpen = !rootByMyHeartBody.voicesOpen
+        }
+
+        ByMyHeartCylinder {
+            id: cylinder
+
+            anchors.top: parent.top
+            anchors.bottom: controls.top
+            anchors.topMargin: 84
+            anchors.bottomMargin: 6
+            width: parent.width
+            opacity: rootByMyHeartBody.entrance.shown(1)
+            transform: Translate {
+                y: rootByMyHeartBody.entrance.rise(1)
+            }
+            st: rootByMyHeartBody.st
+            cues: cues
+            text: rootByMyHeartBody.text
+            passage: rootByMyHeartBody.service.passage
+            stage: rootByMyHeartBody.service.stage
+            round: rootByMyHeartBody.round
+            at: rootByMyHeartBody.at
+            cursor: rootByMyHeartBody.cursor
+            spokenStep: rootByMyHeartBody.lector.active && rootByMyHeartBody.lector.phase !== "count" ? rootByMyHeartBody.lector.step : -1
+            revealed: rootByMyHeartBody.revealed
+
+            onPassagePicked: index => rootByMyHeartBody.goTo(index)
+            onWordClicked: (index, word, item) => {
+                const body = rootByMyHeartBody;
+
+                if (cues.look(body.words[index], index, body.service.stage, body.round) !== "full" && !body.revealed[index]) {
+                    body.uncover(index, "peek");
+                    return;
+                }
+                body.lector.stop();
+                body.voicesOpen = false;
+                body.wordItem = item;
+                body.service.askWord(word);
+            }
+        }
+
+        Column {
+            id: controls
+
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 20
+            opacity: rootByMyHeartBody.entrance.shown(2)
+            transform: Translate {
+                y: rootByMyHeartBody.entrance.rise(2)
+            }
+
+            // One line that says what is going on, and nothing when nothing is.
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                height: 26
+                text: {
+                    const lector = rootByMyHeartBody.lector;
+
+                    if (rootByMyHeartBody.service.error.length > 0)
+                        return "";
+                    if (lector.phase === "count")
+                        return String(lector.countdown);
+                    if (lector.phase === "yours")
+                        return "your turn";
+                    return "";
+                }
+                color: rootByMyHeartBody.st.accentColor
+                font.pixelSize: 20
+                font.weight: Font.Light
+            }
+
+            ByMyHeartWave {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: count > 1
+                st: rootByMyHeartBody.st
+                cues: cues
+                count: rootByMyHeartBody.text ? rootByMyHeartBody.text.passages.length : 0
+                current: rootByMyHeartBody.service.passage
+                reveal: rootByMyHeartBody.entrance.reveal(2)
+                onPicked: index => rootByMyHeartBody.goTo(index)
+            }
+
+            QySegmented {
+                anchors.horizontalCenter: parent.horizontalCenter
+                tokens: rootByMyHeartBody.st.look
+                options: cues.stages
+                current: cues.stages[rootByMyHeartBody.service.stage]
+                onPicked: option => rootByMyHeartBody.setStage(cues.stages.indexOf(option))
+            }
+
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 10
+
+                Repeater {
+                    model: [["listen", "Listen"], ["echo", "Echo"], ["together", "Together"]]
+
+                    QyButton {
+                        required property var modelData
+
+                        visible: rootByMyHeartBody.voiced
+                        tokens: rootByMyHeartBody.st.look
+                        text: modelData[1]
+                        checked: rootByMyHeartBody.lector.mode === modelData[0]
+                        onClicked: rootByMyHeartBody.read(modelData[0])
+                    }
+                }
+
+                QySegmented {
+                    visible: rootByMyHeartBody.voiced
+                    tokens: rootByMyHeartBody.st.look
+                    options: ["70 %", "85 %", "100 %"]
+                    current: rootByMyHeartBody.speed + " %"
+                    onPicked: option => rootByMyHeartBody.speedPicked(option.replace(" %", ""))
+                }
+
+                // Shown until the whole text has a voice; it fills while he records.
+                Rectangle {
+                    id: create
+
+                    readonly property bool busy: rootByMyHeartBody.service.speaking && rootByMyHeartBody.service.total > 0 && rootByMyHeartBody.service.made < rootByMyHeartBody.service.total
+
+                    visible: rootByMyHeartBody.text !== null && rootByMyHeartBody.text.spoken < rootByMyHeartBody.text.sentences
+                    width: createText.implicitWidth + 40
+                    height: rootByMyHeartBody.st.look.buttonHeight
+                    radius: rootByMyHeartBody.st.look.controlRadius
+                    color: createMouse.containsMouse && !busy ? rootByMyHeartBody.st.look.hoverColor : rootByMyHeartBody.st.look.selectedColor
+                    clip: true
+
+                    Rectangle {
+                        width: create.busy ? parent.width * rootByMyHeartBody.service.made / rootByMyHeartBody.service.total : 0
+                        height: parent.height
+                        radius: parent.radius
+                        color: Qt.alpha(rootByMyHeartBody.st.accentColor, 0.3)
+
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: 400
+                            }
+                        }
+                    }
+
+                    Text {
+                        id: createText
+
+                        anchors.centerIn: parent
+                        text: !rootByMyHeartBody.service.speaking ? "Create audio" : create.busy && rootByMyHeartBody.service.made > 0 ? rootByMyHeartBody.service.made + " of " + rootByMyHeartBody.service.total : "waking the lector…"
+                        color: rootByMyHeartBody.st.accentColor
+                        font.pixelSize: rootByMyHeartBody.st.look.bodyPixelSize
+                    }
+
+                    MouseArea {
+                        id: createMouse
+
+                        anchors.fill: parent
+                        enabled: !rootByMyHeartBody.service.speaking
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: rootByMyHeartBody.service.createAudio()
+                    }
+                }
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–5  fade      ← →  passage" : "enter  said it      p  peek      ↑  back"
+                color: rootByMyHeartBody.st.faintColor
+                font.pixelSize: 12
+            }
+        }
+
+        // --- on top of the text ---------------------------------------------------------
+        Rectangle {
+            id: wordCard
+
+            readonly property var word: rootByMyHeartBody.service.word
+            readonly property point below: visible && rootByMyHeartBody.wordItem ? rootByMyHeartBody.wordItem.mapToItem(reader, 0, rootByMyHeartBody.wordItem.height) : Qt.point(0, 0)
+
+            visible: word !== null && rootByMyHeartBody.wordItem !== null
+            x: Math.max(0, Math.min(reader.width - width, below.x - 18))
+            y: below.y
+            width: wordColumn.width + 40
+            height: wordColumn.height + 28
+            radius: 20
+            color: rootByMyHeartBody.st.popupColor
+
+            // Clicking the card says it again, and does not fall through to the text.
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (wordCard.word.audio)
+                        rootByMyHeartBody.lector.sayOnce(wordCard.word.audio);
+                }
+            }
+
+            Column {
+                id: wordColumn
+
+                anchors.centerIn: parent
+                spacing: 2
+
+                Text {
+                    text: wordCard.word ? wordCard.word.word : ""
+                    textFormat: Text.PlainText
+                    color: rootByMyHeartBody.st.textColor
+                    font.pixelSize: 24
+                    font.weight: Font.Light
+                }
+
+                Text {
+                    visible: text.length > 0
+                    text: wordCard.word && wordCard.word.ipa ? "/" + wordCard.word.ipa + "/" : ""
+                    textFormat: Text.PlainText
+                    color: rootByMyHeartBody.st.accentColor
+                    font.pixelSize: 18
+                }
+
+                Text {
+                    text: wordCard.word && wordCard.word.audio ? "click to hear it again" : "getting the voice…"
+                    color: rootByMyHeartBody.st.faintColor
+                    font.pixelSize: 12
+                }
+            }
+        }
+
+        Rectangle {
+            visible: rootByMyHeartBody.voicesOpen && rootByMyHeartBody.text !== null
+            anchors.right: parent.right
+            y: voicePill.y + voicePill.height + 10
+            width: 380
+            height: voiceColumn.height + 44
+            radius: 24
+            color: rootByMyHeartBody.st.popupColor
+
+            MouseArea {
+                anchors.fill: parent
+            }
+
+            Column {
+                id: voiceColumn
+
+                anchors.centerIn: parent
+                width: parent.width - 44
+                spacing: 16
+
+                QySegmented {
+                    tokens: rootByMyHeartBody.st.look
+                    options: rootByMyHeartBody.service.accents.map(entry => entry.label)
+                    current: rootByMyHeartBody.text ? rootByMyHeartBody.text.accentLabel : ""
+                    onPicked: option => rootByMyHeartBody.service.setVoice("--accent", rootByMyHeartBody.service.accents.find(entry => entry.label === option).id)
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 8
+
+                    Repeater {
+                        model: rootByMyHeartBody.text ? rootByMyHeartBody.text.voices : []
+
+                        QyButton {
+                            required property string modelData
+
+                            tokens: rootByMyHeartBody.st.look
+                            text: rootByMyHeartBody.voiceName(modelData)
+                            checked: rootByMyHeartBody.text !== null && rootByMyHeartBody.text.voice === modelData
+                            onClicked: rootByMyHeartBody.service.setVoice("--voice", modelData)
+                        }
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: "Pick a voice and it reads you the first line. The first time, that takes a few seconds."
+                    color: rootByMyHeartBody.st.faintColor
+                    font.pixelSize: 12
+                }
+            }
+        }
+    }
+
+    Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: rootByMyHeartBody.text ? 78 : parent.height - 26
+        width: parent.width
+        horizontalAlignment: Text.AlignHCenter
+        visible: text.length > 0
+        text: rootByMyHeartBody.service.error
+        textFormat: Text.PlainText
+        color: rootByMyHeartBody.st.errorColor
+        font.pixelSize: 14
+        elide: Text.ElideRight
+    }
+}

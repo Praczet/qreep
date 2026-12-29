@@ -1,0 +1,225 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Asks tools/bymyheart/bymyheart for the texts and their audio. The tool owns the files;
+// this only remembers what is open and where you are in it.
+QtObject {
+    id: rootByMyHeartService
+
+    readonly property string tool: Quickshell.shellDir + "/tools/bymyheart/bymyheart"
+
+    property var texts: []
+    property var accents: []
+    property var text: null
+    property int passage: 0
+    property int stage: 0
+    property string error: ""
+    property bool adding: false
+
+    // The lector at work: how many sentences are ready.
+    readonly property bool speaking: speaker.running
+    property int made: 0
+    property int total: 0
+
+    // {word, ipa, audio}; the pronunciation comes first, the audio a little later.
+    property var word: null
+
+    signal added
+    signal sampleReady(string audio)
+    signal wordReady(string audio)
+
+    // One question at a time, in order.
+    property var queue: []
+
+    property Process asker: Process {
+        property var job: null
+
+        stdinEnabled: true
+        stdout: StdioCollector {
+            id: answer
+        }
+        stderr: StdioCollector {
+            id: complaint
+        }
+        onStarted: {
+            if (job.input)
+                write(job.input);
+            stdinEnabled = false;
+        }
+        onExited: code => {
+            const done = job;
+
+            if (code === 0) {
+                rootByMyHeartService.error = "";
+                done.then(JSON.parse(answer.text));
+            } else {
+                rootByMyHeartService.error = complaint.text.trim() || "bymyheart stopped with exit " + code;
+            }
+            Qt.callLater(rootByMyHeartService.next);
+        }
+    }
+
+    property Process speaker: Process {
+        property bool sample: false
+        property string slug: ""
+
+        stdout: SplitParser {
+            onRead: line => {
+                const step = JSON.parse(line);
+
+                if (speaker.sample) {
+                    if (step.done === step.total)
+                        rootByMyHeartService.show(speaker.slug, () => rootByMyHeartService.sampleReady(rootByMyHeartService.text.passages[0][0].audio));
+                    return;
+                }
+                rootByMyHeartService.made = step.done;
+                rootByMyHeartService.total = step.total;
+                if (step.audio)
+                    rootByMyHeartService.show(speaker.slug, null);
+            }
+        }
+        stderr: StdioCollector {
+            id: speakerComplaint
+        }
+        onExited: code => {
+            // 143 and 15: stopped on purpose, for another voice.
+            if (code !== 0 && code !== 143 && code !== 15)
+                rootByMyHeartService.error = speakerComplaint.text.trim() || "The lector stopped with exit " + code;
+            if (rootByMyHeartService.afterSpeaker) {
+                const then = rootByMyHeartService.afterSpeaker;
+                rootByMyHeartService.afterSpeaker = null;
+                Qt.callLater(then);
+            }
+        }
+    }
+    property var afterSpeaker: null
+
+    property Process wordAsker: Process {
+        property string wanted: ""
+
+        stdout: SplitParser {
+            onRead: line => {
+                const found = JSON.parse(line);
+
+                if (!rootByMyHeartService.word || rootByMyHeartService.word.asked !== wordAsker.wanted)
+                    return;
+                rootByMyHeartService.word = Object.assign({ asked: wordAsker.wanted }, found);
+                if (found.audio)
+                    rootByMyHeartService.wordReady(found.audio);
+            }
+        }
+        onExited: {
+            // Another word was clicked meanwhile.
+            if (rootByMyHeartService.word && rootByMyHeartService.word.asked !== wanted)
+                Qt.callLater(rootByMyHeartService.startWord);
+        }
+    }
+
+    function ask(args, then, input) {
+        queue = queue.concat([{ args: args, then: then, input: input || "" }]);
+        next();
+    }
+
+    function next() {
+        if (asker.running || queue.length === 0)
+            return;
+        asker.job = queue[0];
+        queue = queue.slice(1);
+        asker.command = [tool].concat(asker.job.args);
+        asker.stdinEnabled = true;
+        asker.running = true;
+    }
+
+    function refresh() {
+        ask(["list"], found => {
+            texts = found.texts;
+            accents = found.accents;
+        });
+    }
+
+    function show(slug, then) {
+        // Many sentences can finish before one answer: ask once for all of them.
+        if (!then && queue.some(job => job.args[0] === "show" && job.args[1] === slug))
+            return;
+        ask(["show", slug], found => {
+            if (text && text.slug === slug)
+                text = found;
+            if (then)
+                then();
+        });
+    }
+
+    function open(slug) {
+        ask(["show", slug], found => {
+            if (!text || text.slug !== found.slug) {
+                passage = 0;
+                stage = 0;
+            }
+            text = found;
+        });
+    }
+
+    function leave() {
+        text = null;
+        word = null;
+        refresh();
+    }
+
+    function add(title, author, accent, body) {
+        ask(["add", "--title", title, "--author", author, "--accent", accent], found => {
+            adding = false;
+            added();
+            refresh();
+            open(found.slug);
+        }, body);
+    }
+
+    // A new voice reads the first sentence, so you hear whom you picked.
+    function setVoice(option, value) {
+        whenQuiet(() => ask(["set", text.slug, option, value], found => {
+            text = found;
+            startSpeaker(true);
+        }));
+    }
+
+    function createAudio() {
+        whenQuiet(() => {
+            made = text.spoken;
+            total = text.sentences;
+            startSpeaker(false);
+        });
+    }
+
+    function startSpeaker(sample) {
+        speaker.sample = sample;
+        speaker.slug = text.slug;
+        speaker.command = [tool, "speak", text.slug].concat(sample ? ["--sample"] : []);
+        speaker.running = true;
+    }
+
+    function whenQuiet(then) {
+        if (!speaker.running) {
+            then();
+            return;
+        }
+        afterSpeaker = then;
+        speaker.signal(15);
+    }
+
+    function askWord(asked) {
+        word = { asked: asked, word: asked, ipa: "", audio: "" };
+        if (wordAsker.running)
+            wordAsker.signal(15);
+        else
+            startWord();
+    }
+
+    function startWord() {
+        if (!word || !text || wordAsker.running)
+            return;
+        wordAsker.wanted = word.asked;
+        wordAsker.command = [tool, "word", text.slug, "--", word.asked];
+        wordAsker.running = true;
+    }
+}
