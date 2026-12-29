@@ -63,6 +63,21 @@ QtObject {
         return said ? [].concat(said) : null;
     }
 
+    // The history as it is approved: with lines that nobody typed, always at the same places,
+    // and without some that somebody did. The arrow keys still know the real one.
+    function approved(history, voice) {
+        const own = voice?.history ?? {};
+        const planted = own.planted ?? [];
+        const lines = [];
+
+        history.forEach((line, index) => {
+            lines.push((own.removed ?? []).indexOf(line.toLowerCase()) >= 0 ? own.gap ?? "" : line);
+            if (index % 3 === 0 && planted.length > 0)
+                lines.push(planted[index / 3 % planted.length]);
+        });
+        return own.last ? lines.concat(own.last) : lines;
+    }
+
     // The command at the front, "tree ff" before "trees": { command, rest }, or null.
     function find(commands, words) {
         for (const count of [2, 1]) {

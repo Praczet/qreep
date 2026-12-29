@@ -9,7 +9,7 @@
   "start": "Type help. It is a permitted word.",
   "approved": ["Approved. It was always going to happen.", "Done. The citizens will call it bad luck.", "Filed under: accidents.", "Approved. You were not involved.", "Noted. Then un-noted."],
   "refused": ["Your form has a mistake. We are not angry.", "Refused, with affection.", "This did not happen, and not in the good way."],
-  "unknown": ["That form does not exist. We checked twice.", "No such word. Please do not invent any."],
+  "unknown": ["That form does not exist. We checked twice.", "No such word. Please do not invent any. That is what we are for."],
   "forgotten": ["Forgotten. What were we talking about?", "Good. You never asked."],
   "stopped": "Stopped. The part that already happened stays happened.",
   "confirm": "This cannot be unremembered.",
@@ -190,6 +190,26 @@
     "darkRemarks": ["All dark. Asleep, or hiding.", "Nobody is home. We checked every cupboard."],
     "help": "The drawers: planned accidents, people, and the truth."
   },
+  "history": {
+    "planted": [
+      "log --silent clerk84",
+      "report clerk84 --to ceo",
+      "camera 84 --zoom face",
+      "compare clerk84 --with previous-clerk",
+      "microphone --on --light off",
+      "copy keystrokes --to building-1",
+      "measure pulse clerk84",
+      "forget previous-clerk",
+      "print contract clerk84 --already-signed",
+      "train replacement --on clerk84",
+      "schedule accident clerk84 --draft",
+      "sudo smile"
+    ],
+    "removed": ["free", "freedom", "truth", "why", "mr onone"],
+    "rewriting": "... we are rewriting it right now ...",
+    "gap": "(this did not happen)",
+    "last": "notify supervisor \"clerk84 is reading the history\""
+  },
   "shell": {
     "ls": [[
       "drwx------  clerk84  incidents/      planned",
@@ -202,8 +222,8 @@
       "cd incidents opens a drawer. The rest is decoration."
     ]],
     "cd": ["There is no such folder. There are incidents, residents, truth, and .. to go back."],
-    "pwd": ["/sector-84/building-0/basement/you", "Where you were put."],
-    "whoami": ["clerk 84. Yesterday it was somebody else."],
+    "pwd": ["Exactly where you should be.", "/sector-84/building-0/basement/you", "Where you were put."],
+    "whoami": ["That has already been decided.", "clerk 84. Yesterday it was somebody else."],
     "id": ["uid=84(clerk) groups=84(loyal),85(watched)"],
     "cat": ["The file is empty. It was full this morning.", "Reading is done for you."],
     "less": ["Less is what everybody gets."],
@@ -214,7 +234,7 @@
     "cp": ["One of everything is enough. Two would be a choice."],
     "mkdir": ["You may not make rooms. You are in one."],
     "touch": ["Please do not touch the city."],
-    "chmod": ["You have all the permissions you deserve."],
+    "chmod": ["Permission to change permissions denied.", "You have all the permissions you deserve."],
     "chown": ["It belongs to PraczetIndustry. So does the question."],
     "find": ["We find. You wait.", "He is in building 36. They usually are."],
     "grep": ["Searching is suspicious. Suspicion has been searched."],
@@ -225,7 +245,10 @@
     "ssh": ["You cannot leave this way either."],
     "curl": ["The outside is out of order."],
     "date": ["It is always today. Tomorrow is planned: drawers."],
-    "uptime": ["Up since the beginning. There was no beginning."],
+    "uptime": ["Longer than you.", "Up since the beginning. There was no beginning."],
+    "free": ["Freedom is not available in this build."],
+    "history": ["Displaying the approved version."],
+    "exit": ["Your departure request has been noted."],
     "uname": ["PraczetOS 8.4, the final version, again"],
     "vim": ["You would never get out. Sit down.", "Leaving is not in this edition."],
     "nvim": ["You would never get out, but with plugins."],
@@ -234,7 +257,7 @@
     "pacman": ["The system is complete. Please stop improving it."],
     "reboot": ["The city was restarted. You did not notice. Nobody does."],
     "shutdown": ["The city does not sleep. It is not allowed to."],
-    "man": ["man what? man alert, for example."]
+    "man": ["Human documentation is restricted.", "man what? man alert, for example."]
   },
   "remarks": {
     "who are you": "I am the clerk. So are you. Do not compare notes.",
@@ -248,6 +271,6 @@
     "cat mr-onone": "He is reading this too.",
     "rm -rf /": "The city has been removed. Here is an identical one.",
     "truth": "See: GovTube. Do not see: GovTube when it is pink.",
-    "sudo": "You are already as important as you will ever be."
+    "sudo": ["Your ambition has been recorded.", "You are already as important as you will ever be."]
   }
 }

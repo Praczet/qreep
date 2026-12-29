@@ -69,6 +69,14 @@ TestCase {
         compare(place("/etc"), null);
     }
 
+    function test_the_approved_history() {
+        const own = { history: { planted: ["log", "report"], removed: ["free"], gap: "(no)", last: "notify" } };
+
+        compare(grammar.approved(["ls", "Free", "pwd", "ps", "top"], own), ["ls", "log", "(no)", "pwd", "ps", "report", "top", "notify"]);
+        compare(grammar.approved(["ls"], own), ["ls", "log", "notify"]);
+        compare(grammar.approved(["ls", "free"], null), ["ls", "free"]);
+    }
+
     function test_the_effect() {
         const effect = line => { const found = grammar.find(commands, grammar.meant(line).words); return grammar.effect(found.command, found.rest); };
 

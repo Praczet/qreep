@@ -64,7 +64,8 @@ what ends by itself, runs and is signed `clerk 84`, which the page then shows; w
 asks `Y/N` first. Tab goes on with a word, `↑` brings an earlier line back (not kept after
 the page closes), `Ctrl+C` stops what runs. It is glass or an old screen, as the page is. `ls` and other words from a real
 shell only get an answer (`shell` in `clerk.json`), except `cd incidents`, `man alert` and
-`history`, which do what they say. The clerk's words are in `clerk.json`; what
+`history`, which do what they say (the history is the approved version: `history` in
+`clerk.json` has the lines that nobody typed; the arrow keys know the real one). The clerk's words are in `clerk.json`; what
 wildpaper answers is shown as it is.
 
 **The drawers** (`Ctrl+D`, or `drawers` in the terminal) show that no accident is one.

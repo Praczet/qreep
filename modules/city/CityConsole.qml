@@ -16,6 +16,8 @@ CityCard {
     property int suggestion: -1
     property var waiting: []
     property bool greeted: false
+    // The last answer to history was that it is being rewritten.
+    property bool rewritten: false
     readonly property var voice: desk.voice
 
     // Something in the city has changed.
@@ -213,6 +215,17 @@ CityCard {
         }
     }
 
+    // Time to read that the departure was noted. Not when somebody left by another way.
+    Timer {
+        id: leaving
+
+        interval: 1100
+        onTriggered: {
+            if (rootCityConsole.visible)
+                rootCityConsole.dismissed();
+        }
+    }
+
     // One line after another, as on paper.
     Timer {
         interval: 18
@@ -361,9 +374,10 @@ CityCard {
         } else if (first === "drawers") {
             drawersAsked("");
         } else if (["exit", "quit"].indexOf(first) >= 0) {
-            dismissed();
+            say("exit");
+            leaving.restart();
         } else if (remark) {
-            put([{ kind: "clerk", text: remark }]);
+            put([{ kind: "clerk", text: Array.isArray(remark) ? chance(remark) : remark }]);
         } else if (!desk.commands) {
             put([{ kind: "wrong", text: desk.error.length > 0 ? desk.error : "The list of commands is not here yet. Try again in a second." }]);
             desk.learn();
@@ -379,6 +393,11 @@ CityCard {
         }
     }
 
+    // The clerk's words for a shell word that also does something.
+    function say(word) {
+        put((grammar.shell(voice, word, Math.floor(Math.random() * 1000)) || []).map(text => ({ kind: "clerk", text: text })));
+    }
+
     // Fingers type ls. These only talk; cd, man and history do a little.
     function shell(first, typed) {
         const rest = typed.slice(1);
@@ -391,7 +410,16 @@ CityCard {
         } else if (first === "man" && rest.length > 0) {
             help(rest);
         } else if (first === "history") {
-            put(history.map((line, index) => ({ kind: "fact", text: "  " + String(index + 1).padStart(3) + "  " + line })));
+            const rewriting = voice?.history?.rewriting ?? "";
+
+            // Now and then it is not ready, but never twice in a row.
+            rewritten = rewriting.length > 0 && !rewritten && Math.random() < 0.25;
+            if (rewritten) {
+                put([{ kind: "clerk", text: rewriting }]);
+            } else {
+                say("history");
+                put(grammar.approved(history, voice).map((line, index) => ({ kind: "fact", text: "  " + String(index + 1).padStart(3) + "  " + line })));
+            }
         } else {
             const said = grammar.shell(voice, first, Math.floor(Math.random() * 1000));
 
