@@ -8,6 +8,8 @@ Item {
     required property QtObject cues
     property int count: 0
     property int current: 0
+    // Only these get a dot, and the one you are at. Null: every one.
+    property var marks: null
     property real reveal: 1
     property real at: current
 
@@ -28,7 +30,9 @@ Item {
     onCountChanged: canvas.requestPaint()
 
     function spot(place) {
-        const point = cues.wavePoint(place, count);
+        // A long file keeps the calm curve of a short text.
+        const bends = marks === null ? count : Math.min(count, 9);
+        const point = cues.wavePoint(count > 1 ? place * (bends - 1) / (count - 1) : 0, bends);
 
         return Qt.point(14 + point.x * (width - 28), 12 + point.y * (height - 24));
     }
@@ -74,6 +78,7 @@ Item {
             readonly property real nearness: Math.max(0, 1 - Math.abs(index - rootByMyHeartWave.at))
             readonly property point place: rootByMyHeartWave.width > 0 ? rootByMyHeartWave.spot(index) : Qt.point(0, 0)
 
+            visible: rootByMyHeartWave.marks === null || nearness > 0 || rootByMyHeartWave.marks.includes(index)
             x: place.x - width / 2
             y: place.y - height / 2
             width: 8 + 8 * nearness + (dotMouse.containsMouse ? 3 : 0)

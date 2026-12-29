@@ -58,4 +58,19 @@ TestCase {
         compare(cues.nextHidden(words, 0, 0, 0, {}), -1);
         compare(cues.nextHidden(words, 2, 4, 0, {}), -1);
     }
+
+    function test_a_file_brings_code_lists_and_styles() {
+        const words = cues.words([
+            { text: "Use the - pot.", kind: "", level: 0, start: true, styles: ["", "", "", "b"] },
+            { text: "• deep", kind: "item", level: 1, start: true },
+            { text: "boil  2", kind: "code", start: true, silent: true }
+        ]);
+        compare(words.map(word => word.text), ["Use", "the", "-", "pot.", "•", "deep", "boil  2"]);
+        compare(words[3].style, "b");
+        // A line of code is one piece and cannot be clicked.
+        compare([words[6].spoken, words[6].kind], [false, "code"]);
+        const cells = cues.cells(words, false);
+        compare(cells.map(cell => cell.number), [0, 1, 2, 3, -1, -1, 4, 5, -1, 6]);
+        compare([cells[4].word.gap, cells[5].word.indent, cells[8].word.gap], [4, 34, 18]);
+    }
 }

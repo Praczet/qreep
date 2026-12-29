@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Description: Open a Markdown file on Qreep's bymyheart page, only to read it.
+# Usage: bymyheart [FILE.md]    without a file: your texts to learn
+# Install: scripts/install, or: install -Dm755 scripts/bymyheart_v0.0.1 ~/.local/bin/bymyheart
+#
+# Nothing about the file is kept. Texts to learn are managed by tools/bymyheart/bymyheart.
+
+set -euo pipefail
+
+call() {
+  if ! quickshell -c qreep ipc call qreep-bymyheart "$@" >/dev/null 2>&1; then
+    printf 'bymyheart: Qreep did not answer, so nothing opened. Start it with: quickshell -c qreep\n' >&2
+    exit 1
+  fi
+}
+
+case "${1:-}" in
+  "") call showMe; exit ;;
+  -h | --help) sed -n '2,3s/^# //p' "$0"; exit ;;
+esac
+
+if [[ $# -gt 1 ]]; then
+  printf 'bymyheart: one file at a time. Has the name a space? Put it in quotes.\n' >&2
+  exit 2
+fi
+if [[ ! -f "$1" ]]; then
+  printf 'bymyheart: there is no file %s\n' "$1" >&2
+  exit 1
+fi
+call read "$(realpath -- "$1")"

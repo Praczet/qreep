@@ -19,7 +19,9 @@ FocusScope {
     readonly property var words: cues.words(steps)
     // The next word you owe in this step, or -1.
     readonly property int cursor: service.stage > 0 ? cues.nextHidden(words, at, service.stage, round, revealed) : -1
-    readonly property bool voiced: steps.length > 0 && steps.every(step => step.audio.length > 0)
+    // A Markdown file: no stages, no plant, and sound only when you ask for it.
+    readonly property bool reading: text !== null && text.reading === true
+    readonly property bool voiced: steps.some(step => !step.silent) && steps.every(step => step.silent || step.audio.length > 0)
     property int at: 0
     property int round: 0
     property var revealed: ({})
@@ -48,6 +50,11 @@ FocusScope {
 
         function onSampleReady(audio) {
             rootByMyHeartBody.lector.sayOnce(audio);
+        }
+
+        function onPassageReady(passage) {
+            if (rootByMyHeartBody.reading && passage === rootByMyHeartBody.service.passage)
+                rootByMyHeartBody.read("listen");
         }
 
         function onWordReady(audio) {
@@ -96,6 +103,18 @@ FocusScope {
         closeWord();
         lector.steps = steps;
         lector.start(mode, 0);
+    }
+
+    // Space: he reads, or stops. In a file his voice is made first, for this passage.
+    function listen() {
+        if (lector.active)
+            lector.stop();
+        else if (reading && service.speaking)
+            service.stopSpeaking();
+        else if (reading && !voiced)
+            service.createAudio();
+        else
+            read("listen");
     }
 
     function uncover(index, how) {
@@ -151,7 +170,7 @@ FocusScope {
             lector.stop();
         else if (service.adding)
             service.adding = false;
-        else if (text)
+        else if (text && !reading)
             service.leave();
         else
             closeRequested();
@@ -176,6 +195,10 @@ FocusScope {
             goTo(service.passage - 1);
         } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Right) {
             goTo(service.passage + 1);
+        } else if (event.key === Qt.Key_Space) {
+            listen();
+        } else if (reading) {
+            return;
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             stepDone();
         } else if (event.key === Qt.Key_Backspace) {
@@ -184,11 +207,6 @@ FocusScope {
             peek();
         } else if (event.key === Qt.Key_L) {
             toggleLearned();
-        } else if (event.key === Qt.Key_Space) {
-            if (lector.active)
-                lector.stop();
-            else
-                read("listen");
         } else if (event.key === Qt.Key_E) {
             read("echo");
         } else if (event.key === Qt.Key_T) {
@@ -259,6 +277,7 @@ FocusScope {
         ByMyHeartPlant {
             id: plant
 
+            visible: !rootByMyHeartBody.reading
             anchors.right: parent.right
             y: -6
             opened: rootByMyHeartBody.text ? rootByMyHeartBody.text.opened : 0
@@ -286,8 +305,8 @@ FocusScope {
         QyButton {
             id: voicePill
 
-            anchors.right: plant.left
-            anchors.rightMargin: 18
+            anchors.right: rootByMyHeartBody.reading ? parent.right : plant.left
+            anchors.rightMargin: rootByMyHeartBody.reading ? 0 : 18
             y: 6
             tokens: rootByMyHeartBody.st.look
             text: rootByMyHeartBody.text ? "read by " + rootByMyHeartBody.voiceName(rootByMyHeartBody.text.voice) : ""
@@ -386,12 +405,14 @@ FocusScope {
                 cues: cues
                 count: rootByMyHeartBody.text ? rootByMyHeartBody.text.passages.length : 0
                 current: rootByMyHeartBody.service.passage
+                marks: rootByMyHeartBody.reading ? rootByMyHeartBody.text.sections : null
                 reveal: rootByMyHeartBody.entrance.reveal(2)
                 onPicked: index => rootByMyHeartBody.goTo(index)
             }
 
             QySegmented {
                 anchors.horizontalCenter: parent.horizontalCenter
+                visible: !rootByMyHeartBody.reading
                 tokens: rootByMyHeartBody.st.look
                 options: cues.stages
                 current: cues.stages[rootByMyHeartBody.service.stage]
@@ -408,11 +429,11 @@ FocusScope {
                     QyButton {
                         required property var modelData
 
-                        visible: rootByMyHeartBody.voiced
+                        visible: rootByMyHeartBody.reading ? modelData[0] === "listen" && !create.visible : rootByMyHeartBody.voiced
                         tokens: rootByMyHeartBody.st.look
                         text: modelData[1]
                         checked: rootByMyHeartBody.lector.mode === modelData[0]
-                        onClicked: rootByMyHeartBody.read(modelData[0])
+                        onClicked: rootByMyHeartBody.reading ? rootByMyHeartBody.listen() : rootByMyHeartBody.read(modelData[0])
                     }
                 }
 
@@ -430,7 +451,7 @@ FocusScope {
 
                     readonly property bool busy: rootByMyHeartBody.service.speaking && rootByMyHeartBody.service.total > 0 && rootByMyHeartBody.service.made < rootByMyHeartBody.service.total
 
-                    visible: rootByMyHeartBody.text !== null && rootByMyHeartBody.text.spoken < rootByMyHeartBody.text.sentences
+                    visible: rootByMyHeartBody.reading ? rootByMyHeartBody.service.speaking : rootByMyHeartBody.text !== null && rootByMyHeartBody.text.spoken < rootByMyHeartBody.text.sentences
                     width: createText.implicitWidth + 40
                     height: rootByMyHeartBody.st.look.buttonHeight
                     radius: rootByMyHeartBody.st.look.controlRadius
@@ -473,7 +494,7 @@ FocusScope {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–5  fade      ↑ ↓  passage      l  learned" : "enter  said it      p  peek      backspace  back      ↑ ↓  passage      l  learned"
+                text: rootByMyHeartBody.reading ? "↑ ↓  move      space  listen      esc  close" : rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–5  fade      ↑ ↓  passage      l  learned" : "enter  said it      p  peek      backspace  back      ↑ ↓  passage      l  learned"
                 color: rootByMyHeartBody.st.faintColor
                 font.pixelSize: 12
             }
@@ -520,7 +541,7 @@ FocusScope {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    if (wordCard.word.audio)
+                    if (wordCard.word.audio && !rootByMyHeartBody.reading)
                         rootByMyHeartBody.lector.sayOnce(wordCard.word.audio);
                 }
             }
@@ -572,6 +593,7 @@ FocusScope {
                 }
 
                 Text {
+                    visible: !rootByMyHeartBody.reading
                     text: wordCard.word && wordCard.word.audio ? "click to hear it again" : "getting the voice…"
                     color: rootByMyHeartBody.st.dimColor
                     font.pixelSize: 12
@@ -630,7 +652,7 @@ FocusScope {
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: "Pick a voice and it reads you the first line. The first time, that takes a few seconds."
+                    text: rootByMyHeartBody.reading ? "Who reads when you press Listen." : "Pick a voice and it reads you the first line. The first time, that takes a few seconds."
                     color: rootByMyHeartBody.st.dimColor
                     font.pixelSize: 12
                 }

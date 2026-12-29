@@ -50,6 +50,15 @@ Scope {
             heartService.open(slug);
             rootByMyHeart.show();
         }
+
+        // Any Markdown file, only to read it. `path` is absolute.
+        function read(path: string) {
+            heartLector.stop();
+            heartService.read(path, problem => {
+                rootByMyHeart.show();
+                heartService.error = problem;
+            });
+        }
     }
 
     LazyLoader {
@@ -78,6 +87,11 @@ Scope {
         id: closeTimer
 
         interval: heartTheme.exitDuration + 40
+        // A file is put away; next time the page starts with your texts again.
+        onTriggered: {
+            if (heartService.reading)
+                heartService.leave();
+        }
     }
 
     // Your place is kept until Qreep restarts. An audio run goes on without the page.

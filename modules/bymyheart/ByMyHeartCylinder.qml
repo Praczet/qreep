@@ -134,6 +134,7 @@ Item {
                 st: rootByMyHeartCylinder.st
                 cues: rootByMyHeartCylinder.cues
                 steps: rootByMyHeartCylinder.text ? rootByMyHeartCylinder.text.passages[slot.index] || [] : []
+                reading: rootByMyHeartCylinder.text ? rootByMyHeartCylinder.text.reading === true : false
                 verseText: rootByMyHeartCylinder.text ? rootByMyHeartCylinder.text.verse === true : false
                 // What you said is a cue and stays readable. What comes next is not given away.
                 stage: slot.index < rootByMyHeartCylinder.passage ? 0 : rootByMyHeartCylinder.stage

@@ -2,13 +2,15 @@
 """Texts to learn by heart, and the lector that reads them.
 
 Description: Keeps the texts of Qreep's bymyheart page and makes their audio.
-Usage: tools/bymyheart/bymyheart list|show|open|learned|add|import-logseq|set|speak|word|meaning (each has --help)
+Usage: tools/bymyheart/bymyheart list|show|open|learned|add|import-logseq|set|speak|word|meaning|page (each has --help)
 
 One text is one JSON file in ~/Data/qreep/bymyheart/texts/. Audio is one file per
 sentence (or line of a poem, or single word), named by the MD5 of what is said, in audio/<language>/<voice>/, so changing a
 line only makes that line again. progress.json counts how often a text was opened and
 says when you marked it learned; nothing else about you is kept. Pocket TTS does the reading, on this machine.
 What a word means comes from sdcv's dictionaries and the local Ollama: see meaning.py.
+`page` cuts any Markdown file for the same page, only to read it: see markdown.py. Nothing
+about such a file is kept, and its audio is gone when you log out.
 
 Texts are often somebody's copyright: they live in ~/Data and never in this repository.
 """
@@ -27,6 +29,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import markdown  # noqa: E402
 import meaning  # noqa: E402
 
 ROOT = Path(os.environ.get("QREEP_BYMYHEART_ROOT", Path.home() / "Data/qreep/bymyheart"))
@@ -178,7 +181,7 @@ def spoken(text, sentence):
 
 def audio_path(text, said):
     model = ACCENTS[text["accent"]]["model"]
-    return ROOT / "audio" / model / text["voice"] / (hashlib.md5(said.encode()).hexdigest() + ".ogg")
+    return Path(text.get("audio", ROOT / "audio")) / model / text["voice"] / (hashlib.md5(said.encode()).hexdigest() + ".ogg")
 
 
 def describe(slug, text):
@@ -209,6 +212,56 @@ def describe(slug, text):
         "learned": known.get("learned", ""),
         "spoken": made,
         "sentences": total,
+    }
+
+
+def text_for(name, voice=""):
+    """A learned text by its name, or a file to read by its absolute path."""
+    if not name.startswith("/"):
+        return load(name)
+    accent = next((key for key, value in ACCENTS.items() if voice in value["voices"]), "en-gb")
+    run = Path(os.environ.get("XDG_RUNTIME_DIR") or Path.home() / ".cache")
+    return {"accent": accent, "voice": voice or ACCENTS[accent]["voices"][0], "audio": str(run / "qreep-bymyheart")}
+
+
+def file_page(name, voice="", accent=""):
+    """A Markdown file in the shape describe() gives a text, so the page can show it."""
+    path = Path(name)
+    if not path.is_absolute() or not path.is_file():
+        raise Problem(f"There is no file {name}")
+    if path.stat().st_size > 2_000_000:
+        raise Problem(f"{name} is larger than 2 MB; that is not something to read here")
+    try:
+        found = markdown.page(path.read_text(encoding="utf-8"), sentences)
+    except UnicodeDecodeError:
+        raise Problem(f"{name} is not a text file")
+    except (RuntimeError, subprocess.TimeoutExpired) as error:
+        raise Problem(str(error))
+    if not found["passages"]:
+        raise Problem(f"There is nothing to read in {name}")
+    text = text_for(name, voice or (ACCENTS[accent]["voices"][0] if accent else ""))
+    for steps_ in found["passages"]:
+        for step in steps_:
+            audio = None if step.get("silent") else audio_path(text, spoken(text, step["text"]))
+            step["audio"] = str(audio) if audio and audio.exists() else ""
+    folder = str(path.parent)
+    home = str(Path.home())
+    return {
+        "slug": name,
+        "reading": True,
+        "title": found["title"] or path.stem,
+        "author": ("~" + folder[len(home):] if folder.startswith(home) else folder) + "/" + path.name,
+        "accent": text["accent"],
+        "accentLabel": ACCENTS[text["accent"]]["label"],
+        "voice": text["voice"],
+        "voices": ACCENTS[text["accent"]]["voices"],
+        "verse": False,
+        "passages": found["passages"],
+        "sections": found["sections"],
+        "opened": 0,
+        "learned": "",
+        "spoken": 0,
+        "sentences": 0,
     }
 
 
@@ -300,19 +353,21 @@ def ipa(text, word):
     return result.stdout.strip().replace("ᵻ", "ɪ") if result.returncode == 0 else ""
 
 
-def explain(slug, sentence, place):
+def explain(slug, sentence, place, voice=""):
     """Yields what the word at `place` means: a guess at once, then the settled answer,
     which is kept, so the next click on the same word does not have to wait."""
-    text = load(slug)
-    spoken_words = [word for word in sentence.split() if re.search(r"[^\W_]", word)]
+    text = text_for(slug, voice)
+    # Counted as ByMyHeartCues.words() counts them.
+    spoken_words = [word for word in sentence.split() if any(letter.isalpha() for letter in word)]
     if not 0 <= place < len(spoken_words):
         raise Problem(f"That sentence has no word number {place}")
     word = bare(spoken_words[place])
-    path = ROOT / "meanings" / f"{slug}.json"
+    # What you read in a file is not written down anywhere.
+    path = None if slug.startswith("/") else ROOT / "meanings" / f"{slug}.json"
     key = f"{word} {place} {hashlib.md5(sentence.encode()).hexdigest()}"
     # Only a cache: a broken one is made again.
     try:
-        kept = json.loads(path.read_text(encoding="utf-8"))["meanings"]
+        kept = json.loads(path.read_text(encoding="utf-8"))["meanings"] if path else {}
     except (OSError, ValueError, KeyError, TypeError):
         kept = {}
     if key in kept:
@@ -325,7 +380,7 @@ def explain(slug, sentence, place):
     first = meaning.guess(rows, spoken_words[place - 1] if place else "")
     yield {"word": word, "meaning": first, "settled": False}
     chosen = meaning.choose(rows, word, sentence)
-    if chosen:
+    if chosen and path:
         kept[key] = chosen
         write(path, {"schemaVersion": 1, "meanings": kept})
     yield {"word": word, "meaning": chosen or first, "settled": True}
@@ -376,6 +431,20 @@ def run(args):
             text["voice"] = args.voice
         save(args.slug, text)
         out(describe(args.slug, text))
+    elif args.command == "page":
+        out(file_page(args.file, args.voice, args.accent))
+    elif args.command == "speak" and args.slug.startswith("/"):
+        # Only the passage in front, and no single words: nobody asked for more.
+        text = text_for(args.slug, args.voice)
+        passages = file_page(args.slug, args.voice)["passages"]
+        if not 0 <= args.passage < len(passages):
+            raise Problem(f"{args.slug} has no passage {args.passage}")
+        wanted = list(dict.fromkeys(spoken(text, step["text"]) for step in passages[args.passage] if not step.get("silent")))
+        done = sum(audio_path(text, said).exists() for said in wanted)
+        out({"done": done, "total": len(wanted)})
+        for path in make_audio(text, wanted):
+            done += 1
+            out({"done": done, "total": len(wanted), "audio": path})
     elif args.command == "speak":
         text = load(args.slug)
         wanted = list(dict.fromkeys(spoken(text, sentence) for passage in text["passages"] for sentence in steps(passage)))
@@ -391,16 +460,18 @@ def run(args):
             if done <= len(wanted):
                 out({"done": done, "total": len(wanted), "audio": path})
     elif args.command == "word":
-        text = load(args.slug)
+        text = text_for(args.slug, args.voice)
         word = bare(args.word)
         # The pronunciation is instant, the voice is not: two answers.
         out({"word": word, "ipa": ipa(text, word), "audio": ""})
+        if args.silent:
+            return
         said = spoken(text, word)
         for _ in make_audio(text, [said]):
             pass
         out({"word": word, "ipa": ipa(text, word), "audio": str(audio_path(text, said))})
     elif args.command == "meaning":
-        for answer in explain(args.slug, args.sentence, args.place):
+        for answer in explain(args.slug, args.sentence, args.place, args.voice):
             out(answer)
 
 
@@ -428,13 +499,20 @@ def main():
     speak = commands.add_parser("speak", help="make the missing audio, then every single word; one JSON line per sentence")
     speak.add_argument("slug")
     speak.add_argument("--sample", action="store_true", help="only the first sentence, to try a voice")
+    speak.add_argument("--passage", type=int, default=0, help="for a file: which passage, from 0")
     word = commands.add_parser("word", help="how one word is said")
     word.add_argument("slug")
     word.add_argument("word")
+    word.add_argument("--silent", action="store_true", help="only how it is written, no audio")
     means = commands.add_parser("meaning", help="what one word means in its sentence: a guess, then the settled answer")
     means.add_argument("slug")
     means.add_argument("place", type=int, help="which word of the sentence, from 0")
     means.add_argument("sentence")
+    show_page = commands.add_parser("page", help="a Markdown file cut into passages, as JSON")
+    show_page.add_argument("file", help="absolute path")
+    show_page.add_argument("--accent", choices=ACCENTS, default="")
+    for command in (speak, word, means, show_page):
+        command.add_argument("--voice", default="", help="who reads a file")
     args = parser.parse_args()
     try:
         run(args)

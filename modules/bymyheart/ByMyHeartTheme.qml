@@ -19,6 +19,9 @@ QtObject {
     // A longer passage gets the smaller size, so it stays on one screen.
     readonly property int longPassage: 95
     readonly property real lineHeight: 1.7
+    // A file to read: headings by level, and code.
+    readonly property var headingPixelSizes: [36, 32, 27]
+    readonly property int codePixelSize: 17
     // The drum: paper between two passages, what stays round for a tall one, and a turn.
     readonly property int passageGap: 34
     readonly property int drumEdge: 120
@@ -38,6 +41,7 @@ QtObject {
     readonly property color faintColor: Qt.alpha(qreep.on_surface, 0.38)
     readonly property color gapColor: Qt.alpha(qreep.on_surface, 0.2)
     readonly property color accentColor: qreep.primary
+    readonly property color codeColor: Qt.alpha(qreep.on_surface, 0.78)
     readonly property color plantColor: Qt.alpha(qreep.primary, 0.75)
     readonly property color peekColor: qreep.tertiary
     readonly property color errorColor: qreep.error

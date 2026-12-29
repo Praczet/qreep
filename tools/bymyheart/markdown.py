@@ -1,0 +1,180 @@
+"""A Markdown file as passages for the drum. pandoc does the reading, this does the cutting.
+
+A passage is what fits in front of you at once, about a dozen rows. It is made of steps, as
+in a learned text, and a step can also say:
+  kind    "heading", "item" or "code" (one line of code or of a table, kept as it is)
+  level   of a heading, or how deep a list item sits
+  start   it begins a new block
+  styles  one mark for each word: b(old), i(talic), c(ode), l(ink) or nothing
+  silent  nothing the lector should read
+"""
+
+import json
+import re
+import shutil
+import subprocess
+import textwrap
+
+ROWS = 12
+ROW_LETTERS = 88
+CODE_LETTERS = 108
+DOTS = 24
+
+
+def page(source, sentences):
+    """{"title", "passages", "sections"}; `sentences` cuts a paragraph into steps."""
+    if not shutil.which("pandoc"):
+        raise RuntimeError("pandoc is not installed, and it does the reading. Install it: sudo pacman -S pandoc-cli")
+    source = re.sub(r"\A---\n.*?\n---\n", "", source.replace("\r\n", "\n"), flags=re.S)
+    # Logseq keeps properties in the text; they are not for reading.
+    source = re.sub(r"^[ \t]*(?:- )?[\w-]+:: .*\n?", "", source, flags=re.M)
+    tree = json.loads(pandoc(["-f", "gfm", "-t", "json"], source))
+    blocks = []
+    collect(tree["blocks"], blocks, tree, 0)
+    title = ""
+    if blocks and blocks[0]["kind"] == "heading" and blocks[0]["level"] == 1:
+        title = " ".join(word for word, _ in blocks.pop(0)["words"])
+    return {"title": title} | cut(blocks, sentences)
+
+
+def pandoc(options, source):
+    done = subprocess.run(["pandoc", *options], input=source, capture_output=True, text=True, timeout=20)
+    if done.returncode != 0:
+        raise RuntimeError("pandoc could not read it: " + done.stderr.strip())
+    return done.stdout
+
+
+def collect(nodes, blocks, tree, depth):
+    """The tree flattened to {"kind", "level", "words"} and {"kind": "code", "lines"}."""
+    for node in nodes:
+        kind, body = node["t"], node.get("c")
+        if kind in ("Para", "Plain"):
+            prose(blocks, "", 0, body)
+        elif kind == "Header":
+            prose(blocks, "heading", body[0], body[2])
+        elif kind == "CodeBlock":
+            code(blocks, body[1])
+        elif kind in ("BulletList", "OrderedList"):
+            first = body[0][0] if kind == "OrderedList" else 0
+            for number, item in enumerate(body[1] if kind == "OrderedList" else body):
+                before = len(blocks)
+                collect(item, blocks, tree, depth + 1)
+                if len(blocks) > before and blocks[before]["kind"] == "":
+                    mark = f"{first + number}." if kind == "OrderedList" else "•"
+                    # A task list brings its own box.
+                    own = blocks[before]["words"][0][0] in ("☐", "☒")
+                    blocks[before] |= {"kind": "item", "level": depth, "words": ([] if own else [(mark, "")]) + blocks[before]["words"]}
+        elif kind == "BlockQuote":
+            collect(body, blocks, tree, depth)
+        elif kind in ("Div", "Figure"):
+            collect(body[-1], blocks, tree, depth)
+        elif kind == "Table":
+            code(blocks, pandoc(["-f", "json", "-t", "plain", f"--columns={CODE_LETTERS}"], json.dumps(tree | {"blocks": [node]})))
+
+
+def prose(blocks, kind, level, inlines):
+    found = words(inlines)
+    if found:
+        blocks.append({"kind": kind, "level": level, "words": found})
+
+
+def code(blocks, text):
+    lines = []
+    for line in text.expandtabs(4).strip("\n").split("\n"):
+        lines += textwrap.wrap(line, CODE_LETTERS, subsequent_indent="    ", drop_whitespace=False, break_on_hyphens=False) or [""]
+    blocks.append({"kind": "code", "level": 0, "lines": lines})
+
+
+def words(inlines):
+    """[(word, style)]. "(**so**)," is one word although it is three pieces."""
+    pieces = []
+
+    def walk(nodes, style):
+        for node in nodes:
+            kind, body = node["t"], node.get("c")
+            if kind == "Str":
+                pieces.append((body, style))
+            elif kind in ("Space", "SoftBreak", "LineBreak"):
+                pieces.append((" ", ""))
+            elif kind in ("Code", "Math"):
+                pieces.append((body[1], "c"))
+            elif kind == "Strong":
+                walk(body, "b")
+            elif kind == "Link":
+                walk(body[1], "l")
+            elif kind == "Image":
+                walk(body[1], "i")
+            elif kind in ("Emph", "Underline"):
+                walk(body, style or "i")
+            elif kind in ("Strikeout", "Superscript", "Subscript", "SmallCaps"):
+                walk(body, style)
+            elif kind in ("Span", "Quoted", "Cite"):
+                walk(body[1], style)
+
+    walk(inlines, "")
+    found = []
+    open_word = False
+    for text, style in pieces:
+        for part in re.findall(r"\s+|\S+", text):
+            if part.isspace():
+                open_word = False
+            elif open_word:
+                found[-1] = (found[-1][0] + part, found[-1][1] or style)
+            else:
+                found.append((part, style))
+                open_word = True
+    return found
+
+
+def cut(blocks, sentences):
+    passages, sections = [], []
+    steps, rows = [], 0
+
+    def close():
+        nonlocal steps, rows
+        # A heading belongs to what follows it.
+        carry = []
+        while steps and steps[-1].get("kind") == "heading":
+            carry.insert(0, steps.pop())
+        if steps:
+            passages.append(steps)
+        steps, rows = carry, 2 * len(carry)
+
+    def put(step, cost):
+        nonlocal rows
+        if steps and rows + cost > ROWS:
+            close()
+        steps.append(step)
+        rows += cost
+
+    for block in blocks:
+        if block["kind"] == "code":
+            for number, line in enumerate(block["lines"]):
+                put({"text": line, "kind": "code", "start": number == 0, "silent": True}, 0.6)
+            continue
+        if block["kind"] == "heading" and (block["level"] <= 2 or rows > ROWS / 2):
+            if any(step.get("kind") != "heading" for step in steps):
+                close()
+            if block["level"] <= 2 and len(passages) not in sections:
+                sections.append(len(passages))
+        marks = [style for _, style in block["words"]]
+        text = " ".join(word for word, _ in block["words"])
+        parts = [text] if block["kind"] == "heading" else sentences(text)
+        # A block that fits on one passage is not cut in two.
+        whole = len(text) / ROW_LETTERS + 0.6
+        if steps and rows + whole > ROWS and whole < ROWS * 0.7:
+            close()
+        for number, part in enumerate(parts):
+            size = len(part.split())
+            step = {"text": part, "kind": block["kind"], "level": block["level"], "start": number == 0}
+            if any(marks[:size]):
+                step["styles"] = marks[:size]
+            if not any(letter.isalpha() for letter in part):
+                step["silent"] = True
+            marks = marks[size:]
+            put(step, 2 if block["kind"] == "heading" else len(part) / ROW_LETTERS + (0.6 if number == 0 else 0))
+    close()
+    if steps:
+        passages.append(steps)
+    every = -(-len(sections) // DOTS) or 1
+    return {"passages": passages, "sections": sections[::every]}

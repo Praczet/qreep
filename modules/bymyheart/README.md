@@ -48,6 +48,20 @@ word you peeked at stays in another colour until you leave the passage.
 
 Click a visible word to hear it alone and see how it is pronounced.
 
+## Reading a Markdown file
+
+```bash
+bymyheart README.md     # scripts/bymyheart_v0.0.1, copied to ~/.local/bin by scripts/install
+quickshell -c qreep ipc call qreep-bymyheart read /absolute/path/README.md
+```
+
+The same drum, only to read: no stages, no plant, nothing to learn. `pandoc` reads the
+file and `markdown.py` cuts it into passages of about a dozen rows. Code and tables stay
+as they are, line by line. The wave has a dot for each section, not each passage. A clicked
+word shows its pronunciation and meaning, without sound. `Space` makes the audio of the
+passage in front and plays it; nothing is made before you ask. That audio lives in
+`$XDG_RUNTIME_DIR` until you log out, and nothing about the file is kept. `Esc` closes.
+
 ## The plant
 
 The only progress there is, in the list and in the corner of the page: a seed for a text

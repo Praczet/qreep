@@ -179,6 +179,54 @@ class Files(unittest.TestCase):
         self.assertEqual(len(asked), 1)
         self.assertEqual(ask(1), [{"word": "they", "meaning": None, "settled": True}])
 
+    def test_a_markdown_file_becomes_passages(self):
+        path = Path(self.folder.name, "tea.md")
+        path.write_text("---\nx: 1\n---\n# Tea\n\nid:: 7\nIt is **very** hot. Do (*not*), drink `it now`.\n\n- one [cup](x)\n  - deep\n\n## Pots\n\n```sh\nboil  2\n\npour\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
+        page = json.loads(self.call("page", str(path)).stdout)
+        self.assertEqual((page["title"], page["reading"], page["sections"], len(page["passages"])), ("Tea", True, [1], 2))
+        first, second = page["passages"]
+        self.assertEqual([step["text"] for step in first], ["It is very hot.", "Do (not), drink it now.", "• one cup", "• deep"])
+        self.assertEqual(first[0]["styles"], ["", "", "b", ""])
+        self.assertEqual(first[1]["styles"], ["", "i", "", "c", "c"])
+        self.assertEqual([step["level"] for step in first[2:]], [0, 1])
+        self.assertEqual([step["text"] for step in second[:4]], ["Pots", "boil  2", "", "pour"])
+        self.assertTrue(all(step["silent"] for step in second[1:]))
+        self.assertFalse(Path(self.folder.name, "progress.json").exists())
+        self.assertIn("no file", self.call("page", "/nowhere/x.md", code=1).stderr)
+
+    def test_nothing_of_a_file_is_lost_and_no_passage_is_endless(self):
+        path = Path(self.folder.name, "long.md")
+        path.write_text("\n\n".join(f"## Part {n}\n\n" + " ".join(f"Cup {n} of {m} is a long way from the pot." for m in range(60)) for n in range(4)))
+        page = json.loads(self.call("page", str(path)).stdout)
+        said = [step["text"] for steps in page["passages"] for step in steps]
+        self.assertEqual(sum(text.startswith("Cup") for text in said), 240)
+        self.assertTrue(all(sum(len(step["text"]) for step in steps) < 1300 for steps in page["passages"]))
+        self.assertTrue(all(steps[-1]["kind"] != "heading" for steps in page["passages"]))
+        self.assertEqual([page["passages"][at][0]["text"] for at in page["sections"]], ["Part 0", "Part 1", "Part 2", "Part 3"])
+
+    def test_the_command_sends_the_whole_path(self):
+        script = TOOL.parents[2] / "scripts" / "bymyheart_v0.0.1"
+        folder = Path(self.folder.name)
+        fake = folder / "quickshell"
+        fake.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{folder}/said"\n[ ! -e "{folder}/down" ]\n')
+        fake.chmod(0o755)
+        (folder / "my tea.md").write_text("Tea.")
+
+        def run(*args):
+            return subprocess.run([str(script), *args], cwd=folder, capture_output=True, text=True, env=os.environ | {"PATH": f"{folder}:{os.environ['PATH']}"})
+
+        self.assertEqual(run("my tea.md").returncode, 0)
+        self.assertEqual((folder / "said").read_text().splitlines()[-2:], ["read", str((folder / "my tea.md").resolve())])
+        self.assertEqual(run().returncode, 0)
+        self.assertEqual((folder / "said").read_text().splitlines()[-1], "showMe")
+        self.assertIn("no file", run("gone.md").stderr)
+        (folder / "down").touch()
+        self.assertIn("did not answer", run("my tea.md").stderr)
+
+    def test_a_word_in_a_file_is_only_written(self):
+        answers = self.call("word", "/any/file.md", "--silent", "--", "Tea").stdout.splitlines()
+        self.assertEqual([json.loads(line)["audio"] for line in answers], [""])
+
     def test_a_failing_lector_is_reported(self):
         self.fake_lector("sys.exit('out of breath')\n")
         self.call("add", "--title", "Tea", text="The tea is cold.")

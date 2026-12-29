@@ -71,7 +71,11 @@ QtObject {
         }
     }
 
-    function sayStep(index) {
+    function sayStep(wanted) {
+        let index = wanted;
+        // Code and tables are for the eyes.
+        while (index < steps.length && steps[index].silent)
+            index += 1;
         const audio = index < steps.length ? steps[index].audio : "";
 
         if (!audio) {

@@ -20,7 +20,9 @@ Item {
     readonly property var cells: cues.cells(words, verse)
     // The next word you owe, or -1.
     property int cursor: -1
-    readonly property int pixelSize: words.length > st.longPassage ? st.smallTextPixelSize : st.textPixelSize
+    // A file keeps one size; only a learned text may grow when it is short.
+    property bool reading: false
+    readonly property int pixelSize: reading || words.length > st.longPassage ? st.smallTextPixelSize : st.textPixelSize
 
     // On the drum: where the middle of this passage lies along the paper, where the middle
     // of the view is, and how much light it gets. Without a drum the text is flat.
@@ -81,6 +83,9 @@ Item {
                 required property var modelData
                 readonly property int index: modelData.number
                 readonly property var word: modelData.word
+                readonly property bool isCode: word.kind === "code"
+                readonly property bool isHeading: word.kind === "heading"
+                readonly property int size: isCode ? rootByMyHeartPassage.st.codePixelSize : isHeading ? rootByMyHeartPassage.st.headingPixelSizes[Math.min(2, word.level - 1)] : word.style === "c" ? Math.round(rootByMyHeartPassage.pixelSize * 0.84) : rootByMyHeartPassage.pixelSize
 
                 // Every word bends with its row: the drum is round, not a tilted card.
                 readonly property real along: rootByMyHeartPassage.middle - rootByMyHeartPassage.implicitHeight / 2 + y + height / 2
@@ -107,9 +112,9 @@ Item {
                 Item {
                     id: place
 
-                    width: cell.index < 0 ? flow.width : whole.implicitWidth + (space.advanceWidth - noSpace.advanceWidth)
+                    width: cell.word.indent ? cell.word.indent : cell.index < 0 || cell.isCode ? flow.width : whole.implicitWidth + (space.advanceWidth - noSpace.advanceWidth)
                     // One pixel: a Flow skips an item without a height.
-                    height: cell.index < 0 ? 1 : Math.round(rootByMyHeartPassage.pixelSize * rootByMyHeartPassage.st.lineHeight)
+                    height: cell.index < 0 ? cell.word.gap || 1 : Math.round(cell.isCode ? cell.size * 1.45 : (cell.isHeading ? cell.size : rootByMyHeartPassage.pixelSize) * rootByMyHeartPassage.st.lineHeight)
                     opacity: rootByMyHeartPassage.spokenStep < 0 || rootByMyHeartPassage.spokenStep === cell.word.step ? 1 : 0.32
 
                     Behavior on opacity {
@@ -124,9 +129,12 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: cell.word.text
                         textFormat: Text.PlainText
-                        color: cell.peeked ? rootByMyHeartPassage.st.peekColor : rootByMyHeartPassage.front && wordMouse.containsMouse && cell.look === "full" && cell.word.spoken ? rootByMyHeartPassage.st.accentColor : rootByMyHeartPassage.st.textColor
-                        font.pixelSize: rootByMyHeartPassage.pixelSize
-                        font.weight: Font.Light
+                        color: cell.peeked ? rootByMyHeartPassage.st.peekColor : rootByMyHeartPassage.front && wordMouse.containsMouse && cell.look === "full" && cell.word.spoken ? rootByMyHeartPassage.st.accentColor : cell.isCode || cell.word.style === "c" ? rootByMyHeartPassage.st.codeColor : rootByMyHeartPassage.st.textColor
+                        font.family: cell.isCode || cell.word.style === "c" ? "monospace" : Qt.application.font.family
+                        font.pixelSize: cell.size
+                        font.weight: cell.word.style === "b" ? Font.DemiBold : cell.isCode || cell.word.style === "c" ? Font.Normal : Font.Light
+                        font.italic: cell.word.style === "i"
+                        font.underline: cell.word.style === "l"
                         opacity: cell.look === "full" ? 1 : 0
 
                         // Words go one here, one there, not in a row. They come back at once.

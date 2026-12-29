@@ -31,6 +31,14 @@ QtObject {
     signal added
     signal sampleReady(string audio)
     signal wordReady(string audio)
+    // A passage of a file got its audio.
+    signal passageReady(int passage)
+
+    // A Markdown file opened with `read`. Its voice lasts until Qreep restarts, and so do
+    // the meanings of its words: none of it is written down.
+    readonly property bool reading: text !== null && text.reading === true
+    property string readingVoice: ""
+    property var readingMeanings: ({})
 
     // One question at a time, in order.
     property var queue: []
@@ -58,6 +66,8 @@ QtObject {
                 done.then(JSON.parse(answer.text));
             } else {
                 rootByMyHeartService.error = complaint.text.trim() || "bymyheart stopped with exit " + code;
+                if (done.failed)
+                    done.failed();
             }
             Qt.callLater(rootByMyHeartService.next);
         }
@@ -66,6 +76,7 @@ QtObject {
     property Process speaker: Process {
         property bool sample: false
         property string slug: ""
+        property int passage: -1
 
         stdout: SplitParser {
             onRead: line => {
@@ -78,7 +89,7 @@ QtObject {
                 }
                 rootByMyHeartService.made = step.done;
                 rootByMyHeartService.total = step.total;
-                if (step.audio)
+                if (step.audio && speaker.passage < 0)
                     rootByMyHeartService.show(speaker.slug, null);
             }
         }
@@ -89,6 +100,10 @@ QtObject {
             // 143 and 15: stopped on purpose, for another voice.
             if (code !== 0 && code !== 143 && code !== 15)
                 rootByMyHeartService.error = speakerComplaint.text.trim() || "The lector stopped with exit " + code;
+            if (code === 0 && speaker.passage >= 0) {
+                const passage = speaker.passage;
+                rootByMyHeartService.show(speaker.slug, () => rootByMyHeartService.passageReady(passage));
+            }
             if (rootByMyHeartService.afterSpeaker) {
                 const then = rootByMyHeartService.afterSpeaker;
                 rootByMyHeartService.afterSpeaker = null;
@@ -124,8 +139,12 @@ QtObject {
 
         stdout: SplitParser {
             onRead: line => {
+                const found = JSON.parse(line);
+
+                if (found.settled && meaningAsker.job.slug.startsWith("/"))
+                    rootByMyHeartService.readingMeanings[meaningAsker.job.place + meaningAsker.job.sentence] = found;
                 if (meaningAsker.job === rootByMyHeartService.meaningJob)
-                    rootByMyHeartService.meaning = JSON.parse(line);
+                    rootByMyHeartService.meaning = found;
             }
         }
         // Another word was clicked meanwhile.
@@ -144,8 +163,8 @@ QtObject {
             meaningAsker.signal(15);
     }
 
-    function ask(args, then, input) {
-        queue = queue.concat([{ args: args, then: then, input: input || "" }]);
+    function ask(args, then, input, failed) {
+        queue = queue.concat([{ args: args, then: then, input: input || "", failed: failed }]);
         next();
     }
 
@@ -168,9 +187,9 @@ QtObject {
 
     function show(slug, then) {
         // Many sentences can finish before one answer: ask once for all of them.
-        if (!then && queue.some(job => job.args[0] === "show" && job.args[1] === slug))
+        if (!then && queue.some(job => (job.args[0] === "show" || job.args[0] === "page") && job.args[1] === slug))
             return;
-        ask(["show", slug], found => {
+        ask(slug.startsWith("/") ? pageArgs(slug) : ["show", slug], found => {
             if (text && text.slug === slug)
                 text = found;
             if (then)
@@ -191,6 +210,22 @@ QtObject {
         });
     }
 
+    function pageArgs(path) {
+        return ["page", path].concat(readingVoice.length > 0 ? ["--voice", readingVoice] : []);
+    }
+
+    // `then` runs when there is something to look at: the page, or why there is none.
+    function read(path, then) {
+        ask(pageArgs(path), found => {
+            word = null;
+            passage = 0;
+            stage = 0;
+            readingMeanings = {};
+            text = found;
+            then("");
+        }, "", () => then(error));
+    }
+
     function setLearned(learned) {
         ask(["learned", text.slug, learned ? "yes" : "no"], found => {
             if (text && text.slug === found.slug)
@@ -199,6 +234,8 @@ QtObject {
     }
 
     function leave() {
+        if (reading)
+            stopSpeaking();
         text = null;
         word = null;
         refresh();
@@ -215,6 +252,13 @@ QtObject {
 
     // A new voice reads the first sentence, so you hear whom you picked.
     function setVoice(option, value) {
+        if (reading) {
+            whenQuiet(() => ask(["page", text.slug, option, value], found => {
+                readingVoice = found.voice;
+                text = found;
+            }));
+            return;
+        }
         whenQuiet(() => ask(["set", text.slug, option, value], found => {
             text = found;
             startSpeaker(true);
@@ -224,7 +268,7 @@ QtObject {
     function createAudio() {
         whenQuiet(() => {
             made = text.spoken;
-            total = text.sentences;
+            total = reading ? 0 : text.sentences;
             startSpeaker(false);
         });
     }
@@ -232,8 +276,14 @@ QtObject {
     function startSpeaker(sample) {
         speaker.sample = sample;
         speaker.slug = text.slug;
-        speaker.command = [tool, "speak", text.slug].concat(sample ? ["--sample"] : []);
+        speaker.passage = reading ? passage : -1;
+        speaker.command = [tool, "speak", text.slug].concat(sample ? ["--sample"] : reading ? ["--passage", String(passage), "--voice", text.voice] : []);
         speaker.running = true;
+    }
+
+    function stopSpeaking() {
+        if (speaker.running)
+            speaker.signal(15);
     }
 
     function whenQuiet(then) {
@@ -255,7 +305,9 @@ QtObject {
 
     // `place`: which word of the sentence, as the cues count them.
     function askMeaning(sentence, place) {
-        meaning = null;
+        meaning = reading ? readingMeanings[place + sentence] || null : null;
+        if (meaning)
+            return;
         meaningJob = { slug: text.slug, sentence: sentence, place: place };
         if (meaningAsker.running)
             meaningAsker.signal(15);
@@ -267,7 +319,7 @@ QtObject {
         if (!meaningJob || meaningAsker.running)
             return;
         meaningAsker.job = meaningJob;
-        meaningAsker.command = [tool, "meaning", meaningJob.slug, String(meaningJob.place), "--", meaningJob.sentence];
+        meaningAsker.command = [tool, "meaning", meaningJob.slug, String(meaningJob.place), "--voice", text ? text.voice : "", "--", meaningJob.sentence];
         meaningAsker.running = true;
     }
 
@@ -275,7 +327,7 @@ QtObject {
         if (!word || !text || wordAsker.running)
             return;
         wordAsker.wanted = word.asked;
-        wordAsker.command = [tool, "word", text.slug, "--", word.asked];
+        wordAsker.command = [tool, "word", text.slug].concat(reading ? ["--silent", "--voice", text.voice] : []).concat(["--", word.asked]);
         wordAsker.running = true;
     }
 }

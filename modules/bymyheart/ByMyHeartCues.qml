@@ -14,9 +14,23 @@ QtObject {
 
         steps.forEach((step, index) => {
             let place = 0;
+            let number = 0;
+            // One line of code or of a table: it stays in one piece.
+            if (step.kind === "code") {
+                found.push({ text: step.text, step: index, place: -1, spoken: false, kind: "code", start: step.start });
+                return;
+            }
             for (const text of String(step.text || step).split(/\s+/).filter(part => part.length > 0)) {
                 const spoken = firstLetter(text) >= 0;
-                found.push({ text: text, step: index, place: spoken ? place : -1, spoken: spoken });
+                const word = { text: text, step: index, place: spoken ? place : -1, spoken: spoken };
+                if (step.kind !== undefined) {
+                    word.kind = step.kind;
+                    word.level = step.level;
+                    word.style = step.styles ? step.styles[number] || "" : "";
+                    word.start = step.start && number === 0;
+                }
+                found.push(word);
+                number += 1;
                 if (spoken)
                     place += 1;
             }
@@ -32,6 +46,11 @@ QtObject {
         words.forEach((word, index) => {
             if (verse && index > 0 && words[index - 1].step !== word.step)
                 found.push({ number: -1, word: { text: "", step: word.step, place: -1, spoken: false } });
+            // In a file: air before a new block, and room in front of a deeper list item.
+            if (word.start && index > 0)
+                found.push({ number: -1, word: { text: "", step: word.step, place: -1, spoken: false, gap: word.kind === "item" ? 4 : 18 } });
+            if (word.start && word.kind === "item" && word.level > 0)
+                found.push({ number: -1, word: { text: "", step: word.step, place: -1, spoken: false, indent: word.level * 34 } });
             found.push({ number: index, word: word });
         });
         return found;
