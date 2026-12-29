@@ -8,10 +8,14 @@ QtObject {
     required property QtObject theme
 
     signal messageRequested(var message, var durationMs, var position, var title, var icon, var iconSize, var progress, var delta, var size, var maxWidth)
+    signal playerRequested(var track)
+    // The same press, looked at again: update the card, but do not bring it back.
+    signal playerChanged(var track)
     signal hideRequested()
 
     property string pendingAudioKind
     property string pendingPlayerAction
+    property bool secondLook: false
 
     readonly property IpcHandler ipcHandler: IpcHandler {
         target: "osd"
@@ -76,13 +80,7 @@ QtObject {
             waitForEnd: true
         }
 
-        stderr: StdioCollector {
-            id: playerStderr
-
-            waitForEnd: true
-        }
-
-        onExited: (exitCode, exitStatus) => rootOsdService.applyPlayerOutput(playerStdout.text, playerStderr.text, exitCode)
+        onExited: (exitCode, exitStatus) => rootOsdService.applyPlayerOutput(playerStdout.text, exitCode)
     }
 
     readonly property Timer playerQueryDelay: Timer {
@@ -91,6 +89,18 @@ QtObject {
         interval: rootOsdService.theme.modules.osd.playerQueryDelay
         repeat: false
         onTriggered: rootOsdService.queryPlayer()
+    }
+
+    // Players answer the key before they have the new title, cover or state.
+    readonly property Timer secondLookDelay: Timer {
+        id: secondLookDelay
+
+        interval: rootOsdService.theme.modules.osd.playerSecondLookDelay
+        repeat: false
+        onTriggered: {
+            rootOsdService.secondLook = true;
+            rootOsdService.queryPlayer();
+        }
     }
 
     function showMessage(message, durationMs, position, title, icon, iconSize, progress, delta, size, maxWidth) {
@@ -146,6 +156,8 @@ QtObject {
 
     function showPlayer(action) {
         pendingPlayerAction = normalizePlayerAction(action);
+        secondLook = false;
+        secondLookDelay.stop();
 
         if (pendingPlayerAction === "next" || pendingPlayerAction === "prev") {
             playerQueryDelay.restart();
@@ -184,25 +196,26 @@ QtObject {
 
     function queryPlayer() {
         playerRunner.running = false;
-        playerRunner.command = ["playerctl", "metadata", "--format", "{{playerName}}\n{{status}}\n{{title}}\n{{artist}}\n{{album}}"];
+        playerRunner.command = ["playerctl", "metadata", "--format", "{{playerName}}\n{{status}}\n{{title}}\n{{artist}}\n{{mpris:artUrl}}"];
         playerRunner.running = true;
     }
 
-    function applyPlayerOutput(stdoutText, stderrText, exitCode) {
-        const fallbackIcon = playerActionIcon(pendingPlayerAction, "");
+    function applyPlayerOutput(stdoutText, exitCode) {
+        const meta = parsePlayerMetadata(exitCode === 0 ? stdoutText : "");
+        const track = {
+            title: exitCode !== 0 ? "Nothing is playing" : meta.title || meta.player || "Unknown track",
+            artist: exitCode !== 0 ? "" : meta.artist || (meta.title ? meta.player : ""),
+            art: meta.art,
+            action: exitCode !== 0 ? "" : playerSign(pendingPlayerAction, meta.status)
+        };
 
-        if (exitCode !== 0) {
-            showMessage(playerActionTitle(pendingPlayerAction), theme.modules.osd.defaultDuration, theme.modules.osd.defaultPosition, "Player", fallbackIcon, theme.modules.osd.progressIconSize);
+        if (secondLook) {
+            playerChanged(track);
             return;
         }
 
-        const meta = parsePlayerMetadata(stdoutText);
-        const title = meta.title || playerActionTitle(pendingPlayerAction);
-        const artist = meta.artist || meta.player || "";
-        const status = meta.status || "";
-        const icon = playerActionIcon(pendingPlayerAction, status);
-
-        showMessage(artist, theme.modules.osd.defaultDuration, theme.modules.osd.defaultPosition, title, icon, theme.modules.osd.progressIconSize);
+        playerRequested(track);
+        secondLookDelay.restart();
     }
 
     function parseOptionalPercent(value) {
@@ -244,8 +257,14 @@ QtObject {
             status: lines[1] || "",
             title: lines[2] || "",
             artist: normalizePlayerArray(lines[3] || ""),
-            album: lines[4] || ""
+            art: imageSource(lines[4] || "")
         };
+    }
+
+    function imageSource(value) {
+        const text = String(value || "").trim();
+
+        return text.startsWith("/") ? "file://" + text : text;
     }
 
     function normalizePlayerArray(value) {
@@ -313,29 +332,10 @@ QtObject {
         return "play-pause";
     }
 
-    function playerActionIcon(action, status) {
-        if (action === "next")
-            return "media-skip-forward-symbolic";
+    function playerSign(action, status) {
+        if (action === "next" || action === "prev")
+            return action;
 
-        if (action === "prev")
-            return "media-skip-backward-symbolic";
-
-        return String(status || "").toLowerCase() === "playing" ? "media-playback-start-symbolic" : "media-playback-pause-symbolic";
-    }
-
-    function playerActionTitle(action) {
-        if (action === "next")
-            return "Next track";
-
-        if (action === "prev")
-            return "Previous track";
-
-        if (action === "pause")
-            return "Paused";
-
-        if (action === "play")
-            return "Playing";
-
-        return "Play pause";
+        return String(status || "").toLowerCase() === "playing" ? "play" : "pause";
     }
 }

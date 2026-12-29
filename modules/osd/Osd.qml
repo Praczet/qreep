@@ -12,6 +12,8 @@ PanelWindow {
     property string icon
     property string title
     property string message
+    // The media keys' track, or null for a normal message. See OsdPlayerCard.
+    property var track: null
     property bool active: false
     property string position: theme.modules.osd.defaultPosition
     property string messageSize: theme.modules.osd.defaultSize
@@ -46,6 +48,14 @@ PanelWindow {
         theme: rootOsd.theme
 
         onMessageRequested: (message, durationMs, position, title, icon, iconSize, progress, delta, size, maxWidth) => rootOsd.showMessage(message, durationMs, position, title, icon, iconSize, progress, delta, size, maxWidth)
+        onPlayerRequested: track => {
+            rootOsd.showMessage("");
+            rootOsd.track = track;
+        }
+        onPlayerChanged: track => {
+            if (rootOsd.active && rootOsd.track)
+                rootOsd.track = track;
+        }
         onHideRequested: rootOsd.hideMessage()
     }
 
@@ -82,6 +92,7 @@ PanelWindow {
         const parsedMaxWidth = Number(maxWidth);
         const parsedProgress = Number(progress);
 
+        rootOsd.track = null;
         rootOsd.icon = icon || "";
         rootOsd.title = title || "";
         rootOsd.message = message;
@@ -124,8 +135,8 @@ PanelWindow {
     Rectangle {
         id: osdCard
 
-        width: rootOsd.hasProgress ? Math.min(rootOsd.scaled(rootOsd.theme.modules.osd.progressCardWidth), rootOsd.width - rootOsd.theme.modules.osd.screenPadding * 2) : Math.min(osdContent.implicitWidth + rootOsd.horizontalPadding * 2, rootOsd.maxCardWidth)
-        height: osdLayout.implicitHeight + rootOsd.scaled(rootOsd.theme.modules.osd.verticalPadding) * 2
+        width: rootOsd.track ? playerLoader.width : rootOsd.hasProgress ? Math.min(rootOsd.scaled(rootOsd.theme.modules.osd.progressCardWidth), rootOsd.width - rootOsd.theme.modules.osd.screenPadding * 2) : Math.min(osdContent.implicitWidth + rootOsd.horizontalPadding * 2, rootOsd.maxCardWidth)
+        height: rootOsd.track ? playerLoader.height : osdLayout.implicitHeight + rootOsd.scaled(rootOsd.theme.modules.osd.verticalPadding) * 2
         x: rootOsd.clampToScreen(baseX + rootOsd.deltaX, width, rootOsd.width)
         y: rootOsd.clampToScreen(baseY + rootOsd.deltaY, height, rootOsd.height)
 
@@ -145,14 +156,27 @@ PanelWindow {
             return rootOsd.isBottomPosition ? rootOsd.height - height - rootOsd.theme.modules.osd.topMargin : rootOsd.theme.modules.osd.topMargin;
         }
 
-        radius: rootOsd.theme.modules.osd.radius
+        radius: rootOsd.track ? rootOsd.theme.modules.osd.playerRadius : rootOsd.theme.modules.osd.radius
         color: rootOsd.theme.modules.osd.backgroundColor
         border.width: rootOsd.theme.modules.osd.borderWidth
-        border.color: rootOsd.theme.modules.osd.borderColor
+        border.color: rootOsd.track ? rootOsd.theme.modules.osd.playerRimColor : rootOsd.theme.modules.osd.borderColor
+
+        Loader {
+            id: playerLoader
+
+            active: rootOsd.track !== null
+
+            sourceComponent: OsdPlayerCard {
+                theme: rootOsd.theme
+                track: rootOsd.track || ({})
+                maxWidth: Math.min(rootOsd.theme.modules.osd.playerMaxWidth, rootOsd.width - rootOsd.theme.modules.osd.screenPadding * 2)
+            }
+        }
 
         Column {
             id: osdLayout
 
+            visible: rootOsd.track === null
             anchors.centerIn: parent
             width: parent.width - rootOsd.horizontalPadding * 2
             spacing: rootOsd.hasProgress ? rootOsd.scaled(rootOsd.theme.modules.osd.progressSpacing) : 0

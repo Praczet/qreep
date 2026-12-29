@@ -8,6 +8,8 @@ payloads through IPC.
 ## Files
 
 * `Osd.qml` - layer surface, positioning, display state, and animation.
+* `OsdPlayerCard.qml` - what the media keys show: cover, title, artist, and a small
+  sign for play, pause, next or previous.
 * `OsdService.qml` - IPC handler, command runners, parsing, and OSD message
   construction.
 * `OsdTheme.qml` - sizes, positions, durations, and colors.
@@ -85,5 +87,6 @@ quickshell -c qreep ipc call osd osdPlayer play-pause
 
 Volume and microphone calls may receive explicit values and mute state. Without
 explicit values, the service asks `wpctl` for the current default sink/source.
-Player calls ask `playerctl` for metadata. Tiny command wrappers: useful until
+Player calls ask `playerctl` for metadata, and once more half a second later,
+because players answer the key before they have the new title or cover. Tiny command wrappers: useful until
 they grow teeth.

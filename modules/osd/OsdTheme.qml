@@ -41,6 +41,18 @@ QtObject {
     readonly property string defaultSize: "normal"
     readonly property int maxWidth: 600
     readonly property int playerQueryDelay: 120
+    readonly property int playerSecondLookDelay: 500
+    // The media keys' card.
+    readonly property int playerCoverSize: 56
+    readonly property int playerCoverRadius: 14
+    readonly property int playerPadding: 12
+    readonly property int playerSpacing: 16
+    readonly property int playerSignSize: 34
+    readonly property int playerMinWidth: 300
+    readonly property int playerMaxWidth: 460
+    readonly property int playerRadius: 26
+    readonly property color playerSoftColor: Qt.alpha(qreep.on_surface, 0.08)
+    readonly property color playerRimColor: Qt.alpha(qreep.on_surface, 0.14)
     readonly property int defaultDuration: 1600
     readonly property string defaultPosition: "bottom"
     readonly property int testButtonLeftMargin: 4
