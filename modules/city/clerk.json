@@ -190,6 +190,38 @@
     "darkRemarks": ["All dark. Asleep, or hiding.", "Nobody is home. We checked every cupboard."],
     "help": "The drawers: planned accidents, people, and the truth."
   },
+  "refinement": {
+    "title": "PRACZETINDUSTRY · REFINEMENT",
+    "refined": "refined",
+    "help": "Your work. Do not ask what the numbers are.",
+    "bins": ["GUILT", "HOPE", "DOUBT", "NOISE"],
+    "start": ["Find the numbers that are afraid. You will know.", "The work is important. Nobody can tell you why.", "Some of them are frightened. That is the only hint."],
+    "sorted": ["Good. It stopped trembling.", "Sorted. It will not remember you.", "It is calmer where it is now.", "They looked at you. Do not look back.", "Well done. Somewhere a light went out."],
+    "calm": ["This one is calm. Leave it alone, for now.", "No fear here. Report it as suspicious.", "It feels nothing. It has been refined before."],
+    "complete": "The file is complete.",
+    "thanks": [
+      "You have helped {house}. You do not need to know how.",
+      "Something was found in {house}. It was found because of you.",
+      "The numbers feel better now. Do not ask which numbers.",
+      "You did it very well. We cannot say what it was.",
+      "{house} will remember this. You will not."
+    ],
+    "verdict": "{house} is {obedient}% obedient",
+    "levels": [
+      { "name": "FANATIC", "remark": "Exemplary. They thank the camera." },
+      { "name": "LOYAL", "remark": "They smile before they are asked." },
+      { "name": "OBEDIENT", "remark": "They do what they are told. They wait to be told." },
+      { "name": "DOUBTFUL", "remark": "They close the curtains. We have noticed." },
+      { "name": "REBEL", "remark": "An error in the numbers. It will be corrected." }
+    ],
+    "rebels": "Thank you for your report. {rebels} homes will be visited.",
+    "rebelsOne": "Thank you for your report. One home will be visited.",
+    "noRebels": "Thank you for your report. No rebels were found. That is suspicious.",
+    "next": "Next file",
+    "nowhere": "There is no building {number}. There never was.",
+    "award": "Take the reward",
+    "awarding": "Your reward is on its way. Do not look up."
+  },
   "history": {
     "planted": [
       "log --silent clerk84",

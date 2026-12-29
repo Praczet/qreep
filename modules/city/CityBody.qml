@@ -38,7 +38,8 @@ Item {
     // It follows `claimed` behind the static, so that nobody sees the change.
     property bool ruled: false
     property bool lookAsked: false
-    // "" is the page, "console" the terminal (Ctrl+K), "drawers" the drawers (Ctrl+D).
+    // "" is the page, "console" the terminal (Ctrl+K), "drawers" the drawers (Ctrl+D),
+    // "numbers" the refinement (Ctrl+N).
     // `view` follows what was asked for behind the static.
     property string viewAsked: ""
     property string view: ""
@@ -226,7 +227,7 @@ Item {
         onActivated: {
             if (rootCityBody.view === "")
                 rootCityBody.closeRequested();
-            else if (rootCityBody.view === "drawers" || !terminal.item.back())
+            else if (rootCityBody.view !== "console" || !terminal.item.back())
                 rootCityBody.show("");
         }
     }
@@ -275,6 +276,12 @@ Item {
         onActivated: rootCityBody.toggle("drawers")
     }
 
+    Shortcut {
+        sequence: "Ctrl+N"
+        context: Qt.WindowShortcut
+        onActivated: rootCityBody.toggle("numbers")
+    }
+
     Loader {
         id: terminal
 
@@ -296,6 +303,10 @@ Item {
             desk: rootCityBody.service.desk
             onHappened: rootCityBody.service.refresh()
             onDismissed: rootCityBody.show("")
+            onNumbersAsked: house => {
+                rootCityBody.drawer = house;
+                rootCityBody.show("numbers");
+            }
             onDrawersAsked: name => {
                 rootCityBody.drawer = name;
                 rootCityBody.show("drawers");
@@ -322,6 +333,27 @@ Item {
             words: rootCityBody.wording
             report: rootCityBody.report
             now: rootCityBody.now
+            onHappened: rootCityBody.service.refresh()
+        }
+    }
+
+    Loader {
+        id: refinement
+
+        property bool wanted: false
+
+        anchors.fill: terminal
+        active: wanted
+        visible: rootCityBody.view === "numbers"
+        opacity: rootCityBody.entrance.shown(1)
+        transform: Translate {
+            x: change.tear
+        }
+
+        sourceComponent: CityRefinement {
+            ct: rootCityBody.ct
+            desk: rootCityBody.service.desk
+            wanted: rootCityBody.report?.appnumber ?? ""
             onHappened: rootCityBody.service.refresh()
         }
     }
@@ -487,7 +519,7 @@ Item {
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: "Ctrl+R ask again   " + (rootCityBody.plugOut > 0 ? "The AI is back in " + rootCityBody.plugOut + " s" : rootCityBody.ct.ai ? "Ctrl+T pull the plug" : "Ctrl+T " + (rootCityBody.ct.crt ? "cards" : "old screens")) + "   Ctrl+K terminal   Ctrl+D drawers   Ctrl+Enter " + (rootCityBody.windowed ? "full screen" : "window") + "   Esc"
+                text: "Ctrl+R ask again   " + (rootCityBody.plugOut > 0 ? "The AI is back in " + rootCityBody.plugOut + " s" : rootCityBody.ct.ai ? "Ctrl+T pull the plug" : "Ctrl+T " + (rootCityBody.ct.crt ? "cards" : "old screens")) + "   Ctrl+K terminal   Ctrl+D drawers   Ctrl+N numbers   Ctrl+Enter " + (rootCityBody.windowed ? "full screen" : "window") + "   Esc"
                 color: rootCityBody.ct.faintColor
                 font.family: rootCityBody.ct.fontFamily
                 font.pixelSize: rootCityBody.ct.bodyPixelSize - 1
@@ -500,13 +532,13 @@ Item {
 
         anchors.fill: parent
         ct: rootCityBody.ct
-        channel: rootCityBody.view === "console" ? "CH 01" : rootCityBody.view === "drawers" ? "CH 02" : rootCityBody.ct.ai ? "CH 00" : rootCityBody.ct.crt ? "CH 85" : "CH 84"
+        channel: rootCityBody.view === "console" ? "CH 01" : rootCityBody.view === "drawers" ? "CH 02" : rootCityBody.view === "numbers" ? "CH 03" : rootCityBody.ct.ai ? "CH 00" : rootCityBody.ct.crt ? "CH 85" : "CH 84"
 
         onSwap: {
             rootCityBody.ruled = rootCityBody.claimed;
             // Not again when only the look changes.
             if (rootCityBody.view !== rootCityBody.viewAsked) {
-                const shown = { "console": terminal, "drawers": cabinet }[rootCityBody.viewAsked];
+                const shown = { "console": terminal, "drawers": cabinet, "numbers": refinement }[rootCityBody.viewAsked];
 
                 rootCityBody.view = rootCityBody.viewAsked;
                 if (shown) {

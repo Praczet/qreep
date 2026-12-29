@@ -21,6 +21,7 @@ quickshell -c qreep ipc call qreep-city toggle    # also in KIP: City status
 | Ctrl+T | cards, or old green screens: everything on the page at once (pulls the plug of the AI) |
 | Ctrl+K | the terminal, and back |
 | Ctrl+D | the drawers, and back |
+| Ctrl+N | the numbers, and back |
 | Ctrl+Enter | page or window |
 | Esc | close; so does a click beside the cards |
 
@@ -85,7 +86,17 @@ billboard talk about them for five minutes (`wildpaper inspect`), if their windo
 Mr OnOne's only while he is at home. A building is asked about when it is opened. The
 arrows walk, `Ctrl+R` reads again.
 
-**Between two views** (`Ctrl+T`, `Ctrl+K`, `Ctrl+D`, the AI coming or going, its plug) there is static for
+**Refinement** (`Ctrl+N`, or `refine` in the terminal) is the clerk's work: digits that are
+afraid of the mouse. Most are calm; a few groups tremble when it comes near, and a click (or
+the arrows and Enter) puts them into a bin. Twelve make a file. A file has the name of a
+real building, but the end says nothing of
+what it was for. "Take the reward" runs `wildpaper ambience 5m`; when that light is
+on, and only then, there is a report: how many homes are fanatic, loyal, obedient, doubtful
+or rebel. That is made up, and another test of the same building finds others; only where
+Mr OnOne lives there is always a rebel. `refine 20` in the terminal opens the file of
+building 20. Nothing is saved.
+
+**Between two views** (`Ctrl+T`, `Ctrl+K`, `Ctrl+D`, `Ctrl+N`, the AI coming or going, its plug) there is static for
 a second, as if somebody changed the channel. The view changes behind it.
 
 **When the AI is mayor** (`ai-takeover`, until its all clear) the page is its own:
@@ -131,6 +142,7 @@ how old the answer is. Without `wildpaper` it names the wrapper that is missing,
 | `CityWatched.qml`, `CityCorners.qml` | the camera on Mr OnOne on the fourth |
 | `CityConsole.qml` | the terminal; `CityConsoleText.qml` its grammar (tested), `CityDesk.qml` runs wildpaper, `clerk.json` the words |
 | `CityDrawers.qml` | the drawers; `CityDrawersText.qml` what is in them (tested), `CityReader.qml` asks wildpaper |
+| `CityRefinement.qml` | the numbers on the wall; `CityNumbers.qml` which of them are afraid, and who is loyal (tested); `CityLoyalty.qml` the report |
 | `CityStatic.qml`, `static.png` | the static between two views |
 | `CityScreens.qml` | the four screens; `CityTube.qml` is one: put what it shows inside and set `live` |
 | `CityBillboard.qml` | GovTube on a tube; its measures and paths are those of `screen-wall-1` in wildpaper's `sector-84.svg` |

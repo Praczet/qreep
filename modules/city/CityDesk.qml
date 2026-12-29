@@ -11,7 +11,7 @@ QtObject {
     property var voice: null
     readonly property bool busy: runner.running
     property bool stopping: false
-    // Who asked for what runs: "console" or "drawers".
+    // Who asked for what runs: "console", "drawers" or "refinement".
     property string asker: ""
 
     // For the drawers: what is planned, who lives there, and the floors of the buildings
@@ -129,6 +129,12 @@ QtObject {
         planner.ask(["events", "--planned", "--days", "14", "--json"]);
         census.ask(["tenants", "--json"]);
         archivist.ask(["slogans", "--json"]);
+    }
+
+    function openNumbers() {
+        learn();
+        if (!people)
+            census.ask(["tenants", "--json"]);
     }
 
     function openHouse(name) {

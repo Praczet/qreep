@@ -25,6 +25,7 @@ CityCard {
     signal dismissed
     // "incidents", "residents", "truth", or "" for where one was.
     signal drawersAsked(string drawer)
+    signal numbersAsked(string house)
 
     channel: 1
     color: ct.consoleColor
@@ -371,6 +372,9 @@ CityCard {
             put([{ kind: "wrong", text: "A quotation mark is missing at the end." }]);
         } else if (first === "clear") {
             clear();
+        } else if (first === "refine" || first === "refinement") {
+            // "refine 20", "refine b20", "refine building 20"
+            numbersAsked(/(\d+)\s*$/.exec(line)?.[1] ?? "");
         } else if (first === "drawers") {
             drawersAsked("");
         } else if (["exit", "quit"].indexOf(first) >= 0) {
