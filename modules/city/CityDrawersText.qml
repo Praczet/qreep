@@ -180,6 +180,11 @@ QtObject {
         return folders;
     }
 
+    // The big billboard tells everybody who is at home and not at work.
+    function gossip(person, voice) {
+        return { label: voice.gossip ?? "Let the city talk about this person", words: ["inspect", String(person.at), "5m"] };
+    }
+
     // The file of Mr OnOne: what CH 4 knows, and an eye. Its note is another one every
     // minute, also while somebody reads it.
     function watched(person, noone, voice, now) {
@@ -206,7 +211,8 @@ QtObject {
                     { label: "He knows", value: own.knows ?? "" }
                 ].filter(line => line.value.length > 0),
                 remark: noone.notes[minute % noone.notes.length],
-                action: null
+                // wildpaper refuses while he is out: the sign would lie.
+                action: noone.state === "home" ? gossip(person, voice) : null
             }
         };
     }
@@ -231,7 +237,7 @@ QtObject {
                     { label: "Light on", value: (person.hours || []).join("  ") }
                 ].filter(line => line.value.length > 0),
                 remark: pick(person.truant ? voice.truantRemarks : voice.residentRemarks, who),
-                action: null
+                action: missing || person.in_view === false ? null : gossip(person, voice)
             }
         };
     }

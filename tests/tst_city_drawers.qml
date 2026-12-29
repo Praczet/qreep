@@ -75,6 +75,10 @@ TestCase {
         compare(folders[2].folders[0].stamp, "TRUANT");
         compare(folders[2].folders[1].stamp, "");
 
+        compare(folders[0].folders[0].file.action.words, ["inspect", "b36-48-1", "5m"]);
+        compare(content.resident({ who: "x", at: "b01-1-1", in_view: false }, true, voice).file.action, null);
+        compare(content.resident({ who: "x", at: "b99-1-1", exists: false }, true, voice).file.action, null);
+
         const evening = content.residents(people(), {}, { residents: { working: false, truants: [] } }, voice);
         compare(evening[0].folders[0].stamp, "");
         compare(content.residents(null, {}, null, voice), []);
@@ -98,6 +102,8 @@ TestCase {
         compare(home.stamp, "WATCHED");
         compare(value(home, "Work"), "absent");
         compare(said("missing", [], 0).file.stamp, "MISSING");
+        compare(work.file.action, null);
+        compare(home.file.action.words, ["inspect", "b04-57-1", "5m"]);
         // Where the report does not know him he is a tenant like others.
         compare(content.residents(list, {}, null, voice, now)[0].folders[1].stamp, "");
     }

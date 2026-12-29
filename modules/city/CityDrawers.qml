@@ -678,7 +678,7 @@ CityCard {
         anchors.right: rule.right
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 24
-        text: "↑ ↓ look   → open   ← back   " + (rootCityDrawers.onButton ? "Enter let it happen   " : "") + "Ctrl+K terminal   Ctrl+T " + (rootCityDrawers.ct.ai ? "pull the plug" : rootCityDrawers.ct.crt ? "glass" : "old screen") + "   Esc back to the page"
+        text: "↑ ↓ look   → open   ← back   " + (rootCityDrawers.onButton ? "Enter do it   " : "") + "Ctrl+K terminal   Ctrl+T " + (rootCityDrawers.ct.ai ? "pull the plug" : rootCityDrawers.ct.crt ? "glass" : "old screen") + "   Esc back to the page"
         color: rootCityDrawers.ct.faintColor
         font.pixelSize: rootCityDrawers.ct.bodyPixelSize - 1
     }

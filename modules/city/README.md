@@ -79,7 +79,9 @@ on the signs for 20 minutes, as a hack signed `clerk 84`. The Unclaimed have no 
 theirs goes over GovTube. The texts of the
 private speeches (`private`) are shown a passage at a time, with no button, and belong in no
 test, log or screenshot. In `clerk.json` a line of a form can have several values that take
-turns, and `about` gives one text its own, by its first line. A building is asked about when it is opened. The
+turns, and `about` gives one text its own, by its first line. The button in a person's file has the big
+billboard talk about them for five minutes (`wildpaper inspect`), if their window can be seen;
+Mr OnOne's only while he is at home. A building is asked about when it is opened. The
 arrows walk, `Ctrl+R` reads again.
 
 **Between two views** (`Ctrl+T`, `Ctrl+K`, `Ctrl+D`, the AI coming or going, its plug) there is static for
