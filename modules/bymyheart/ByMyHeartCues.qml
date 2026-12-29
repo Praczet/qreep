@@ -5,7 +5,7 @@ import QtQuick
 QtObject {
     id: rootByMyHeartCues
 
-    readonly property var stages: ["Read", "Thin", "Letters", "First words", "Nothing"]
+    readonly property var stages: ["Read", "Thin letters", "Thin", "Letters", "First words", "Nothing"]
 
     // Every word of a passage in order. `step` is the sentence or line it belongs to,
     // `place` its number in there. A dash is a word that is never asked for.
@@ -57,15 +57,16 @@ QtObject {
     }
 
     // "full", "letter", "gap" (hidden, its place is drawn) or "none" (hidden, no trace).
-    // `round` picks which words the thin stage takes, so a second try has other holes.
+    // `round` picks which words the thin stages take, so a second try has other holes. Both
+    // take the same ones: first they leave their letter, then nothing.
     function look(word, index, stage, round) {
         if (stage <= 0)
             return "full";
-        if (stage === 1)
-            return !word.spoken || word.place === 0 || scatter(index, round) >= 0.5 ? "full" : "gap";
-        if (stage === 2)
-            return word.spoken ? "letter" : "full";
+        if (stage <= 2)
+            return !word.spoken || word.place === 0 || scatter(index, round) >= 0.5 ? "full" : stage === 1 ? "letter" : "gap";
         if (stage === 3)
+            return word.spoken ? "letter" : "full";
+        if (stage === 4)
             return word.place === 0 ? "full" : word.spoken ? "gap" : "none";
         return "none";
     }

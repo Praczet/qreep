@@ -211,7 +211,7 @@ FocusScope {
             read("echo");
         } else if (event.key === Qt.Key_T) {
             read("together");
-        } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_5) {
+        } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_6) {
             setStage(event.key - Qt.Key_1);
         } else {
             return;
@@ -494,7 +494,7 @@ FocusScope {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: rootByMyHeartBody.reading ? "↑ ↓  move      space  listen      esc  close" : rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–5  fade      ↑ ↓  passage      l  learned" : "enter  said it      p  peek      backspace  back      ↑ ↓  passage      l  learned"
+                text: rootByMyHeartBody.reading ? "↑ ↓  move      space  listen      esc  close" : rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–6  fade      ↑ ↓  passage      l  learned" : "enter  said it      p  peek      backspace  back      ↑ ↓  passage      l  learned"
                 color: rootByMyHeartBody.st.faintColor
                 font.pixelSize: 12
             }

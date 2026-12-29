@@ -29,20 +29,22 @@ TestCase {
 
     function test_stages_leave_less_and_less() {
         verify(looks(0).every(look => look === "full"));
-        compare(looks(2), ["letter", "letter", "full", "letter", "letter", "letter", "letter", "letter"]);
-        compare(looks(3), ["full", "gap", "none", "gap", "gap", "full", "gap", "gap"]);
-        verify(looks(4).every(look => look === "none"));
+        compare(looks(3), ["letter", "letter", "full", "letter", "letter", "letter", "letter", "letter"]);
+        compare(looks(4), ["full", "gap", "none", "gap", "gap", "full", "gap", "gap"]);
+        verify(looks(5).every(look => look === "none"));
     }
 
     function test_thin_keeps_first_words_and_changes_with_the_round() {
         const long = cues.words([{ text: "one two three four five six seven eight nine ten eleven twelve" }]);
-        const look = round => long.map((word, index) => cues.look(word, index, 1, round)).join();
+        const look = round => long.map((word, index) => cues.look(word, index, 2, round)).join();
         const gaps = look(0).split("gap").length - 1;
 
         verify(gaps > 2 && gaps < 10, gaps);
         verify(look(0).startsWith("full"));
         compare(look(0), look(0));
         verify(look(0) !== look(1));
+        // The step before takes the same words, but leaves their first letter.
+        compare(long.map((word, index) => cues.look(word, index, 1, 0)).join(), look(0).replace(/gap/g, "letter"));
     }
 
     function test_first_letter_keeps_the_quote_and_accents() {
@@ -52,11 +54,11 @@ TestCase {
     }
 
     function test_next_hidden_skips_what_you_uncovered() {
-        compare(cues.nextHidden(words, 0, 4, 0, {}), 0);
-        compare(cues.nextHidden(words, 0, 4, 0, { 0: "peek", 1: "peek" }), 3);
-        compare(cues.nextHidden(words, 0, 3, 0, {}), 1);
+        compare(cues.nextHidden(words, 0, 5, 0, {}), 0);
+        compare(cues.nextHidden(words, 0, 5, 0, { 0: "peek", 1: "peek" }), 3);
+        compare(cues.nextHidden(words, 0, 4, 0, {}), 1);
         compare(cues.nextHidden(words, 0, 0, 0, {}), -1);
-        compare(cues.nextHidden(words, 2, 4, 0, {}), -1);
+        compare(cues.nextHidden(words, 2, 5, 0, {}), -1);
     }
 
     function test_a_file_brings_code_lists_and_styles() {

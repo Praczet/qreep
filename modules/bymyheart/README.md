@@ -25,7 +25,8 @@ wheel, a click on a neighbour, the wave and the arrow keys all turn the drum.
 | Stage | What is left |
 | --- | --- |
 | Read | everything |
-| Thin | about half the words; the same stage again takes other words |
+| Thin letters | about half the words, and the first letter of the others |
+| Thin | the same half, without the letters; the same stage again takes other words |
 | Letters | first letters |
 | First words | the start of every step |
 | Nothing | you |
@@ -35,7 +36,7 @@ word you peeked at stays in another colour until you leave the passage.
 
 | Key | Does |
 | --- | --- |
-| `1`–`5` | stage |
+| `1`–`6` | stage |
 | `↑` `↓`, or `←` `→` | passage |
 | `Enter` | said it: show this step, go to the next |
 | `Backspace` | one step back |
