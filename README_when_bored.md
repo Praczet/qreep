@@ -104,6 +104,7 @@ Bar features under `modules/bar/features/`:
 | dnd | shown while do not disturb is on | — | [module](modules/notification/README.md) |
 | language | keyboard layout pill | `qreep-language` | [README](modules/bar/features/language/README.md) |
 | launcher | button that opens KIP | — | [README](modules/bar/features/launcher/README.md) |
+| city | a skyline that opens the city page | — | [README](modules/bar/features/city/README.md) |
 | monitorprofile | monitor layout icons; opens Displays | `qreep-monitor-profile` | [README](modules/bar/features/monitorprofile/README.md) |
 | mpris | media pill, preview tooltip, player popup | `qreep-mpris` | [README](modules/bar/features/mpris/README.md) |
 | network | wired, Wi-Fi, and Bluetooth pill, popup and window or page | `qreep-network` | [README](modules/bar/features/network/README.md) |

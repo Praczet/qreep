@@ -22,6 +22,7 @@ import "./features/mpris" as MprisFeature
 import "./features/network" as NetworkFeature
 import "./features/workspaces" as WorkspacesFeature
 import "./features/launcher" as LauncherFeature
+import "./features/city" as CityFeature
 import "./features/language" as LanguageFeature
 import "./features/thememode" as ThemeModeFeature
 import "./features/wayvibes" as WayvibesFeature
@@ -54,6 +55,7 @@ PanelWindow {
     readonly property alias vitalsController: vitals
     readonly property var pillItems: ({
             "launcher": launcherButton,
+            "city": cityButton,
             "workspaces": workspaces,
             "potato-fast": potatoFast,
             "timer": timerButton,
@@ -84,6 +86,7 @@ PanelWindow {
     property var doctorController: null
     property var backupController: null
     property var questLogController: null
+    property var cityController: null
     // core/WeatherService, for the calendar page's weather card.
     property var weatherSource: null
     property var sensorsService: null
@@ -94,7 +97,7 @@ PanelWindow {
     readonly property int activeBarHeight: rootBar.theme.modules.bar.height
     readonly property int activeTopPadding: collapsed ? 0 : rootBar.theme.modules.bar.topPadding
     readonly property int visibleFootprintHeight: collapsed ? rootBar.theme.modules.bar.collapsedHeight : rootBar.activeTopPadding + rootBar.activeBarHeight
-    readonly property var runtimePillIds: ["clock", "workspaces", "mpris", "timer", "record", "awake", "dnd", "doctor", "questlog", "upchecker", "monitorprofile", "nightlight", "thememode", "borg", "potato-fast", "vitals", "battery", "network", "language", "wayvibes", "volume", "tray"]
+    readonly property var runtimePillIds: ["clock", "city", "workspaces", "mpris", "timer", "record", "awake", "dnd", "doctor", "questlog", "upchecker", "monitorprofile", "nightlight", "thememode", "borg", "potato-fast", "vitals", "battery", "network", "language", "wayvibes", "volume", "tray"]
     // Launcher and power are not runtime pills, so they never keep a collapsed slot open.
     readonly property bool leftSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.left)
     readonly property bool centerSlotActive: !collapsed || rootBar.anyPillEnabled(barLayoutService.slots.center)
@@ -392,9 +395,9 @@ PanelWindow {
             return;
         }
 
-        if (id === "awake" || id === "dnd" || id === "doctor" || id === "questlog") {
-            // Nothing bar-owned to close; these pills only show a state that
-            // the Awake, Notification, Doctor and QuestLog modules own.
+        if (id === "awake" || id === "dnd" || id === "doctor" || id === "questlog" || id === "city") {
+            // Nothing bar-owned to close; what these pills show or open belongs to
+            // the Awake, Notification, Doctor, QuestLog and City modules.
             return;
         }
 
@@ -525,6 +528,20 @@ PanelWindow {
 
                 onClicked: {
                     launcherService.launchLauncher();
+                    sharedTooltip.hideLater();
+                }
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipHideRequested: sharedTooltip.hideLater()
+            }
+            CityFeature.CityButton {
+                id: cityButton
+
+                visible: rootBar.cityController !== null && rootBar.pillEnabled("city")
+                collapsedPill: rootBar.pillCollapsed("city")
+                theme: rootBar.theme
+
+                onClicked: {
+                    rootBar.cityController.toggle();
                     sharedTooltip.hideLater();
                 }
                 onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)

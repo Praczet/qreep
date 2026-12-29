@@ -33,6 +33,7 @@ Item {
     // `waiting` says why an enabled pill may not be on the bar right now.
     readonly property var catalog: ({
             "launcher": { label: "Launcher", icon: "󰀻", about: "Opens KIP. Always on, so there is always a way in.", waiting: "not shown in collapsed mode" },
+            "city": { label: "City", icon: "󰅆", about: "A skyline that opens the city page: why the wallpaper looks as it does." },
             "workspaces": { label: "Workspaces", icon: "󰕰", about: "Hyprland workspaces, with a client popup." },
             "potato-fast": { label: "Potato Fast", icon: "󰁪", about: "POTATO state from potato-fast. Stops polling while hidden." },
             "timer": { label: "Timer", icon: "󰔛", about: "The running timer.", waiting: "waiting for a timer" },

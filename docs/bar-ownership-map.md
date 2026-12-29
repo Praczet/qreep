@@ -76,6 +76,7 @@ as bar-owned objects:
 | Slot | Object | Behavior |
 | --- | --- | --- |
 | Left | `LauncherButton` | Click opens KIP through `qreep-kip toggle`. |
+| Left | `CityButton` | Click toggles the city page (`cityController`, the City module in `shell.qml`). |
 | Left | `Workspaces` | Runtime pill visibility/pinning; shows workspace client popup. |
 | Center | `PotatoFastButton` | Click refreshes POTATO health state. |
 | Center | `TimerButton` | Click opens the shell-level timer panel; middle toggles running; right stops. |

@@ -159,6 +159,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/aegis/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/bar/features/battery/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/bar/features/borg/README.md` | `0c95116` | `2026-11-06` |
+| `modules/bar/features/city/README.md` | `f21f01d` | `2026-12-29` |
 | `modules/bar/features/clock/README.md` | `865c8af` | `2026-10-23` |
 | `modules/bar/features/language/README.md` | `ca1ce6e` | `2026-07-13` |
 | `modules/bar/features/launcher/README.md` | `865c8af` | `2026-10-23` |
@@ -227,6 +228,7 @@ modules/bar/features/
 ├── awake/
 ├── battery/
 ├── borg/
+├── city/
 ├── clock/
 ├── dnd/
 ├── launcher/

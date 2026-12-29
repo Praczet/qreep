@@ -117,6 +117,7 @@ ShellRoot {
             doctorController: doctor
             backupController: backup
             questLogController: questLog
+            cityController: city
             weatherSource: weather
             sensorsService: systemSensors
             keyboardSoundMuted: platen.quietsWayvibes
