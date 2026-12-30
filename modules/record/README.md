@@ -87,6 +87,9 @@ only; stopping and discarding are the service's business. The pill honours the
 usual `qreep-bar-pill` show/pin handling, and a IPC-driven stop gives the pill a
 one-shot border pulse so you can see the command landed.
 
+`RecordTooltip.qml` beside it is the hover card: elapsed time, what is recorded and with
+which sound, the file, and the two clicks.
+
 ## Notes
 
 - `wf-recorder` is started as `sh -c '... echo $$ > pid; exec wf-recorder ...'`.

@@ -640,7 +640,7 @@ PanelWindow {
                     rootBar.recordService.discard();
                     sharedTooltip.hideLater();
                 }
-                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style, [], recordButton.tooltipBody)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
 

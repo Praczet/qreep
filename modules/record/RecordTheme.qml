@@ -35,6 +35,15 @@ QtObject {
     readonly property real dotOpacityFloor: 0.45
     readonly property int timePixelSize: 12
 
+    // Hover card on the bar pill.
+    readonly property int tooltipWidth: 280
+    readonly property int tooltipNumberPixelSize: 26
+    readonly property int tooltipBodyPixelSize: 13
+    readonly property int tooltipSmallPixelSize: 11
+    readonly property color tooltipTextColor: qreep.on_surface
+    readonly property color tooltipDimColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.66)
+    readonly property color tooltipFaintColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.4)
+
     readonly property real panelOpacity: 0.94
     readonly property color panelColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, panelOpacity)
     readonly property color controlColor: Qt.rgba(qreep.surfaceContainerHighest.r, qreep.surfaceContainerHighest.g, qreep.surfaceContainerHighest.b, 0.82)

@@ -13,6 +13,12 @@ Components.QreepModule {
     tooltipTitle: "Recording"
     tooltipContent: tooltipText()
 
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: RecordTooltip {
+        rt: rootRecordButton.rt
+        service: rootRecordButton.service
+    }
+
     color: hovered ? theme.modules.bar.pill.hoverBackgroundColor : theme.modules.bar.pill.backgroundColor
     border.width: ackPulse.running ? 1 : 0
     border.color: rt.recordingColor
