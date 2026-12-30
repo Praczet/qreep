@@ -11,6 +11,11 @@ Scope {
     readonly property alias service: heartService
     // Runs what Ctrl+O picks. shell.qml sets it.
     property QtObject kipController: null
+    // Its name in KipTheme.markdownOpeners.
+    readonly property string openerId: "bymyheart"
+
+    // Before it closes for another program. `comesBack`: only until the editor is closed.
+    signal left(bool comesBack)
 
     // The file you read as a mind map. shell.qml connects it to bymymind.
     signal mapRequested(string path, var place)
@@ -113,6 +118,8 @@ Scope {
     function openWith(option) {
         const path = heartService.text.slug;
 
+        if (option.id !== "bymymind")
+            left(false);
         hide();
         kipController.runAction({ absolutePath: path, path: path, file: path.replace(/^.*\//, "") }, option);
     }

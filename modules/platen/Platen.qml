@@ -12,6 +12,8 @@ Scope {
     property QtObject osd: null
     // modules/kip, which knows how to run what a book's page opens with. Null in the preview.
     property QtObject kipController: null
+    // The pages a book can be read in, which close to the shelf again: bymyheart and bymymind.
+    property var readers: []
     property bool open: false
     // new | project | book | last | journal: which way it was opened, so the same shortcut closes it.
     property string entry: ""
@@ -86,6 +88,7 @@ Scope {
 
         theme: rootPlaten.theme
         library: platenLibrary
+        readers: rootPlaten.readers
 
         onPageRequested: (page, line) => rootPlaten.openPage(page, line)
         onOpenRequested: (option, path) => rootPlaten.openWith(option, path)
@@ -294,7 +297,12 @@ Scope {
     // Platen covers the whole screen, so while it is open the shelf's window would be behind it:
     // then Platen goes back to that window, or shows its own shelf over the paper.
     function showBooks(query, as) {
-        if (open && platenBookshelf.open) {
+        // It is there already, under the page you read.
+        if (platenBookshelf.covered) {
+            readers.forEach(reader => reader.hide());
+            if (query.length > 0)
+                platenBookshelf.show(query, as);
+        } else if (open && platenBookshelf.open) {
             finish();
             if (query.length > 0)
                 platenBookshelf.show(query);

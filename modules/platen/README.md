@@ -120,6 +120,8 @@ Enter opens a stack, Esc goes back. `Ctrl+F` marks a book as finished on the day
 calendar; it writes the page's `status::` and `finished::` and nothing else. A label under each book says audio, Kindle or paper.
 Enter on a book asks what opens its page: Platen first, so Enter twice is the paper, then KIP's list
 for a Markdown file (Logseq, nvim, Vivify, By my heart, By my mind). Those open the page at its top.
+The full-screen page stays under By my heart and By my mind: close them and you are on the shelf
+where you left it, also after `e` for nvim. When you go on to another program, the shelf goes too.
 Over the paper, an unfinished note stays a draft. "Without my notes" are finished books whose
 personal sections are empty.
 

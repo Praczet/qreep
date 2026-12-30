@@ -14,6 +14,8 @@ PanelWindow {
     required property QtObject library
     required property string wallpaperPath
     required property bool panelOpen
+    // A page it opened lies over it and has the keyboard.
+    property bool covered: false
     property real presence: 0
     readonly property alias shelf: shelf
 
@@ -31,7 +33,7 @@ PanelWindow {
     // The page blurs the wallpaper itself; the layer must not be blurred again.
     WlrLayershell.namespace: "qreep-books"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: panelOpen && !covered ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     mask: panelOpen ? null : passThrough
 
     // While it leaves, clicks and the keyboard go to whatever is underneath.

@@ -289,6 +289,7 @@ ShellRoot {
         theme: qreepTheme
         osd: osd
         kipController: kip
+        readers: [byMyHeart, byMyMind]
     }
 
     HabloModule.Hablo {

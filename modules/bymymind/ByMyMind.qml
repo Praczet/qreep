@@ -11,6 +11,11 @@ Scope {
     readonly property alias service: mindService
     // Runs what Ctrl+O picks. shell.qml sets it.
     property QtObject kipController: null
+    // Its name in KipTheme.markdownOpeners.
+    readonly property string openerId: "bymymind"
+
+    // Before it closes for another program. `comesBack`: only until the editor is closed.
+    signal left(bool comesBack)
 
     readonly property bool numbered: theme.config.choice("bymymind.numbers", "off", ["off", "on"]) === "on"
 
@@ -75,9 +80,10 @@ Scope {
             onLinked: target => {
                 if (target.startsWith("map:"))
                     mindService.follow(target.slice(4));
-                else if (Qt.openUrlExternally(target))
+                else if (Qt.openUrlExternally(target)) {
+                    rootByMyMind.left(false);
                     rootByMyMind.hide();
-                else
+                } else
                     mindService.error = "Nothing on this machine opens " + target;
             }
         }
@@ -101,6 +107,7 @@ Scope {
         if (!mindService.map || editor.running)
             return;
         editor.command = theme.terminalCommand(["nvim", mindService.map.path]);
+        left(true);
         hide();
         editor.running = true;
     }
@@ -109,6 +116,8 @@ Scope {
     function openWith(option) {
         const path = mindService.map.path;
 
+        if (option.id !== "bymyheart")
+            left(false);
         hide();
         kipController.runAction({ absolutePath: path, path: path, file: path.replace(/^.*\//, "") }, option);
     }

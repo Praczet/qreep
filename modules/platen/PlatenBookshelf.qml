@@ -15,6 +15,17 @@ Scope {
     readonly property var surface: mode === "page" ? pageLoader.item : windowLoader.item
     readonly property var shelf: surface ? surface.shelf : null
 
+    // bymyheart and bymymind. The full-screen page stays under them, so closing them is being
+    // back on the shelf, where you left it.
+    property var readers: []
+    readonly property bool reading: readers.some(reader => reader.open)
+    // It let one of them over itself. Not so when it was called up over them.
+    property bool under: false
+    readonly property bool covered: open && under && reading
+    // Where it was, while a file is in the editor: the shelf would lie over that.
+    property var kept: null
+    property bool editing: false
+
     // What the frame shows once it is there: { query, place }
     property var pending: null
 
@@ -24,6 +35,30 @@ Scope {
     signal interviewWanted(string page)
 
     onShelfChanged: settle()
+    onReadingChanged: {
+        if (reading) {
+            editing = false;
+        } else if (kept && !editing) {
+            const place = kept;
+
+            appear({ query: place.query, place: place }, "");
+            under = true;
+        }
+    }
+
+    Instantiator {
+        model: rootPlatenBookshelf.readers
+
+        Connections {
+            required property var modelData
+
+            target: modelData
+
+            function onLeft(comesBack) {
+                rootPlatenBookshelf.stepAside(comesBack);
+            }
+        }
+    }
 
     PlatenShelfTheme {
         id: shelfTheme
@@ -54,6 +89,7 @@ Scope {
             library: rootPlatenBookshelf.library
             wallpaperPath: rootPlatenBookshelf.theme.modules.wallpaper.currentWallpaperFile
             panelOpen: rootPlatenBookshelf.open
+            covered: rootPlatenBookshelf.covered
 
             onCloseRequested: rootPlatenBookshelf.hide()
         }
@@ -101,9 +137,15 @@ Scope {
     }
 
     function show(query, as) {
+        appear({ query: query, place: null }, as);
+    }
+
+    function appear(wanted, as) {
         closeTimer.stop();
+        under = false;
+        kept = null;
         asked = as || "";
-        pending = { query: query, place: null };
+        pending = wanted;
         open = true;
         settle();
     }
@@ -119,10 +161,23 @@ Scope {
             shelf.goTo(wanted.place);
     }
 
+    // The page over it goes on to another program, which needs the screen. Unseen, so at once.
+    function stepAside(comesBack) {
+        editing = comesBack;
+        if (covered && mode === "page") {
+            kept = comesBack ? shelf.place() : null;
+            open = false;
+        } else if (!comesBack) {
+            kept = null;
+        }
+    }
+
     // The window stays, so several books can be read one after another.
     // `detail`: the line of a page, or what a file opens with.
     function leaveFor(what, name, detail) {
-        if (mode === "page")
+        if (what === "file" && !reading && readers.some(reader => reader.openerId === detail.id))
+            under = true;
+        else if (mode === "page")
             hide();
         if (what === "page")
             pageRequested(name, detail);
