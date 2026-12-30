@@ -124,6 +124,8 @@ Some things are too large to pretend they are bar widgets:
 - **Backup** — how old the last Borg backup is, and how to get a file back;
 - **City** — what goes on in the city on the wallpaper, and why it is green today;
 - **Q-Hablo** — a French spelling game with lives, cows, and no guilt;
+- **By my heart** — learn a text by heart while it fades, with a lector who reads along;
+- **By my mind** — any Markdown file as a mind map;
 - **Record** — screen recording of a region or a whole output;
 - **Sound** — picks the default output and input;
 - **Focus**, **Awake**, **Night light**, and **Schedule** — small helpers that keep
@@ -251,6 +253,28 @@ flashcards, short stories. The cows are the lives. There is no timer and no guil
 
 ![Q-Hablo hangman](docs/assets/screenshots/qreep-hablo.png)
 
+#### By my heart
+
+For learning a poem, a speech, or a very long joke. The text sits on a drum and fades as
+I get to know it: half the words, first letters, first words, nothing. A lector can read
+it, wait for me to repeat it, or speak along with me. A small plant grows next to every
+text, and it never wilts.
+
+![By my heart, with half the words gone](docs/assets/screenshots/qreep-bymyheart.png)
+
+`bymyheart notes.md` puts any Markdown file on the same drum, only to read.
+
+#### By my mind
+
+`bymymind notes.md` draws a Markdown file, or a Logseq page, as a mind map. Headings become
+branches, and small HTML comments in the file say what starts open or which side it goes.
+It has search, a zen mode, and no editing: `e` opens nvim, and the map is back when nvim closes.
+
+![By my mind, showing its own README](docs/assets/screenshots/qreep-bymymind.png)
+
+The two know each other. In a file, `m` jumps from the drum to the map and back, at the
+place I was reading.
+
 #### QyUI
 
 The settings window. It owns no settings, it only knows where they live:
@@ -326,7 +350,8 @@ quickshell -c qreep --no-duplicate
 
 It leans on other tools, mostly the obvious ones: Hyprland, `clipvault`,
 `wl-clipboard`, `kitty`, `superfile`, `hyprpicker`, `grim` and `slurp`,
-`wf-recorder`, `hyprsunset`, `borg`, `sqlite3`, `ripgrep` and `fd`, `udisks2` and `gvfs`, and Ollama for KIP's
+`wf-recorder`, `hyprsunset`, `borg`, `sqlite3`, `ripgrep` and `fd`, `udisks2` and `gvfs`,
+`pandoc` for the two Markdown pages, `mpv` and Pocket TTS for the lector, and Ollama for KIP's
 local-AI side. A missing one breaks its own feature, not the shell.
 
 ## The qreep command
@@ -375,6 +400,8 @@ modules/aegis/             system dashboard
 modules/awake/             keeps the screen awake on request
 modules/backup/            the Borg backup page
 modules/bloom/             Bloom progress surface
+modules/bymyheart/         learning a text by heart, and reading Markdown
+modules/bymymind/          a Markdown file as a mind map
 modules/city/              the city on the wallpaper, and why it looks like that
 modules/clipboard/         clipboard picker
 modules/dashboard/         dashboard engine and surface
@@ -408,6 +435,8 @@ core/                      shared shell machinery
 theme/                     public theme entry point and tokens
 scripts/                   helpers and user services
 tools/backup/, tools/doctor/, tools/resume/   the checks behind those pages
+tools/bymyheart/           texts, audio, and Markdown for By my heart
+tools/bymymind/            turns a Markdown file into a tree
 tools/attention/           lets a dev server put a dot on its workspace
 tools/jarvis/              KIP's local-AI backend
 tools/kip/                 `kip`: one-line memories into Logseq

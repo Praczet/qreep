@@ -150,7 +150,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | File | Synced against | Sync date |
 | --- | --- | --- |
 | `AGENTS.md` | `0c55a71` | `2026-12-21` |
-| `README.md` | `a809680` | `2026-12-23` |
+| `README.md` | `66d28db` | `2026-12-30` |
 | `README_when_bored.md` | `a809680` | `2026-12-23` |
 | `docs/archive/README.md` | `865c8af` | `2026-10-23` |
 | `docs/bar-ownership-map.md` | `7765957` | `2026-11-06` |
@@ -178,7 +178,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/bar/features/wayvibes/README.md` | `1b3c89f` | `2026-11-23` |
 | `modules/bar/features/workspaces/README.md` | `f34d446` | `2026-12-21` |
 | `modules/bloom/README.md` | `865c8af` | `2026-10-23` |
-| `modules/bymyheart/README.md` | `74b9689` | `2026-12-29` |
+| `modules/bymyheart/README.md` | `66d28db` | `2026-12-30` |
 | `modules/bymymind/README.md` | `93df9d1` | `2026-12-30` |
 | `modules/city/README.md` | `f21f01d` | `2026-12-29` |
 | `modules/clipboard/README.md` | `865c8af` | `2026-10-23` |
