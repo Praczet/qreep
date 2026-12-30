@@ -672,7 +672,7 @@ PanelWindow {
                     rootBar.notificationService.setDnd("off");
                     sharedTooltip.hideLater();
                 }
-                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style)
+                onTooltipShowRequested: (anchorItem, title, content, style) => sharedTooltip.showFor(anchorItem, title, content, style, [], dndButton.tooltipBody)
                 onTooltipHideRequested: sharedTooltip.hideLater()
             }
 

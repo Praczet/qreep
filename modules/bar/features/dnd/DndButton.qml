@@ -13,6 +13,12 @@ Components.QreepModule {
     tooltipTitle: "Do not disturb"
     tooltipContent: tooltipText()
 
+    // Shown instead of the text above when the bar passes it on.
+    readonly property Component tooltipBody: DndTooltip {
+        nt: rootDndButton.nt
+        service: rootDndButton.service
+    }
+
     color: hovered ? theme.modules.bar.pill.hoverBackgroundColor : theme.modules.bar.pill.backgroundColor
     border.width: 0
     border.color: nt.dndIconColor

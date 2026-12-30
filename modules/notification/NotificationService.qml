@@ -85,8 +85,9 @@ Scope {
             if (rootNotificationService.doNotDisturb && rootNotificationService.urgencyValue(notification) !== "2") {
                 const app = String(notification.appName || "").trim() || "Unknown app";
 
-                rootNotificationService.dndHeldCount += 1;
+                // The count last: it is what tells the pill's card to read the apps again.
                 rootNotificationService.dndHeldApps[app] = (rootNotificationService.dndHeldApps[app] || 0) + 1;
+                rootNotificationService.dndHeldCount += 1;
                 return;
             }
 

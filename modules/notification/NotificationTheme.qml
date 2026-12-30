@@ -14,6 +14,13 @@ QtObject {
     readonly property int dndAckDuration: 260
     readonly property color dndIconColor: qreep.tertiary
     readonly property color dndTextColor: qreep.on_surface
+    // Its hover card.
+    readonly property int dndTooltipWidth: 300
+    readonly property int dndTooltipNumberPixelSize: 26
+    readonly property int dndTooltipBodyPixelSize: 13
+    readonly property int dndTooltipSmallPixelSize: 11
+    readonly property color dndTooltipDimColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.66)
+    readonly property color dndTooltipFaintColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.4)
     readonly property int popupEnterDuration: 190
     readonly property int popupExitDuration: 130
     readonly property int popupCardEnterOffset: 28

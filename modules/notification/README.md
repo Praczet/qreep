@@ -94,7 +94,8 @@ a running recording, so a screencast does not show the world your chat, and
 
 The bar pill `dnd` (`modules/bar/features/dnd/DndButton.qml`, center slot)
 exists only while it is on: a muted bell and the number of popups held back.
-Left click turns your hold off. KIP lists **Do not disturb** under System.
+Left click turns your hold off. Its hover card (`DndTooltip.qml`) names the apps that
+were held back, never what they said, and who keeps it quiet. KIP lists **Do not disturb** under System.
 
 ## Behavior Notes
 
