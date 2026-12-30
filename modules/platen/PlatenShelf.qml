@@ -178,13 +178,15 @@ Rectangle {
         const rated = books.filter(book => book.rating > 0);
         const finished = books.filter(book => book.status === "finished").length;
         const authors = Array.from(new Set(books.map(book => book.author.split(",")[0])));
+        // Room for two digits, or for the longest number, so the titles line up. None when nothing is numbered.
+        const numbers = books.some(book => book.volume) ? Math.max(2, ...books.map(book => String(book.volume || "").length)) : 0;
 
         return {
             page: "stack\n" + shelf.id, stack: shelf.id, books: books, title: shelf.title, series: "", volume: "", year: "", cover: "", stub: false,
             author: authors.length < 3 ? authors.join(", ") : authors.length + " authors",
             medium: all("medium").join(" + "), rating: rated.length ? Math.round(rated.reduce((sum, book) => sum + book.rating, 0) / rated.length * 2) / 2 : 0,
             status: books.length + " books  ·  " + finished + " finished", finished: "",
-            takeaway: books.map(book => (book.volume ? book.volume + "  " : "") + book.title).join("\n")
+            takeaway: books.map(book => (numbers ? String(book.volume || "").padEnd(numbers + 1) : "") + book.title).join("\n")
         };
     }
 
