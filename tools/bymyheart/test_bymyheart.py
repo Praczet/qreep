@@ -184,7 +184,7 @@ class Files(unittest.TestCase):
 
     def test_a_markdown_file_becomes_passages(self):
         path = Path(self.folder.name, "tea.md")
-        path.write_text("---\nx: 1\n---\n# Tea\n\nid:: 7\nIt is **very** hot. Do (*not*), drink `it now`.\n\n- one [cup](x)\n  - deep\n\n## Pots\n\n```sh\nboil  2\n\npour\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
+        path.write_text("---\nx: 1\n---\n# Tea\n\nid:: 7\nrating::\nIt is **very** hot. Do (*not*), drink `it now`.\n\n- one [cup](x)\n  - deep\n\n## Pots\n\n```sh\nboil  2\n\npour\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n")
         page = json.loads(self.call("page", str(path)).stdout)
         self.assertEqual((page["title"], page["reading"], page["sections"], len(page["passages"])), ("Tea", True, [1], 2))
         first, second = page["passages"]

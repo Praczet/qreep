@@ -35,7 +35,7 @@ def page(source, sentences, folder="."):
         raise RuntimeError("pandoc is not installed, and it does the reading. Install it: sudo pacman -S pandoc-cli")
     source = re.sub(r"\A---\n.*?\n---\n", "", pictures.prepare(source.replace("\r\n", "\n")), flags=re.S)
     # Logseq keeps properties in the text; they are not for reading.
-    source = re.sub(r"^[ \t]*(?:- )?[\w-]+:: .*\n?", "", source, flags=re.M)
+    source = re.sub(r"^[ \t]*(?:- )?[\w-]+::(?: .*)?(?:\n|\Z)", "", source, flags=re.M)
     tree = json.loads(pandoc(["-f", "gfm", "-t", "json"], source))
     blocks = []
     collect(tree["blocks"], blocks, tree | {"folder": folder}, 0)
