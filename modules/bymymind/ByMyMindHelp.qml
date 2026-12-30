@@ -9,6 +9,7 @@ QyHelp {
                 title: "Walk",
                 rows: [
                     [["←", "↑", "↓", "→"], "along the branches, or h j k l"],
+                    [["tab"], "the next topic of the file; shift goes back"],
                     [["enter"], "open a branch, or fold it"],
                     [["a"], "open everything, or only the topics"],
                     [["backspace"], "the map you came from"]

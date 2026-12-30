@@ -1,7 +1,8 @@
 import QtQuick
 
 // Where everything on the map goes. The title is in the middle at 0, 0; topics are to its
-// right, then to its left, both read from top to bottom.
+// right from top to bottom, then to its left from bottom to top: they go round like a clock.
+// What hangs on a topic is always read downwards, on either side.
 //
 // No Quickshell in here, so qmltestrunner can load it: tests/tst_bymymind_layout.qml.
 QtObject {
@@ -42,6 +43,13 @@ QtObject {
                 found[id].side = free.indexOf(id) < half ? 1 : -1;
         }
         return found;
+    }
+
+    // The children of a node on one side, the topmost first.
+    function topDown(kin, id, side) {
+        const found = kin[id].children.filter(child => kin[child].side === side);
+
+        return id === 0 && side < 0 ? found.reverse() : found;
     }
 
     function hinted(node, hint) {
@@ -92,7 +100,7 @@ QtObject {
         const title = size(0);
         spots[0] = Qt.point(-title.width / 2, -title.height / 2);
         for (const side of [1, -1])
-            put(kin[0].children.filter(id => kin[id].side === side), side, side * title.width / 2, 0, 1);
+            put(topDown(kin, 0, side), side, side * title.width / 2, 0, 1);
 
         // Parents come before children, so a hidden one always finds its parent settled.
         for (let id = 1; id < kin.length; id++) {
@@ -113,13 +121,36 @@ QtObject {
         return near < corner ? corner * Math.pow(1 - Math.sqrt(near / corner), 2) : 0;
     }
 
-    // The next one up or down: the same side and depth, whoever its parent is.
+    // The next one up or down: the same side and depth, whoever its parent is. Past the last
+    // topic it goes straight across to the other side, so the clock has no end.
     function neighbour(kin, seenNodes, id, step) {
-        for (let other = id + step; other > 0 && other < kin.length; other += step) {
-            if (seenNodes[other] && kin[other].side === kin[id].side && kin[other].depth === kin[id].depth)
-                return other;
-        }
-        return id;
+        const side = kin[id].side;
+        const column = way => {
+            let found = [0];
+
+            for (let depth = 0; depth < kin[id].depth; depth++)
+                found = found.reduce((all, one) => all.concat(topDown(kin, one, way)), []);
+            return found.filter(one => seenNodes[one]);
+        };
+        const here = column(side);
+        const next = here[here.indexOf(id) + step];
+
+        if (id === 0 || next !== undefined)
+            return next || id;
+        const across = kin[id].depth === 1 ? column(-side) : [];
+        return across.length === 0 ? id : across[step > 0 ? across.length - 1 : 0];
+    }
+
+    // The next topic the way the file tells it, from wherever you are, and round again.
+    function nextTopic(kin, id, step) {
+        const topics = kin.length > 0 ? kin[0].children : [];
+
+        if (topics.length === 0)
+            return id;
+        while (id > 0 && kin[id].parent > 0)
+            id = kin[id].parent;
+        const at = topics.indexOf(id);
+        return topics[at < 0 ? (step > 0 ? 0 : topics.length - 1) : (at + step + topics.length) % topics.length];
     }
 
     // Is `id` on the thread of `current`: above it, below it, or itself?

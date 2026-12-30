@@ -69,7 +69,36 @@ TestCase {
         compare(layout.neighbour(kin, seen, 2, 1), 4);
         compare(layout.neighbour(kin, seen, 4, -1), 2);
         compare(layout.neighbour(kin, seen, 4, 1), 4);
-        compare(layout.neighbour(kin, seen, 3, 1), 3);
+        // Past the last topic: straight across, and back.
+        compare(layout.neighbour(kin, seen, 3, 1), 5);
+        compare(layout.neighbour(kin, seen, 5, 1), 3);
+        compare(layout.neighbour(kin, seen, 1, -1), 5);
+        compare(layout.neighbour(kin, seen, 0, 1), 0);
+    }
+
+    function test_topics_go_round_like_a_clock() {
+        // 1 2 | 3 4, and 3 has two children.
+        const nodes = tree([-1, 0, 0, 0, 3, 3, 0]);
+        const kin = layout.family(nodes);
+        const seen = nodes.map(() => true);
+        const spots = layout.place(kin, seen, () => ({ width: 100, height: 20 }));
+
+        compare(kin.map(one => one.side), [0, 1, 1, -1, -1, -1, -1]);
+        verify(spots[1].y < spots[2].y);
+        verify(spots[3].y > spots[6].y);
+        // Below a topic it is a text again, and that goes down.
+        verify(spots[4].y < spots[5].y);
+        compare(layout.neighbour(kin, seen, 2, 1), 3);
+        compare(layout.neighbour(kin, seen, 3, -1), 6);
+        compare(layout.neighbour(kin, seen, 6, -1), 1);
+    }
+
+    function test_the_next_topic_follows_the_file() {
+        const kin = layout.family(tree([-1, 0, 1, 0, 0]));
+
+        compare([0, 1, 2, 3, 4].map(id => layout.nextTopic(kin, id, 1)), [1, 3, 3, 4, 1]);
+        compare([0, 1, 2, 3, 4].map(id => layout.nextTopic(kin, id, -1)), [4, 4, 4, 1, 3]);
+        compare(layout.nextTopic(layout.family(tree([-1])), 0, 1), 0);
     }
 
     function test_the_thread_is_what_is_above_and_below() {

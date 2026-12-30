@@ -49,6 +49,7 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 ## Keys <!-- map: left -->
 
 - **Arrows** or `h` `j` `k` `l` walk; walking outward unfolds
+- **Tab** goes to the next topic of the file, wherever you are; `Shift+Tab` back
 - **Enter**, `Space` or a click unfolds, and folds again
 - `a` everything open, or only the topics
 - `i` the picture of this node, big; `Enter` too when there is nothing to unfold. `←` `→` when there are more, `Esc` back
@@ -67,6 +68,7 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 
 ## How it behaves <!-- map: left -->
 
+- It reads like a clock: down the right side, across, and up the left. A new map draws itself in that order. What hangs on a topic reads downwards on both sides
 - You follow one thread: opening a branch folds its brothers. `a` turns that off
 - A file of up to 25 nodes starts open; there is nothing to hide
 - A topic keeps its side, so a map you know stays the map you know

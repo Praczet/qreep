@@ -37,6 +37,10 @@ Item {
     // Something lies over the page.
     readonly property real softness: Math.max(help.presence, openWith.presence, view.presence)
 
+    // A new map draws itself once in the order it is read: 0 only the title, 1 all of it.
+    property real unrolled: 1
+    readonly property int topics: kin.length > 0 ? kin[0].children.length : 0
+
     signal closeRequested
     // An entry of KipTheme.markdownOpeners, for this file.
     signal openRequested(var option)
@@ -80,6 +84,16 @@ Item {
     Behavior on zoom {
         enabled: rootByMyMindBody.gliding && rootByMyMindBody.lively
         NumberAnimation { duration: rootByMyMindBody.st.glideDuration; easing.type: Easing.InOutCubic }
+    }
+
+    NumberAnimation {
+        id: unroll
+
+        target: rootByMyMindBody
+        property: "unrolled"
+        from: 0
+        to: 1
+        duration: Math.min(1900, 700 + rootByMyMindBody.topics * 90)
     }
 
     onNodesChanged: begin()
@@ -187,6 +201,7 @@ Item {
                 nearness: rootByMyMindBody.nearnessOf(index)
                 lively: rootByMyMindBody.lively
                 presence: rootByMyMindBody.entrance.shown(Math.min(kin.depth, 2))
+                arrived: rootByMyMindBody.arrivedOf(topic)
 
                 onWidthChanged: Qt.callLater(rootByMyMindBody.arrange)
                 onHeightChanged: Qt.callLater(rootByMyMindBody.arrange)
@@ -304,6 +319,8 @@ Item {
             go(layout.neighbour(kin, seen, current, step));
         else if (way !== undefined)
             walk(way);
+        else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
+            go(layout.nextTopic(kin, current, event.key === Qt.Key_Tab ? 1 : -1));
         else if (event.key === Qt.Key_I)
             lookAt(current);
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
@@ -331,18 +348,23 @@ Item {
         return kin[0].children.indexOf(id);
     }
 
-    // On the same side, itself included.
+    // How far a topic, and all that hangs on it, has come while the map draws itself.
+    function arrivedOf(topic) {
+        return topic < 0 || unrolled === 1 ? 1 : Math.max(0, Math.min(1, (unrolled * (topics + 3) - topic) / 4));
+    }
+
+    // On the same side, itself included, the topmost first.
     function brothersOf(id) {
         if (id === 0 || id >= kin.length)
             return [];
-        return kin[kin[id].parent].children.filter(other => kin[other].side === kin[id].side);
+        return layout.topDown(kin, kin[id].parent, kin[id].side);
     }
 
     // The colours a frame side runs between; one branch needs no frame.
     function rimOf(id, side) {
         if (id >= kin.length)
             return [];
-        const children = kin[id].children.filter(child => kin[child].side === side);
+        const children = layout.topDown(kin, id, side);
         if (children.length < 2)
             return [];
         return [children[0], children[children.length - 1]].map(child => st.topicColor(topicOf(child), kin[0].children.length));
@@ -375,6 +397,9 @@ Item {
 
     // A map arrives: as you left it, or with what its hints say.
     function begin() {
+        // Not when you come for one place: that one should be there.
+        const fresh = service.opened === null && !service.wanted;
+
         lively = false;
         settle.stop();
         if (service.opened === null) {
@@ -403,6 +428,12 @@ Item {
         arrange();
         look(true);
         settle.restart();
+        if (fresh && nodes.length > 1) {
+            unroll.restart();
+        } else {
+            unroll.stop();
+            unrolled = 1;
+        }
     }
 
     // Where you are, in words both pages know: {heading, words}. See core/SamePlace.qml.
@@ -532,7 +563,7 @@ Item {
             go(here.parent);
             return;
         }
-        const children = here.children.filter(id => current !== 0 || kin[id].side === way);
+        const children = layout.topDown(kin, current, way);
         if (children.length === 0)
             return;
         if (!isOpen(current))

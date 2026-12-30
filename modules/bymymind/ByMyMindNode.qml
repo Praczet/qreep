@@ -23,6 +23,8 @@ Item {
     property bool lively: false
     property real presence: 1
     property int order: 0
+    // While a new map draws itself: first the branch grows, then the words come.
+    property real arrived: 1
     // Its place among the brothers on its side, counted from the middle one.
     property real lane: 0
     property int crowd: 1
@@ -48,6 +50,8 @@ Item {
 
     // Its small round picture, or null.
     readonly property Item round: node.pictures && body.item ? body.item.round : null
+
+    readonly property real said: Math.max(0, Math.min(1, arrived * 1.8 - 0.8))
 
     property bool met: false
 
@@ -111,6 +115,15 @@ Item {
                 return fromX - way * rootByMyMindNode.geometry.curvedIn(y - top, stem.height + stem.rimMargin * 2, stem.rimCorner);
             }
 
+            // It grows out of the frame.
+            transform: Scale {
+                readonly property real grown: 1 - Math.pow(1 - Math.min(1, rootByMyMindNode.arrived * 1.3), 3)
+
+                origin.x: branch.fromX
+                origin.y: branch.fromY
+                xScale: grown
+                yScale: grown
+            }
             preferredRendererType: Shape.CurveRenderer
             opacity: 0.3 + 0.45 * rootByMyMindNode.nearness
 
@@ -171,9 +184,10 @@ Item {
         id: body
 
         active: rootByMyMindNode.met
-        opacity: 0.4 + 0.6 * rootByMyMindNode.nearness
+        opacity: (0.4 + 0.6 * rootByMyMindNode.nearness) * rootByMyMindNode.said
 
         Behavior on opacity {
+            enabled: rootByMyMindNode.arrived === 1
             NumberAnimation { duration: 320 }
         }
 
@@ -359,7 +373,7 @@ Item {
         height: full
         radius: full / 2
         color: rootByMyMindNode.calling ? Qt.lighter(rootByMyMindNode.hue, 1.15) : rootByMyMindNode.hue
-        opacity: rootByMyMindNode.calling ? 1 : 0.35 + 0.5 * rootByMyMindNode.nearness
+        opacity: (rootByMyMindNode.calling ? 1 : 0.35 + 0.5 * rootByMyMindNode.nearness) * rootByMyMindNode.said
         scale: rootByMyMindNode.opened ? 0 : rootByMyMindNode.calling ? 1.5 : 1
 
         Behavior on scale {
