@@ -74,7 +74,8 @@ Item {
 
         Item {
             anchors.verticalCenter: parent.verticalCenter
-            width: rootQyuiSettingRow.tokens.settingControlWidth
+            // Many options need more room, or they would lie over the reset button.
+            width: Math.max(rootQyuiSettingRow.tokens.settingControlWidth, choice.visible ? choice.implicitWidth : 0)
             height: rootQyuiSettingRow.tokens.buttonHeight
 
             Components.QySwitch {
@@ -136,6 +137,8 @@ Item {
             }
 
             Components.QySegmented {
+                id: choice
+
                 anchors {
                     right: parent.right
                     verticalCenter: parent.verticalCenter
