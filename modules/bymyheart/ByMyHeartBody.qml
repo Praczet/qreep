@@ -28,6 +28,8 @@ FocusScope {
     property var revealed: ({})
     property bool voicesOpen: false
     property Item wordItem: null
+    // Something lies over the page.
+    readonly property real softness: Math.max(help.presence, openWith.presence)
     // The step of the word you clicked last.
     property int askedStep: -1
 
@@ -282,8 +284,10 @@ FocusScope {
         anchors.fill: parent
         anchors.bottomMargin: 40
         visible: !rootByMyHeartBody.text
-        layer.enabled: help.showing || openWith.showing
-        layer.effect: openWith.showing ? openWith.soften : help.soften
+        layer.enabled: rootByMyHeartBody.softness > 0
+        layer.effect: QySoften {
+            amount: rootByMyHeartBody.softness
+        }
         st: rootByMyHeartBody.st
         service: rootByMyHeartBody.service
         entrance: rootByMyHeartBody.entrance
@@ -294,8 +298,10 @@ FocusScope {
 
         anchors.fill: parent
         visible: rootByMyHeartBody.text !== null
-        layer.enabled: help.showing || openWith.showing
-        layer.effect: openWith.showing ? openWith.soften : help.soften
+        layer.enabled: rootByMyHeartBody.softness > 0
+        layer.effect: QySoften {
+            amount: rootByMyHeartBody.softness
+        }
 
         Column {
             width: parent.width - voicePill.width - (rootByMyHeartBody.reading ? mapPill.width : plant.width) - 60

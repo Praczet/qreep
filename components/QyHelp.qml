@@ -1,8 +1,7 @@
 import QtQuick
-import QtQuick.Effects
 
 // F1: the keys of a page on a pane of glass, over that page. The page goes soft behind it:
-// give the item under the pane `layer.enabled: help.showing` and `layer.effect: help.soften`.
+// give the item under the pane a QySoften with `presence`.
 // It holds the keyboard while it is open, and gives it back to whoever had it.
 //
 // `columns` is a list of columns, each a list of {title (optional), rows: [[[key, ...], what it does]]}.
@@ -17,15 +16,6 @@ Item {
     property real presence: opened ? 1 : 0
     readonly property bool showing: presence > 0
     property Item before: null
-
-    readonly property Component soften: Component {
-        MultiEffect {
-            blurEnabled: true
-            blurMax: 40
-            blur: rootQyHelp.presence
-            opacity: 1 - rootQyHelp.presence * 0.5
-        }
-    }
 
     function open() {
         if (opened)

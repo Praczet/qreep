@@ -1,10 +1,8 @@
 import QtQuick
-import QtQuick.Effects
 
 // Ctrl+O on a page that shows a Markdown file: KIP's "Open with" list on a pane of glass, over
 // that page. Used by bymyheart and bymymind; the page runs what was picked. Like QyHelp it
-// makes the page soft (`layer.enabled: showing`, `layer.effect: soften`), holds the keyboard
-// while it is open, and gives it back.
+// wants a QySoften on the page, holds the keyboard while it is open, and gives it back.
 //
 // No Quickshell in here, so qmltestrunner can load it: tests/tst_kip_open_with.qml.
 Item {
@@ -28,15 +26,6 @@ Item {
     readonly property var options: kipTheme.markdownOpeners.filter(opener => opener.id !== here && (!opener.logseqOnly || inLogseq)).map(opener => plainHints[opener.id] ? Object.assign({}, opener, { hint: plainHints[opener.id] }) : opener)
 
     signal picked(var option)
-
-    readonly property Component soften: Component {
-        MultiEffect {
-            blurEnabled: true
-            blurMax: 40
-            blur: rootKipOpenWith.presence
-            opacity: 1 - rootKipOpenWith.presence * 0.5
-        }
-    }
 
     function open() {
         if (opened || path.length === 0)

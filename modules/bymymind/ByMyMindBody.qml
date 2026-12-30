@@ -34,6 +34,8 @@ Item {
     property var found: ({ hits: [], glow: [], below: [] })
     property int hit: 0
     property var before: null
+    // Something lies over the page.
+    readonly property real softness: Math.max(help.presence, openWith.presence)
 
     signal closeRequested
     // An entry of KipTheme.markdownOpeners, for this file.
@@ -96,7 +98,7 @@ Item {
     DragHandler {
         id: drag
 
-        enabled: !help.opened && !openWith.opened
+        enabled: rootByMyMindBody.softness === 0
         property point from
 
         target: null
@@ -113,7 +115,7 @@ Item {
     }
 
     WheelHandler {
-        enabled: !help.opened && !openWith.opened
+        enabled: rootByMyMindBody.softness === 0
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: event => {
             const body = rootByMyMindBody;
@@ -138,8 +140,10 @@ Item {
         id: page
 
         anchors.fill: parent
-        layer.enabled: help.showing || openWith.showing
-        layer.effect: openWith.showing ? openWith.soften : help.soften
+        layer.enabled: rootByMyMindBody.softness > 0
+        layer.effect: QySoften {
+            amount: rootByMyMindBody.softness
+        }
     }
 
     Item {
@@ -201,7 +205,7 @@ Item {
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
         // Only until you walk; after that it would lie on the map.
-        opacity: (1 - help.presence) * (1 - openWith.presence) * rootByMyMindBody.entrance.shown(2) * (rootByMyMindBody.complaint || rootByMyMindBody.current === 0 && !finder.shown ? 1 : 0)
+        opacity: (1 - rootByMyMindBody.softness) * rootByMyMindBody.entrance.shown(2) * (rootByMyMindBody.complaint || rootByMyMindBody.current === 0 && !finder.shown ? 1 : 0)
         text: rootByMyMindBody.complaint || "arrows walk  ·  enter opens  ·  / search" + (rootByMyMindBody.service.trail.length > 0 ? "  ·  backspace goes back" : "") + "  ·  f1 all keys  ·  esc"
         color: rootByMyMindBody.complaint ? rootByMyMindBody.st.errorColor : rootByMyMindBody.st.faintColor
         font.pixelSize: rootByMyMindBody.st.hintPixelSize
