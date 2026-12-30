@@ -320,8 +320,8 @@ Keys:
 - `Enter` on any **markdown** hit asks first, wherever the file lives.
   `Up`/`Down` or the number keys, `Enter` confirms, `Esc` cancels. Options live
   in `KipTheme.markdownOpeners`; the first one shown is the default. Files in
-  the Logseq graph get all four. In `/fd` and `/browse`, markdown outside
-  the graph gets the normal file menu with Vivify and By my heart after nvim; `/notes` hits
+  the Logseq graph get all five. In `/fd` and `/browse`, markdown outside
+  the graph gets the normal file menu with Vivify, By my heart and By my mind after nvim; `/notes` hits
   outside the graph (`toreview/`, ...) get all but Logseq. Non-markdown
   `/notes` hits open with Default directly.
   1. **Logseq** (Logseq graph only): `xdg-open logseq://graph/Logseq?page=<page>`. Page-level only;
@@ -334,6 +334,7 @@ Keys:
   3. **Vivify**: `viv <path>:<line>`, rendered and scrolled to the line.
   4. **By my heart**: `bymyheart <path>`, on the drum, only to read. It starts at the
      top, whatever the line.
+  5. **By my mind**: `bymymind <path>`, the file as a mind map, whatever the line.
 
   Page names follow Logseq 0.10 file-graph rules: `title::` if the page has
   one, else the filename with `___` → `/`; journals use the default

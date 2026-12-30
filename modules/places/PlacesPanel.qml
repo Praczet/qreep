@@ -1061,7 +1061,7 @@ FloatingWindow {
                     hint: "in " + appName
                 }) : option);
         // Inside Actions the editor leads: nvim, the markdown viewers, then the rest.
-        const leads = option => ["default", "vivify", "bymyheart"].indexOf(option.id) >= 0;
+        const leads = option => ["default", "vivify", "bymyheart", "bymymind"].indexOf(option.id) >= 0;
         const editor = named.filter(leads);
         const others = named.filter(option => !leads(option));
 
