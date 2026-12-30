@@ -45,6 +45,7 @@ word you peeked at stays in another colour until you leave the passage.
 | `e` | echo: he reads a step, then waits for you to say it |
 | `t` | together: a count-in, then you speak along |
 | `l`, or click the plant | you know it by heart, or not after all |
+| `F1` | the keys of the page you are on |
 | `Esc` | closes the innermost thing, the page last |
 
 Click a visible word to hear it alone and see how it is pronounced.

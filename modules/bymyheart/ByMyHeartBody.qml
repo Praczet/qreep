@@ -196,6 +196,8 @@ FocusScope {
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Escape) {
             closeInnermost();
+        } else if (event.key === Qt.Key_F1) {
+            help.open();
         } else if (service.adding || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
             return;
         } else if (!text) {
@@ -251,6 +253,8 @@ FocusScope {
         anchors.fill: parent
         anchors.bottomMargin: 40
         visible: !rootByMyHeartBody.text
+        layer.enabled: help.showing
+        layer.effect: help.soften
         st: rootByMyHeartBody.st
         service: rootByMyHeartBody.service
         entrance: rootByMyHeartBody.entrance
@@ -261,6 +265,8 @@ FocusScope {
 
         anchors.fill: parent
         visible: rootByMyHeartBody.text !== null
+        layer.enabled: help.showing
+        layer.effect: help.soften
 
         Column {
             width: parent.width - voicePill.width - plant.width - 60
@@ -510,7 +516,7 @@ FocusScope {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: rootByMyHeartBody.reading ? "↑ ↓  move      space  listen      esc  close" : rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–6  fade      ↑ ↓  passage      l  learned" : "enter  said it      p  peek      backspace  back      ↑ ↓  passage      l  learned"
+                text: rootByMyHeartBody.reading ? "↑ ↓  move      space  listen      f1  help      esc  close" : rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–6  fade      ↑ ↓  passage      f1  help" : "enter  said it      p  peek      backspace  back      ↑ ↓  passage      f1  help"
                 color: rootByMyHeartBody.st.faintColor
                 font.pixelSize: 12
             }
@@ -688,5 +694,13 @@ FocusScope {
         color: rootByMyHeartBody.st.errorColor
         font.pixelSize: 14
         elide: Text.ElideRight
+    }
+
+    ByMyHeartHelp {
+        id: help
+
+        anchors.fill: parent
+        st: rootByMyHeartBody.st
+        page: !rootByMyHeartBody.text ? "list" : rootByMyHeartBody.reading ? "read" : "learn"
     }
 }
