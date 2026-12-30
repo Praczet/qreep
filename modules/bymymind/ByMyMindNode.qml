@@ -1,0 +1,349 @@
+import QtQuick
+import QtQuick.Shapes
+
+// One thing on the map, with the branch it hangs on.
+Item {
+    id: rootByMyMindNode
+
+    required property QtObject st
+    required property var node
+    required property var kin
+    // The node it grows from; null for the title.
+    property Item stem: null
+    property color hue: st.accentColor
+    property point spot: Qt.point(0, 0)
+    property bool shown: false
+    property bool opened: false
+    property bool current: false
+    // 1 on the thread you follow, less beside it.
+    property real nearness: 1
+    // Off until the map has its first shape, so it does not fly in from the middle.
+    property bool lively: false
+    property real presence: 1
+    property int order: 0
+    // Its place among the brothers on its side, counted from the middle one.
+    property real lane: 0
+    property int crowd: 1
+    // [colour of the first branch, of the last], per side; empty without at least two.
+    property var rightRim: []
+    property var leftRim: []
+    readonly property int rank: Math.min(kin.depth, 1)
+    readonly property real rimMargin: st.rimMargin[rank]
+    readonly property real rimCorner: Math.min(st.rimRadius[rank], height / 2 + rimMargin)
+
+    readonly property bool heading: node.kind === "heading"
+    readonly property bool code: node.kind === "code"
+    readonly property bool star: node.hints.includes("star")
+    readonly property bool parted: kin.children.length > 0
+    readonly property bool leftward: kin.side < 0
+    // A long text is whole while you are at it.
+    readonly property string words: node.brief && !current ? node.brief : node.text
+    required property QtObject search
+    // The words searched for, when this node has them.
+    property string query: ""
+    // A search has hits folded away in here.
+    property bool calling: false
+
+    property bool met: false
+
+    signal picked
+    signal linked(string target)
+
+    onShownChanged: met = met || shown
+    Component.onCompleted: met = met || shown
+
+    x: spot.x
+    y: spot.y
+    width: body.item ? body.item.width : 0
+    height: body.item ? body.item.height : 0
+    opacity: (shown ? 1 : 0) * presence
+    visible: opacity > 0.01
+    z: current ? 1 : 0
+
+    // Brothers arrive one after another, like drops along a twig.
+    readonly property int pace: st.growDuration + Math.min(order, 8) * 45
+
+    Behavior on x {
+        enabled: rootByMyMindNode.lively && (rootByMyMindNode.shown || rootByMyMindNode.visible)
+        NumberAnimation { duration: rootByMyMindNode.pace; easing.type: Easing.OutBack; easing.overshoot: 0.7 }
+    }
+    Behavior on y {
+        enabled: rootByMyMindNode.lively && (rootByMyMindNode.shown || rootByMyMindNode.visible)
+        NumberAnimation { duration: rootByMyMindNode.pace; easing.type: Easing.OutBack; easing.overshoot: 0.7 }
+    }
+    Behavior on opacity {
+        enabled: rootByMyMindNode.lively
+        NumberAnimation { duration: rootByMyMindNode.shown ? rootByMyMindNode.pace * 0.8 : 220 }
+    }
+
+    Loader {
+        active: rootByMyMindNode.stem !== null && (rootByMyMindNode.shown || rootByMyMindNode.visible)
+        z: -1
+
+        sourceComponent: Shape {
+            id: branch
+
+            readonly property Item stem: rootByMyMindNode.stem
+            readonly property int way: rootByMyMindNode.leftward ? -1 : 1
+            readonly property real fromX: stem.x - rootByMyMindNode.x + (way > 0 ? stem.width + stem.rimMargin - 0.5 : 0.5 - stem.rimMargin)
+            // They leave side by side, not all from one point.
+            readonly property real fromY: stem.y + stem.height / 2 - rootByMyMindNode.y + rootByMyMindNode.lane * laneStep
+            readonly property real laneStep: stem.laneStep(rootByMyMindNode.crowd)
+            readonly property real toX: way > 0 ? -8 : rootByMyMindNode.width + 8
+            readonly property real toY: rootByMyMindNode.height / 2
+            readonly property real bend: (toX - fromX) * 0.52
+            readonly property int depth: Math.min(rootByMyMindNode.kin.depth, 3)
+            readonly property real base: Math.min(rootByMyMindNode.st.branchBase[depth], Math.max(1.2, laneStep)) / 2
+            readonly property real tip: rootByMyMindNode.st.branchTip[depth] / 2 * (rootByMyMindNode.star ? 1.8 : 1)
+
+            preferredRendererType: Shape.CurveRenderer
+            opacity: 0.3 + 0.45 * rootByMyMindNode.nearness
+
+            ShapePath {
+                strokeWidth: -1
+                fillColor: rootByMyMindNode.hue
+                startX: branch.fromX
+                startY: branch.fromY - branch.base
+
+                PathCubic {
+                    x: branch.toX
+                    y: branch.toY - branch.tip
+                    control1X: branch.fromX + branch.bend
+                    control1Y: branch.fromY - branch.base * 0.7
+                    control2X: branch.toX - branch.bend
+                    control2Y: branch.toY - branch.tip
+                }
+                PathLine {
+                    x: branch.toX
+                    y: branch.toY + branch.tip
+                }
+                PathCubic {
+                    x: branch.fromX
+                    y: branch.fromY + branch.base
+                    control1X: branch.toX - branch.bend
+                    control1Y: branch.toY + branch.tip
+                    control2X: branch.fromX + branch.bend
+                    control2Y: branch.fromY + branch.base * 0.7
+                }
+            }
+        }
+    }
+
+    Repeater {
+        model: [rootByMyMindNode.rightRim, rootByMyMindNode.leftRim]
+
+        ByMyMindRim {
+            required property var modelData
+            required property int index
+
+            x: -rootByMyMindNode.rimMargin
+            y: -rootByMyMindNode.rimMargin
+            width: rootByMyMindNode.width + rootByMyMindNode.rimMargin * 2
+            height: rootByMyMindNode.height + rootByMyMindNode.rimMargin * 2
+            way: index === 0 ? 1 : -1
+            first: modelData.length > 0 ? modelData[0] : rootByMyMindNode.hue
+            last: modelData.length > 0 ? modelData[1] : first
+            radius: rootByMyMindNode.st.rimRadius[rootByMyMindNode.rank]
+            thickness: rootByMyMindNode.st.rimThickness[rootByMyMindNode.rank]
+            arm: Math.min(rootByMyMindNode.st.rimArm[rootByMyMindNode.rank], rootByMyMindNode.width * 0.3)
+            shown: modelData.length > 0 && rootByMyMindNode.opened
+            opacity: 0.3 + 0.45 * rootByMyMindNode.nearness
+        }
+    }
+
+    // A long file has hundreds of nodes; the ones you never unfold are never made.
+    Loader {
+        id: body
+
+        active: rootByMyMindNode.met
+        opacity: 0.4 + 0.6 * rootByMyMindNode.nearness
+
+        Behavior on opacity {
+            NumberAnimation { duration: 320 }
+        }
+
+        sourceComponent: Item {
+            width: (mark.visible ? mark.width + 8 : 0) + Math.max(label.width, note.visible ? note.width : 0) + padX * 2
+            height: label.height + (note.visible ? note.height + 8 : 0) + padY * 2
+
+            readonly property int padX: rootByMyMindNode.code ? rootByMyMindNode.st.panePaddingX : 0
+            readonly property int padY: rootByMyMindNode.code ? rootByMyMindNode.st.panePaddingY : 0
+
+            Rectangle {
+                visible: rootByMyMindNode.code
+                anchors.fill: parent
+                radius: rootByMyMindNode.st.paneRadius
+                border.width: 1
+                border.color: rootByMyMindNode.st.paneRimColor
+                gradient: Gradient {
+                    GradientStop { position: 0; color: rootByMyMindNode.st.paneTopColor }
+                    GradientStop { position: 1; color: rootByMyMindNode.st.paneBottomColor }
+                }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                // The pane is its own frame.
+                anchors.margins: rootByMyMindNode.code ? 0 : -9
+                radius: 14
+                color: rootByMyMindNode.hue
+                opacity: rootByMyMindNode.kin.depth === 0 ? 0 : rootByMyMindNode.current ? (rootByMyMindNode.code ? 0.07 : 0.15) : mouse.containsMouse ? 0.07 : 0
+
+                Behavior on opacity {
+                    NumberAnimation { duration: 200 }
+                }
+            }
+
+            MouseArea {
+                id: mouse
+
+                anchors.fill: parent
+                anchors.margins: -9
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: event => {
+                    const at = mapToItem(label, event.x, event.y);
+                    const target = label.linkAt(at.x, at.y);
+
+                    if (target.length > 0)
+                        rootByMyMindNode.linked(target);
+                    else
+                        rootByMyMindNode.picked();
+                }
+            }
+
+            // A number, or the ring of a task: empty, half, full.
+            Item {
+                id: mark
+
+                visible: rootByMyMindNode.node.mark !== undefined || rootByMyMindNode.node.state !== undefined
+                width: rootByMyMindNode.node.state !== undefined ? 11 : number.implicitWidth
+                height: 20
+
+                Text {
+                    id: number
+
+                    visible: rootByMyMindNode.node.state === undefined
+                    text: rootByMyMindNode.node.mark || ""
+                    color: rootByMyMindNode.hue
+                    font.pixelSize: rootByMyMindNode.st.textPixelSize
+                }
+
+                Rectangle {
+                    visible: rootByMyMindNode.node.state !== undefined
+                    y: 5
+                    width: 11
+                    height: 11
+                    radius: 6
+                    color: rootByMyMindNode.node.state === "done" ? rootByMyMindNode.hue : "transparent"
+                    border.width: 1.5
+                    border.color: rootByMyMindNode.hue
+
+                    Rectangle {
+                        visible: rootByMyMindNode.node.state === "doing"
+                        anchors.centerIn: parent
+                        width: 5
+                        height: 5
+                        radius: 3
+                        color: rootByMyMindNode.hue
+                    }
+                }
+            }
+
+            Text {
+                id: label
+
+                readonly property int depth: rootByMyMindNode.kin.depth
+                readonly property int most: rootByMyMindNode.node.kind === "code" ? 100000 : rootByMyMindNode.heading ? rootByMyMindNode.st.headingWidth : rootByMyMindNode.st.textWidth
+
+                x: depth === 0 ? (parent.width - width) / 2 : mark.visible ? mark.width + 8 : parent.padX
+                y: parent.padY
+                text: rootByMyMindNode.styled(rootByMyMindNode.search.mark(rootByMyMindNode.words, rootByMyMindNode.query))
+                onTextChanged: balance()
+                Component.onCompleted: balance()
+                textFormat: Text.RichText
+                wrapMode: Text.Wrap
+                lineHeight: rootByMyMindNode.heading ? 1.1 : 1.25
+                horizontalAlignment: depth === 0 ? Text.AlignHCenter : Text.AlignLeft
+                color: rootByMyMindNode.node.state === "done" ? rootByMyMindNode.st.dimColor : depth === 1 && rootByMyMindNode.heading || rootByMyMindNode.star ? Qt.lighter(rootByMyMindNode.hue, 1.12) : rootByMyMindNode.st.textColor
+                font.family: rootByMyMindNode.node.kind === "code" ? rootByMyMindNode.st.codeFamily : Qt.application.font.family
+                font.pixelSize: rootByMyMindNode.node.kind === "code" ? rootByMyMindNode.st.codePixelSize : (rootByMyMindNode.heading || depth === 0 ? rootByMyMindNode.st.headingPixelSizes[Math.min(depth, 2)] : rootByMyMindNode.st.textPixelSize) + (rootByMyMindNode.star ? 3 : 0)
+                // No ligatures: "<!--" must look like what you have to type.
+                font.features: ({ calt: 0, liga: 0 })
+                font.weight: depth === 0 ? Font.Light : rootByMyMindNode.heading ? Font.Medium : Font.Normal
+
+                // The narrowest box with the same number of lines: no lonely last word, and
+                // the branch touches the text on the left side too.
+                function balance() {
+                    const full = Math.ceil(implicitWidth);
+
+                    width = Math.min(full, most);
+                    if (full <= most)
+                        return;
+                    const tall = contentHeight;
+                    let narrow = most * 0.5;
+                    let wide = most;
+                    while (wide - narrow > 6) {
+                        width = Math.round((narrow + wide) / 2);
+                        if (contentHeight > tall)
+                            narrow = width;
+                        else
+                            wide = width;
+                    }
+                    width = wide;
+                }
+            }
+
+            Text {
+                id: note
+
+                visible: rootByMyMindNode.node.note !== undefined
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: label.height + 8
+                width: visible ? rootByMyMindNode.st.headingWidth : 0
+                text: visible ? rootByMyMindNode.styled(rootByMyMindNode.search.mark(rootByMyMindNode.node.note, rootByMyMindNode.query)) : ""
+                textFormat: Text.RichText
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                color: rootByMyMindNode.st.dimColor
+                font.pixelSize: rootByMyMindNode.st.textPixelSize
+            }
+        }
+    }
+
+    // Something is folded in here. The more there is, the bigger the bud.
+    Rectangle {
+        readonly property real full: rootByMyMindNode.st.budSize + Math.min(7, Math.sqrt(rootByMyMindNode.node.count))
+
+        visible: rootByMyMindNode.parted && rootByMyMindNode.kin.depth > 0 && scale > 0.01
+        x: (rootByMyMindNode.leftward ? -14 : rootByMyMindNode.width + 14) - width / 2
+        y: rootByMyMindNode.height / 2 - height / 2
+        width: full
+        height: full
+        radius: full / 2
+        color: rootByMyMindNode.calling ? Qt.lighter(rootByMyMindNode.hue, 1.15) : rootByMyMindNode.hue
+        opacity: rootByMyMindNode.calling ? 1 : 0.35 + 0.5 * rootByMyMindNode.nearness
+        scale: rootByMyMindNode.opened ? 0 : rootByMyMindNode.calling ? 1.5 : 1
+
+        Behavior on scale {
+            NumberAnimation { duration: 260; easing.type: Easing.OutBack }
+        }
+    }
+
+    // Room for each of `count` branches on the straight part of the frame.
+    function laneStep(count) {
+        const room = height + rimMargin * 2 - rimCorner;
+
+        return Math.min(st.laneMost[rank], room / Math.max(1, count));
+    }
+
+    function styled(words) {
+        const hex = colour => "#" + [colour.r, colour.g, colour.b].map(part => Math.round(part * 255).toString(16).padStart(2, "0")).join("");
+        const soft = hex(Qt.tint(st.textColor, Qt.alpha(hue, 0.6)));
+
+        const token = { k: hex(Qt.lighter(hue, 1.12)), q: hex(st.besideColor(hue)), n: hex(st.besideColor(hue)), r: hex(st.commentColor) };
+
+        // The tool escapes everything the file says, so these tags are only its own.
+        return words.replace(/<([kqnr])>/g, (tag, name) => "<span style=\"color:" + token[name] + (name === "r" ? ";font-style:italic" : "") + "\">").replace(/<\/[kqnrm]>/g, "</span>").replace(/<m>/g, "<span style=\"color:" + hex(st.markTextColor) + ";background-color:" + hex(current ? Qt.lighter(hue, 1.12) : hue) + "\">").replace(/<code>/g, "<span style=\"font-family:'" + st.codeFamily + "';font-size:" + (st.textPixelSize - 2) + "px;color:" + soft + "\">").replace(/<\/code>/g, "</span>").replace(/<a /g, "<a style=\"text-decoration:none;color:" + hex(Qt.lighter(hue, 1.15)) + "\" ");
+    }
+}

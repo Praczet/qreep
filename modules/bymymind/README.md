@@ -1,0 +1,84 @@
+# bymymind
+
+A Markdown file as a mind map. You write in the editor; this is for seeing it.
+
+## Open one <!-- map: open -->
+
+- `bymymind notes.md` in a terminal
+- `bymymind "Where Everything Lives"`: a Logseq page, by its name
+- KIP, Places and Orbit: "By my mind" in the menu of a Markdown file
+- `quickshell -c qreep ipc call qreep-bymymind read /absolute/path.md`
+- KIP, "By my mind: a file as a map": the last map again. The first time, this page.
+
+## What becomes what
+
+- **The title** is the first `#` heading, or the file name
+- **Topics** are headings, and in Logseq the outermost bullets
+- **A list, a paragraph, a code block** hangs on the heading above it
+- **A line that ends with a colon** carries the list below it
+- **A table** gives one node per row, named by its first cell
+- **A task** has a ring: empty, half or full. `TODO`, `DOING`, `DONE` and `- [ ]` all count
+- **A long text** is cut short until you stand on it
+- **A link** to a Markdown file or a Logseq page opens as the next map
+
+## Code, for example
+
+```sql
+SELECT id, title FROM notes WHERE status = 'active' LIMIT 10; -- only ten
+INSERT INTO notes (title, status) VALUES ('Mind maps', 'active');
+UPDATE notes SET status = 'done' WHERE id = 42;
+DELETE FROM notes WHERE status = 'done' AND updated < '2026-01-01';
+```
+
+Name the language after the backticks and it gets quiet colours. Up to five lines are shown whole. A longer block shows four, and the rest when you stand on it.
+
+## Steering <!-- map: star -->
+
+An HTML comment at the end of a line. Other readers of the file do not show it.
+
+- `<!-- map: open -->` starts unfolded
+- `<!-- map: fold -->` starts folded; Logseq's `collapsed:: true` does the same
+- `<!-- map: left -->` or `right`, for a topic: its side of the title
+- `<!-- map: star -->` stands out a little
+- `<!-- map: hide -->` is not on the map, and nothing below it
+- Several at once: `<!-- map: left star -->`
+- A typo is told at the bottom of the page, with the hints that exist
+
+## Keys <!-- map: left -->
+
+- **Arrows** or `h` `j` `k` `l` walk; walking outward unfolds
+- **Enter**, `Space` or a click unfolds, and folds again
+- `a` everything open, or only the topics
+- `f` the whole map on the screen
+- `z` zen: the node you are on fills the screen, with what is open below it, and the rest is a ghost. The arrows still walk; `z` or `Esc` leaves
+- `/` searches while you type: every branch with a hit unfolds, and the hits light up
+- **In a search** the arrows go from hit to hit, `Enter` stays there, `Esc` takes you back
+- **After it** `n` and `N` go on, `Esc` takes the marks away. Accents and capitals do not matter
+- `m` opens the node you are at in bymyheart, to read; `m` there comes back to what you read
+- `e` nvim; close it and the map is back, with your changes and your folds
+- **Backspace** returns to the map you came from
+- **Drag** moves, the wheel zooms
+- `F1` all of this, on the page
+- `Esc` closes
+
+## How it behaves <!-- map: left -->
+
+- You follow one thread: opening a branch folds its brothers. `a` turns that off
+- A file of up to 25 nodes starts open; there is nothing to hide
+- A topic keeps its side, so a map you know stays the map you know
+- Nothing about a file is kept. The folds last until Qreep restarts
+
+## Inside <!-- map: left -->
+
+- `tools/bymymind/bymymind` reads the file with `pandoc` and prints the tree as JSON
+- `ByMyMindLayout.qml` decides where things go
+- `ByMyMindNode.qml` is one node and its branch
+- `ByMyMindRim.qml` is the frame side that branches grow from
+- `ByMyMindSearch.qml` finds words and marks them
+- `ByMyMindBody.qml` is the map, the keys and the eye that follows you
+
+## Not here yet <!-- map: left -->
+
+- Editing on the map
+- Pictures
+- A normal window, to have beside nvim

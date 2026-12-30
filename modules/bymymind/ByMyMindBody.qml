@@ -1,0 +1,588 @@
+import QtQuick
+import "../../components"
+import "../../core" as Core
+
+// The map itself: what is open, where you are, and the eye that follows you.
+//
+// No Quickshell in here, so it can be drawn without the shell. `service` remembers
+// {map, opened, currentKey, wide, error, trail}, so a map you left comes back as it was.
+Item {
+    id: rootByMyMindBody
+
+    required property QtObject st
+    required property QtObject service
+    required property QreepEntrance entrance
+
+    readonly property var nodes: service.map ? service.map.nodes : []
+    property var kin: []
+    property var seen: []
+    property var spots: []
+    property int current: 0
+    property bool lively: false
+    // Where the eye is: a point on the map, and how near.
+    property real eyeX: 0
+    property real eyeY: 0
+    property real zoom: 1
+    property bool gliding: true
+    // Only where you are, and what is open below it, as big as the screen allows.
+    property bool zen: false
+    // Search: the words, what they hit, and the view to go back to when you give up.
+    property bool typing: false
+    property string query: ""
+    property var library: []
+    property var found: ({ hits: [], glow: [], below: [] })
+    property int hit: 0
+    property var before: null
+
+    signal closeRequested
+    signal linked(string target)
+    signal backRequested
+    signal editRequested
+    // The same file on the drum, at the place you are at.
+    signal readRequested(var place)
+
+    focus: true
+    clip: true
+
+    ByMyMindLayout {
+        id: layout
+    }
+
+    ByMyMindSearch {
+        id: seeker
+    }
+
+    Core.SamePlace {
+        id: same
+    }
+
+    // Lets you finish the word before the map starts to move.
+    Timer {
+        id: landing
+
+        interval: 220
+        onTriggered: rootByMyMindBody.land(seeker.nearest(rootByMyMindBody.found.hits, rootByMyMindBody.before.id))
+    }
+
+    Behavior on eyeX {
+        enabled: rootByMyMindBody.gliding && rootByMyMindBody.lively
+        NumberAnimation { duration: rootByMyMindBody.st.glideDuration; easing.type: Easing.InOutCubic }
+    }
+    Behavior on eyeY {
+        enabled: rootByMyMindBody.gliding && rootByMyMindBody.lively
+        NumberAnimation { duration: rootByMyMindBody.st.glideDuration; easing.type: Easing.InOutCubic }
+    }
+    Behavior on zoom {
+        enabled: rootByMyMindBody.gliding && rootByMyMindBody.lively
+        NumberAnimation { duration: rootByMyMindBody.st.glideDuration; easing.type: Easing.InOutCubic }
+    }
+
+    onNodesChanged: begin()
+    onWidthChanged: Qt.callLater(look, true)
+    onHeightChanged: Qt.callLater(look, true)
+    Component.onCompleted: begin()
+
+    Timer {
+        id: settle
+
+        interval: 60
+        onTriggered: rootByMyMindBody.lively = true
+    }
+
+    // Drag to move, wheel to come nearer. Two fingers on a touchpad move.
+    DragHandler {
+        id: drag
+
+        enabled: !help.opened
+        property point from
+
+        target: null
+        onActiveChanged: {
+            rootByMyMindBody.gliding = false;
+            from = Qt.point(rootByMyMindBody.eyeX, rootByMyMindBody.eyeY);
+        }
+        onTranslationChanged: {
+            if (!active)
+                return;
+            rootByMyMindBody.eyeX = from.x - translation.x / rootByMyMindBody.zoom;
+            rootByMyMindBody.eyeY = from.y - translation.y / rootByMyMindBody.zoom;
+        }
+    }
+
+    WheelHandler {
+        enabled: !help.opened
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            const body = rootByMyMindBody;
+
+            body.gliding = false;
+            if (event.pixelDelta.y !== 0 && !(event.modifiers & Qt.ControlModifier) || event.pixelDelta.x !== 0) {
+                body.eyeX -= event.pixelDelta.x / body.zoom;
+                body.eyeY -= event.pixelDelta.y / body.zoom;
+                return;
+            }
+            // What is under the pointer stays there.
+            const nearer = Math.max(0.15, Math.min(2.5, body.zoom * Math.pow(1.0015, event.angleDelta.y)));
+            const shift = 1 / body.zoom - 1 / nearer;
+            body.eyeX += (event.x - body.width / 2) * shift;
+            body.eyeY += (event.y - body.height / 2) * shift;
+            body.zoom = nearer;
+        }
+    }
+
+    // As big as the screen, so it can go soft behind the help; `world` itself has no size.
+    Item {
+        id: page
+
+        anchors.fill: parent
+        layer.enabled: help.showing
+        layer.effect: help.soften
+    }
+
+    Item {
+        id: world
+
+        parent: page
+        x: rootByMyMindBody.width / 2 - rootByMyMindBody.eyeX * scale
+        y: rootByMyMindBody.height / 2 - rootByMyMindBody.eyeY * scale
+        scale: rootByMyMindBody.zoom
+        transformOrigin: Item.TopLeft
+
+        Repeater {
+            id: garden
+
+            model: rootByMyMindBody.kin.length
+
+            ByMyMindNode {
+                id: leaf
+
+                required property int index
+                readonly property int topic: rootByMyMindBody.topicOf(index)
+
+                st: rootByMyMindBody.st
+                search: seeker
+                query: rootByMyMindBody.found.glow[index] === 2 ? rootByMyMindBody.query : ""
+                calling: !opened && rootByMyMindBody.found.below[index] > 0
+                node: rootByMyMindBody.nodes[index] || ({ kind: "text", text: "", hints: [], count: 0 })
+                kin: rootByMyMindBody.kin[index] || ({ parent: -1, children: [], depth: 0, side: 0 })
+                stem: kin.parent >= 0 ? garden.itemAt(kin.parent) : null
+                lane: rootByMyMindBody.laneOf(index)
+                crowd: rootByMyMindBody.brothersOf(index).length
+                rightRim: rootByMyMindBody.rimOf(index, 1)
+                leftRim: rootByMyMindBody.rimOf(index, -1)
+                order: stem ? stem.kin.children.indexOf(index) : 0
+                hue: topic < 0 ? st.accentColor : st.topicColor(topic, rootByMyMindBody.kin[0].children.length)
+                shown: rootByMyMindBody.seen[index] === true
+                opened: rootByMyMindBody.isOpen(index)
+                spot: rootByMyMindBody.spots[index] || Qt.point(0, 0)
+                current: rootByMyMindBody.current === index
+                nearness: rootByMyMindBody.nearnessOf(index)
+                lively: rootByMyMindBody.lively
+                presence: rootByMyMindBody.entrance.shown(Math.min(kin.depth, 2))
+
+                onWidthChanged: Qt.callLater(rootByMyMindBody.arrange)
+                onHeightChanged: Qt.callLater(rootByMyMindBody.arrange)
+                onPicked: rootByMyMindBody.pick(index)
+                onLinked: target => rootByMyMindBody.linked(target)
+            }
+        }
+    }
+
+    Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 26
+        width: Math.min(parent.width - 120, 1100)
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+        textFormat: Text.PlainText
+        // Only until you walk; after that it would lie on the map.
+        opacity: (1 - help.presence) * rootByMyMindBody.entrance.shown(2) * (rootByMyMindBody.complaint || rootByMyMindBody.current === 0 && !finder.shown ? 1 : 0)
+        text: rootByMyMindBody.complaint || "arrows walk  ·  enter opens  ·  / search" + (rootByMyMindBody.service.trail.length > 0 ? "  ·  backspace goes back" : "") + "  ·  f1 all keys  ·  esc"
+        color: rootByMyMindBody.complaint ? rootByMyMindBody.st.errorColor : rootByMyMindBody.st.faintColor
+        font.pixelSize: rootByMyMindBody.st.hintPixelSize
+    }
+    ByMyMindFinder {
+        id: finder
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 26
+        st: rootByMyMindBody.st
+        typing: rootByMyMindBody.typing
+        shown: rootByMyMindBody.typing || rootByMyMindBody.query.length > 0
+        hit: rootByMyMindBody.hit
+        count: rootByMyMindBody.found.hits.length
+
+        onEdited: words => rootByMyMindBody.seek(words)
+        onStepped: step => rootByMyMindBody.next(step)
+        onAccepted: rootByMyMindBody.accept()
+        onCancelled: rootByMyMindBody.giveUp()
+    }
+
+    ByMyMindHelp {
+        id: help
+
+        anchors.fill: parent
+        st: rootByMyMindBody.st
+    }
+
+    readonly property string complaint: service.error || (service.map ? service.map.problems.join("\n") : "")
+
+    Keys.onPressed: event => {
+        const step = { [Qt.Key_Up]: -1, [Qt.Key_K]: -1, [Qt.Key_Down]: 1, [Qt.Key_J]: 1 }[event.key];
+        const way = { [Qt.Key_Left]: -1, [Qt.Key_H]: -1, [Qt.Key_Right]: 1, [Qt.Key_L]: 1 }[event.key];
+
+        event.accepted = true;
+        if (event.key === Qt.Key_F1) {
+            help.open();
+            return;
+        }
+        if (typing)
+            return;
+        if (event.key === Qt.Key_Escape && query.length > 0)
+            forget();
+        else if (event.key === Qt.Key_Escape && zen)
+            toggleZen();
+        else if (event.key === Qt.Key_Escape)
+            closeRequested();
+        else if (event.key === Qt.Key_Backspace)
+            backRequested();
+        else if (event.key === Qt.Key_E)
+            editRequested();
+        else if (nodes.length === 0)
+            return;
+        else if (event.text === "/")
+            startSearch();
+        else if (event.key === Qt.Key_N && query.length > 0)
+            next(event.modifiers & Qt.ShiftModifier ? -1 : 1);
+        else if (event.key === Qt.Key_M)
+            readRequested(placeOf(current));
+        else if (step !== undefined)
+            go(layout.neighbour(kin, seen, current, step));
+        else if (way !== undefined)
+            walk(way);
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)
+            pick(current);
+        else if (event.key === Qt.Key_A)
+            widen();
+        else if (event.key === Qt.Key_F)
+            whole();
+        else if (event.key === Qt.Key_Z)
+            toggleZen();
+        else
+            event.accepted = false;
+    }
+
+    function topicOf(id) {
+        if (id === 0 || kin.length === 0)
+            return -1;
+        while (id >= 0 && kin[id].parent > 0)
+            id = kin[id].parent;
+        return kin[0].children.indexOf(id);
+    }
+
+    // On the same side, itself included.
+    function brothersOf(id) {
+        if (id === 0 || id >= kin.length)
+            return [];
+        return kin[kin[id].parent].children.filter(other => kin[other].side === kin[id].side);
+    }
+
+    // The colours a frame side runs between; one branch needs no frame.
+    function rimOf(id, side) {
+        if (id >= kin.length)
+            return [];
+        const children = kin[id].children.filter(child => kin[child].side === side);
+        if (children.length < 2)
+            return [];
+        return [children[0], children[children.length - 1]].map(child => st.topicColor(topicOf(child), kin[0].children.length));
+    }
+
+    function laneOf(id) {
+        if (id === 0 || id >= kin.length)
+            return 0;
+        const brothers = brothersOf(id);
+        return brothers.indexOf(id) - (brothers.length - 1) / 2;
+    }
+
+    function isOpen(id) {
+        return id === 0 || id < nodes.length && service.opened[nodes[id].key] === true;
+    }
+
+    // Beside the thread it is quieter, but the brothers of where you are stay readable.
+    function nearnessOf(id) {
+        // While you search only the hits count, and the threads that lead to them.
+        if (found.hits.length > 0)
+            return [-0.3, 0.6, 1][found.glow[id]] || 0;
+        // The way back stays a little easier to see than the rest.
+        if (zen && current > 0 && id < nodes.length && current < nodes.length && !layout.under(nodes, id, current))
+            return layout.under(nodes, current, id) ? -0.38 : -0.52;
+        if (current === 0 || id >= nodes.length || current >= nodes.length || layout.related(nodes, id, current))
+            return 1;
+        return nodes[id].parent === nodes[current].parent ? 0.75 : 0.25;
+    }
+
+    // A map arrives: as you left it, or with what its hints say.
+    function begin() {
+        lively = false;
+        settle.stop();
+        if (service.opened === null) {
+            const opened = {};
+            // A small file has nothing to hide.
+            const small = nodes.length <= 26;
+            for (const node of nodes) {
+                if (node.count > 0 && !node.hints.includes("fold") && (small || node.hints.includes("open")))
+                    opened[node.key] = true;
+            }
+            service.opened = opened;
+        }
+        kin = layout.family(nodes);
+        query = "";
+        typing = false;
+        zen = false;
+        library = [];
+        found = seeker.find(nodes, library, "");
+        arriveAt(service.wanted);
+        if (nodes.length > 0)
+            service.wanted = null;
+        current = Math.max(0, nodes.findIndex(node => node.key === service.currentKey));
+        // Edited away or folded: start from the nearest thing that is there.
+        while (current > 0 && !layout.seen(nodes, service.opened)[current])
+            current = nodes[current].parent;
+        arrange();
+        look(true);
+        settle.restart();
+    }
+
+    // Where you are, in words both pages know: {heading, words}. See core/SamePlace.qml.
+    function placeOf(id) {
+        let above = id;
+
+        while (above > 0 && nodes[above].kind !== "heading")
+            above = nodes[above].parent;
+        return { heading: above > 0 ? nodes[above].plain : "", words: id > 0 && above !== id ? [nodes[id].plain] : [] };
+    }
+
+    // Coming from the drum: what you were reading, unfolded and in the middle.
+    function arriveAt(place) {
+        if (!place || nodes.length === 0)
+            return;
+        const section = Math.max(0, same.heading(nodes.map(node => node.kind === "heading" ? node.plain : ""), place.heading));
+        const texts = nodes.map(node => seeker.words(node.text + (node.note ? " " + node.note : "")));
+        let id = section;
+
+        for (const words of place.words) {
+            const found = same.find(texts, seeker.foldAll(same.squash(words)), section, false);
+
+            if (found >= 0) {
+                id = found;
+                break;
+            }
+        }
+        if (id > 0)
+            service.opened = openedTo(id, Object.assign({}, service.opened, { [nodes[id].key]: true }));
+        service.currentKey = nodes[id].key;
+    }
+
+    function openedTo(id, opened) {
+        const next = Object.assign({}, opened);
+
+        for (let above = nodes[id].parent; above > 0; above = nodes[above].parent)
+            next[nodes[above].key] = true;
+        return next;
+    }
+
+    function startSearch() {
+        if (library.length !== nodes.length)
+            library = nodes.map(node => seeker.words(node.text + (node.note ? " " + node.note : "")));
+        before = { id: current, opened: service.opened };
+        seek("");
+        typing = true;
+        finder.start();
+    }
+
+    function seek(words) {
+        query = words.trim().length > 0 ? words : "";
+        found = seeker.find(nodes, library, query);
+        hit = seeker.nearest(found.hits, before.id);
+        if (query.length === 0 || found.hits.length === 0) {
+            landing.stop();
+            service.opened = before.opened;
+            go(before.id);
+        } else {
+            landing.restart();
+        }
+    }
+
+    // Every branch with a hit unfolds, and so does the hit you are on. One letter is in
+    // nearly everything, so it opens only the way to the nearest.
+    function land(which) {
+        landing.stop();
+        hit = which;
+        const here = found.hits[which];
+        const shown = query.trim().length > 1 ? found.hits : [here];
+        service.opened = Object.assign(shown.reduce((opened, id) => openedTo(id, opened), before.opened), { [nodes[here].key]: true });
+        go(found.hits[which]);
+    }
+
+    function next(step) {
+        if (found.hits.length > 0)
+            land((hit + step + found.hits.length) % found.hits.length);
+    }
+
+    // Enter: you are there. The marks stay until Escape, and n goes on.
+    function accept() {
+        if (found.hits.length === 0) {
+            giveUp();
+            return;
+        }
+        if (landing.running)
+            land(hit);
+        typing = false;
+        forceActiveFocus();
+    }
+
+    function giveUp() {
+        const back = before;
+
+        forget();
+        service.opened = back.opened;
+        go(back.id);
+    }
+
+    function forget() {
+        landing.stop();
+        query = "";
+        found = seeker.find(nodes, library, "");
+        typing = false;
+        forceActiveFocus();
+    }
+
+    function arrange() {
+        seen = layout.seen(nodes, service.opened || {});
+        // The boxes that just appeared are made by the line above, so they have a size now.
+        spots = layout.place(kin, seen, id => garden.itemAt(id) || ({ width: 0, height: 0 }));
+        if (gliding || !lively)
+            look(false);
+    }
+
+    function go(id) {
+        current = id;
+        service.currentKey = nodes[id].key;
+        gliding = true;
+        Qt.callLater(arrange);
+    }
+
+    // Outward opens, inward leads back to the parent. From the title: to that side.
+    function walk(way) {
+        const here = kin[current];
+
+        if (current !== 0 && way !== here.side) {
+            go(here.parent);
+            return;
+        }
+        const children = here.children.filter(id => current !== 0 || kin[id].side === way);
+        if (children.length === 0)
+            return;
+        if (!isOpen(current))
+            unfold(current);
+        // The middle one is the nearest to where the branch starts.
+        go(children[Math.floor((children.length - 1) / 2)]);
+    }
+
+    function pick(id) {
+        if (id !== 0 && kin[id].children.length > 0) {
+            if (!isOpen(id))
+                unfold(id);
+            else if (current === id)
+                service.opened = Object.assign({}, service.opened, { [nodes[id].key]: false });
+        }
+        go(id);
+    }
+
+    // You follow one thread: its brothers fold, unless you asked for everything.
+    function unfold(id) {
+        const opened = Object.assign({}, service.opened);
+
+        if (!service.wide && nodes.length > 26) {
+            for (const brother of kin[kin[id].parent].children)
+                opened[nodes[brother].key] = nodes[brother].hints.includes("open");
+        }
+        opened[nodes[id].key] = true;
+        service.opened = opened;
+    }
+
+    function widen() {
+        const opened = {};
+
+        service.wide = !service.wide;
+        for (const node of nodes) {
+            if (node.count > 0)
+                opened[node.key] = service.wide;
+        }
+        service.opened = opened;
+        go(0);
+    }
+
+    function toggleZen() {
+        zen = !zen;
+        // There should be something to look at.
+        if (zen && current > 0 && kin[current].children.length > 0 && !isOpen(current))
+            unfold(current);
+        gliding = true;
+        arrange();
+        look(true);
+    }
+
+    function whole() {
+        zen = false;
+        gliding = true;
+        frame(seen.map((shown, id) => shown ? id : -1).filter(id => id >= 0), 0.12, true);
+    }
+
+    // The current node with its parent and what is open below it. At the title: all of it.
+    function look(always) {
+        if (nodes.length === 0 || spots.length !== nodes.length)
+            return;
+        const wanted = [];
+        for (let id = 0; id < nodes.length; id++) {
+            if (seen[id] && (current === 0 || !zen && id === kin[current].parent || layout.under(nodes, id, current)))
+                wanted.push(id);
+        }
+        frame(wanted, current === 0 || zen ? 0.3 : 0.7, always || zen || current === 0);
+    }
+
+    // Moves only when it must: an eye that jumps with every key is an eye that hurts.
+    function frame(ids, least, always) {
+        let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+
+        for (const id of ids) {
+            const box = garden.itemAt(id);
+            if (!box)
+                continue;
+            left = Math.min(left, spots[id].x);
+            right = Math.max(right, spots[id].x + box.width);
+            top = Math.min(top, spots[id].y);
+            bottom = Math.max(bottom, spots[id].y + box.height);
+        }
+        if (left > right || width <= 0 || height <= 0)
+            return;
+
+        const roomX = width - st.margin * 2;
+        const roomY = height - st.margin * 2;
+        const inside = zoom >= least && left >= eyeX - roomX / 2 / zoom && right <= eyeX + roomX / 2 / zoom && top >= eyeY - roomY / 2 / zoom && bottom <= eyeY + roomY / 2 / zoom;
+
+        if (inside && !always)
+            return;
+        // Not read back from `zoom`: that one is still on its way there.
+        const goal = Math.max(least, Math.min(zen && current > 0 ? 2 : 1.25, roomX / (right - left), roomY / (bottom - top)));
+        zoom = goal;
+
+        // More than fits: then you, not the middle of it.
+        const here = garden.itemAt(current);
+        const fits = (bottom - top) * goal <= roomY + 1 && (right - left) * goal <= roomX + 1;
+        eyeX = fits || !here ? (left + right) / 2 : spots[current].x + here.width / 2 + kin[current].side * roomX / 5 / goal;
+        eyeY = fits || !here ? (top + bottom) / 2 : spots[current].y + here.height / 2;
+    }
+}

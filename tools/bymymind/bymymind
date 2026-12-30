@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""A Markdown file as a mind map. pandoc does the reading, this grows the tree.
+
+Usage: bymymind FILE.md     prints {"title", "path", "nodes", "problems"} as JSON
+
+Read-only. nodes[0] is the title in the middle; every other node says its `parent`, and a
+parent always comes before its children. A node also has:
+  key     its place in words, so a fold survives an edit elsewhere in the file
+  kind    "heading", "text" or "code"
+  text    small HTML: only <b> <i> <s> <code> <a href> <br>, everything else is escaped;
+          in code also <k> keyword, <q> string, <n> number, <r> comment
+  brief   the start of it, when the whole is too long for a map
+  mark    "1." in a numbered list
+  state   "todo", "doing" or "done"
+  count   how many nodes hang below it
+  hints   from <!-- map: ... -->, see HINTS; Logseq's `collapsed:: true` is "fold"
+"""
+
+import html
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import unquote
+
+sys.dont_write_bytecode = True
+sys.path.append(str(Path(__file__).resolve().parents[1] / "common"))
+import codecolour  # noqa: E402
+
+HINTS = ("open", "fold", "left", "right", "star", "hide")
+BRIEF = 170
+CODE_LETTERS = 76
+CODE_LINES = 4
+STATES = {"TODO": "todo", "LATER": "todo", "WAITING": "todo", "DOING": "doing", "NOW": "doing",
+          "DONE": "done", "☐": "todo", "☒": "done"}
+
+
+def grow(source, path):
+    source, title = prepare(source)
+    tree = json.loads(pandoc(source))
+    return Mapper(Path(path)).map(tree["blocks"], title, tree["pandoc-api-version"])
+
+
+def pandoc(source, before="gfm+wikilinks_title_after_pipe", after="json"):
+    if not shutil.which("pandoc"):
+        raise RuntimeError("pandoc is not installed, and it does the reading. Install it: sudo pacman -S pandoc-cli")
+    done = subprocess.run(["pandoc", "-f", before, "-t", after], input=source,
+                          capture_output=True, text=True, timeout=20)
+    if done.returncode != 0:
+        raise RuntimeError("pandoc could not read it: " + done.stderr.strip())
+    return done.stdout
+
+
+def prepare(source):
+    """Without front matter and Logseq's bookkeeping; code blocks are left alone."""
+    source = re.sub(r"\A---\n.*?\n---\n", "", source.replace("\r\n", "\n"), flags=re.S)
+    kept, title, fence, logbook = [], "", "", False
+    for line in source.split("\n"):
+        bare = re.sub(r"^\s*(?:[-*+] )?\s*", "", line)
+        ticks = re.match(r"`{3,}|~{3,}", bare)
+        if fence:
+            if ticks and ticks[0].startswith(fence) and not bare.strip("`~ "):
+                fence = ""
+            kept.append(line)
+            continue
+        if ticks:
+            fence = ticks[0]
+        elif logbook or bare == ":LOGBOOK:":
+            logbook = bare != ":END:"
+            continue
+        elif found := re.match(r"([\w-]+):: ?(.*)$", bare):
+            if found[1] == "title":
+                title = found[2].strip()
+            if found[1] == "collapsed" and found[2].strip() == "true" and kept:
+                kept[-1] += " <!-- map: fold -->"
+            continue
+        elif re.match(r"(SCHEDULED|DEADLINE): <", bare):
+            continue
+        kept.append(line)
+    return "\n".join(kept), title
+
+
+class Mapper:
+    def __init__(self, path):
+        self.path = path
+        self.nodes = []
+        self.problems = []
+        self.codes = []
+
+    def map(self, blocks, title, version):
+        tops = [block for block in blocks if block["t"] == "Header" and block["c"][0] == 1]
+        root = self.add(None, "heading", html.escape(title or self.path.stem), title or self.path.stem)
+        if len(tops) == 1 and blocks[0] is tops[0]:
+            self.fill(root, tops[0]["c"][2])
+            blocks = blocks[1:]
+        # A file that starts with a sentence: it belongs to the title, not to a branch.
+        first = next((at for at, block in enumerate(blocks) if not is_comment(block)), None)
+        if first is not None and blocks[first]["t"] == "Para" and len(blocks) > first + 1:
+            root["note"] = self.write(blocks[first]["c"], BRIEF)[0]
+            blocks = blocks[:first] + blocks[first + 1:]
+        self.walk(blocks, root)
+        self.colour(version)
+        nodes = self.settle()
+        return {"title": nodes[0]["plain"], "path": str(self.path), "nodes": nodes, "problems": self.problems}
+
+    def add(self, parent, kind, text="", plain="", **more):
+        node = {"parent": parent, "kind": kind, "text": text, "plain": plain, "hints": []} | more
+        self.nodes.append(node)
+        return node
+
+    def walk(self, blocks, home):
+        """Everything below `home`. Headings nest by level, the rest hangs on the last one."""
+        headings = [(0, home)]
+        lead = None
+        last = home
+        for block in blocks:
+            kind, body = block["t"], block.get("c")
+            under = headings[-1][1]
+            if kind == "Header":
+                while headings[-1][0] >= body[0]:
+                    headings.pop()
+                last = self.fill(self.add(headings[-1][1], "heading"), body[2])
+                headings.append((body[0], last))
+                lead = None
+            elif kind in ("Para", "Plain"):
+                last = self.fill(self.add(under, "text"), body)
+                # "Three things:" carries what comes after it.
+                lead = last if last["plain"].endswith(":") else None
+            elif kind in ("BulletList", "OrderedList"):
+                start = body[0][0] if kind == "OrderedList" else None
+                for number, item in enumerate(body if start is None else body[1]):
+                    self.item(item, lead or under, "" if start is None else f"{start + number}.")
+                lead = None
+            elif kind == "CodeBlock":
+                self.code(body, lead or under)
+                lead = None
+            elif kind == "Table":
+                self.table(body, lead or under)
+                lead = None
+            elif kind == "BlockQuote":
+                self.walk(body, under)
+            elif kind in ("Div", "Figure"):
+                self.walk(body[-1], under)
+            elif kind == "RawBlock":
+                self.hint(last, body[1])
+
+    def item(self, blocks, home, mark):
+        if not blocks:
+            return
+        first = blocks[0]
+        if first["t"] in ("Para", "Plain"):
+            node = self.fill(self.add(home, "text"), first["c"])
+        elif first["t"] == "Header":
+            node = self.fill(self.add(home, "heading"), first["c"][2])
+        else:
+            self.walk(blocks, home)
+            return
+        if mark:
+            node["mark"] = mark
+        self.walk(blocks[1:], node)
+
+    def table(self, body, home):
+        """A row is a node: its first cell is the name, the others tell about it."""
+        rows = [row for part in body[4] for row in part[3]]
+        for row in rows:
+            cells = [[piece for block in cell[4] for piece in block.get("c", [])] for cell in row[1]]
+            cells = [cell for cell in cells if cell]
+            if cells:
+                name = [{"t": "Strong", "c": cells[0]}]
+                rest = [piece for cell in cells[1:] for piece in [{"t": "Str", "c": " · "}, *cell]]
+                rest[:1] = [{"t": "Str", "c": "  "}] if rest else []
+                self.fill(self.add(home, "text"), name + rest)
+
+    def code(self, block, home):
+        text = block[1].expandtabs(4).strip("\n")
+        node = self.add(home, "code", "", text.split("\n")[0])
+        self.codes.append((node, (block[0][1] or [""])[0].lower(), text))
+
+    def colour(self, version):
+        """Writes the code blocks, all in one go: pandoc takes a moment to start."""
+        found = codecolour.colour([(language, text) for _, language, text in self.codes], version, pandoc)
+        for (node, _, _), parts in zip(self.codes, found):
+            lines = [line for _, line in codecolour.lines(parts, CODE_LETTERS)]
+            node["text"] = "<br>".join(lines)
+            # One line more is not worth a fold.
+            if len(lines) > CODE_LINES + 1:
+                node["brief"] = "<br>".join(lines[:CODE_LINES]) + "<br>…"
+
+    def fill(self, node, inlines):
+        comments = [piece["c"][1] for piece in inlines if piece["t"] == "RawInline"]
+        inlines = [piece for piece in inlines if piece["t"] != "RawInline"]
+        if inlines and inlines[0]["t"] == "Str" and inlines[0]["c"] in STATES:
+            node["state"] = STATES[inlines[0]["c"]]
+            inlines = inlines[1:]
+        while inlines and inlines[0]["t"] == "Space":
+            inlines = inlines[1:]
+        while inlines and inlines[-1]["t"] == "Space":
+            inlines = inlines[:-1]
+        node["text"], node["plain"], _ = self.write(inlines)
+        if len(node["plain"]) > BRIEF * 1.25:
+            node["brief"] = self.write(inlines, BRIEF)[0]
+        for comment in comments:
+            self.hint(node, comment)
+        return node
+
+    def hint(self, node, comment):
+        found = re.fullmatch(r"\s*<!--\s*map:(.*?)-->\s*", comment, flags=re.S)
+        for word in re.split(r"[\s,]+", found[1].strip()) if found else []:
+            if word in HINTS:
+                node["hints"].append(word)
+            elif word:
+                self.problems.append(f"“{word}” at “{node['plain'] or 'the title'}” is not a map hint, so it does "
+                                     f"nothing. The hints are: {', '.join(HINTS)}.")
+
+    def write(self, inlines, room=None):
+        """(html, plain, cut). With `room` it stops after about that many letters, at a word."""
+        plain = []
+        used = 0
+        full = False
+
+        def put(text):
+            nonlocal used, full
+            if full:
+                return ""
+            if room is not None and used + len(text) > room and used > room * 0.6:
+                full = True
+                return "…"
+            used += len(text)
+            plain.append(text)
+            return html.escape(text)
+
+        def walk(pieces):
+            out = ""
+            for piece in pieces:
+                if full:
+                    break
+                kind, body = piece["t"], piece.get("c")
+                if kind == "Str":
+                    out += put(body)
+                elif kind in ("Space", "SoftBreak"):
+                    out += put(" ")
+                elif kind == "LineBreak":
+                    put(" ")
+                    out += "<br>"
+                elif kind in ("Code", "Math"):
+                    out += f"<code>{put(body[1])}</code>"
+                elif kind == "Strong":
+                    out += f"<b>{walk(body)}</b>"
+                elif kind in ("Emph", "Underline"):
+                    out += f"<i>{walk(body)}</i>"
+                elif kind == "Strikeout":
+                    out += f"<s>{walk(body)}</s>"
+                elif kind == "Link":
+                    href = self.target(body[2][0], "wikilink" in body[0][1])
+                    inner = walk(body[1])
+                    out += f'<a href="{html.escape(href)}">{inner}</a>' if href else inner
+                elif kind in ("Image", "Span", "Quoted", "Cite"):
+                    out += walk(body[1])
+                elif kind in ("Superscript", "Subscript", "SmallCaps"):
+                    out += walk(body)
+            return out
+
+        written = walk(inlines)
+        return written, "".join(plain).strip(), full
+
+    def target(self, url, page):
+        """Where a link goes: "map:/a/file.md" is another map; "" when there is nothing there."""
+        if page:
+            graph = self.path.parent.parent if self.path.parent.name in ("pages", "journals") else None
+            if graph:
+                name = url.replace("/", "___")
+                for place in (graph / "pages" / f"{name}.md", graph / "journals" / f"{url.replace('-', '_')}.md"):
+                    if place.is_file():
+                        return f"map:{place}"
+            return ""
+        if re.match(r"(https?|mailto):", url):
+            return url
+        if re.match(r"[a-z][a-z0-9+.-]*:", url, flags=re.I) or url.startswith("#"):
+            return ""
+        place = (self.path.parent / unquote(url.split("#")[0])).resolve()
+        if place.is_file() and place.suffix.lower() in (".md", ".markdown"):
+            return f"map:{place}"
+        return place.as_uri() if place.exists() else ""
+
+    def settle(self):
+        """Hidden branches out, empty nodes out, then numbers instead of references."""
+        gone, kept = set(), []
+        for node in self.nodes:
+            parent = node["parent"]
+            if parent is not None and (id(parent) in gone or "hide" in node["hints"]):
+                gone.add(id(node))
+            else:
+                kept.append(node)
+        # An empty bullet with nothing below it is only a bullet.
+        parents = {id(node["parent"]) for node in kept}
+        kept = [node for node in kept if node["plain"] or node["parent"] is None or id(node) in parents]
+        numbers = {id(node): number for number, node in enumerate(kept)}
+        seen = {}
+        for node in kept:
+            parent = node["parent"]
+            node["parent"] = -1 if parent is None else numbers[id(parent)]
+            key = (parent["key"] + " › " if parent else "") + node["plain"][:60]
+            seen[key] = seen.get(key, 0) + 1
+            node["key"] = key if seen[key] == 1 else f"{key} ({seen[key]})"
+            node["count"] = 0
+        for node in reversed(kept):
+            if node["parent"] >= 0:
+                kept[node["parent"]]["count"] += node["count"] + 1
+        return kept
+
+
+def is_comment(block):
+    return block["t"] == "RawBlock"
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0 if len(sys.argv) == 2 else 2
+    path = Path(sys.argv[1]).expanduser().resolve()
+    try:
+        print(json.dumps(grow(path.read_text(encoding="utf-8"), path), ensure_ascii=False))
+    except FileNotFoundError:
+        print(f"There is no file {path}, so there is no map. Check the name.", file=sys.stderr)
+        return 1
+    except (OSError, UnicodeDecodeError, RuntimeError, subprocess.TimeoutExpired) as problem:
+        print(f"{path} could not be read: {problem}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

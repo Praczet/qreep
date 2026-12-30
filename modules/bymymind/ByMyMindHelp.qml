@@ -1,0 +1,48 @@
+import "../../components"
+
+// The keys of the map. The handler is in ByMyMindBody; change both.
+QyHelp {
+    title: "Walking a map"
+    columns: [
+        [
+            {
+                title: "Walk",
+                rows: [
+                    [["←", "↑", "↓", "→"], "along the branches, or h j k l"],
+                    [["enter"], "open a branch, or fold it"],
+                    [["a"], "open everything, or only the topics"],
+                    [["backspace"], "the map you came from"]
+                ]
+            },
+            {
+                title: "See",
+                rows: [
+                    [["z"], "zen: only this branch"],
+                    [["f"], "the whole map"],
+                    [["drag"], "move the map"],
+                    [["wheel"], "nearer, or farther"]
+                ]
+            }
+        ],
+        [
+            {
+                title: "Search",
+                rows: [
+                    [["/"], "find while you type"],
+                    [["↑", "↓"], "from hit to hit while typing"],
+                    [["enter"], "stay at this one"],
+                    [["n", "N"], "the next one, the one before"],
+                    [["esc"], "take the marks away"]
+                ]
+            },
+            {
+                title: "The file",
+                rows: [
+                    [["m"], "read it from here"],
+                    [["e"], "edit it in nvim"],
+                    [["esc"], "close"]
+                ]
+            }
+        ]
+    ]
+}

@@ -1,0 +1,89 @@
+import QtQuick
+import QtTest
+import "../modules/bymymind"
+
+TestCase {
+    name: "ByMyMindLayout"
+
+    ByMyMindLayout {
+        id: layout
+    }
+
+    // parents[i] is the parent of node i; hints by node.
+    function tree(parents, hints) {
+        return parents.map((parent, id) => ({ parent: parent, key: "n" + id, hints: (hints || {})[id] || [] }));
+    }
+
+    function sides(nodes) {
+        return layout.family(nodes).map(one => one.side);
+    }
+
+    function test_the_first_half_goes_right_and_children_follow() {
+        compare(sides(tree([-1, 0, 1, 0, 0, 4])), [0, 1, 1, 1, -1, -1]);
+    }
+
+    function test_a_hint_moves_a_topic_and_the_rest_balances() {
+        compare(sides(tree([-1, 0, 0, 0, 0], { 1: ["left"] })), [0, -1, 1, 1, -1]);
+        compare(sides(tree([-1, 0, 0, 0, 0], { 4: ["right"] })), [0, 1, -1, -1, 1]);
+    }
+
+    function test_a_folded_branch_hides_everything_below() {
+        const nodes = tree([-1, 0, 1, 2]);
+
+        compare(layout.seen(nodes, {}), [true, true, false, false]);
+        compare(layout.seen(nodes, { n2: true }), [true, true, false, false]);
+        compare(layout.seen(nodes, { n1: true, n2: true }), [true, true, true, true]);
+    }
+
+    function test_boxes_never_overlap_and_sides_mirror() {
+        const nodes = tree([-1, 0, 1, 1, 1, 0, 0, 6, 6, 0]);
+        const kin = layout.family(nodes);
+        const seen = nodes.map(() => true);
+        const size = id => ({ width: 100 + id * 7, height: 20 + (id * 13) % 50 });
+        const spots = layout.place(kin, seen, size);
+
+        for (let a = 0; a < nodes.length; a++) {
+            for (let b = a + 1; b < nodes.length; b++) {
+                const apartX = spots[a].x + size(a).width <= spots[b].x || spots[b].x + size(b).width <= spots[a].x;
+                const apartY = spots[a].y + size(a).height <= spots[b].y || spots[b].y + size(b).height <= spots[a].y;
+                verify(apartX || apartY, a + " on " + b);
+            }
+            if (a > 0)
+                compare(Math.sign(spots[a].x + size(a).width / 2), kin[a].side);
+        }
+    }
+
+    function test_a_folded_node_waits_at_the_edge_of_its_parent() {
+        const nodes = tree([-1, 0, 1, 2]);
+        const spots = layout.place(layout.family(nodes), [true, true, false, false], () => ({ width: 100, height: 20 }));
+
+        compare(spots[2], Qt.point(spots[1].x + 100, spots[1].y + 10));
+        compare(spots[3], spots[2]);
+    }
+
+    function test_walking_up_and_down_crosses_to_a_cousin() {
+        const nodes = tree([-1, 0, 1, 0, 3, 0]);
+        const kin = layout.family(nodes);
+        const seen = nodes.map(() => true);
+
+        compare(layout.neighbour(kin, seen, 2, 1), 4);
+        compare(layout.neighbour(kin, seen, 4, -1), 2);
+        compare(layout.neighbour(kin, seen, 4, 1), 4);
+        compare(layout.neighbour(kin, seen, 3, 1), 3);
+    }
+
+    function test_the_thread_is_what_is_above_and_below() {
+        const nodes = tree([-1, 0, 1, 1, 3]);
+
+        verify(layout.related(nodes, 0, 3));
+        verify(layout.related(nodes, 4, 3));
+        verify(!layout.related(nodes, 2, 3));
+        verify(layout.under(nodes, 4, 1));
+        verify(!layout.under(nodes, 1, 4));
+        verify(!layout.under(nodes, 2, 3));
+    }
+
+    function test_an_empty_map_is_not_a_problem() {
+        compare(layout.place(layout.family([]), [], null), []);
+    }
+}

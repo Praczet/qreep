@@ -6,6 +6,7 @@ import "modules/awake" as AwakeModule
 import "modules/backup" as BackupModule
 import "modules/notification" as NotificationModule
 import "modules/bymyheart" as ByMyHeartModule
+import "modules/bymymind" as ByMyMindModule
 import "modules/city" as CityModule
 import "modules/clipboard" as ClipboardModule
 import "modules/dashboard" as DashboardModule
@@ -298,6 +299,13 @@ ShellRoot {
     // Texts to learn by heart, with a lector. Its audio is made by tools/bymyheart.
     ByMyHeartModule.ByMyHeart {
         id: byMyHeart
+
+        theme: qreepTheme
+    }
+
+    // Any Markdown file as a mind map, to look at.
+    ByMyMindModule.ByMyMind {
+        id: byMyMind
 
         theme: qreepTheme
     }
