@@ -27,9 +27,13 @@ FocusScope {
     property var revealed: ({})
     property bool voicesOpen: false
     property Item wordItem: null
+    // The step of the word you clicked last.
+    property int askedStep: -1
 
     signal closeRequested
     signal speedPicked(string speed)
+    // The file as a mind map, at the place in front of you.
+    signal mapRequested(var place)
 
     focus: true
 
@@ -37,8 +41,21 @@ FocusScope {
         id: cues
     }
 
+    // Coming from the map: shows which sentence, then lets you read on.
+    Timer {
+        id: pointing
+
+        interval: 3200
+        Component.onCompleted: running = rootByMyHeartBody.service.marked >= 0
+    }
+
     Connections {
         target: rootByMyHeartBody.service
+
+        function onMarkedChanged() {
+            if (rootByMyHeartBody.service.marked >= 0)
+                pointing.restart();
+        }
 
         function onPassageChanged() {
             rootByMyHeartBody.startOver();
@@ -119,6 +136,11 @@ FocusScope {
         // A text starts with its title.
         lector.opening = service.passage === 0 && !reading ? text.titleAudio || "" : "";
         lector.start(mode, 0);
+    }
+
+    // The sentence he reads, or the one of the open word card, or the passage in front.
+    function openMap() {
+        mapRequested(service.placeAt(lector.active ? lector.step : service.word ? askedStep : -1));
     }
 
     // Space: he reads, or stops. In a file his voice is made first, for this passage.
@@ -215,6 +237,8 @@ FocusScope {
             goTo(service.passage + 1);
         } else if (event.key === Qt.Key_Space) {
             listen();
+        } else if (reading && event.key === Qt.Key_M) {
+            openMap();
         } else if (reading) {
             return;
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -269,7 +293,7 @@ FocusScope {
         layer.effect: help.soften
 
         Column {
-            width: parent.width - voicePill.width - plant.width - 60
+            width: parent.width - voicePill.width - (rootByMyHeartBody.reading ? mapPill.width : plant.width) - 60
             opacity: rootByMyHeartBody.entrance.shown(0)
             transform: Translate {
                 y: rootByMyHeartBody.entrance.rise(0)
@@ -282,7 +306,10 @@ FocusScope {
                 cues: cues
                 title: rootByMyHeartBody.text ? rootByMyHeartBody.text.title : ""
                 speaking: rootByMyHeartBody.lector.sayingTitle
-                onWordClicked: (word, item) => rootByMyHeartBody.askAbout(word.text, item, title, word.place)
+                onWordClicked: (word, item) => {
+                    rootByMyHeartBody.askedStep = -1;
+                    rootByMyHeartBody.askAbout(word.text, item, title, word.place);
+                }
             }
 
             Text {
@@ -340,6 +367,20 @@ FocusScope {
             }
         }
 
+        QyButton {
+            id: mapPill
+
+            visible: rootByMyHeartBody.reading
+            anchors.right: voicePill.left
+            anchors.rightMargin: 10
+            y: 6
+            tokens: rootByMyHeartBody.st.look
+            icon: rootByMyHeartBody.st.mapIcon
+            iconPixelSize: 21
+            opacity: rootByMyHeartBody.entrance.shown(0)
+            onClicked: rootByMyHeartBody.openMap()
+        }
+
         ByMyHeartCylinder {
             id: cylinder
 
@@ -360,7 +401,7 @@ FocusScope {
             round: rootByMyHeartBody.round
             at: rootByMyHeartBody.at
             cursor: rootByMyHeartBody.cursor
-            spokenStep: rootByMyHeartBody.lector.active && rootByMyHeartBody.lector.phase !== "count" ? rootByMyHeartBody.lector.step : -1
+            spokenStep: rootByMyHeartBody.lector.active && rootByMyHeartBody.lector.phase !== "count" ? rootByMyHeartBody.lector.step : pointing.running ? rootByMyHeartBody.service.marked : -1
             revealed: rootByMyHeartBody.revealed
             // No sharp words under the glass card.
             layer.enabled: pane.glass !== null
@@ -381,6 +422,7 @@ FocusScope {
                     body.uncover(index, "peek");
                     return;
                 }
+                body.askedStep = body.words[index].step;
                 body.askAbout(word, item, body.steps[body.words[index].step].text, body.words[index].place);
             }
         }
@@ -516,7 +558,8 @@ FocusScope {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: rootByMyHeartBody.reading ? "↑ ↓  move      space  listen      f1  help      esc  close" : rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–6  fade      ↑ ↓  passage      f1  help" : "enter  said it      p  peek      backspace  back      ↑ ↓  passage      f1  help"
+                text: rootByMyHeartBody.reading ? "<span style=\"white-space:pre\">↑ ↓  move      space  listen      m  <span style=\"font-size:18px\">" + rootByMyHeartBody.st.mapIcon + "</span>      f1  help      esc  close</span>" : rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–6  fade      ↑ ↓  passage      f1  help" : "enter  said it      p  peek      backspace  back      ↑ ↓  passage      f1  help"
+                textFormat: rootByMyHeartBody.reading ? Text.RichText : Text.PlainText
                 color: rootByMyHeartBody.st.faintColor
                 font.pixelSize: 12
             }

@@ -20,6 +20,7 @@ PanelWindow {
 
     signal closeRequested
     signal speedPicked(string speed)
+    signal mapRequested(var place)
 
     anchors {
         top: true
@@ -112,5 +113,6 @@ PanelWindow {
 
         onCloseRequested: rootByMyHeartPanel.closeRequested()
         onSpeedPicked: speed => rootByMyHeartPanel.speedPicked(speed)
+        onMapRequested: place => rootByMyHeartPanel.mapRequested(place)
     }
 }

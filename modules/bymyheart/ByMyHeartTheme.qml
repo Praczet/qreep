@@ -42,6 +42,8 @@ QtObject {
     readonly property color gapColor: Qt.alpha(qreep.on_surface, 0.2)
     readonly property color accentColor: qreep.primary
     readonly property color codeColor: Qt.alpha(qreep.on_surface, 0.78)
+    // bymymind, as KIP draws it.
+    readonly property string mapIcon: "󰧑"
     // Code lies on a pane, in the quiet colours of bymymind.
     readonly property string codeFamily: qreep.iconFontFamily
     readonly property int panePaddingX: 18

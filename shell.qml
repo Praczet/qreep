@@ -301,6 +301,8 @@ ShellRoot {
         id: byMyHeart
 
         theme: qreepTheme
+        // The new page comes over the old one, so the desktop does not blink through.
+        onMapRequested: (path, place) => byMyMind.openAt(path, place, byMyHeart.hide)
     }
 
     // Any Markdown file as a mind map, to look at.
@@ -308,6 +310,7 @@ ShellRoot {
         id: byMyMind
 
         theme: qreepTheme
+        onReadRequested: (path, place) => byMyHeart.openAt(path, place, byMyMind.hide)
     }
 
     NightLightModule.NightLight {

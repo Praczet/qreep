@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../../core" as Core
 
 // Asks tools/bymyheart/bymyheart for the texts and their audio. The tool owns the files;
 // this only remembers what is open and where you are in it.
@@ -13,6 +14,8 @@ QtObject {
     property var accents: []
     property var text: null
     property int passage: 0
+    // The step you came for from the map, until you turn the drum. `m` goes back to it.
+    property int marked: -1
     property int stage: 0
     property string error: ""
     property bool adding: false
@@ -27,6 +30,10 @@ QtObject {
     // {word, meaning: {pos, text} or null, settled}: a guess first, then the answer.
     property var meaning: null
     property var meaningJob: null
+
+    readonly property Core.SamePlace same: Core.SamePlace {}
+
+    onPassageChanged: marked = -1
 
     signal added
     signal sampleReady(string audio)
@@ -219,11 +226,43 @@ QtObject {
         ask(pageArgs(path), found => {
             word = null;
             passage = 0;
+            marked = -1;
             stage = 0;
             readingMeanings = {};
             text = found;
             then("");
         }, "", () => then(error));
+    }
+
+    // A place in a file, in words bymymind knows too: {heading, words}. See core/SamePlace.qml.
+    // `step` in the passage in front, or -1: the marked one, else its beginning.
+    function placeAt(step) {
+        const steps = text.passages[passage];
+        const from = step >= 0 ? step : Math.max(0, marked);
+
+        if (steps[from].kind === "heading")
+            return { heading: steps[from].text, words: [] };
+        const before = text.passages.slice(0, passage).concat([steps.slice(0, from)]).reduce((all, some) => all.concat(some), []).filter(one => one.kind === "heading");
+
+        return {
+            heading: before.length > 0 ? before[before.length - 1].text : "",
+            words: steps.slice(from).filter(one => one.kind !== "heading").map(one => one.text)
+        };
+    }
+
+    // Brings that place to the front and marks it.
+    function goToPlace(place) {
+        if (!place)
+            return;
+        const steps = text.passages.reduce((all, passage, at) => all.concat(passage.map((step, index) => ({ passage: at, index: index, step: step }))), []);
+        const section = same.heading(steps.map(one => one.step.kind === "heading" ? one.step.text : ""), place.heading);
+        const words = place.words.length > 0 ? same.find(steps.map(one => one.step.text), place.words[0], Math.max(0, section), true) : -1;
+        const found = steps[words >= 0 ? words : section];
+
+        if (!found)
+            return;
+        passage = found.passage;
+        marked = found.index;
     }
 
     function setLearned(learned) {

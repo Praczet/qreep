@@ -9,6 +9,9 @@ Scope {
     required property QtObject theme
     property bool open: false
     readonly property alias service: heartService
+
+    // The file you read as a mind map. shell.qml connects it to bymymind.
+    signal mapRequested(string path, var place)
     readonly property string speed: theme.config.choice("bymyheart.speed", "100", ["70", "85", "100"])
 
     ByMyHeartTheme {
@@ -53,11 +56,7 @@ Scope {
 
         // Any Markdown file, only to read it. `path` is absolute.
         function read(path: string) {
-            heartLector.stop();
-            heartService.read(path, problem => {
-                rootByMyHeart.show();
-                heartService.error = problem;
-            });
+            rootByMyHeart.openAt(path, null, () => {});
         }
     }
 
@@ -73,6 +72,7 @@ Scope {
             panelOpen: rootByMyHeart.open
 
             onCloseRequested: rootByMyHeart.hide()
+            onMapRequested: place => rootByMyHeart.mapRequested(heartService.text.slug, place)
             onSpeedPicked: speed => {
                 if (speed === "100")
                     rootByMyHeart.theme.config.unset("bymyheart.speed");
@@ -92,6 +92,18 @@ Scope {
             if (heartService.reading)
                 heartService.leave();
         }
+    }
+
+    // A file at the place you were at in the map. `then` runs when the page is there.
+    function openAt(path, place, then) {
+        heartLector.stop();
+        heartService.read(path, problem => {
+            if (problem.length === 0)
+                heartService.goToPlace(place);
+            show();
+            heartService.error = problem;
+            then();
+        });
     }
 
     // Your place is kept until Qreep restarts. An audio run goes on without the page.

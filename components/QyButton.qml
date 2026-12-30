@@ -7,6 +7,7 @@ Rectangle {
     required property QtObject tokens
     property string text: ""
     property string icon: ""
+    property int iconPixelSize: tokens.bodyPixelSize
     property bool checked: false
 
     signal clicked
@@ -32,7 +33,7 @@ Rectangle {
             text: rootQyButton.icon
             color: rootQyButton.checked ? rootQyButton.tokens.accentColor : rootQyButton.tokens.primaryTextColor
             font.family: rootQyButton.tokens.iconFontFamily
-            font.pixelSize: rootQyButton.tokens.bodyPixelSize
+            font.pixelSize: rootQyButton.iconPixelSize
         }
 
         // `textFontFamily` is optional; without it words use the icon font.
