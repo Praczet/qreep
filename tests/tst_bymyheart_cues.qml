@@ -61,6 +61,16 @@ TestCase {
         compare(cues.nextHidden(words, 2, 5, 0, {}), -1);
     }
 
+    function test_every_code_block_gets_its_own_pane() {
+        const line = start => ({ text: "x", kind: "code", start: start, silent: true });
+        const text = { text: "words", kind: "", start: true };
+        const panes = steps => cues.panes(cues.cells(cues.words(steps), false));
+
+        compare(panes([text]), []);
+        // A block that began on the passage before, then text, then two blocks in a row.
+        compare(panes([line(false), line(false), text, line(true), line(false), line(true)]), [{ first: 0, last: 1 }, { first: 5, last: 6 }, { first: 8, last: 8 }]);
+    }
+
     function test_a_file_brings_code_lists_and_styles() {
         const words = cues.words([
             { text: "Use the - pot.", kind: "", level: 0, start: true, styles: ["", "", "", "b"] },
@@ -73,6 +83,6 @@ TestCase {
         compare([words[6].spoken, words[6].kind], [false, "code"]);
         const cells = cues.cells(words, false);
         compare(cells.map(cell => cell.number), [0, 1, 2, 3, -1, -1, 4, 5, -1, 6]);
-        compare([cells[4].word.gap, cells[5].word.indent, cells[8].word.gap], [4, 34, 18]);
+        compare([cells[4].word.gap, cells[5].word.indent, cells[8].word.gap], [4, 34, 32]);
     }
 }

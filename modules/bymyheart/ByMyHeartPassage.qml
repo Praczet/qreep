@@ -51,6 +51,70 @@ Item {
         return top < 0 ? 0 : (top + bottom) / 2;
     }
 
+    function coloured(html) {
+        const open = (colour, more) => "<span style=\"color:" + Qt.color(colour).toString() + more + "\">";
+
+        // The tool escapes everything the file says, so these tags are only its own.
+        return html.replace(/<k>/g, open(st.keywordColor, "")).replace(/<[qn]>/g, open(st.valueColor, "")).replace(/<r>/g, open(st.commentColor, ";font-style:italic")).replace(/<\/[kqnr]>/g, "</span>");
+    }
+
+    // The lines of a block exist only after the repeater made them.
+    property var panes: []
+
+    onCellsChanged: {
+        panes = [];
+        Qt.callLater(findPanes);
+    }
+    Component.onCompleted: findPanes()
+
+    function findPanes() {
+        panes = cues.panes(cells).map(pane => {
+            const lines = [];
+            for (let place = pane.first; place <= pane.last; place += 1)
+                lines.push(repeater.itemAt(place));
+            return lines;
+        }).filter(lines => lines.every(line => line !== null));
+    }
+
+    // One pane per code block. The lines bend one by one; the pane follows its two ends.
+    Repeater {
+        model: rootByMyHeartPassage.panes
+
+        Rectangle {
+            required property var modelData
+            readonly property Item first: modelData[0]
+            readonly property Item last: modelData[modelData.length - 1]
+            readonly property real start: first ? first.y - rootByMyHeartPassage.st.panePaddingY : 0
+            readonly property real end: last ? last.y + last.height + rootByMyHeartPassage.st.panePaddingY : 0
+            readonly property real wide: modelData.reduce((most, line) => Math.max(most, line ? line.textWidth : 0), 0) + rootByMyHeartPassage.st.panePaddingX * 2
+            readonly property var from: roll(start)
+            readonly property var to: roll(end)
+            readonly property var centre: roll((start + end) / 2)
+
+            // Where a height of the flat passage is on the drum.
+            function roll(height) {
+                if (!rootByMyHeartPassage.drum)
+                    return { y: height, squash: 1, narrow: 1 };
+                const spot = rootByMyHeartPassage.drum.roll(rootByMyHeartPassage.middle - rootByMyHeartPassage.implicitHeight / 2 + height);
+                return { y: rootByMyHeartPassage.view + spot.y, squash: spot.squash, narrow: spot.narrow };
+            }
+
+            x: (1 - centre.narrow) * flow.width / 2
+            y: from.y
+            width: wide * centre.narrow
+            height: Math.max(0, to.y - from.y)
+            radius: Math.min(rootByMyHeartPassage.st.paneRadius, height / 2)
+            opacity: rootByMyHeartPassage.light * centre.squash
+            visible: height > 1
+            border.width: 1
+            border.color: rootByMyHeartPassage.st.paneRimColor
+            gradient: Gradient {
+                GradientStop { position: 0; color: rootByMyHeartPassage.st.paneTopColor }
+                GradientStop { position: 1; color: rootByMyHeartPassage.st.paneBottomColor }
+            }
+        }
+    }
+
     // Outside the text, so the space between words is the font's own.
     TextMetrics {
         id: space
@@ -83,6 +147,7 @@ Item {
                 required property var modelData
                 readonly property int index: modelData.number
                 readonly property var word: modelData.word
+                readonly property real textWidth: whole.implicitWidth
                 readonly property bool isCode: word.kind === "code"
                 readonly property bool isHeading: word.kind === "heading"
                 readonly property int size: isCode ? rootByMyHeartPassage.st.codePixelSize : isHeading ? rootByMyHeartPassage.st.headingPixelSizes[Math.min(2, word.level - 1)] : word.style === "c" ? Math.round(rootByMyHeartPassage.pixelSize * 0.84) : rootByMyHeartPassage.pixelSize
@@ -126,11 +191,15 @@ Item {
                     Text {
                         id: whole
 
+                        readonly property bool colours: cell.isCode && cell.word.html.length > 0
+
+                        x: cell.isCode ? rootByMyHeartPassage.st.panePaddingX : 0
                         anchors.verticalCenter: parent.verticalCenter
-                        text: cell.word.text
-                        textFormat: Text.PlainText
+                        text: colours ? rootByMyHeartPassage.coloured(cell.word.html) : cell.word.text
+                        textFormat: colours ? Text.RichText : Text.PlainText
                         color: cell.peeked ? rootByMyHeartPassage.st.peekColor : rootByMyHeartPassage.front && wordMouse.containsMouse && cell.look === "full" && cell.word.spoken ? rootByMyHeartPassage.st.accentColor : cell.isCode || cell.word.style === "c" ? rootByMyHeartPassage.st.codeColor : rootByMyHeartPassage.st.textColor
-                        font.family: cell.isCode || cell.word.style === "c" ? "monospace" : Qt.application.font.family
+                        font.family: cell.isCode || cell.word.style === "c" ? rootByMyHeartPassage.st.codeFamily : Qt.application.font.family
+                        font.features: cell.isCode || cell.word.style === "c" ? ({ calt: 0, liga: 0 }) : ({})
                         font.pixelSize: cell.size
                         font.weight: cell.word.style === "b" ? Font.DemiBold : cell.isCode || cell.word.style === "c" ? Font.Normal : Font.Light
                         font.italic: cell.word.style === "i"

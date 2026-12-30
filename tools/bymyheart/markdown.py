@@ -7,13 +7,18 @@ in a learned text, and a step can also say:
   start   it begins a new block
   styles  one mark for each word: b(old), i(talic), c(ode), l(ink) or nothing
   silent  nothing the lector should read
+  html    the line in quiet colours, when the code block names its language
 """
 
 import json
 import re
 import shutil
 import subprocess
-import textwrap
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[1] / "common"))
+import codecolour  # noqa: E402
 
 ROWS = 12
 ROW_LETTERS = 88
@@ -31,6 +36,11 @@ def page(source, sentences):
     tree = json.loads(pandoc(["-f", "gfm", "-t", "json"], source))
     blocks = []
     collect(tree["blocks"], blocks, tree, 0)
+    codes = [block for block in blocks if block["kind"] == "code"]
+    found = codecolour.colour([block["code"] for block in codes], tree["pandoc-api-version"],
+                              lambda text, before, after: pandoc(["-f", before, "-t", after], text))
+    for block, parts in zip(codes, found):
+        block["lines"] = codecolour.lines(parts, CODE_LETTERS)
     title = ""
     if blocks and blocks[0]["kind"] == "heading" and blocks[0]["level"] == 1:
         title = " ".join(word for word, _ in blocks.pop(0)["words"])
@@ -53,7 +63,7 @@ def collect(nodes, blocks, tree, depth):
         elif kind == "Header":
             prose(blocks, "heading", body[0], body[2])
         elif kind == "CodeBlock":
-            code(blocks, body[1])
+            code(blocks, body[1], (body[0][1] or [""])[0].lower())
         elif kind in ("BulletList", "OrderedList"):
             first = body[0][0] if kind == "OrderedList" else 0
             for number, item in enumerate(body[1] if kind == "OrderedList" else body):
@@ -78,11 +88,8 @@ def prose(blocks, kind, level, inlines):
         blocks.append({"kind": kind, "level": level, "words": found})
 
 
-def code(blocks, text):
-    lines = []
-    for line in text.expandtabs(4).strip("\n").split("\n"):
-        lines += textwrap.wrap(line, CODE_LETTERS, subsequent_indent="    ", drop_whitespace=False, break_on_hyphens=False) or [""]
-    blocks.append({"kind": "code", "level": 0, "lines": lines})
+def code(blocks, text, language=""):
+    blocks.append({"kind": "code", "level": 0, "code": (language, text.expandtabs(4).strip("\n"))})
 
 
 def words(inlines):
@@ -149,8 +156,11 @@ def cut(blocks, sentences):
 
     for block in blocks:
         if block["kind"] == "code":
-            for number, line in enumerate(block["lines"]):
-                put({"text": line, "kind": "code", "start": number == 0, "silent": True}, 0.6)
+            for number, (line, coloured) in enumerate(block["lines"]):
+                step = {"text": line, "kind": "code", "start": number == 0, "silent": True}
+                if re.search("<[kqnr]>", coloured):
+                    step["html"] = coloured
+                put(step, 0.6)
             continue
         if block["kind"] == "heading" and (block["level"] <= 2 or rows > ROWS / 2):
             if any(step.get("kind") != "heading" for step in steps):

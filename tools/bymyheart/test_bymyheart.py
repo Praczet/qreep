@@ -194,6 +194,8 @@ class Files(unittest.TestCase):
         self.assertEqual([step["level"] for step in first[2:]], [0, 1])
         self.assertEqual([step["text"] for step in second[:4]], ["Pots", "boil  2", "", "pour"])
         self.assertTrue(all(step["silent"] for step in second[1:]))
+        self.assertIn("<k>boil</k>", second[1]["html"])
+        self.assertNotIn("html", second[4])
         self.assertFalse(Path(self.folder.name, "progress.json").exists())
         self.assertIn("no file", self.call("page", "/nowhere/x.md", code=1).stderr)
 

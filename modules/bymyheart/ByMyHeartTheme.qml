@@ -42,6 +42,22 @@ QtObject {
     readonly property color gapColor: Qt.alpha(qreep.on_surface, 0.2)
     readonly property color accentColor: qreep.primary
     readonly property color codeColor: Qt.alpha(qreep.on_surface, 0.78)
+    // Code lies on a pane, in the quiet colours of bymymind.
+    readonly property string codeFamily: qreep.iconFontFamily
+    readonly property int panePaddingX: 18
+    readonly property int panePaddingY: 12
+    readonly property int paneRadius: 14
+    readonly property color paneTopColor: Qt.alpha(qreep.on_surface, 0.085)
+    readonly property color paneBottomColor: Qt.alpha(qreep.on_surface, 0.035)
+    readonly property color paneRimColor: Qt.alpha(qreep.on_surface, 0.11)
+    readonly property color keywordColor: Qt.lighter(topicColor(accentColor.hsvHue, 0.3, 0.88), 1.12)
+    readonly property color valueColor: topicColor(accentColor.hsvHue + 0.14, 0.24, 0.9)
+    readonly property color commentColor: Qt.tint(qreep.on_surface, Qt.alpha(qreep.background, 0.42))
+
+    function topicColor(hue, saturation, value) {
+        return Qt.hsva(accentColor.hsvHue < 0 ? 0.55 : hue % 1, saturation, value, 1);
+    }
+
     readonly property color plantColor: Qt.alpha(qreep.primary, 0.75)
     readonly property color peekColor: qreep.tertiary
     readonly property color errorColor: qreep.error
