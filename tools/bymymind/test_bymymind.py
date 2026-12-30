@@ -73,6 +73,15 @@ class Tree(unittest.TestCase):
         self.assertEqual(found["nodes"][0]["note"], "What it is.")
         self.assertEqual([node["count"] for node in found["nodes"]], [6, 4, 0, 2, 1, 0, 0])
 
+    def test_what_stands_before_the_first_topic_gathers(self):
+        found = grow("# T\n\n> said\n\none\n\n- x\n  - y\n\n## A\n\ntext\n")
+        self.assertEqual(outline(found), [(0, "T"), (1, "Introduction"), (2, "said"), (2, "one"), (2, "x"), (3, "y"), (1, "A"), (2, "text")])
+        self.assertEqual([node.get("intro", False) for node in found["nodes"][:3]], [False, True, False])
+        self.assertEqual(found["nodes"][1]["count"], 4)
+        # One alone needs no branch, and without topics they are the topics.
+        self.assertEqual(outline(grow("# T\n\n> said\n\n## A\n"))[1:], [(1, "said"), (1, "A")])
+        self.assertEqual(outline(grow("- x\n- y\n"))[1:], [(1, "x"), (1, "y")])
+
     def test_a_logseq_page_is_the_same_tree(self):
         found = grow("type:: map\n\n- ## A\n\tcollapsed:: true\n\t- one\n\t  :LOGBOOK:\n\t  CLOCK: [x]\n\t  :END:\n\t- DONE two\n- ## B\n")
         self.assertEqual(outline(found), [(0, "A file"), (1, "A"), (2, "one"), (2, "two"), (1, "B")])

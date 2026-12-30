@@ -14,6 +14,7 @@ A Markdown file as a mind map. You write in the editor; this is for seeing it.
 
 - **The title** is the first `#` heading, or the file name
 - **Topics** are headings, and in Logseq the outermost bullets
+- **What stands before the first topic** gathers on one small branch, the introduction, when there is more than one of it
 - **A list, a paragraph, a code block** hangs on the heading above it
 - **A line that ends with a colon** carries the list below it
 - **A table** gives one node per row, named by its first cell

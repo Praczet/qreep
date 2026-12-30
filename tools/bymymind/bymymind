@@ -14,6 +14,7 @@ parent always comes before its children. A node also has:
   state   "todo", "doing" or "done"
   count   how many nodes hang below it
   pictures  the ones that stand after its words, see tools/common/pictures.py
+  intro   true for the branch that gathers what stands before the first topic
   hints   from <!-- map: ... -->, see HINTS; Logseq's `collapsed:: true` is "fold"
 """
 
@@ -327,6 +328,7 @@ class Mapper:
         # An empty bullet with nothing below it is only a bullet.
         parents = {id(node["parent"]) for node in kept}
         kept = [node for node in kept if node["plain"] or node["parent"] is None or id(node) in parents]
+        self.introduce(kept)
         numbers = {id(node): number for number, node in enumerate(kept)}
         seen = {}
         for node in kept:
@@ -340,6 +342,18 @@ class Mapper:
             if node["parent"] >= 0:
                 kept[node["parent"]]["count"] += node["count"] + 1
         return kept
+
+
+    def introduce(self, kept):
+        """Loose texts before the first topic are not topics: they gather on one branch."""
+        tops = [node for node in kept if node["parent"] is kept[0]]
+        first = next((at for at, node in enumerate(tops) if node["kind"] == "heading"), 0)
+        if first < 2:
+            return
+        intro = {"parent": kept[0], "kind": "text", "text": "<i>Introduction</i>", "plain": "Introduction", "hints": [], "intro": True}
+        for node in tops[:first]:
+            node["parent"] = intro
+        kept.insert(next(at for at, node in enumerate(kept) if node is tops[0]), intro)
 
 
 def is_comment(block):
