@@ -334,7 +334,8 @@ Item {
     }
 
     function isOpen(id) {
-        return id === 0 || id < nodes.length && service.opened[nodes[id].key] === true;
+        // Null for a moment, when another map is on its way.
+        return id === 0 || id < nodes.length && service.opened !== null && service.opened[nodes[id].key] === true;
     }
 
     // Beside the thread it is quieter, but the brothers of where you are stay readable.
