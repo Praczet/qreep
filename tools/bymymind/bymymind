@@ -13,6 +13,7 @@ parent always comes before its children. A node also has:
   mark    "1." in a numbered list
   state   "todo", "doing" or "done"
   count   how many nodes hang below it
+  pictures  the ones that stand after its words, see tools/common/pictures.py
   hints   from <!-- map: ... -->, see HINTS; Logseq's `collapsed:: true` is "fold"
 """
 
@@ -28,6 +29,7 @@ from urllib.parse import unquote
 sys.dont_write_bytecode = True
 sys.path.append(str(Path(__file__).resolve().parents[1] / "common"))
 import codecolour  # noqa: E402
+import pictures  # noqa: E402
 
 HINTS = ("open", "fold", "left", "right", "star", "hide")
 BRIEF = 170
@@ -55,7 +57,7 @@ def pandoc(source, before="gfm+wikilinks_title_after_pipe", after="json"):
 
 def prepare(source):
     """Without front matter and Logseq's bookkeeping; code blocks are left alone."""
-    source = re.sub(r"\A---\n.*?\n---\n", "", source.replace("\r\n", "\n"), flags=re.S)
+    source = re.sub(r"\A---\n.*?\n---\n", "", pictures.prepare(source.replace("\r\n", "\n")), flags=re.S)
     kept, title, fence, logbook = [], "", "", False
     for line in source.split("\n"):
         bare = re.sub(r"^\s*(?:[-*+] )?\s*", "", line)
@@ -95,10 +97,17 @@ class Mapper:
         if len(tops) == 1 and blocks[0] is tops[0]:
             self.fill(root, tops[0]["c"][2])
             blocks = blocks[1:]
+        # Pictures right under the title are the title's.
+        while blocks and (is_comment(blocks[0]) or self.only_pictures(blocks[0])):
+            if is_comment(blocks[0]):
+                self.hint(root, blocks[0]["c"][1])
+            else:
+                self.keep(root, blocks[0]["c"])
+            blocks = blocks[1:]
         # A file that starts with a sentence: it belongs to the title, not to a branch.
-        first = next((at for at, block in enumerate(blocks) if not is_comment(block)), None)
+        first = 0 if blocks else None
         if first is not None and blocks[first]["t"] == "Para" and len(blocks) > first + 1:
-            root["note"] = self.write(blocks[first]["c"], BRIEF)[0]
+            root["note"] = self.write(self.keep(root, blocks[first]["c"]), BRIEF)[0]
             blocks = blocks[:first] + blocks[first + 1:]
         self.walk(blocks, root)
         self.colour(version)
@@ -124,6 +133,8 @@ class Mapper:
                 last = self.fill(self.add(headings[-1][1], "heading"), body[2])
                 headings.append((body[0], last))
                 lead = None
+            elif self.only_pictures(block):
+                self.keep(last, body)
             elif kind in ("Para", "Plain"):
                 last = self.fill(self.add(under, "text"), body)
                 # "Three things:" carries what comes after it.
@@ -150,6 +161,10 @@ class Mapper:
         if not blocks:
             return
         first = blocks[0]
+        # A bullet that is only a picture belongs to what it hangs on.
+        if len(blocks) == 1 and self.only_pictures(first):
+            self.keep(home, first["c"])
+            return
         if first["t"] in ("Para", "Plain"):
             node = self.fill(self.add(home, "text"), first["c"])
         elif first["t"] == "Header":
@@ -160,6 +175,19 @@ class Mapper:
         if mark:
             node["mark"] = mark
         self.walk(blocks[1:], node)
+
+    def only_pictures(self, block):
+        if block["t"] not in ("Para", "Plain"):
+            return False
+        found, rest = pictures.take(block["c"], self.path.parent)
+        return bool(found) and not rest
+
+    def keep(self, node, inlines):
+        """Gives the node its pictures; what is left is for reading."""
+        found, rest = pictures.take(inlines, self.path.parent)
+        if found:
+            node.setdefault("pictures", []).extend(found)
+        return rest
 
     def table(self, body, home):
         """A row is a node: its first cell is the name, the others tell about it."""
@@ -190,7 +218,10 @@ class Mapper:
 
     def fill(self, node, inlines):
         comments = [piece["c"][1] for piece in inlines if piece["t"] == "RawInline"]
-        inlines = [piece for piece in inlines if piece["t"] != "RawInline"]
+        inlines = self.keep(node, [piece for piece in inlines if piece["t"] != "RawInline"])
+        # Somebody has to be there to hang on.
+        if not inlines and node.get("pictures"):
+            inlines = [{"t": "Str", "c": pictures.name(node["pictures"][0])}]
         if inlines and inlines[0]["t"] == "Str" and inlines[0]["c"] in STATES:
             node["state"] = STATES[inlines[0]["c"]]
             inlines = inlines[1:]

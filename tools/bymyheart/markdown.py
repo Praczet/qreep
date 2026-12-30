@@ -7,6 +7,7 @@ in a learned text, and a step can also say:
   start   it begins a new block
   styles  one mark for each word: b(old), i(talic), c(ode), l(ink) or nothing
   silent  nothing the lector should read
+  pictures  the ones that stand after this block, see tools/common/pictures.py
   html    the line in quiet colours, when the code block names its language
 """
 
@@ -19,6 +20,7 @@ from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[1] / "common"))
 import codecolour  # noqa: E402
+import pictures  # noqa: E402
 
 ROWS = 12
 ROW_LETTERS = 88
@@ -26,16 +28,17 @@ CODE_LETTERS = 108
 DOTS = 24
 
 
-def page(source, sentences):
-    """{"title", "passages", "sections"}; `sentences` cuts a paragraph into steps."""
+def page(source, sentences, folder="."):
+    """{"title", "passages", "sections"}; `sentences` cuts a paragraph into steps, and
+    pictures are looked for from `folder`."""
     if not shutil.which("pandoc"):
         raise RuntimeError("pandoc is not installed, and it does the reading. Install it: sudo pacman -S pandoc-cli")
-    source = re.sub(r"\A---\n.*?\n---\n", "", source.replace("\r\n", "\n"), flags=re.S)
+    source = re.sub(r"\A---\n.*?\n---\n", "", pictures.prepare(source.replace("\r\n", "\n")), flags=re.S)
     # Logseq keeps properties in the text; they are not for reading.
     source = re.sub(r"^[ \t]*(?:- )?[\w-]+:: .*\n?", "", source, flags=re.M)
     tree = json.loads(pandoc(["-f", "gfm", "-t", "json"], source))
     blocks = []
-    collect(tree["blocks"], blocks, tree, 0)
+    collect(tree["blocks"], blocks, tree | {"folder": folder}, 0)
     codes = [block for block in blocks if block["kind"] == "code"]
     found = codecolour.colour([block["code"] for block in codes], tree["pandoc-api-version"],
                               lambda text, before, after: pandoc(["-f", before, "-t", after], text))
@@ -43,7 +46,13 @@ def page(source, sentences):
         block["lines"] = codecolour.lines(parts, CODE_LETTERS)
     title = ""
     if blocks and blocks[0]["kind"] == "heading" and blocks[0]["level"] == 1:
-        title = " ".join(word for word, _ in blocks.pop(0)["words"])
+        first = blocks.pop(0)
+        title = " ".join(word for word, _ in first["words"])
+        # The title does not lie on the drum, so its pictures go to what follows it.
+        if first["pictures"] and not blocks:
+            blocks.append({"kind": "", "level": 0, "words": [(pictures.name(first["pictures"][0]), "i")], "pictures": []})
+        if blocks:
+            blocks[0]["pictures"] = first["pictures"] + blocks[0]["pictures"]
     return {"title": title} | cut(blocks, sentences)
 
 
@@ -55,13 +64,14 @@ def pandoc(options, source):
 
 
 def collect(nodes, blocks, tree, depth):
-    """The tree flattened to {"kind", "level", "words"} and {"kind": "code", "lines"}."""
+    """The tree flattened to {"kind", "level", "words"} and {"kind": "code", "lines"}, both
+    with their "pictures"."""
     for node in nodes:
         kind, body = node["t"], node.get("c")
         if kind in ("Para", "Plain"):
-            prose(blocks, "", 0, body)
+            prose(blocks, "", 0, body, tree["folder"])
         elif kind == "Header":
-            prose(blocks, "heading", body[0], body[2])
+            prose(blocks, "heading", body[0], body[2], tree["folder"])
         elif kind == "CodeBlock":
             code(blocks, body[1], (body[0][1] or [""])[0].lower())
         elif kind in ("BulletList", "OrderedList"):
@@ -79,17 +89,24 @@ def collect(nodes, blocks, tree, depth):
         elif kind in ("Div", "Figure"):
             collect(body[-1], blocks, tree, depth)
         elif kind == "Table":
-            code(blocks, pandoc(["-f", "json", "-t", "plain", f"--columns={CODE_LETTERS}"], json.dumps(tree | {"blocks": [node]})))
+            code(blocks, pandoc(["-f", "json", "-t", "plain", f"--columns={CODE_LETTERS}"], json.dumps({key: tree[key] for key in ("pandoc-api-version", "meta")} | {"blocks": [node]})))
 
 
-def prose(blocks, kind, level, inlines):
-    found = words(inlines)
+def prose(blocks, kind, level, inlines, folder):
+    seen, rest = pictures.take(inlines, folder)
+    found = words(rest)
+    # Alone they belong to what stands before them, and to their own name when nothing does.
+    if seen and not found and blocks and kind != "heading":
+        blocks[-1]["pictures"] += seen
+        return
+    if seen and not found:
+        found = [(word, "i") for word in pictures.name(seen[0]).split()]
     if found:
-        blocks.append({"kind": kind, "level": level, "words": found})
+        blocks.append({"kind": kind, "level": level, "words": found, "pictures": seen})
 
 
 def code(blocks, text, language=""):
-    blocks.append({"kind": "code", "level": 0, "code": (language, text.expandtabs(4).strip("\n"))})
+    blocks.append({"kind": "code", "level": 0, "code": (language, text.expandtabs(4).strip("\n")), "pictures": []})
 
 
 def words(inlines):
@@ -160,6 +177,8 @@ def cut(blocks, sentences):
                 step = {"text": line, "kind": "code", "start": number == 0, "silent": True}
                 if re.search("<[kqnr]>", coloured):
                     step["html"] = coloured
+                if number == 0 and block["pictures"]:
+                    step["pictures"] = block["pictures"]
                 put(step, 0.6)
             continue
         if block["kind"] == "heading" and (block["level"] <= 2 or rows > ROWS / 2):
@@ -179,6 +198,8 @@ def cut(blocks, sentences):
             step = {"text": part, "kind": block["kind"], "level": block["level"], "start": number == 0}
             if any(marks[:size]):
                 step["styles"] = marks[:size]
+            if number == 0 and block["pictures"]:
+                step["pictures"] = block["pictures"]
             if not any(letter.isalpha() for letter in part):
                 step["silent"] = True
             marks = marks[size:]

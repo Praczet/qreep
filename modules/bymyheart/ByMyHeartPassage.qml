@@ -1,4 +1,5 @@
 import QtQuick
+import "../../components"
 
 // One passage, word by word. Every word keeps its place at every stage, so the text
 // dissolves where it stands and your memory of where a word was keeps working.
@@ -31,8 +32,13 @@ Item {
     property real view: 0
     property real light: 1
     property bool front: true
+    // The drum stands still, and this is what you read.
+    property bool calm: true
+    // The step whose picture is chosen, or -1.
+    property int chosen: -1
 
     signal wordClicked(int index, string word, Item item)
+    signal pictureClicked(int step)
 
     implicitHeight: flow.implicitHeight
 
@@ -58,11 +64,31 @@ Item {
         return html.replace(/<k>/g, open(st.keywordColor, "")).replace(/<[qn]>/g, open(st.valueColor, "")).replace(/<r>/g, open(st.commentColor, ";font-style:italic")).replace(/<\/[kqnr]>/g, "</span>");
     }
 
-    // The lines of a block exist only after the repeater made them.
+    // Where a height of the flat passage is on the drum.
+    function roll(height) {
+        if (!drum)
+            return { y: height, squash: 1, narrow: 1 };
+        const spot = drum.roll(middle - implicitHeight / 2 + height);
+        return { y: view + spot.y, squash: spot.squash, narrow: spot.narrow };
+    }
+
+    function roundOf(step) {
+        for (let index = 0; index < rounds.count; index += 1) {
+            const one = rounds.itemAt(index);
+            if (one && one.modelData.step === step)
+                return one.round;
+        }
+        return null;
+    }
+
+    // The lines of a block exist only after the repeater made them, and so does the first
+    // word of a step, which its picture stands beside.
     property var panes: []
+    property var pictured: []
 
     onCellsChanged: {
         panes = [];
+        pictured = [];
         Qt.callLater(findPanes);
     }
     Component.onCompleted: findPanes()
@@ -74,6 +100,11 @@ Item {
                 lines.push(repeater.itemAt(place));
             return lines;
         }).filter(lines => lines.every(line => line !== null));
+        pictured = steps.map((step, index) => ({
+                    step: index,
+                    pictures: step.pictures || [],
+                    word: step.pictures ? repeater.itemAt(cells.findIndex(cell => cell.number >= 0 && cell.word.step === index)) : null
+                })).filter(one => one.word !== null);
     }
 
     // One pane per code block. The lines bend one by one; the pane follows its two ends.
@@ -87,17 +118,9 @@ Item {
             readonly property real start: first ? first.y - rootByMyHeartPassage.st.panePaddingY : 0
             readonly property real end: last ? last.y + last.height + rootByMyHeartPassage.st.panePaddingY : 0
             readonly property real wide: modelData.reduce((most, line) => Math.max(most, line ? line.textWidth : 0), 0) + rootByMyHeartPassage.st.panePaddingX * 2
-            readonly property var from: roll(start)
-            readonly property var to: roll(end)
-            readonly property var centre: roll((start + end) / 2)
-
-            // Where a height of the flat passage is on the drum.
-            function roll(height) {
-                if (!rootByMyHeartPassage.drum)
-                    return { y: height, squash: 1, narrow: 1 };
-                const spot = rootByMyHeartPassage.drum.roll(rootByMyHeartPassage.middle - rootByMyHeartPassage.implicitHeight / 2 + height);
-                return { y: rootByMyHeartPassage.view + spot.y, squash: spot.squash, narrow: spot.narrow };
-            }
+            readonly property var from: rootByMyHeartPassage.roll(start)
+            readonly property var to: rootByMyHeartPassage.roll(end)
+            readonly property var centre: rootByMyHeartPassage.roll((start + end) / 2)
 
             x: (1 - centre.narrow) * flow.width / 2
             y: from.y
@@ -112,6 +135,41 @@ Item {
                 GradientStop { position: 0; color: rootByMyHeartPassage.st.paneTopColor }
                 GradientStop { position: 1; color: rootByMyHeartPassage.st.paneBottomColor }
             }
+        }
+    }
+
+    // Left of the text, one for each block that has pictures. They do not bend: they get
+    // smaller on the way round.
+    Repeater {
+        id: rounds
+
+        model: rootByMyHeartPassage.pictured
+
+        QyPicture {
+            required property var modelData
+            readonly property var spot: rootByMyHeartPassage.roll(modelData.word ? modelData.word.y + modelData.word.height / 2 : 0)
+
+            x: -width - 16
+            y: spot.y - height / 2
+            pictures: modelData.pictures
+            size: rootByMyHeartPassage.st.pictureSize
+            tone: rootByMyHeartPassage.st.accentColor
+            iconFontFamily: rootByMyHeartPassage.st.codeFamily
+            chosen: rootByMyHeartPassage.chosen === modelData.step
+            opacity: rootByMyHeartPassage.light * spot.squash
+            scale: spot.squash * near
+            visible: spot.squash > 0.05
+
+            property real near: rootByMyHeartPassage.calm ? 1 : 0.45
+
+            Behavior on near {
+                NumberAnimation {
+                    duration: 380
+                    easing.type: Easing.OutBack
+                }
+            }
+
+            onClicked: rootByMyHeartPassage.pictureClicked(modelData.step)
         }
     }
 

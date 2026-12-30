@@ -66,6 +66,9 @@ passage in front and plays it; nothing is made before you ask. That audio lives 
 `$XDG_RUNTIME_DIR` until you log out, and nothing about the file is kept. `m`, or the brain at the top,
 opens bymymind at what you were reading: the sentence being read aloud, the one of the open
 word card, or the passage in front. `m` there comes back, with the node you were at marked.
+A picture stands left of the text it follows, small and round, and smaller still while the drum
+turns. Click it, or choose it with `i` and press `Enter`: it opens whole, and `←` `→` go on when
+that text has more of them.
 `Ctrl+O` opens the file with something else: KIP's list of Markdown openers. `Esc` closes.
 
 ## The plant

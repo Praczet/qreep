@@ -35,6 +35,7 @@ QtObject {
     // Branches do not spread wider than this on it.
     readonly property var laneMost: [18, 9]
     readonly property int budSize: 8
+    readonly property int pictureSize: 36
 
     readonly property color textColor: qreep.on_surface
     readonly property color dimColor: Qt.alpha(qreep.on_surface, 0.62)

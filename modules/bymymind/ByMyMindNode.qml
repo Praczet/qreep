@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
+import "../../components"
 
 // One thing on the map, with the branch it hangs on.
 Item {
@@ -45,10 +46,14 @@ Item {
     // A search has hits folded away in here.
     property bool calling: false
 
+    // Its small round picture, or null.
+    readonly property Item round: node.pictures && body.item ? body.item.round : null
+
     property bool met: false
 
     signal picked
     signal linked(string target)
+    signal pictured
 
     onShownChanged: met = met || shown
     Component.onCompleted: met = met || shown
@@ -173,8 +178,15 @@ Item {
         }
 
         sourceComponent: Item {
-            width: (mark.visible ? mark.width + 8 : 0) + Math.max(label.width, note.visible ? note.width : 0) + padX * 2
-            height: label.height + (note.visible ? note.height + 8 : 0) + padY * 2
+            readonly property Item round: picture.round
+            // The picture stands where the branch arrives, and on top of the title.
+            readonly property bool crowned: picture.visible && rootByMyMindNode.kin.depth === 0
+            readonly property real aside: picture.visible && !crowned ? picture.width + 10 : 0
+            readonly property real textX: rootByMyMindNode.leftward ? 0 : aside
+            readonly property real textY: crowned ? picture.height + 10 : Math.max(0, (picture.visible ? picture.height : 0) - label.height) / 2
+
+            width: aside + (mark.visible ? mark.width + 8 : 0) + Math.max(label.width, note.visible ? note.width : 0) + padX * 2
+            height: Math.max(crowned ? 0 : picture.visible ? picture.height : 0, textY + label.height + (note.visible ? note.height + 8 : 0) + padY * 2)
 
             readonly property int padX: rootByMyMindNode.code ? rootByMyMindNode.st.panePaddingX : 0
             readonly property int padY: rootByMyMindNode.code ? rootByMyMindNode.st.panePaddingY : 0
@@ -222,6 +234,19 @@ Item {
                 }
             }
 
+            QyPicture {
+                id: picture
+
+                x: parent.crowned ? (parent.width - width) / 2 : rootByMyMindNode.leftward ? parent.width - width : 0
+                y: parent.crowned ? 0 : (parent.height - height) / 2
+                pictures: rootByMyMindNode.node.pictures || []
+                size: rootByMyMindNode.st.pictureSize
+                tone: rootByMyMindNode.hue
+                iconFontFamily: rootByMyMindNode.st.codeFamily
+                chosen: rootByMyMindNode.current
+                onClicked: rootByMyMindNode.pictured()
+            }
+
             // A number, or the ring of a task: empty, half, full.
             Item {
                 id: mark
@@ -229,6 +254,8 @@ Item {
                 visible: rootByMyMindNode.node.mark !== undefined || rootByMyMindNode.node.state !== undefined
                 width: rootByMyMindNode.node.state !== undefined ? 11 : number.implicitWidth
                 height: 20
+                x: parent.textX
+                y: parent.textY
 
                 Text {
                     id: number
@@ -266,8 +293,8 @@ Item {
                 readonly property int depth: rootByMyMindNode.kin.depth
                 readonly property int most: rootByMyMindNode.node.kind === "code" ? 100000 : rootByMyMindNode.heading ? rootByMyMindNode.st.headingWidth : rootByMyMindNode.st.textWidth
 
-                x: depth === 0 ? (parent.width - width) / 2 : mark.visible ? mark.width + 8 : parent.padX
-                y: parent.padY
+                x: depth === 0 ? (parent.width - width) / 2 : parent.textX + (mark.visible ? mark.width + 8 : parent.padX)
+                y: parent.textY + parent.padY
                 text: rootByMyMindNode.styled(rootByMyMindNode.search.mark(rootByMyMindNode.words, rootByMyMindNode.query))
                 onTextChanged: balance()
                 Component.onCompleted: balance()
@@ -309,7 +336,7 @@ Item {
 
                 visible: rootByMyMindNode.node.note !== undefined
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: label.height + 8
+                y: label.y + label.height + 8
                 width: visible ? rootByMyMindNode.st.headingWidth : 0
                 text: visible ? rootByMyMindNode.styled(rootByMyMindNode.search.mark(rootByMyMindNode.node.note, rootByMyMindNode.query)) : ""
                 textFormat: Text.RichText

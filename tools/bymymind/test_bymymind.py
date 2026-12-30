@@ -30,6 +30,42 @@ def outline(found):
     return [(depth, node["plain"]) for depth, node in zip(depths, found["nodes"])]
 
 
+class Pictures(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name).resolve()
+        for name in ("a.png", "b c#1.png", "talk.mp3"):
+            (self.folder / name).touch()
+
+    def grow(self, source):
+        found = grow(source, self.folder / "x.md")
+        return found, {node["plain"]: [picture["alt"] for picture in node["pictures"]] for node in found["nodes"] if "pictures" in node}
+
+    def test_a_picture_belongs_to_the_words_before_it(self):
+        found, seen = self.grow("# T\n\n![top](a.png)\n\nWhat it is.\n\n## A\n\n![one](a.png)\n\ntext\n\n![two](a.png)\n![three](a.png)\n\n- x\n  - ![four](a.png)\n- y ![five](a.png)\n")
+        self.assertEqual(seen, {"T": ["top"], "A": ["one"], "text": ["two", "three"], "x": ["four"], "y": ["five"]})
+        self.assertEqual(outline(found), [(0, "T"), (1, "A"), (2, "text"), (2, "x"), (2, "y")])
+        self.assertEqual(found["nodes"][0]["note"], "What it is.")
+
+    def test_where_it_is_or_why_it_is_not_there(self):
+        found, _ = self.grow("## A\n\n![](<b c#1.png>){:height 3, :width 4}\n\n![](gone.png)\n\n![](https://x.org/y.png)\n")
+        there, gone, web = found["nodes"][1]["pictures"]
+        self.assertEqual((there["path"], there["url"][-14:]), (str(self.folder / "b c#1.png"), "/b%20c%231.png"))
+        self.assertEqual((gone["url"], gone["note"]), ("", f"There is no picture at {self.folder}/gone.png"))
+        self.assertEqual((web["url"], "https://x.org/y.png" in web["note"]), ("", True))
+
+    def test_badges_sound_and_the_web_in_a_sentence_stay_words(self):
+        found, seen = self.grow("## A\n\n[![build](https://x.org/b.svg)](https://x.org)\n\nsee ![this](https://x.org/y.png)\n\n![talk](talk.mp3)\n")
+        self.assertEqual(seen, {})
+        self.assertEqual([words for _, words in outline(found)[2:]], ["build", "see this", "talk"])
+
+    def test_a_bullet_that_is_only_a_picture_with_something_below_it(self):
+        found, seen = self.grow("## A\n\n- ![](a.png)\n  - x\n")
+        self.assertEqual(outline(found)[2:], [(2, "a.png"), (3, "x")])
+        self.assertEqual(seen, {"a.png": [""]})
+
+
 class Tree(unittest.TestCase):
     def test_headings_nest_and_the_first_sentence_goes_with_the_title(self):
         found = grow("# Top\n\nWhat it is.\n\n## A\n\ntext\n\n### B\n\n- one\n  - two\n\n## C\n")

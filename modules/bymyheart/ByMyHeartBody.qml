@@ -29,7 +29,9 @@ FocusScope {
     property bool voicesOpen: false
     property Item wordItem: null
     // Something lies over the page.
-    readonly property real softness: Math.max(help.presence, openWith.presence)
+    readonly property real softness: Math.max(help.presence, openWith.presence, view.presence)
+    // The step whose picture `i` chose, or -1.
+    property int chosen: -1
     // The step of the word you clicked last.
     property int askedStep: -1
 
@@ -91,6 +93,7 @@ FocusScope {
     function startOver() {
         lector.stop();
         closeWord();
+        chosen = -1;
         at = 0;
         revealed = {};
     }
@@ -107,6 +110,26 @@ FocusScope {
         wordItem = item;
         service.askWord(word);
         service.askMeaning(sentence, place);
+    }
+
+    // `i`: the next picture of the passage in front.
+    function chooseNext() {
+        const all = steps.map((step, index) => step.pictures ? index : -1).filter(index => index >= 0);
+
+        if (all.length === 0)
+            return;
+        closeWord();
+        chosen = all[(all.indexOf(chosen) + 1) % all.length];
+    }
+
+    function lookAt(step) {
+        const round = step >= 0 ? cylinder.roundOf(step) : null;
+
+        if (!round)
+            return;
+        closeWord();
+        chosen = step;
+        view.open(steps[step].pictures, round);
     }
 
     function goTo(index) {
@@ -209,6 +232,8 @@ FocusScope {
             closeWord();
         else if (voicesOpen)
             voicesOpen = false;
+        else if (chosen >= 0)
+            chosen = -1;
         else if (lector.active)
             lector.stop();
         else if (service.adding)
@@ -246,6 +271,10 @@ FocusScope {
             listen();
         } else if (reading && event.key === Qt.Key_M) {
             openMap();
+        } else if (reading && event.key === Qt.Key_I) {
+            chooseNext();
+        } else if (reading && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+            lookAt(chosen);
         } else if (reading) {
             return;
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -293,15 +322,27 @@ FocusScope {
         entrance: rootByMyHeartBody.entrance
     }
 
+    // Wider than the page, so the round pictures left of it go soft too and are not cut.
     Item {
-        id: reader
+        id: sheet
 
-        anchors.fill: parent
+        x: -rootByMyHeartBody.st.pictureGutter
+        width: parent.width + rootByMyHeartBody.st.pictureGutter * 2
+        height: parent.height
         visible: rootByMyHeartBody.text !== null
         layer.enabled: rootByMyHeartBody.softness > 0
         layer.effect: QySoften {
             amount: rootByMyHeartBody.softness
         }
+    }
+
+    Item {
+        id: reader
+
+        parent: sheet
+        x: -sheet.x
+        width: rootByMyHeartBody.width
+        height: rootByMyHeartBody.height
 
         Column {
             width: parent.width - voicePill.width - (rootByMyHeartBody.reading ? mapPill.width : plant.width) - 60
@@ -399,7 +440,11 @@ FocusScope {
             anchors.bottom: controls.top
             anchors.topMargin: 84
             anchors.bottomMargin: 6
-            width: parent.width
+            // Room for the round pictures, left of the text.
+            x: -gutter
+            width: parent.width + gutter
+            gutter: rootByMyHeartBody.reading ? rootByMyHeartBody.st.pictureGutter : 0
+            chosen: rootByMyHeartBody.chosen
             opacity: rootByMyHeartBody.entrance.shown(1)
             transform: Translate {
                 y: rootByMyHeartBody.entrance.rise(1)
@@ -426,6 +471,7 @@ FocusScope {
             }
 
             onPassagePicked: index => rootByMyHeartBody.goTo(index)
+            onPicturePicked: step => rootByMyHeartBody.lookAt(step)
             onWordClicked: (index, word, item) => {
                 const body = rootByMyHeartBody;
 
@@ -756,6 +802,13 @@ FocusScope {
         anchors.fill: parent
         st: rootByMyHeartBody.st
         page: !rootByMyHeartBody.text ? "list" : rootByMyHeartBody.reading ? "read" : "learn"
+    }
+
+    QyPictureView {
+        id: view
+
+        anchors.fill: parent
+        st: rootByMyHeartBody.st
     }
 
     KipOpenWith {

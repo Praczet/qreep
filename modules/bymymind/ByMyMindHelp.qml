@@ -20,7 +20,8 @@ QyHelp {
                     [["z"], "zen: only this branch"],
                     [["f"], "the whole map"],
                     [["drag"], "move the map"],
-                    [["wheel"], "nearer, or farther"]
+                    [["wheel"], "nearer, or farther"],
+                    [["i"], "the picture of this node, big; enter does it too"]
                 ]
             }
         ],

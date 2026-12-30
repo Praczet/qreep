@@ -234,7 +234,7 @@ def file_page(name, voice="", accent=""):
     if path.stat().st_size > 2_000_000:
         raise Problem(f"{name} is larger than 2 MB; that is not something to read here")
     try:
-        found = markdown.page(path.read_text(encoding="utf-8"), sentences)
+        found = markdown.page(path.read_text(encoding="utf-8"), sentences, path.parent)
     except UnicodeDecodeError:
         raise Problem(f"{name} is not a text file")
     except (RuntimeError, subprocess.TimeoutExpired) as error:

@@ -14,6 +14,9 @@ Item {
     property int at: 0
     property int cursor: -1
     property int spokenStep: -1
+    // The step whose picture is chosen, and the room left of the text for pictures.
+    property int chosen: -1
+    property int gutter: 0
     property var revealed: ({})
 
     readonly property int count: text ? text.passages.length : 0
@@ -31,6 +34,7 @@ Item {
 
     signal wordClicked(int index, string word, Item item)
     signal passagePicked(int index)
+    signal picturePicked(int step)
 
     clip: true
 
@@ -56,6 +60,12 @@ Item {
     onSlackChanged: panGoal = slack
     onAtChanged: follow(at)
     onSpokenStepChanged: follow(spokenStep)
+    onChosenChanged: follow(chosen)
+
+    // The small round picture of a step of the passage in front, or null.
+    function roundOf(step) {
+        return passages.itemAt(passage)?.item?.roundOf(step) ?? null;
+    }
 
     // Keeps the step you are at on the flat part. `pan` is +slack at the first row.
     function follow(step) {
@@ -137,7 +147,8 @@ Item {
             required property int index
             readonly property bool front: index === rootByMyHeartCylinder.passage
 
-            width: rootByMyHeartCylinder.width
+            x: rootByMyHeartCylinder.gutter
+            width: rootByMyHeartCylinder.width - rootByMyHeartCylinder.gutter
             active: Math.abs(index - rootByMyHeartCylinder.passage) <= 1 || Math.abs(index - rootByMyHeartCylinder.turn) <= 1.2
             asynchronous: !front
             z: front ? 1 : 0
@@ -156,6 +167,9 @@ Item {
                 spokenStep: slot.front ? rootByMyHeartCylinder.spokenStep : -1
                 revealed: slot.front ? rootByMyHeartCylinder.revealed : ({})
                 front: slot.front
+                // While the drum turns they are only small.
+                calm: slot.front && Math.abs(slot.index - rootByMyHeartCylinder.turn) < 0.04
+                chosen: slot.front ? rootByMyHeartCylinder.chosen : -1
                 drum: shape
                 view: rootByMyHeartCylinder.height / 2
                 middle: shape.middle(slot.index, rootByMyHeartCylinder.turn, rootByMyHeartCylinder.heights, rootByMyHeartCylinder.st.passageGap) + rootByMyHeartCylinder.pan
@@ -163,6 +177,12 @@ Item {
 
                 onImplicitHeightChanged: rootByMyHeartCylinder.measured(slot.index, implicitHeight)
                 Component.onCompleted: rootByMyHeartCylinder.measured(slot.index, implicitHeight)
+                onPictureClicked: step => {
+                    if (slot.front)
+                        rootByMyHeartCylinder.picturePicked(step);
+                    else
+                        rootByMyHeartCylinder.passagePicked(slot.index);
+                }
                 onWordClicked: (index, word, item) => {
                     if (slot.front)
                         rootByMyHeartCylinder.wordClicked(index, word, item);

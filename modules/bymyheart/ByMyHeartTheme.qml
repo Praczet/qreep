@@ -51,6 +51,9 @@ QtObject {
     readonly property int panePaddingX: 18
     readonly property int panePaddingY: 12
     readonly property int paneRadius: 14
+    // The round pictures left of a text you read, and the room they get.
+    readonly property int pictureSize: 42
+    readonly property int pictureGutter: 84
     readonly property color paneTopColor: Qt.alpha(qreep.on_surface, 0.085)
     readonly property color paneBottomColor: Qt.alpha(qreep.on_surface, 0.035)
     readonly property color paneRimColor: Qt.alpha(qreep.on_surface, 0.11)

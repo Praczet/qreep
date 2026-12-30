@@ -19,6 +19,7 @@ A Markdown file as a mind map. You write in the editor; this is for seeing it.
 - **A table** gives one node per row, named by its first cell
 - **A task** has a ring: empty, half or full. `TODO`, `DOING`, `DONE` and `- [ ]` all count
 - **A long text** is cut short until you stand on it
+- **A picture** is a small round one beside the text before it. Nothing is fetched from the web, and one that is missing says where it was looked for
 - **A link** to a Markdown file or a Logseq page opens as the next map
 
 ## Code, for example
@@ -49,6 +50,7 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 - **Arrows** or `h` `j` `k` `l` walk; walking outward unfolds
 - **Enter**, `Space` or a click unfolds, and folds again
 - `a` everything open, or only the topics
+- `i` the picture of this node, big; `Enter` too when there is nothing to unfold. `←` `→` when there are more, `Esc` back
 - `f` the whole map on the screen
 - `z` zen: the node you are on fills the screen, with what is open below it, and the rest is a ghost. The arrows still walk; `z` or `Esc` leaves
 - `/` searches while you type: every branch with a hit unfolds, and the hits light up
@@ -76,10 +78,10 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 - `ByMyMindNode.qml` is one node and its branch
 - `ByMyMindRim.qml` is the frame side that branches grow from
 - `ByMyMindSearch.qml` finds words and marks them
+- `tools/common/pictures.py` finds the pictures; `QyPicture` and `QyPictureView` in `components/` draw them, here and in bymyheart
 - `ByMyMindBody.qml` is the map, the keys and the eye that follows you
 
 ## Not here yet <!-- map: left -->
 
 - Editing on the map
-- Pictures
 - A normal window, to have beside nvim

@@ -199,6 +199,18 @@ class Files(unittest.TestCase):
         self.assertFalse(Path(self.folder.name, "progress.json").exists())
         self.assertIn("no file", self.call("page", "/nowhere/x.md", code=1).stderr)
 
+    def test_pictures_go_with_the_words_before_them(self):
+        path = Path(self.folder.name, "tea.md")
+        Path(self.folder.name, "a.png").touch()
+        path.write_text("# Tea\n\n![top](a.png)\n\nIt is hot. Very.\n\n![cup](a.png)\n\n- ![](a.png)\n- one\n\n```\nboil\n```\n\n![pot](gone.png)\n")
+        page = json.loads(self.call("page", str(path)).stdout)
+        steps = page["passages"][0]
+        self.assertEqual([step["text"] for step in steps], ["It is hot. Very.", "• one", "boil"])
+        self.assertEqual([[picture["alt"] for picture in step.get("pictures", [])] for step in steps], [["top", "cup", ""], [], ["pot"]])
+        self.assertIn("gone.png", steps[2]["pictures"][0]["note"])
+        path.write_text("# Tea\n\n![only this](a.png)\n")
+        self.assertEqual(json.loads(self.call("page", str(path)).stdout)["passages"][0][0]["text"], "only this")
+
     def test_nothing_of_a_file_is_lost_and_no_passage_is_endless(self):
         path = Path(self.folder.name, "long.md")
         path.write_text("\n\n".join(f"## Part {n}\n\n" + " ".join(f"Cup {n} of {m} is a long way from the pot." for m in range(60)) for n in range(4)))

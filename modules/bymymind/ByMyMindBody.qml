@@ -35,7 +35,7 @@ Item {
     property int hit: 0
     property var before: null
     // Something lies over the page.
-    readonly property real softness: Math.max(help.presence, openWith.presence)
+    readonly property real softness: Math.max(help.presence, openWith.presence, view.presence)
 
     signal closeRequested
     // An entry of KipTheme.markdownOpeners, for this file.
@@ -192,6 +192,10 @@ Item {
                 onHeightChanged: Qt.callLater(rootByMyMindBody.arrange)
                 onPicked: rootByMyMindBody.pick(index)
                 onLinked: target => rootByMyMindBody.linked(target)
+                onPictured: {
+                    rootByMyMindBody.go(index);
+                    rootByMyMindBody.lookAt(index);
+                }
             }
         }
     }
@@ -254,6 +258,13 @@ Item {
         }
     }
 
+    QyPictureView {
+        id: view
+
+        anchors.fill: parent
+        st: rootByMyMindBody.st
+    }
+
     readonly property string complaint: service.error || (service.map ? service.map.problems.join("\n") : "")
 
     Keys.onPressed: event => {
@@ -293,8 +304,15 @@ Item {
             go(layout.neighbour(kin, seen, current, step));
         else if (way !== undefined)
             walk(way);
-        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)
-            pick(current);
+        else if (event.key === Qt.Key_I)
+            lookAt(current);
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+            // Nothing to unfold, so it can only mean the picture.
+            if (kin[current].children.length === 0)
+                lookAt(current);
+            else
+                pick(current);
+        }
         else if (event.key === Qt.Key_A)
             widen();
         else if (event.key === Qt.Key_F)
@@ -521,6 +539,14 @@ Item {
             unfold(current);
         // The middle one is the nearest to where the branch starts.
         go(children[Math.floor((children.length - 1) / 2)]);
+    }
+
+    // The small round picture of a node, big.
+    function lookAt(id) {
+        const box = garden.itemAt(id);
+
+        if (box && box.round)
+            view.open(nodes[id].pictures, box.round);
     }
 
     function pick(id) {
