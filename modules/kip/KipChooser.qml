@@ -103,7 +103,8 @@ Item {
     Rectangle {
         id: glider
 
-        readonly property Item row: options.length > 0 ? optionRows.itemAt(Math.min(rootKipChooser.selectedIndex, options.length - 1)) : null
+        // `count`, not options.length: the rows are made a moment after the options are there.
+        readonly property Item row: optionRows.count > 0 ? optionRows.itemAt(Math.min(rootKipChooser.selectedIndex, optionRows.count - 1)) : null
         property bool placed: false
 
         x: chooserColumn.x
