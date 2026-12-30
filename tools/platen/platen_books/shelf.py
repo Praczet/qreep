@@ -76,7 +76,7 @@ def books(folder, with_notes=True):
         personal = any(entries for name, entries in parts.items() if re.search(r"personal|memorable|thoughts|observation|narration|quotes|phrases|highlights", name, re.I))
         rating = re.match(r"\d+(\.\d+)?", facts.get("rating", ""))
         found.append({
-            "page": path.stem, "title": facts.get("title") or path.stem, "author": page.bare(facts.get("author", "")),
+            "page": path.stem, "path": str(path), "title": facts.get("title") or path.stem, "author": page.bare(facts.get("author", "")),
             "series": page.bare(facts.get("series", "")), "volume": facts.get("volume") or facts.get("series-order", ""),
             "year": facts.get("published", ""), "status": facts.get("status", "").lower() or "no status",
             "medium": (facts.get("medium") or facts.get("format", "")).lower(), "rating": float(rating[0]) if rating else 0,

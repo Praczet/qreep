@@ -78,6 +78,7 @@ TestCase {
 
     function init() {
         openWith.path = "/code/a.md";
+        openWith.first = [];
         page.escapes = 0;
         picks.clear();
         page.forceActiveFocus();
@@ -93,6 +94,14 @@ TestCase {
         compare(ids(), ["logseq", "default", "bymyheart"]);
         openWith.path = "/notes-old/a.md";
         compare(ids(), ["default", "bymyheart"]);
+    }
+
+    function test_what_only_the_page_can_do_comes_first() {
+        openWith.first = [{ id: "platen", label: "Platen", hint: "", icon: "" }];
+        compare(ids(), ["platen", "default", "bymyheart"]);
+        openWith.open();
+        keyClick(Qt.Key_Return);
+        compare(picks.signalArguments[0][0].id, "platen");
     }
 
     function test_choosing_with_the_keyboard() {

@@ -124,7 +124,7 @@ QtObject {
             argumentOptional: true,
             syntax: "/books [words]",
             examples: ["/books", "/books will wight"],
-            actions: "KIP closes and the shelf opens in its own window or page. Enter on a cover opens the page in Platen."
+            actions: "KIP closes and the shelf opens in its own window or page. Enter on a cover asks what opens the page: Platen, Logseq, nvim or a viewer."
         },
         {
             name: "notes-ask",

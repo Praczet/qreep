@@ -24,6 +24,7 @@ PanelWindow {
     signal journalRequested
     signal moveRequested
     signal pageRequested(string page, string line)
+    signal openRequested(var option, string path)
     signal newNoteRequested(string template)
     signal stepRequested(string direction)
 
@@ -61,6 +62,7 @@ PanelWindow {
         onJournalRequested: rootPlatenPanel.journalRequested()
         onMoveRequested: rootPlatenPanel.moveRequested()
         onPageRequested: (page, line) => rootPlatenPanel.pageRequested(page, line)
+        onOpenRequested: (option, path) => rootPlatenPanel.openRequested(option, path)
         onNewNoteRequested: template => rootPlatenPanel.newNoteRequested(template)
         onStepRequested: direction => rootPlatenPanel.stepRequested(direction)
     }

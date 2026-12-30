@@ -10,6 +10,8 @@ Scope {
     required property QtObject theme
     // modules/osd, or null in the preview.
     property QtObject osd: null
+    // modules/kip, which knows how to run what a book's page opens with. Null in the preview.
+    property QtObject kipController: null
     property bool open: false
     // new | project | book | last | journal: which way it was opened, so the same shortcut closes it.
     property string entry: ""
@@ -86,6 +88,7 @@ Scope {
         library: platenLibrary
 
         onPageRequested: (page, line) => rootPlaten.openPage(page, line)
+        onOpenRequested: (option, path) => rootPlaten.openWith(option, path)
         onBookWanted: title => rootPlaten.findBook(title)
         onInterviewWanted: page => rootPlaten.interview(page)
         onOpenChanged: {
@@ -181,6 +184,7 @@ Scope {
             onJournalRequested: rootPlaten.switchJournal()
             onMoveRequested: rootPlaten.moveToJournal()
             onPageRequested: (page, line) => rootPlaten.openPage(page, line)
+            onOpenRequested: (option, path) => rootPlaten.openWith(option, path)
             onNewNoteRequested: template => rootPlaten.show("new", template)
             onStepRequested: direction => rootPlaten.step(direction)
         }
@@ -308,6 +312,16 @@ Scope {
     function openPage(page, line) {
         makeRoom();
         platenService.openPage(page, line);
+    }
+
+    // A book's page with one of KIP's openers. The paper would cover it, so it goes; what is on it
+    // stays a draft.
+    function openWith(option, path) {
+        hide();
+        if (kipController)
+            kipController.runAction({ absolutePath: path, path: path, file: path.replace(/^.*\//, "") }, option);
+        else
+            console.warn("platen: nothing here can open", path);
     }
 
     // The talk about a book, new or where it stopped.

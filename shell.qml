@@ -288,6 +288,7 @@ ShellRoot {
 
         theme: qreepTheme
         osd: osd
+        kipController: kip
     }
 
     HabloModule.Hablo {

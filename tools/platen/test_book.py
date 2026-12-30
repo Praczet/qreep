@@ -157,6 +157,7 @@ cover-source:: https://openlibrary.org/works/OL1W
         one, two = self.run_tool("shelf")["books"]
         self.assertEqual((one["author"], one["status"], one["rating"], one["finished"], one["takeaway"], one["stub"]),
                          ("B, C", "finished", 3.5, "2026-03-22", "Good.", True))
+        self.assertEqual(one["path"], str(self.graph / "pages/A.md"))
         self.assertEqual((two["finished"], two["rating"], two["stub"], two["cover"]), ("", 0, False, ""))
 
     def test_shelf_notes(self):

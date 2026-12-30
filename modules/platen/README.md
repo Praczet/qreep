@@ -113,12 +113,14 @@ you read pages in Platen, or a full-screen page. `Ctrl+Enter` swaps them (`plate
 
 Every page with `type:: book`, as covers on shelves. Typing searches title, author, series, tags,
 year and medium, and then your notes: words that are none of those must be in one line together. The
-lines show beside the shelf, `Ctrl+Up/Down` chooses one and Enter opens the page there. `Tab` changes
+lines show beside the shelf, `Ctrl+Up/Down` chooses one and Platen opens the page there. `Tab` changes
 which books, `Shift+Tab` their order (`platen.shelfOrder`) and `Ctrl+G` the groups: none, date,
 series, author (`platen.shelfGroup`). `Ctrl+S` piles every group into a stack (`platen.shelfStacks`);
 Enter opens a stack, Esc goes back. `Ctrl+F` marks a book as finished on the day chosen in a
 calendar; it writes the page's `status::` and `finished::` and nothing else. A label under each book says audio, Kindle or paper.
-Enter opens the page. "Without my notes" are finished books whose
+Enter on a book asks what opens its page: Platen first, so Enter twice is the paper, then KIP's list
+for a Markdown file (Logseq, nvim, Vivify, By my heart, By my mind). Those open the page at its top.
+Over the paper, an unfinished note stays a draft. "Without my notes" are finished books whose
 personal sections are empty.
 
 A page's own `cover::` is used first. For the others `book covers` asks Open Library by title

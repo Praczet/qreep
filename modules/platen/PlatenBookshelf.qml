@@ -19,6 +19,7 @@ Scope {
     property var pending: null
 
     signal pageRequested(string page, string line)
+    signal openRequested(var option, string path)
     signal bookWanted(string title)
     signal interviewWanted(string page)
 
@@ -73,6 +74,10 @@ Scope {
             Qt.callLater(rootPlatenBookshelf.leaveFor, "page", page, line);
         }
 
+        function onOpenRequested(option, path) {
+            Qt.callLater(rootPlatenBookshelf.leaveFor, "file", path, option);
+        }
+
         function onWanted(title) {
             Qt.callLater(rootPlatenBookshelf.leaveFor, "book", title, "");
         }
@@ -115,11 +120,14 @@ Scope {
     }
 
     // The window stays, so several books can be read one after another.
-    function leaveFor(what, name, line) {
+    // `detail`: the line of a page, or what a file opens with.
+    function leaveFor(what, name, detail) {
         if (mode === "page")
             hide();
         if (what === "page")
-            pageRequested(name, line);
+            pageRequested(name, detail);
+        else if (what === "file")
+            openRequested(detail, name);
         else if (what === "interview")
             interviewWanted(name);
         else

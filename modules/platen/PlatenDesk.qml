@@ -62,6 +62,7 @@ Item {
     signal journalRequested
     signal moveRequested
     signal pageRequested(string page, string line)
+    signal openRequested(var option, string path)
     signal newNoteRequested(string template)
     // older | newer
     signal stepRequested(string direction)
@@ -813,6 +814,7 @@ Item {
         library: rootPlatenDesk.library
 
         onChosen: (page, line) => rootPlatenDesk.pageRequested(page, line)
+        onOpenRequested: (option, path) => rootPlatenDesk.openRequested(option, path)
         onWanted: title => rootPlatenDesk.findBook(title)
         onInterviewWanted: page => rootPlatenDesk.interviewRequested(page)
         onLooked: (key, value) => rootPlatenDesk.set(key, value, "Shelf")

@@ -337,7 +337,7 @@ Keys:
   5. **By my mind**: `bymymind <path>`, the file as a mind map, whatever the line.
 
   By my heart and By my mind show the same list on `Ctrl+O` (`KipOpenWith.qml`), without
-  themselves in it.
+  themselves in it. Platen's book shelf shows it on Enter, with Platen in front.
 
   Page names follow Logseq 0.10 file-graph rules: `title::` if the page has
   one, else the filename with `___` → `/`; journals use the default
