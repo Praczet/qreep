@@ -133,4 +133,10 @@ Column {
         color: rootQuestLogTooltip.qt.waitingColor
         font.pixelSize: rootQuestLogTooltip.qt.tooltipPixelSize
     }
+
+    Text {
+        text: "Click: open the latest quest"
+        color: rootQuestLogTooltip.qt.faintColor
+        font.pixelSize: rootQuestLogTooltip.qt.tooltipPixelSize
+    }
 }

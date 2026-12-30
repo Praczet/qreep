@@ -193,6 +193,12 @@ Column {
         }
     }
 
+    Text {
+        text: "Click: arrange the screens  ·  Right-click: pick a profile"
+        color: rootMonitorProfileTooltip.mt.faintColor
+        font.pixelSize: rootMonitorProfileTooltip.mt.tooltipSmallPixelSize
+    }
+
     function entryFor(name) {
         const layout = profile && Array.isArray(profile.layout) ? profile.layout : [];
 

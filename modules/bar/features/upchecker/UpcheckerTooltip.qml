@@ -123,4 +123,10 @@ Column {
         color: rootUpcheckerTooltip.ut.dimColor
         font.pixelSize: rootUpcheckerTooltip.ut.tooltipSmallPixelSize
     }
+
+    Text {
+        text: "Click: the full list"
+        color: rootUpcheckerTooltip.ut.faintColor
+        font.pixelSize: rootUpcheckerTooltip.ut.tooltipSmallPixelSize
+    }
 }

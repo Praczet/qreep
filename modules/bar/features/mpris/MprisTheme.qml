@@ -30,6 +30,7 @@ QtObject {
     readonly property int tooltipSpacing: 10
     readonly property int tooltipTitlePixelSize: 14
     readonly property int tooltipBodyPixelSize: 12
+    readonly property int tooltipHintPixelSize: 11
 
     readonly property int panelWidth: 420
     readonly property int panelPadding: 16

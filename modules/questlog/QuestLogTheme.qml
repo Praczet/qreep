@@ -47,6 +47,7 @@ QtObject {
     readonly property color trackColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.16)
     readonly property color textColor: qreep.on_surface
     readonly property color dimColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.66)
+    readonly property color faintColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.4)
     readonly property color accentColor: qreep.primary
     readonly property color waitingColor: qreep.warningColor
     readonly property color doneColor: qreep.successColor

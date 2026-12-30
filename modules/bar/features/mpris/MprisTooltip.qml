@@ -116,6 +116,12 @@ PopupWindow {
                     font.pixelSize: rootMprisTooltip.theme.modules.bar.mpris.tooltipBodyPixelSize
                     lineHeight: rootMprisTooltip.theme.modules.bar.tooltip.contentLineHeight
                 }
+
+                Text {
+                    text: "Click: play, pause  ·  Right-click: controls"
+                    color: Qt.alpha(rootMprisTooltip.theme.modules.bar.tooltip.contentTextColor, 0.4)
+                    font.pixelSize: rootMprisTooltip.theme.modules.bar.mpris.tooltipHintPixelSize
+                }
             }
         }
     }
