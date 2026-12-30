@@ -30,6 +30,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import markdown  # noqa: E402
+import book  # noqa: E402  (markdown knows where tools/common is)
 import meaning  # noqa: E402
 
 ROOT = Path(os.environ.get("QREEP_BYMYHEART_ROOT", Path.home() / "Data/qreep/bymyheart"))
@@ -234,7 +235,8 @@ def file_page(name, voice="", accent=""):
     if path.stat().st_size > 2_000_000:
         raise Problem(f"{name} is larger than 2 MB; that is not something to read here")
     try:
-        found = markdown.page(path.read_text(encoding="utf-8"), sentences, path.parent)
+        source = path.read_text(encoding="utf-8")
+        found = markdown.page(source, sentences, path.parent)
     except UnicodeDecodeError:
         raise Problem(f"{name} is not a text file")
     except (RuntimeError, subprocess.TimeoutExpired) as error:
@@ -246,13 +248,16 @@ def file_page(name, voice="", accent=""):
         for step in steps_:
             audio = None if step.get("silent") else audio_path(text, spoken(text, step["text"]))
             step["audio"] = str(audio) if audio and audio.exists() else ""
+    known = book.about(source.replace("\r\n", "\n"), path) or {"title": "", "lines": [], "pictures": []}
     folder = str(path.parent)
     home = str(Path.home())
     return {
         "slug": name,
         "reading": True,
-        "title": found["title"] or path.stem,
-        "author": ("~" + folder[len(home):] if folder.startswith(home) else folder) + "/" + path.name,
+        "title": known["title"] or found["title"] or path.stem,
+        "pictures": known["pictures"],
+        # Whose it is; for a file, where it is.
+        "author": " · ".join(known["lines"]) or ("~" + folder[len(home):] if folder.startswith(home) else folder) + "/" + path.name,
         "accent": text["accent"],
         "accentLabel": ACCENTS[text["accent"]]["label"],
         "voice": text["voice"],

@@ -197,14 +197,17 @@ Item {
 
         sourceComponent: Item {
             readonly property Item round: picture.round
-            // The picture stands where the branch arrives, and on top of the title.
-            readonly property bool crowned: picture.visible && rootByMyMindNode.kin.depth === 0
-            readonly property real aside: picture.visible && !crowned ? picture.width + 10 : 0
+            // A book has its cover beside the title. Any other title wears its picture on top, and
+            // everywhere else it stands where the branch arrives.
+            readonly property bool bound: rootByMyMindNode.node.book === true && picture.visible
+            readonly property bool crowned: picture.visible && rootByMyMindNode.kin.depth === 0 && !bound
+            readonly property real aside: picture.visible && !crowned ? picture.width + (bound ? 22 : 10) : 0
+            readonly property real wordsHeight: label.height + (note.visible ? note.height + 8 : 0)
             readonly property real textX: rootByMyMindNode.leftward ? 0 : aside
-            readonly property real textY: crowned ? picture.height + 10 : Math.max(0, (picture.visible ? picture.height : 0) - label.height) / 2
+            readonly property real textY: crowned ? picture.height + 10 : Math.max(0, (picture.visible ? picture.height : 0) - wordsHeight) / 2
 
             width: aside + (mark.visible ? mark.width + 8 : 0) + Math.max(label.width, note.visible ? note.width : 0) + padX * 2
-            height: Math.max(crowned ? 0 : picture.visible ? picture.height : 0, textY + label.height + (note.visible ? note.height + 8 : 0) + padY * 2)
+            height: Math.max(crowned ? 0 : picture.visible ? picture.height : 0, textY + wordsHeight + padY * 2)
 
             readonly property int padX: rootByMyMindNode.code ? rootByMyMindNode.st.panePaddingX : 0
             readonly property int padY: rootByMyMindNode.code ? rootByMyMindNode.st.panePaddingY : 0
@@ -258,7 +261,7 @@ Item {
                 x: parent.crowned ? (parent.width - width) / 2 : rootByMyMindNode.leftward ? parent.width - width : 0
                 y: parent.crowned ? 0 : (parent.height - height) / 2
                 pictures: rootByMyMindNode.node.pictures || []
-                size: rootByMyMindNode.st.pictureSize
+                size: parent.bound ? rootByMyMindNode.st.coverSize : rootByMyMindNode.st.pictureSize
                 tone: rootByMyMindNode.hue
                 iconFontFamily: rootByMyMindNode.st.codeFamily
                 chosen: rootByMyMindNode.current
@@ -311,7 +314,7 @@ Item {
                 readonly property int depth: rootByMyMindNode.kin.depth
                 readonly property int most: rootByMyMindNode.node.kind === "code" ? 100000 : rootByMyMindNode.heading ? rootByMyMindNode.st.headingWidth : rootByMyMindNode.st.textWidth
 
-                x: depth === 0 ? (parent.width - width) / 2 : parent.textX + (mark.visible ? mark.width + 8 : parent.padX)
+                x: parent.bound ? parent.aside : depth === 0 ? (parent.width - width) / 2 : parent.textX + (mark.visible ? mark.width + 8 : parent.padX)
                 y: parent.textY + parent.padY
                 text: rootByMyMindNode.styled(rootByMyMindNode.search.mark(rootByMyMindNode.words, rootByMyMindNode.query))
                 onTextChanged: balance()
@@ -319,7 +322,7 @@ Item {
                 textFormat: Text.RichText
                 wrapMode: Text.Wrap
                 lineHeight: rootByMyMindNode.heading ? 1.1 : 1.25
-                horizontalAlignment: depth === 0 ? Text.AlignHCenter : Text.AlignLeft
+                horizontalAlignment: depth === 0 && !parent.bound ? Text.AlignHCenter : Text.AlignLeft
                 color: rootByMyMindNode.node.state === "done" ? rootByMyMindNode.st.dimColor : depth === 1 && rootByMyMindNode.heading || rootByMyMindNode.star ? Qt.lighter(rootByMyMindNode.hue, 1.12) : rootByMyMindNode.st.textColor
                 font.family: rootByMyMindNode.node.kind === "code" ? rootByMyMindNode.st.codeFamily : Qt.application.font.family
                 font.pixelSize: rootByMyMindNode.node.kind === "code" ? rootByMyMindNode.st.codePixelSize : (rootByMyMindNode.heading || depth === 0 ? rootByMyMindNode.st.headingPixelSizes[Math.min(depth, 2)] : rootByMyMindNode.st.textPixelSize) + (rootByMyMindNode.star ? 3 : 0)
@@ -352,14 +355,18 @@ Item {
             Text {
                 id: note
 
-                visible: rootByMyMindNode.node.note !== undefined
-                anchors.horizontalCenter: parent.horizontalCenter
+                readonly property bool ofBook: rootByMyMindNode.node.book === true
+
+                visible: !!rootByMyMindNode.node.note
+                x: parent.bound ? parent.aside : (parent.width - width) / 2
                 y: label.y + label.height + 8
-                width: visible ? rootByMyMindNode.st.headingWidth : 0
+                width: !visible ? 0 : ofBook ? undefined : rootByMyMindNode.st.headingWidth
                 text: visible ? rootByMyMindNode.styled(rootByMyMindNode.search.mark(rootByMyMindNode.node.note, rootByMyMindNode.query)) : ""
                 textFormat: Text.RichText
-                wrapMode: Text.Wrap
-                horizontalAlignment: Text.AlignHCenter
+                // A book's lines are short, and cut where they should be.
+                wrapMode: ofBook ? Text.NoWrap : Text.Wrap
+                lineHeight: ofBook ? 1.2 : 1
+                horizontalAlignment: parent.bound ? Text.AlignLeft : Text.AlignHCenter
                 color: rootByMyMindNode.st.dimColor
                 font.pixelSize: rootByMyMindNode.st.textPixelSize
             }

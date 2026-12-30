@@ -199,6 +199,18 @@ class Files(unittest.TestCase):
         self.assertFalse(Path(self.folder.name, "progress.json").exists())
         self.assertIn("no file", self.call("page", "/nowhere/x.md", code=1).stderr)
 
+    def test_a_book_has_its_cover_and_facts_beside_the_title(self):
+        graph = Path(self.folder.name).resolve()
+        for name in ("pages", "assets"):
+            (graph / name).mkdir()
+        (graph / "assets/p.jpg").touch()
+        path = graph / "pages/P.md"
+        path.write_text("type:: book\ntitle:: Paladin\nauthor:: [[Lois]]\nstatus:: in-progress\nrating::\ncover:: ![c](../assets/p.jpg)\n\n- ## A\n\t- One.\n")
+        page = json.loads(self.call("page", str(path)).stdout)
+        self.assertEqual((page["title"], page["author"]), ("Paladin", "Lois · reading now"))
+        self.assertEqual(page["pictures"][0]["path"], str(graph / "assets/p.jpg"))
+        self.assertEqual([step["text"] for step in page["passages"][0]], ["A", "• One."])
+
     def test_pictures_go_with_the_words_before_them(self):
         path = Path(self.folder.name, "tea.md")
         Path(self.folder.name, "a.png").touch()

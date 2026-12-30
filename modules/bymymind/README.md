@@ -21,6 +21,7 @@ A Markdown file as a mind map. You write in the editor; this is for seeing it.
 - **A task** has a ring: empty, half or full. `TODO`, `DOING`, `DONE` and `- [ ]` all count
 - **A long text** is cut short until you stand on it
 - **A picture** is a small round one beside the text before it. Nothing is fetched from the web, and one that is missing says where it was looked for
+- **A book** (`type:: book` in Logseq) has its cover beside the title, and its properties as two quiet lines: whose it is, and how far you are. The cover is the page's own or the one Platen's shelf fetched
 - **A link** to a Markdown file or a Logseq page opens as the next map
 
 ## Code, for example
@@ -82,6 +83,7 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 - `ByMyMindNode.qml` is one node and its branch
 - `ByMyMindRim.qml` is the frame side that branches grow from
 - `ByMyMindSearch.qml` finds words and marks them
+- `tools/common/book.py` says what a book page is about, here and in bymyheart
 - `tools/common/pictures.py` finds the pictures; `QyPicture` and `QyPictureView` in `components/` draw them, here and in bymyheart
 - `ByMyMindBody.qml` is the map, the keys and the eye that follows you
 

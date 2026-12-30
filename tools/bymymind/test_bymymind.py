@@ -150,6 +150,37 @@ class Tree(unittest.TestCase):
         self.assertEqual(outline(grow("")), [(0, "A file")])
 
 
+class Books(unittest.TestCase):
+    HEAD = "type:: book\ntitle:: Paladin\nauthor:: [[Lois Bujold]]\nseries:: [[Five Gods]]\nvolume:: 2\npublished:: 2003\nisbn:: 978\n"
+
+    def book(self, more="", body="\n- ## A\n", cover=True):
+        with tempfile.TemporaryDirectory() as folder:
+            graph = Path(folder).resolve()
+            for name in ("pages", "assets"):
+                (graph / name).mkdir()
+            if cover:
+                (graph / "assets/p.jpg").write_text("")
+            return grow(self.HEAD + "cover:: ![c](../assets/p.jpg)\n" + more + body, graph / "pages/Paladin.md")["nodes"]
+
+    def test_a_book_says_what_its_properties_mean(self):
+        root = self.book("status:: in-progress\nmedium:: Kindle\nrating::\nfinished:: 0000-00-00\n")[0]
+        self.assertEqual(root["note"], "Lois Bujold · Five Gods 2 · 2003<br>reading now, on Kindle")
+        self.assertTrue(root["book"])
+        self.assertTrue(root["pictures"][0]["path"].endswith("/assets/p.jpg"))
+        done = self.book("status:: Finished\nmedium:: audio\nrating:: 3.5\nfinished:: [[2026-03-02]]\n")[0]
+        self.assertTrue(done["note"].endswith("<br>finished 2 March 2026, audiobook  ★★★½"))
+
+    def test_a_book_without_a_cover_and_a_sentence_that_is_not_its_note(self):
+        nodes = self.book("status:: to-read\n", "\nLoose.\n\n## A\n", cover=False)
+        self.assertNotIn("pictures", nodes[0])
+        self.assertTrue(nodes[0]["note"].endswith("<br>to read"))
+        self.assertEqual([node["plain"] for node in nodes], ["Paladin", "Loose.", "A"])
+
+    def test_other_pages_stay_what_they_are(self):
+        for source in ("type:: note\n\n- x\n", "# T\n\nabout\n\ntype:: book\n\n- x\n"):
+            self.assertNotIn("book", grow(source)["nodes"][0])
+
+
 class Hints(unittest.TestCase):
     def test_a_hint_steers_and_is_not_text(self):
         found = grow("## A <!-- map: left star -->\n\n- x <!-- map: open -->\n- secret <!-- map: hide -->\n  - below\n")

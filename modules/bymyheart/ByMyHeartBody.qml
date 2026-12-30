@@ -30,8 +30,9 @@ FocusScope {
     property Item wordItem: null
     // Something lies over the page.
     readonly property real softness: Math.max(help.presence, openWith.presence, view.presence)
-    // The step whose picture `i` chose, or -1.
+    // The step whose picture `i` chose, `ofCover` for the book's, or -1.
     property int chosen: -1
+    readonly property int ofCover: -2
     // The step of the word you clicked last.
     property int askedStep: -1
 
@@ -112,9 +113,9 @@ FocusScope {
         service.askMeaning(sentence, place);
     }
 
-    // `i`: the next picture of the passage in front.
+    // `i`: the next picture of the passage in front, and then the cover.
     function chooseNext() {
-        const all = steps.map((step, index) => step.pictures ? index : -1).filter(index => index >= 0);
+        const all = steps.map((step, index) => step.pictures ? index : -1).filter(index => index >= 0).concat(cover.visible ? [ofCover] : []);
 
         if (all.length === 0)
             return;
@@ -123,13 +124,13 @@ FocusScope {
     }
 
     function lookAt(step) {
-        const round = step >= 0 ? cylinder.roundOf(step) : null;
+        const round = step === ofCover ? cover.round : step >= 0 ? cylinder.roundOf(step) : null;
 
         if (!round)
             return;
         closeWord();
         chosen = step;
-        view.open(steps[step].pictures, round);
+        view.open(step === ofCover ? cover.pictures : steps[step].pictures, round);
     }
 
     function goTo(index) {
@@ -232,7 +233,7 @@ FocusScope {
             closeWord();
         else if (voicesOpen)
             voicesOpen = false;
-        else if (chosen >= 0)
+        else if (chosen !== -1)
             chosen = -1;
         else if (lector.active)
             lector.stop();
@@ -344,7 +345,27 @@ FocusScope {
         width: rootByMyHeartBody.width
         height: rootByMyHeartBody.height
 
+        // The title keeps its line with the text below it, so the cover stands in the gutter.
+        QyPicture {
+            id: cover
+
+            x: -width - 20
+            y: titles.y + (titles.height - height) / 2
+            pictures: rootByMyHeartBody.text && rootByMyHeartBody.text.pictures || []
+            size: rootByMyHeartBody.st.coverSize
+            tone: rootByMyHeartBody.st.accentColor
+            iconFontFamily: rootByMyHeartBody.st.codeFamily
+            chosen: rootByMyHeartBody.chosen === rootByMyHeartBody.ofCover
+            opacity: rootByMyHeartBody.entrance.shown(0)
+            transform: Translate {
+                y: rootByMyHeartBody.entrance.rise(0)
+            }
+            onClicked: rootByMyHeartBody.lookAt(rootByMyHeartBody.ofCover)
+        }
+
         Column {
+            id: titles
+
             width: parent.width - voicePill.width - (rootByMyHeartBody.reading ? mapPill.width : plant.width) - 60
             opacity: rootByMyHeartBody.entrance.shown(0)
             transform: Translate {

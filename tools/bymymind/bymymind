@@ -14,6 +14,7 @@ parent always comes before its children. A node also has:
   state   "todo", "doing" or "done"
   count   how many nodes hang below it
   pictures  the ones that stand after its words, see tools/common/pictures.py
+  book    true for the title of a `type:: book` page, see tools/common/book.py
   intro   true for the branch that gathers what stands before the first topic
   hints   from <!-- map: ... -->, see HINTS; Logseq's `collapsed:: true` is "fold"
 """
@@ -29,6 +30,7 @@ from urllib.parse import unquote
 
 sys.dont_write_bytecode = True
 sys.path.append(str(Path(__file__).resolve().parents[1] / "common"))
+import book  # noqa: E402
 import codecolour  # noqa: E402
 import pictures  # noqa: E402
 
@@ -41,9 +43,10 @@ STATES = {"TODO": "todo", "LATER": "todo", "WAITING": "todo", "DOING": "doing", 
 
 
 def grow(source, path):
+    known = book.about(source.replace("\r\n", "\n"), Path(path))
     source, title = prepare(source)
     tree = json.loads(pandoc(source))
-    return Mapper(Path(path)).map(tree["blocks"], title, tree["pandoc-api-version"])
+    return Mapper(Path(path)).map(tree["blocks"], title, tree["pandoc-api-version"], known)
 
 
 def pandoc(source, before="gfm+wikilinks_title_after_pipe", after="json"):
@@ -92,12 +95,16 @@ class Mapper:
         self.problems = []
         self.codes = []
 
-    def map(self, blocks, title, version):
+    def map(self, blocks, title, version, known=None):
         tops = [block for block in blocks if block["t"] == "Header" and block["c"][0] == 1]
         root = self.add(None, "heading", html.escape(title or self.path.stem), title or self.path.stem)
         if len(tops) == 1 and blocks[0] is tops[0]:
             self.fill(root, tops[0]["c"][2])
             blocks = blocks[1:]
+        if known:
+            root |= {"book": True, "note": "<br>".join(map(html.escape, known["lines"]))}
+            if known["pictures"]:
+                root["pictures"] = known["pictures"]
         # Pictures right under the title are the title's.
         while blocks and (is_comment(blocks[0]) or self.only_pictures(blocks[0])):
             if is_comment(blocks[0]):
@@ -106,7 +113,7 @@ class Mapper:
                 self.keep(root, blocks[0]["c"])
             blocks = blocks[1:]
         # A file that starts with a sentence: it belongs to the title, not to a branch.
-        first = 0 if blocks else None
+        first = 0 if blocks and not known else None
         if first is not None and blocks[first]["t"] == "Para" and len(blocks) > first + 1:
             root["note"] = self.write(self.keep(root, blocks[first]["c"]), BRIEF)[0]
             blocks = blocks[:first] + blocks[first + 1:]
@@ -342,7 +349,6 @@ class Mapper:
             if node["parent"] >= 0:
                 kept[node["parent"]]["count"] += node["count"] + 1
         return kept
-
 
     def introduce(self, kept):
         """Loose texts before the first topic are not topics: they gather on one branch."""

@@ -37,6 +37,8 @@ QtObject {
     readonly property int budSize: 8
     readonly property int beadSize: 22
     readonly property int pictureSize: 36
+    // The cover beside the title of a book.
+    readonly property int coverSize: 68
 
     readonly property color textColor: qreep.on_surface
     readonly property color dimColor: Qt.alpha(qreep.on_surface, 0.62)
