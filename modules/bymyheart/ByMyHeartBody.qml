@@ -391,9 +391,13 @@ FocusScope {
             }
 
             // One line that says what is going on, and nothing when nothing is.
+            // The width is fixed because a Column skips an item without one, and an
+            // empty line that gave up its place would make the whole text jump.
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
+                width: 200
                 height: 26
+                horizontalAlignment: Text.AlignHCenter
                 text: {
                     const lector = rootByMyHeartBody.lector;
 
