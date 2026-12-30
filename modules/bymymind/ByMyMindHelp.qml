@@ -40,6 +40,7 @@ QyHelp {
                 rows: [
                     [["m"], "read it from here"],
                     [["e"], "edit it in nvim"],
+                    [["ctrl", "o"], "open it with something else"],
                     [["esc"], "close"]
                 ]
             }

@@ -60,6 +60,7 @@ QyHelp {
                             [["space"], "he reads this passage, or stops"],
                             [["click"], "a word, to see what it means"],
                             [["m"], "as a mind map, from here"],
+                            [["ctrl", "o"], "open it with something else"],
                             [["esc"], "close"]
                         ]
                     }

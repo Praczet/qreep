@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import "../../components"
+import "../kip"
 
 // Everything on the page: the library, or one text with its lector. No Quickshell in
 // here, so it can be drawn with made-up data.
@@ -31,6 +32,8 @@ FocusScope {
     property int askedStep: -1
 
     signal closeRequested
+    // An entry of KipTheme.markdownOpeners, for the file you read.
+    signal openRequested(var option)
     signal speedPicked(string speed)
     // The file as a mind map, at the place in front of you.
     signal mapRequested(var place)
@@ -220,6 +223,8 @@ FocusScope {
             closeInnermost();
         } else if (event.key === Qt.Key_F1) {
             help.open();
+        } else if (reading && event.key === Qt.Key_O && event.modifiers === Qt.ControlModifier) {
+            openWith.open();
         } else if (service.adding || (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
             return;
         } else if (!text) {
@@ -277,8 +282,8 @@ FocusScope {
         anchors.fill: parent
         anchors.bottomMargin: 40
         visible: !rootByMyHeartBody.text
-        layer.enabled: help.showing
-        layer.effect: help.soften
+        layer.enabled: help.showing || openWith.showing
+        layer.effect: openWith.showing ? openWith.soften : help.soften
         st: rootByMyHeartBody.st
         service: rootByMyHeartBody.service
         entrance: rootByMyHeartBody.entrance
@@ -289,8 +294,8 @@ FocusScope {
 
         anchors.fill: parent
         visible: rootByMyHeartBody.text !== null
-        layer.enabled: help.showing
-        layer.effect: help.soften
+        layer.enabled: help.showing || openWith.showing
+        layer.effect: openWith.showing ? openWith.soften : help.soften
 
         Column {
             width: parent.width - voicePill.width - (rootByMyHeartBody.reading ? mapPill.width : plant.width) - 60
@@ -745,5 +750,22 @@ FocusScope {
         anchors.fill: parent
         st: rootByMyHeartBody.st
         page: !rootByMyHeartBody.text ? "list" : rootByMyHeartBody.reading ? "read" : "learn"
+    }
+
+    KipOpenWith {
+        id: openWith
+
+        anchors.fill: parent
+        kipTheme: rootByMyHeartBody.st.kip
+        iconFontFamily: rootByMyHeartBody.st.codeFamily
+        path: rootByMyHeartBody.reading ? rootByMyHeartBody.text.slug : ""
+        here: "bymyheart"
+        onPicked: option => {
+            // The map opens at what you were reading.
+            if (option.id === "bymymind")
+                rootByMyHeartBody.openMap();
+            else
+                rootByMyHeartBody.openRequested(option);
+        }
     }
 }

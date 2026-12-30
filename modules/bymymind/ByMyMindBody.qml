@@ -1,5 +1,6 @@
 import QtQuick
 import "../../components"
+import "../kip"
 import "../../core" as Core
 
 // The map itself: what is open, where you are, and the eye that follows you.
@@ -35,6 +36,8 @@ Item {
     property var before: null
 
     signal closeRequested
+    // An entry of KipTheme.markdownOpeners, for this file.
+    signal openRequested(var option)
     signal linked(string target)
     signal backRequested
     signal editRequested
@@ -93,7 +96,7 @@ Item {
     DragHandler {
         id: drag
 
-        enabled: !help.opened
+        enabled: !help.opened && !openWith.opened
         property point from
 
         target: null
@@ -110,7 +113,7 @@ Item {
     }
 
     WheelHandler {
-        enabled: !help.opened
+        enabled: !help.opened && !openWith.opened
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: event => {
             const body = rootByMyMindBody;
@@ -135,8 +138,8 @@ Item {
         id: page
 
         anchors.fill: parent
-        layer.enabled: help.showing
-        layer.effect: help.soften
+        layer.enabled: help.showing || openWith.showing
+        layer.effect: openWith.showing ? openWith.soften : help.soften
     }
 
     Item {
@@ -198,7 +201,7 @@ Item {
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
         // Only until you walk; after that it would lie on the map.
-        opacity: (1 - help.presence) * rootByMyMindBody.entrance.shown(2) * (rootByMyMindBody.complaint || rootByMyMindBody.current === 0 && !finder.shown ? 1 : 0)
+        opacity: (1 - help.presence) * (1 - openWith.presence) * rootByMyMindBody.entrance.shown(2) * (rootByMyMindBody.complaint || rootByMyMindBody.current === 0 && !finder.shown ? 1 : 0)
         text: rootByMyMindBody.complaint || "arrows walk  ·  enter opens  ·  / search" + (rootByMyMindBody.service.trail.length > 0 ? "  ·  backspace goes back" : "") + "  ·  f1 all keys  ·  esc"
         color: rootByMyMindBody.complaint ? rootByMyMindBody.st.errorColor : rootByMyMindBody.st.faintColor
         font.pixelSize: rootByMyMindBody.st.hintPixelSize
@@ -228,6 +231,25 @@ Item {
         st: rootByMyMindBody.st
     }
 
+    KipOpenWith {
+        id: openWith
+
+        anchors.fill: parent
+        kipTheme: rootByMyMindBody.st.kip
+        iconFontFamily: rootByMyMindBody.st.codeFamily
+        path: rootByMyMindBody.service.map ? rootByMyMindBody.service.map.path : ""
+        here: "bymymind"
+        onPicked: option => {
+            // The drum opens at the node you are at, and from nvim you come back here.
+            if (option.id === "bymyheart")
+                rootByMyMindBody.readRequested(rootByMyMindBody.placeOf(rootByMyMindBody.current));
+            else if (option.id === "default")
+                rootByMyMindBody.editRequested();
+            else
+                rootByMyMindBody.openRequested(option);
+        }
+    }
+
     readonly property string complaint: service.error || (service.map ? service.map.problems.join("\n") : "")
 
     Keys.onPressed: event => {
@@ -237,6 +259,10 @@ Item {
         event.accepted = true;
         if (event.key === Qt.Key_F1) {
             help.open();
+            return;
+        }
+        if (event.key === Qt.Key_O && event.modifiers === Qt.ControlModifier) {
+            openWith.open();
             return;
         }
         if (typing)

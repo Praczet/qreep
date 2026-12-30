@@ -19,6 +19,7 @@ PanelWindow {
     property real presence: 0
 
     signal closeRequested
+    signal openRequested(var option)
     signal speedPicked(string speed)
     signal mapRequested(var place)
 
@@ -112,6 +113,7 @@ PanelWindow {
         entrance: entrance
 
         onCloseRequested: rootByMyHeartPanel.closeRequested()
+        onOpenRequested: option => rootByMyHeartPanel.openRequested(option)
         onSpeedPicked: speed => rootByMyHeartPanel.speedPicked(speed)
         onMapRequested: place => rootByMyHeartPanel.mapRequested(place)
     }

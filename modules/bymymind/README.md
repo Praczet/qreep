@@ -55,6 +55,7 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 - **In a search** the arrows go from hit to hit, `Enter` stays there, `Esc` takes you back
 - **After it** `n` and `N` go on, `Esc` takes the marks away. Accents and capitals do not matter
 - `m` opens the node you are at in bymyheart, to read; `m` there comes back to what you read
+- `Ctrl+O` opens the file with something else: KIP's list, Logseq first for its own pages
 - `e` nvim; close it and the map is back, with your changes and your folds
 - **Backspace** returns to the map you came from
 - **Drag** moves, the wheel zooms

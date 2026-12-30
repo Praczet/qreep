@@ -9,6 +9,8 @@ Scope {
     required property QtObject theme
     property bool open: false
     readonly property alias service: mindService
+    // Runs what Ctrl+O picks. shell.qml sets it.
+    property QtObject kipController: null
 
     // The same file on bymyheart's drum. shell.qml connects the two.
     signal readRequested(string path, var place)
@@ -57,6 +59,7 @@ Scope {
             panelOpen: rootByMyMind.open
 
             onCloseRequested: rootByMyMind.hide()
+            onOpenRequested: option => rootByMyMind.openWith(option)
             onBackRequested: mindService.back()
             onEditRequested: rootByMyMind.edit()
             onReadRequested: place => rootByMyMind.readRequested(mindService.map.path, place)
@@ -91,6 +94,14 @@ Scope {
         editor.command = theme.terminalCommand(["nvim", mindService.map.path]);
         hide();
         editor.running = true;
+    }
+
+    // KIP knows how to run each opener, and what Logseq calls a page.
+    function openWith(option) {
+        const path = mindService.map.path;
+
+        hide();
+        kipController.runAction({ absolutePath: path, path: path, file: path.replace(/^.*\//, "") }, option);
     }
 
     // From another page, at the place you were at. `then` runs when the map is there.

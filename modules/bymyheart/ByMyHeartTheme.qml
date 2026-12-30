@@ -6,6 +6,8 @@ QtObject {
 
     required property QtObject qreep
     readonly property QtObject look: qreep.modules.qyuiLook
+    // Ctrl+O is KIP's chooser, so it wears KIP's clothes.
+    readonly property QtObject kip: qreep.modules.kip
 
     readonly property int pageWidth: 1180
     readonly property int pageHeight: 1120

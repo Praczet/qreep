@@ -17,6 +17,7 @@ PanelWindow {
     property real presence: 0
 
     signal closeRequested
+    signal openRequested(var option)
     signal linked(string target)
     signal backRequested
     signal editRequested
@@ -100,6 +101,7 @@ PanelWindow {
         entrance: entrance
 
         onCloseRequested: rootByMyMindPanel.closeRequested()
+        onOpenRequested: option => rootByMyMindPanel.openRequested(option)
         onLinked: target => rootByMyMindPanel.linked(target)
         onBackRequested: rootByMyMindPanel.backRequested()
         onEditRequested: rootByMyMindPanel.editRequested()

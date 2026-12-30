@@ -301,6 +301,7 @@ ShellRoot {
         id: byMyHeart
 
         theme: qreepTheme
+        kipController: kip
         // The new page comes over the old one, so the desktop does not blink through.
         onMapRequested: (path, place) => byMyMind.openAt(path, place, byMyHeart.hide)
     }
@@ -310,6 +311,7 @@ ShellRoot {
         id: byMyMind
 
         theme: qreepTheme
+        kipController: kip
         onReadRequested: (path, place) => byMyHeart.openAt(path, place, byMyMind.hide)
     }
 

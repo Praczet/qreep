@@ -9,6 +9,8 @@ Scope {
     required property QtObject theme
     property bool open: false
     readonly property alias service: heartService
+    // Runs what Ctrl+O picks. shell.qml sets it.
+    property QtObject kipController: null
 
     // The file you read as a mind map. shell.qml connects it to bymymind.
     signal mapRequested(string path, var place)
@@ -72,6 +74,7 @@ Scope {
             panelOpen: rootByMyHeart.open
 
             onCloseRequested: rootByMyHeart.hide()
+            onOpenRequested: option => rootByMyHeart.openWith(option)
             onMapRequested: place => rootByMyHeart.mapRequested(heartService.text.slug, place)
             onSpeedPicked: speed => {
                 if (speed === "100")
@@ -104,6 +107,14 @@ Scope {
             heartService.error = problem;
             then();
         });
+    }
+
+    // KIP knows how to run each opener, and what Logseq calls a page.
+    function openWith(option) {
+        const path = heartService.text.slug;
+
+        hide();
+        kipController.runAction({ absolutePath: path, path: path, file: path.replace(/^.*\//, "") }, option);
     }
 
     // Your place is kept until Qreep restarts. An audio run goes on without the page.

@@ -65,7 +65,8 @@ word shows its pronunciation and meaning, without sound. `Space` makes the audio
 passage in front and plays it; nothing is made before you ask. That audio lives in
 `$XDG_RUNTIME_DIR` until you log out, and nothing about the file is kept. `m`, or the brain at the top,
 opens bymymind at what you were reading: the sentence being read aloud, the one of the open
-word card, or the passage in front. `m` there comes back, with the node you were at marked. `Esc` closes.
+word card, or the passage in front. `m` there comes back, with the node you were at marked.
+`Ctrl+O` opens the file with something else: KIP's list of Markdown openers. `Esc` closes.
 
 ## The plant
 
