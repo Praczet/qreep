@@ -25,6 +25,10 @@ Item {
     property int order: 0
     // While a new map draws itself: first the branch grows, then the words come.
     property real arrived: 1
+    // Its bead: the number, whether you want to see it, and when it is its turn.
+    property int number: 0
+    property bool numbered: false
+    property int turn: 0
     // Its place among the brothers on its side, counted from the middle one.
     property real lane: 0
     property int crowd: 1
@@ -359,6 +363,40 @@ Item {
                 color: rootByMyMindNode.st.dimColor
                 font.pixelSize: rootByMyMindNode.st.textPixelSize
             }
+        }
+    }
+
+    // A bead on the branch, with the place of the topic in the file.
+    Rectangle {
+        id: bead
+
+        readonly property bool wanted: rootByMyMindNode.numbered && rootByMyMindNode.number > 0
+        property real threaded: wanted ? 1 : 0
+
+        width: rootByMyMindNode.st.beadSize
+        height: width
+        radius: width / 2
+        x: (rootByMyMindNode.leftward ? rootByMyMindNode.width + 20 : -20) - width / 2
+        y: rootByMyMindNode.height / 2 - height / 2
+        visible: threaded > 0.01
+        scale: threaded
+        opacity: (0.55 + 0.45 * rootByMyMindNode.nearness) * rootByMyMindNode.said
+        color: rootByMyMindNode.hue
+
+        // One after another, the way you read them. They leave together.
+        Behavior on threaded {
+            SequentialAnimation {
+                PauseAnimation { duration: bead.wanted ? rootByMyMindNode.turn * 55 : 0 }
+                NumberAnimation { duration: bead.wanted ? 380 : 180; easing.type: bead.wanted ? Easing.OutBack : Easing.InCubic; easing.overshoot: 2 }
+            }
+        }
+
+        Text {
+            anchors.centerIn: parent
+            text: rootByMyMindNode.number
+            color: rootByMyMindNode.st.markTextColor
+            font.pixelSize: rootByMyMindNode.number > 99 ? 9 : 12
+            font.weight: Font.DemiBold
         }
     }
 

@@ -12,6 +12,8 @@ Scope {
     // Runs what Ctrl+O picks. shell.qml sets it.
     property QtObject kipController: null
 
+    readonly property bool numbered: theme.config.choice("bymymind.numbers", "off", ["off", "on"]) === "on"
+
     // The same file on bymyheart's drum. shell.qml connects the two.
     signal readRequested(string path, var place)
 
@@ -57,8 +59,15 @@ Scope {
             st: mindTheme
             service: mindService
             panelOpen: rootByMyMind.open
+            numbered: rootByMyMind.numbered
 
             onCloseRequested: rootByMyMind.hide()
+            onNumberedPicked: numbered => {
+                if (numbered)
+                    rootByMyMind.theme.config.set("bymymind.numbers", "on");
+                else
+                    rootByMyMind.theme.config.unset("bymymind.numbers");
+            }
             onOpenRequested: option => rootByMyMind.openWith(option)
             onBackRequested: mindService.back()
             onEditRequested: rootByMyMind.edit()

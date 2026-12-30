@@ -50,6 +50,7 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 
 - **Arrows** or `h` `j` `k` `l` walk; walking outward unfolds
 - **Tab** goes to the next topic of the file, wherever you are; `Shift+Tab` back
+- `o` threads a numbered bead on the branch of every topic, or takes them off. It is remembered
 - **Enter**, `Space` or a click unfolds, and folds again
 - `a` everything open, or only the topics
 - `i` the picture of this node, big; `Enter` too when there is nothing to unfold. `←` `→` when there are more, `Esc` back

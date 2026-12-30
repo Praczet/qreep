@@ -37,10 +37,13 @@ Item {
     // Something lies over the page.
     readonly property real softness: Math.max(help.presence, openWith.presence, view.presence)
 
+    // The place of each topic in the file, as a bead on its branch.
+    property bool numbered: false
     // A new map draws itself once in the order it is read: 0 only the title, 1 all of it.
     property real unrolled: 1
     readonly property int topics: kin.length > 0 ? kin[0].children.length : 0
 
+    signal numberedPicked(bool numbered)
     signal closeRequested
     // An entry of KipTheme.markdownOpeners, for this file.
     signal openRequested(var option)
@@ -202,6 +205,9 @@ Item {
                 lively: rootByMyMindBody.lively
                 presence: rootByMyMindBody.entrance.shown(Math.min(kin.depth, 2))
                 arrived: rootByMyMindBody.arrivedOf(topic)
+                number: kin.depth === 1 ? rootByMyMindBody.numberOf(index) : 0
+                numbered: rootByMyMindBody.numbered
+                turn: topic
 
                 onWidthChanged: Qt.callLater(rootByMyMindBody.arrange)
                 onHeightChanged: Qt.callLater(rootByMyMindBody.arrange)
@@ -321,6 +327,8 @@ Item {
             walk(way);
         else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
             go(layout.nextTopic(kin, current, event.key === Qt.Key_Tab ? 1 : -1));
+        else if (event.key === Qt.Key_O && event.modifiers === Qt.NoModifier)
+            numberedPicked(!numbered);
         else if (event.key === Qt.Key_I)
             lookAt(current);
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
@@ -351,6 +359,11 @@ Item {
     // How far a topic, and all that hangs on it, has come while the map draws itself.
     function arrivedOf(topic) {
         return topic < 0 || unrolled === 1 ? 1 : Math.max(0, Math.min(1, (unrolled * (topics + 3) - topic) / 4));
+    }
+
+    // Counted from 1; the introduction is not a topic of its own.
+    function numberOf(id) {
+        return nodes[id]?.intro ? 0 : kin[0].children.filter(topic => topic <= id && !nodes[topic]?.intro).length;
     }
 
     // On the same side, itself included, the topmost first.
