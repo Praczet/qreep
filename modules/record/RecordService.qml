@@ -17,7 +17,9 @@ QtObject {
     property var osd: null
     property bool recording: false
     property string mode: "region"
-    property bool audioEnabled: false
+    // "off", "desktop" (what you hear) or "mic"
+    property string audio: "off"
+    readonly property RecordAudio audioChoices: RecordAudio {}
     property string filePath: ""
     property real startedAt: 0
     property string lastError: ""
@@ -175,7 +177,7 @@ QtObject {
         const path = outputDir + "/qreep-" + stamp + ".mkv";
         // Positional shell params, not string replacement: geometry and paths
         // pass through untouched, whatever they contain.
-        const script = 'mkdir -p "$1" "$2" && echo $$ > "$2/wf-recorder.pid" && exec wf-recorder -g "$3" -f "$4" $5';
+        const script = 'mkdir -p "$1" "$2" && echo $$ > "$2/wf-recorder.pid" && exec wf-recorder -g "$3" -f "$4" ${5:+"$5"}';
         const command = [
             "sh",
             "-c",
@@ -185,7 +187,7 @@ QtObject {
             stateDir,
             geometry,
             path,
-            audioEnabled ? "-a" : ""
+            audioChoices.argument(audio)
         ];
 
         readyPending = false;
@@ -203,7 +205,7 @@ QtObject {
         started();
 
         if (osd)
-            osd.showMessage(mode === "output" ? "Whole output" : "Region", 1600, "bottom", "Recording", "media-record", 64, -1);
+            osd.showMessage((mode === "output" ? "Whole output, " : "Region, ") + audioChoices.choice(audio).said, 1600, "bottom", "Recording", "media-record", 64, -1);
     }
 
     function stop(): string {
@@ -246,9 +248,9 @@ QtObject {
     }
 
     function setAudio(value): string {
-        audioEnabled = String(value || "").trim().toLowerCase() === "on";
+        audio = audioChoices.normalize(value);
         persistState();
-        return "audio: " + (audioEnabled ? "on" : "off");
+        return "audio: " + audio;
     }
 
     function cleanFile(path) {
@@ -297,7 +299,7 @@ QtObject {
         // A recording that used to run gets verified against the pid file,
         // which only sh and wf-recorder ever wrote; if the pid is gone, the
         // pill has no business saying it is still going.
-        audioEnabled = !!payload.audioEnabled;
+        audio = audioChoices.stored(payload);
 
         if (payload.recording) {
             mode = payload.mode === "output" ? "output" : "region";
@@ -313,11 +315,33 @@ QtObject {
     // recording ended while the shell was not looking; the file, if any, stays.
     readonly property Process aliveCheck: Process {
         onExited: (exitCode, exitStatus) => {
-            if (exitCode !== 0) {
-                rootRecordService.recording = false;
-                rootRecordService.persistState();
+            const service = rootRecordService;
+
+            if (exitCode === 0 || !service.recording || service.recorderProcess.running)
+                return;
+
+            const asked = service.pendingStop;
+            const path = service.filePath;
+
+            service.pendingStop = "";
+            service.recording = false;
+            service.persistState();
+            if (asked === "discard") {
+                service.cleanFile(path);
+                service.discarded();
+            } else if (asked === "save") {
+                service.stopped(path);
             }
         }
+    }
+
+    // After a reload the recorder is no child of this shell and its exit is never told,
+    // so the pill has to look for itself. Otherwise it stays, and no click removes it.
+    readonly property Timer orphanWatch: Timer {
+        interval: 1000
+        repeat: true
+        running: rootRecordService.recording && !rootRecordService.recorderProcess.running
+        onTriggered: rootRecordService.verifyAlive()
     }
 
     function verifyAlive() {
@@ -330,7 +354,7 @@ QtObject {
             version: 1,
             recording: recording,
             mode: mode,
-            audioEnabled: audioEnabled,
+            audio: audio,
             startedAt: startedAt,
             filePath: recording ? filePath : "",
             savedAt: Date.now()

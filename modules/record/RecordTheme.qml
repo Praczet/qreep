@@ -6,7 +6,7 @@ QtObject {
     required property QtObject qreep
 
     // Panel: same small keyboard-first shape as the screenshot dialog.
-    readonly property int panelWidth: 410
+    readonly property int panelWidth: 470
     readonly property int panelPadding: 20
     readonly property int panelRadius: 9
     readonly property int screenMargin: 24
@@ -14,8 +14,8 @@ QtObject {
     readonly property int rowSpacing: 12
     readonly property int labelWidth: 58
     readonly property int fieldHeight: 38
-    readonly property int modeButtonWidth: 126
-    readonly property int audioToggleWidth: 252
+    readonly property int modeButtonWidth: 174
+    readonly property int audioButtonWidth: 112
     readonly property int buttonWidth: 88
     readonly property int buttonHeight: 36
     readonly property int controlRadius: 6

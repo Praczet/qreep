@@ -146,7 +146,7 @@ QtObject {
         { key: "qreep-record.start", group: "record", label: "Start recording", icon: "󰻃", choices: ["region", "output"] },
         { key: "qreep-record.stop", group: "record", label: "Stop and save recording", icon: "󰓛" },
         { key: "qreep-record.discard", group: "record", label: "Discard recording", icon: "󰩹" },
-        { key: "qreep-record.setAudio", group: "record", label: "Record audio", icon: "󰍬", choices: ["on", "off"] },
+        { key: "qreep-record.setAudio", group: "record", label: "Record audio", icon: "󰍬", choices: ["off", "desktop", "mic"] },
 
         // Bar
         { key: "qreep-bar.setReserved", group: "bar", label: "Bar: reserved", icon: "󱔓" },

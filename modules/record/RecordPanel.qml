@@ -66,7 +66,7 @@ PanelWindow {
     Shortcut {
         sequence: "Space"
         context: Qt.WindowShortcut
-        onActivated: rootRecordPanel.service.setAudio(service.audioEnabled ? "off" : "on")
+        onActivated: rootRecordPanel.service.setAudio(rootRecordPanel.service.audioChoices.next(rootRecordPanel.service.audio))
     }
 
     function stepMode(delta) {
@@ -212,32 +212,44 @@ PanelWindow {
                     verticalAlignment: Text.AlignVCenter
                 }
 
-                Rectangle {
-                    width: rootRecordPanel.rt.audioToggleWidth
-                    height: parent.height
-                    radius: rootRecordPanel.rt.controlRadius
-                    color: audioHover.hovered ? rootRecordPanel.rt.hoverColor : rootRecordPanel.rt.controlColor
+                Repeater {
+                    model: rootRecordPanel.service.audioChoices.choices
 
-                    HoverHandler {
-                        id: audioHover
-                    }
+                    Rectangle {
+                        id: audioButton
 
-                    TapHandler {
-                        onTapped: rootRecordPanel.service.setAudio(rootRecordPanel.service.audioEnabled ? "off" : "on")
-                    }
+                        required property var modelData
+                        readonly property bool selected: rootRecordPanel.service.audio === modelData.id
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: rootRecordPanel.service.audioEnabled ? "On (Space to turn off)" : "Off (Space to turn on)"
-                        color: rootRecordPanel.service.audioEnabled ? rootRecordPanel.rt.accentColor : rootRecordPanel.rt.secondaryTextColor
-                        font.pixelSize: rootRecordPanel.rt.bodyPixelSize
+                        width: rootRecordPanel.rt.audioButtonWidth
+                        height: parent.height
+                        radius: rootRecordPanel.rt.controlRadius
+                        color: selected ? rootRecordPanel.rt.selectedColor : audioHover.hovered ? rootRecordPanel.rt.hoverColor : rootRecordPanel.rt.controlColor
+                        border.width: selected ? 1 : 0
+                        border.color: rootRecordPanel.rt.focusBorderColor
+
+                        HoverHandler {
+                            id: audioHover
+                        }
+
+                        TapHandler {
+                            onTapped: rootRecordPanel.service.setAudio(audioButton.modelData.id)
+                        }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: audioButton.modelData.label
+                            color: audioButton.selected ? rootRecordPanel.rt.accentColor : rootRecordPanel.rt.secondaryTextColor
+                            font.pixelSize: rootRecordPanel.rt.bodyPixelSize
+                            font.bold: audioButton.selected
+                        }
                     }
                 }
             }
 
             Text {
                 width: parent.width
-                text: "Enter to start. Escape to cancel. Left and Right pick the mode, Space flips audio.\nA region is picked with slurp after this panel closes."
+                text: "Enter starts, Escape cancels. Left and Right: mode. Space: audio.\nA region is picked with slurp after this panel closes."
                 color: rootRecordPanel.rt.secondaryTextColor
                 font.pixelSize: rootRecordPanel.rt.metaPixelSize
                 horizontalAlignment: Text.AlignHCenter

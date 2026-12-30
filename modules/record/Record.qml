@@ -65,7 +65,7 @@ Scope {
             return "recording=" + recordService.recording
                 + " picking=" + (recordService.starting && !recordService.recording)
                 + " mode=" + recordService.mode
-                + " audio=" + (recordService.audioEnabled ? "on" : "off")
+                + " audio=" + recordService.audio
                 + " elapsed=" + recordService.displayText
                 + " file=" + (recordService.recording ? recordService.filePath : "");
         }
