@@ -105,6 +105,14 @@ QtObject {
         return spots;
     }
 
+    // How far a rounded frame has curved in, `y` below its top or above its bottom. The corner
+    // is the curve ByMyMindRim draws, so a branch that leaves there still touches it.
+    function curvedIn(y, height, corner) {
+        const near = Math.max(0, Math.min(y, height - y));
+
+        return near < corner ? corner * Math.pow(1 - Math.sqrt(near / corner), 2) : 0;
+    }
+
     // The next one up or down: the same side and depth, whoever its parent is.
     function neighbour(kin, seenNodes, id, step) {
         for (let other = id + step; other > 0 && other < kin.length; other += step) {

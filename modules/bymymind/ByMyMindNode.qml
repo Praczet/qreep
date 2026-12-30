@@ -6,6 +6,7 @@ Item {
     id: rootByMyMindNode
 
     required property QtObject st
+    required property QtObject geometry
     required property var node
     required property var kin
     // The node it grows from; null for the title.
@@ -89,6 +90,9 @@ Item {
             // They leave side by side, not all from one point.
             readonly property real fromY: stem.y + stem.height / 2 - rootByMyMindNode.y + rootByMyMindNode.lane * laneStep
             readonly property real laneStep: stem.laneStep(rootByMyMindNode.crowd)
+            // Many of them reach into the corners, where the frame curves away from them.
+            readonly property real topX: onFrame(fromY - base)
+            readonly property real bottomX: onFrame(fromY + base)
             readonly property real toX: way > 0 ? -8 : rootByMyMindNode.width + 8
             readonly property real toY: rootByMyMindNode.height / 2
             readonly property real bend: (toX - fromX) * 0.52
@@ -96,13 +100,19 @@ Item {
             readonly property real base: Math.min(rootByMyMindNode.st.branchBase[depth], Math.max(1.2, laneStep)) / 2
             readonly property real tip: rootByMyMindNode.st.branchTip[depth] / 2 * (rootByMyMindNode.star ? 1.8 : 1)
 
+            function onFrame(y) {
+                const top = stem.y - stem.rimMargin - rootByMyMindNode.y;
+
+                return fromX - way * rootByMyMindNode.geometry.curvedIn(y - top, stem.height + stem.rimMargin * 2, stem.rimCorner);
+            }
+
             preferredRendererType: Shape.CurveRenderer
             opacity: 0.3 + 0.45 * rootByMyMindNode.nearness
 
             ShapePath {
                 strokeWidth: -1
                 fillColor: rootByMyMindNode.hue
-                startX: branch.fromX
+                startX: branch.topX
                 startY: branch.fromY - branch.base
 
                 PathCubic {
@@ -118,7 +128,7 @@ Item {
                     y: branch.toY + branch.tip
                 }
                 PathCubic {
-                    x: branch.fromX
+                    x: branch.bottomX
                     y: branch.fromY + branch.base
                     control1X: branch.toX - branch.bend
                     control1Y: branch.toY + branch.tip
@@ -330,7 +340,7 @@ Item {
         }
     }
 
-    // Room for each of `count` branches on the straight part of the frame.
+    // Room for each of `count` branches on the side of the frame, half of its corners included.
     function laneStep(count) {
         const room = height + rimMargin * 2 - rimCorner;
 

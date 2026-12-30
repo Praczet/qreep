@@ -161,6 +161,7 @@ Item {
 
                 st: rootByMyMindBody.st
                 search: seeker
+                geometry: layout
                 query: rootByMyMindBody.found.glow[index] === 2 ? rootByMyMindBody.query : ""
                 calling: !opened && rootByMyMindBody.found.below[index] > 0
                 node: rootByMyMindBody.nodes[index] || ({ kind: "text", text: "", hints: [], count: 0 })

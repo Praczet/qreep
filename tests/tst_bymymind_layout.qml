@@ -83,6 +83,16 @@ TestCase {
         verify(!layout.under(nodes, 2, 3));
     }
 
+    function test_a_branch_in_the_corner_still_touches_the_frame() {
+        compare(layout.curvedIn(50, 100, 30), 0);
+        compare(layout.curvedIn(30, 100, 30), 0);
+        compare(layout.curvedIn(0, 100, 30), 30);
+        compare(layout.curvedIn(-5, 100, 30), 30);
+        // Halfway along the quadratic corner, at the top and at the bottom.
+        compare(layout.curvedIn(7.5, 100, 30), 7.5);
+        compare(layout.curvedIn(92.5, 100, 30), 7.5);
+    }
+
     function test_an_empty_map_is_not_a_problem() {
         compare(layout.place(layout.family([]), [], null), []);
     }
