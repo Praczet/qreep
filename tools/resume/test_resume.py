@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-from datetime import date
+from datetime import date, datetime
 import json
 import os
 from pathlib import Path
@@ -10,6 +10,7 @@ import unittest
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
+import reminders
 import resume
 
 
@@ -81,6 +82,19 @@ class ResumeTest(unittest.TestCase):
         links = [{"path": ""}, {"path": "/a/b.png"}, {"path": "/a/c.md"}, {"path": "/a/d.md"}]
         self.assertEqual(resume.linked_file({"links": links}), "/a/c.md")
         self.assertEqual(resume.linked_file({}), "")
+
+    def test_each_day_is_told_once(self):
+        items = [self.todo("morning", "2027-01-04"), self.todo("ten", "2027-01-04T10:00"), self.todo("ancient", "2026-10-01"), self.todo("undated")]
+        fresh, told, wait = reminders.examine(items, {}, datetime(2027, 1, 4, 7, 59))
+        self.assertEqual((fresh, told, wait), ([], {}, 60))
+        fresh, told, wait = reminders.examine(items, told, datetime(2027, 1, 4, 8, 0))
+        self.assertEqual(([item["title"] for item in fresh], fresh[0]["days"], wait), (["morning"], 0, 7200))
+        # The machine slept through ten o'clock.
+        fresh, told, wait = reminders.examine(items, told, datetime(2027, 1, 5, 9, 0))
+        self.assertEqual(([item["title"] for item in fresh], fresh[0]["days"], wait), (["ten"], -1, None))
+        self.assertEqual(reminders.examine(items, told, datetime(2027, 1, 5, 9, 1))[0], [])
+        # Moved to another day: worth telling again.
+        self.assertEqual(len(reminders.examine([self.todo("ten", "2027-01-05")], told, datetime(2027, 1, 5, 9, 1))[0]), 1)
 
     def test_latest_work_first_and_theme_files_do_not_count(self):
         with tempfile.TemporaryDirectory() as home:

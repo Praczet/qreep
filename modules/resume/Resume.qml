@@ -19,6 +19,7 @@ Scope {
     property bool open: false
     // Nobody asked for it, so it leaves by itself.
     property bool greeting: false
+    readonly property alias reminder: todoReminder
     property var targetScreen: null
     property var projects: []
     property var errors: []
@@ -78,7 +79,7 @@ Scope {
         }
 
         function state(): string {
-            return "open=" + rootResume.open + " greeting=" + rootResume.greeting + " atWork=" + rootResume.atWork + " projects=" + rootResume.projects.map(project => project.id).join(",") + (rootResume.problem.length > 0 ? " problem=" + rootResume.problem : "");
+            return "open=" + rootResume.open + " greeting=" + rootResume.greeting + " atWork=" + rootResume.atWork + " due=" + rootResume.reminder.due.length + " projects=" + rootResume.projects.map(project => project.id).join(",") + (rootResume.problem.length > 0 ? " problem=" + rootResume.problem : "");
         }
     }
 
@@ -100,6 +101,12 @@ Scope {
             }
             rootResume.idleSince = 0;
         }
+    }
+
+    TodoReminder {
+        id: todoReminder
+
+        rt: rootResume.rt
     }
 
     Process {
@@ -166,6 +173,7 @@ Scope {
         targetScreen = Quickshell.screens.find(screen => screen.name === Hyprland.focusedMonitor?.name) || Quickshell.screens[0] || null;
         loaded = false;
         reader.running = true;
+        reminder.check();
         open = true;
     }
 

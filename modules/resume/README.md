@@ -46,9 +46,19 @@ Four fit, and today and late go before the coming ones. One that starts later th
 not shown yet. Set the day in Logseq (`/scheduled`, `/deadline`) or with
 `kip todo "..." --on monday`.
 
+On the day you also get one notification, at the task's time or at 8:00 without one, with
+a button that opens the page. If the machine was off, it comes when you are back, up to a
+week late. A new date may take two minutes to be noticed. To see what would be told now:
+
+```bash
+python3 tools/resume/reminders.py --dry-run
+```
+
 ## Where the answer comes from
 
-`tools/resume/resume.py`, run each time the card opens. It reads and never writes:
+`tools/resume/resume.py`, run each time the card opens. It reads and never writes
+(only the reminders remember which todo ids and dates you were told about, without the
+text, in `~/.local/state/qreep/todo-reminders.json`):
 
 | What | From |
 | --- | --- |
@@ -73,6 +83,7 @@ wallpaper would look like work on Qreep.
 * `ResumeCard.qml` - one project.
 * `ResumeTodos.qml` - the todo card.
 * `ResumeLine.qml` - the line in it, with the todos that have a day.
+* `TodoReminder.qml` - the notification on a todo's day; `tools/resume/reminders.py` decides.
 * `ResumeThread.qml` - the thread through the cards' dots.
 * `ResumeText.qml` - the wording, tested in `tests/tst_resume_text.qml`.
 * `ResumeTheme.qml` - sizes, colours, times.

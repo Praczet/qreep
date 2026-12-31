@@ -48,6 +48,9 @@ QtObject {
     readonly property int idleSeconds: 120
     // The same after unlocking, when the screen was locked this long. 0 means every time.
     readonly property int lockedMinutes: 5
+    // Todos with a date: a look at the start, then this often, and at the moment itself.
+    readonly property int reminderFirstDelay: 30000
+    readonly property int reminderInterval: 120000
     // It leaves by itself when nobody asked for it.
     readonly property int greetingDuration: 90000
 }
