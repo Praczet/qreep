@@ -17,6 +17,8 @@ Item {
     property string here: ""
     // What only this page can do, in front of KIP's own: entries like KipTheme.markdownOpeners.
     property var first: []
+    // The same, behind them: what is not about the file itself.
+    property var last: []
     property bool opened: false
     property real presence: opened ? 1 : 0
     readonly property bool showing: presence > 0
@@ -25,7 +27,7 @@ Item {
     // KIP comes from a line in the file; these pages do not, so they promise none.
     readonly property var plainHints: ({ default: "in nvim", vivify: "rendered in the browser" })
     readonly property bool inLogseq: path.startsWith(kipTheme.logseqGraphDir + "/")
-    readonly property var options: first.concat(kipTheme.markdownOpeners.filter(opener => opener.id !== here && (!opener.logseqOnly || inLogseq)).map(opener => plainHints[opener.id] ? Object.assign({}, opener, { hint: plainHints[opener.id] }) : opener))
+    readonly property var options: first.concat(kipTheme.markdownOpeners.filter(opener => opener.id !== here && (!opener.logseqOnly || inLogseq)).map(opener => plainHints[opener.id] ? Object.assign({}, opener, { hint: plainHints[opener.id] }) : opener)).concat(last)
 
     signal picked(var option)
 

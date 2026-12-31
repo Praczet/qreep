@@ -79,6 +79,7 @@ TestCase {
     function init() {
         openWith.path = "/code/a.md";
         openWith.first = [];
+        openWith.last = [];
         page.escapes = 0;
         picks.clear();
         page.forceActiveFocus();
@@ -94,6 +95,14 @@ TestCase {
         compare(ids(), ["logseq", "default", "bymyheart"]);
         openWith.path = "/notes-old/a.md";
         compare(ids(), ["default", "bymyheart"]);
+    }
+
+    function test_what_is_not_about_the_file_comes_last() {
+        const before = openWith.options.length;
+
+        openWith.last = [{ id: "task", label: "Only the task", hint: "", icon: "" }];
+        compare(openWith.options.length, before + 1);
+        compare(openWith.options[before].id, "task");
     }
 
     function test_what_only_the_page_can_do_comes_first() {
