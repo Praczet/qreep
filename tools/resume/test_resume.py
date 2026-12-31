@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -36,17 +37,50 @@ class ResumeTest(unittest.TestCase):
             config = Path(home) / ".config/qreep/places.json"
             config.parent.mkdir(parents=True)
             config.write_text(json.dumps({"groups": [{"name": group, "projects": [{"name": name, "path": f"~/{name}"}]} for group, name in (("Work", "job"), ("Personal", "hobby"))]}))
-            env = {**os.environ, "HOME": home, "XDG_RUNTIME_DIR": home}
+            graph = Path(home) / "graph"
+            (graph / "journals").mkdir(parents=True)
+            (graph / "pages").mkdir()
+            (graph / "pages/Book.md").write_text("- TODO read it\n")
+            (graph / "journals/2026_10_05.md").write_text("- TODO old\n")
+            (graph / "journals/2026_12_31.md").write_text("- TODO bank: call them\n")
+            env = {**os.environ, "HOME": home, "XDG_RUNTIME_DIR": home, "KIP_LOGSEQ_DIR": str(graph), "KIP_HYPRCTL": "true"}
 
             def answer(classes):
                 (Path(home) / "hypr-monitor-profile-qreep.json").write_text(json.dumps({"classes": classes}))
-                done = subprocess.run([sys.executable, str(Path(__file__).with_name("resume.py"))], capture_output=True, text=True, env=env, check=True)
+                done = subprocess.run([sys.executable, str(Path(__file__).with_name("resume.py")), "--todos", "2"], capture_output=True, text=True, env=env, check=True)
                 return json.loads(done.stdout)
 
             office = answer(["work", "lid"])
             self.assertEqual((office["atWork"], [item["name"] for item in office["projects"]]), (True, ["job"]))
             house = answer(["home"])
             self.assertEqual((house["atWork"], {item["name"] for item in house["projects"]}), (False, {"job", "hobby"}))
+            # The newest journal first, pages last; the count includes the ones left out.
+            self.assertEqual([item["title"] for item in office["todos"]], ["bank", "old"])
+            self.assertEqual((office["dated"], office["todoMore"], office["todoProblem"]), ([], 1, ""))
+
+    def todo(self, name, scheduled="", deadline="", reference="pages/a.md"):
+        return {"id": name, "title": name, "text": "", "scheduled": scheduled, "deadline": deadline, "source": {"reference": reference, "url": ""}}
+
+    def test_a_scheduled_todo_waits_for_its_day_and_then_leads(self):
+        items = [self.todo("plain", reference="journals/2027_01_03.md"), self.todo("monday", "2027-01-04T09:00"), self.todo("late", "2026-12-30"),
+                 self.todo("soon", deadline="2027-01-06"), self.todo("far", deadline="2027-03-01")]
+
+        def names(day):
+            return [[item["title"] for item in group] for group in resume.for_today(items, day)]
+
+        self.assertEqual(names(date(2026, 12, 20)), [[], [], ["plain", "soon", "far"]])
+        self.assertEqual(names(date(2027, 1, 2)), [["late"], ["monday", "soon"], ["plain", "far"]])
+        self.assertEqual(names(date(2027, 1, 4)), [["late", "monday"], ["soon"], ["plain", "far"]])
+        both = self.todo("both", "2027-01-20", "2027-01-05")
+        self.assertEqual(resume.due(both, date(2027, 1, 4)), {"kind": "deadline", "time": "", "days": 1})
+        started = self.todo("started", "2027-01-04", "2027-01-06")
+        self.assertEqual(resume.due(started, date(2027, 1, 5)), {"kind": "scheduled", "time": "", "days": -1})
+        self.assertEqual(resume.due(started, date(2027, 1, 6))["kind"], "deadline")
+
+    def test_linked_file(self):
+        links = [{"path": ""}, {"path": "/a/b.png"}, {"path": "/a/c.md"}, {"path": "/a/d.md"}]
+        self.assertEqual(resume.linked_file({"links": links}), "/a/c.md")
+        self.assertEqual(resume.linked_file({}), "")
 
     def test_latest_work_first_and_theme_files_do_not_count(self):
         with tempfile.TemporaryDirectory() as home:

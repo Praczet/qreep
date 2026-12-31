@@ -59,6 +59,42 @@ TestCase {
         compare(lines[1].text, "1 commit not pushed");
     }
 
+    function test_todo_data() {
+        return [
+            { tag: "journal", title: "EOS", text: "start", reference: "journals/2026_12_31.md", shown: "EOS: start", where: "31 Dec" },
+            { tag: "page", title: "Paladin of Souls", text: "", reference: "pages/The Curse of Chalion.md", shown: "Paladin of Souls", where: "The Curse of Chalion" },
+            { tag: "link", title: "EOS", text: "start ten tasks", reference: "pages/a.md", path: "/a/b.md", shown: "EOS: start ten tasks", where: "a", file: "b.md" },
+            { tag: "namespace", title: "a", text: "", reference: "pages/Projects___EOS.md", shown: "a", where: "Projects/EOS" }
+        ];
+    }
+
+    function test_todo(data) {
+        const found = resumeText.todo(data, new Date(2027, 0, 5));
+
+        compare(found.text, data.shown);
+        compare(found.where, data.where);
+        compare(found.file, data.file || "");
+    }
+
+    function test_due_data() {
+        return [
+            { tag: "today", kind: "scheduled", days: 0, time: "09:00", text: "today 09:00", tone: "waiting" },
+            { tag: "missed", kind: "scheduled", days: -2, time: "09:00", text: "since Sunday", tone: "error" },
+            { tag: "long ago", kind: "scheduled", days: -20, time: "", text: "since 16 Dec", tone: "error" },
+            { tag: "tomorrow", kind: "deadline", days: 1, time: "", text: "due tomorrow", tone: "dim" },
+            { tag: "overdue", kind: "deadline", days: -1, time: "12:00", text: "was due yesterday", tone: "error" },
+            { tag: "far", kind: "deadline", days: 30, time: "", text: "due 4 Feb", tone: "dim" }
+        ];
+    }
+
+    // Today is Tuesday, 5 January 2027.
+    function test_due(data) {
+        const found = resumeText.todo(Object.assign({ title: "a", text: "", reference: "pages/a.md" }, data, { text: "" }), new Date(2027, 0, 5));
+
+        compare(found.where, data.text);
+        compare(found.tone, data.tone);
+    }
+
     function test_nothing_to_say() {
         compare(resumeText.lines(project({}), 0).length, 0);
     }

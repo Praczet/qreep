@@ -5,13 +5,15 @@ import Quickshell.Io
 import Quickshell.Wayland
 
 // "Where was I?": the projects you touched last and what they wait for. Opens on
-// request, and greets you after a long break. It stores nothing: the answer comes
-// from git, QuestLogs and session files each time (tools/resume/resume.py).
+// request, and greets you after a long break. The page stores nothing: the answer comes
+// from git, QuestLogs, session files and kip each time (tools/resume/resume.py).
 Scope {
     id: rootResume
 
     required property QtObject theme
     property QtObject placesController: null
+    // Runs what the "Open with" list offers for a todo's file.
+    property QtObject kipController: null
 
     readonly property QtObject rt: theme.modules.resume
     property bool open: false
@@ -22,6 +24,12 @@ Scope {
     property var errors: []
     // At work only work projects are shown; resume.py decides, by the monitor profile.
     property bool atWork: false
+    // Open Logseq todos: the ones with a day near today, the newest without one, how many
+    // more there are, and why there are none.
+    property var dated: []
+    property var todos: []
+    property int todoMore: 0
+    property string todoProblem: ""
     property string problem: ""
     property bool loaded: false
     property real now: Date.now() / 1000
@@ -117,6 +125,10 @@ Scope {
                 rootResume.projects = answer.projects;
                 rootResume.errors = answer.errors;
                 rootResume.atWork = answer.atWork;
+                rootResume.todos = answer.todos;
+                rootResume.dated = answer.dated;
+                rootResume.todoMore = answer.todoMore;
+                rootResume.todoProblem = answer.todoProblem;
                 rootResume.problem = "";
             } catch (failure) {
                 rootResume.problem = failure.message || "tools/resume/resume.py failed";
@@ -169,5 +181,28 @@ Scope {
         hide();
         if (placesController)
             placesController.showProject(id);
+    }
+
+    // You are choosing something: a greeting must not leave under your hands.
+    function stay() {
+        greetingTimer.stop();
+    }
+
+    function openFile(path, option) {
+        hide();
+        if (kipController)
+            kipController.runAction({ absolutePath: path, path: path, file: path.replace(/^.*\//, "") }, option);
+        else
+            console.warn("qreep-resume: nothing here can open", path);
+    }
+
+    function openTodo(url) {
+        const command = ["xdg-open", url];
+
+        hide();
+        // A Logseq that is still starting forgets which page it was asked for; KIP asks again.
+        if (kipController && !kipController.logseqRunning())
+            kipController.waitForLogseq(command);
+        Quickshell.execDetached(command);
     }
 }

@@ -200,6 +200,7 @@ ShellRoot {
     // "Where was I?", on request or after a long break.
     ResumeModule.Resume {
         theme: qreepTheme
+        kipController: kip
         placesController: places
     }
 

@@ -12,6 +12,11 @@ QtObject {
     readonly property int cardPadding: 26
     readonly property int radius: 24
     readonly property int threadTail: 140
+    // A line on the todo card.
+    readonly property int todoHeight: 28
+    // The notes on the line above them.
+    readonly property int noteWidth: 270
+    readonly property int noteLineHeight: 190
     // Arriving is a little show; leaving is quick. See components/QreepEntrance.qml.
     readonly property int enterDuration: 700
     readonly property int exitDuration: 600
@@ -27,6 +32,7 @@ QtObject {
     // wallpaper and scrim, which cover the layer; Hyprland's blur has nothing to do here.
     readonly property color glassTopColor: Qt.alpha(Qt.tint(qreep.surface, Qt.alpha(qreep.on_surface, 0.16)), 0.42)
     readonly property color glassBottomColor: Qt.alpha(qreep.surface, 0.22)
+    readonly property color knotColor: qreep.surface
     readonly property color scrimColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, 0.62)
     readonly property color threadColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.3)
     readonly property color borderColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.18)
