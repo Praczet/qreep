@@ -3,8 +3,8 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 
-// Places controller: IPC, open state, the service, and a lazy window sized
-// for whichever monitor has focus when it opens.
+// Places controller: IPC, open state, the service, and a lazy window or full-screen
+// page, for whichever monitor has focus when it opens.
 Scope {
     id: rootPlaces
 
@@ -16,6 +16,7 @@ Scope {
     property QtObject questLogController: null
     property bool open: false
     property var targetScreen: null
+    readonly property string mode: theme.modules.places.mode
     readonly property bool panelLoaded: open || closeTimer.running
     readonly property alias service: placesService
 
@@ -41,6 +42,10 @@ Scope {
             rootPlaces.hide();
         }
 
+        function toggleMode() {
+            rootPlaces.toggleMode();
+        }
+
         function refresh() {
             placesService.refresh(true);
         }
@@ -60,6 +65,7 @@ Scope {
             const selected = placesService.selected;
 
             return "open=" + rootPlaces.open
+                + " mode=" + rootPlaces.mode
                 + " projects=" + placesService.projects.length
                 + " shown=" + placesService.filtered.length
                 + " selected=" + (selected ? selected.id : "-")
@@ -68,9 +74,9 @@ Scope {
     }
 
     LazyLoader {
-        active: rootPlaces.panelLoaded
+        active: rootPlaces.panelLoaded && rootPlaces.mode === "window"
 
-        PlacesPanel {
+        PlacesWindow {
             targetScreen: rootPlaces.targetScreen
             theme: rootPlaces.theme
             service: placesService
@@ -80,6 +86,24 @@ Scope {
 
             onCloseRequested: rootPlaces.hide()
             onOpenRequested: rootPlaces.show()
+            onModeToggleRequested: rootPlaces.toggleMode()
+        }
+    }
+
+    LazyLoader {
+        active: rootPlaces.panelLoaded && rootPlaces.mode === "page"
+
+        PlacesPanel {
+            screen: rootPlaces.targetScreen
+            theme: rootPlaces.theme
+            service: placesService
+            panelOpen: rootPlaces.open
+            kipController: rootPlaces.kipController
+            questLogController: rootPlaces.questLogController
+
+            onCloseRequested: rootPlaces.hide()
+            onOpenRequested: rootPlaces.show()
+            onModeToggleRequested: rootPlaces.toggleMode()
         }
     }
 
@@ -94,7 +118,7 @@ Scope {
     Timer {
         id: closeTimer
 
-        interval: rootPlaces.theme.modules.places.animationDuration + 40
+        interval: (rootPlaces.mode === "page" ? rootPlaces.theme.modules.places.pageFadeDuration : rootPlaces.theme.modules.places.animationDuration) + 40
         repeat: false
     }
 
@@ -128,6 +152,17 @@ Scope {
             hide();
         else
             show();
+    }
+
+    // Window is the default, so going back to it drops the key. The service keeps the
+    // filter and the selected project across the swap.
+    function toggleMode() {
+        closeTimer.stop();
+        targetScreen = screenForFocusedMonitor();
+        if (mode === "window")
+            theme.config.set("places.mode", "page");
+        else
+            theme.config.unset("places.mode");
     }
 
     function screenForFocusedMonitor() {

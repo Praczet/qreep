@@ -82,6 +82,11 @@ QtObject {
     readonly property int activityWeeks: 53
     readonly property int languageLimit: 8
     readonly property int animationDuration: 180
+    // "window" (the default) or "page" (full screen); Ctrl+Enter swaps and remembers.
+    readonly property string mode: qreep.config.choice("places.mode", "window", ["window", "page"])
+    readonly property real pageHeightRatio: 0.92
+    readonly property int pageFadeDuration: 320
+    readonly property color scrimColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, 0.62)
     // Blur radius for the panel content under the chooser and the F1 sheet.
     readonly property int overlayBlurMax: 24
 

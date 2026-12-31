@@ -58,7 +58,7 @@ next look without restarting Qreep. Minimum per project: a name and a path.
 | `description` | One line under a place's name, or under a project without git. Without it a project uses the first paragraph of `README.md`, else of `AGENTS.md`, else nothing. |
 | `pinned` | Extra files, relative to the project. |
 | `links` | Related folders, opened in the file manager. |
-| `cockpit` | Command for Shift+Enter, run in the project folder. |
+| `cockpit` | Command for the Cockpit button, run in the project folder. |
 | `enabled` | `false` hides the project (or a whole group) without deleting it. Missing means on. |
 
 `{path}` is the file or folder being opened. Commands with `"terminal": true`
@@ -174,7 +174,7 @@ until Qreep reloads.
 | hold `Ctrl` or `Alt` | show the shortcuts that use it |
 | `Enter` | run the highlighted button (the editor, unless you tabbed) |
 | double click | open in the project's editor |
-| `Shift+Enter` | cockpit (falls back to the editor) |
+| `Ctrl+Enter` | full-screen page, or back to a window; remembered |
 | `Ctrl+E` | open in the other editor |
 | `Ctrl+O` | file manager |
 | `Ctrl+T` | terminal in the project folder |
@@ -209,6 +209,8 @@ mime type for files without one -> option id); delete a line to forget it.
 `1`–`9` or `↑↓` + `Enter` pick, `Esc` cancels. Copy path keeps Places open;
 everything else closes it.
 
+The cockpit has no key of its own: `Tab` to its button, then `Enter`.
+
 ## IPC
 
 ```bash
@@ -216,6 +218,7 @@ quickshell -c qreep ipc call qreep-places toggle
 quickshell -c qreep ipc call qreep-places showMe
 quickshell -c qreep ipc call qreep-places hideMe
 quickshell -c qreep ipc call qreep-places refresh
+quickshell -c qreep ipc call qreep-places toggleMode   # window <-> page, remembered as places.mode
 quickshell -c qreep ipc call qreep-places showWith acme   # open with the filter typed
 quickshell -c qreep ipc call qreep-places showProject acme   # open with that project selected
 quickshell -c qreep ipc call qreep-places state
@@ -234,7 +237,9 @@ block, matched like kitty does) show a red name and `prod` in both.
 
 * `Places.qml` - controller: IPC, open state, service, lazy panel on the focused monitor.
 * `PlacesService.qml` - config, summaries, details, README watching, launching.
-* `PlacesPanel.qml` - the window (a normal Hyprland floating window, title `Qreep Places`), search, list, keys.
+* `PlacesBody.qml` - search, list, choosers, keys; the same in the window and on the page.
+* `PlacesWindow.qml` - a normal Hyprland window, title `Qreep Places`.
+* `PlacesPanel.qml` - the full-screen page, layer `qreep-places`.
 * `PlacesProjectRow.qml` - one list row with its group header.
 * `PlacesDetail.qml` - the right pane: layout, keyboard focus, find on page.
 * `PlacesTop.qml` - name, numbers, the year and the quest.

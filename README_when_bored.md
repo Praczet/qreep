@@ -271,8 +271,8 @@ hl.layer_rule({
 
 ## Hyprland window rules
 
-Not everything is a layer. Places, Prism, Wallpaper, Displays and the Wi-Fi manager are
-`FloatingWindow`s, and so are QyUI, Q-Hablo, Triage and City in window mode (`Ctrl+Enter`):
+Not everything is a layer. Prism, Wallpaper, Displays and the Wi-Fi manager are
+`FloatingWindow`s, and so are Places, QyUI, Q-Hablo, Triage and City in window mode (`Ctrl+Enter`):
 normal Hyprland windows you can move, resize, and send to another workspace.
 Hyprland tiles them by default, which is a choice it makes without asking.
 
@@ -284,7 +284,7 @@ loads works). The match is the window title, which each panel sets:
 | --- | --- |
 | `Qreep Displays` | Displays |
 | `Qreep Hablo` | Q-Hablo, in window mode |
-| `Qreep Places` | Places |
+| `Qreep Places` | Places, in window mode |
 | `Qreep Prism` | Prism |
 | `Qreep QyUI` | QyUI, in window mode |
 | `Qreep Wallpaper` | Wallpaper |

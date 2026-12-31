@@ -196,7 +196,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/notification/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/orbit/README.md` | `7765957` | `2026-11-06` |
 | `modules/osd/README.md` | `30f81dd` | `2026-12-21` |
-| `modules/places/README.md` | `406556a` | `2026-12-21` |
+| `modules/places/README.md` | `ec62c22` | `2026-12-31` |
 | `modules/polkit/README.md` | `63f3bf5` | `2026-07-15` |
 | `modules/prism/README.md` | `fcd38ff` | `2026-10-19` |
 | `modules/qyui/README.md` | `52fcacb` | `2026-11-04` |
