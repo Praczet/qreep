@@ -25,7 +25,18 @@ Rectangle {
     signal opened
 
     radius: rt.radius
-    color: rt.cardColor
+    // Glass: a breath of light from above, clearer towards the bottom.
+    gradient: Gradient {
+        GradientStop {
+            position: 0
+            color: rootResumeCard.rt.glassTopColor
+        }
+
+        GradientStop {
+            position: 1
+            color: rootResumeCard.rt.glassBottomColor
+        }
+    }
     border.width: 1
     border.color: selected ? rt.selectedBorderColor : rt.borderColor
 

@@ -23,12 +23,13 @@ QtObject {
     readonly property int bodyPixelSize: 13
     readonly property int metaPixelSize: 12
 
-    // Cards more than 50% opaque, for the qreep-blurred- Hyprland rule. The page stands
-    // on the blurred wallpaper under this scrim.
-    readonly property color cardColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.82)
+    // Cards of glass. They can be this clear because the page brings its own blurred
+    // wallpaper and scrim, which cover the layer; Hyprland's blur has nothing to do here.
+    readonly property color glassTopColor: Qt.alpha(Qt.tint(qreep.surface, Qt.alpha(qreep.on_surface, 0.16)), 0.42)
+    readonly property color glassBottomColor: Qt.alpha(qreep.surface, 0.22)
     readonly property color scrimColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, 0.62)
     readonly property color threadColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.3)
-    readonly property color borderColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.12)
+    readonly property color borderColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.18)
     readonly property color selectedBorderColor: qreep.primary
     readonly property color textColor: qreep.on_surface
     readonly property color dimColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.68)
