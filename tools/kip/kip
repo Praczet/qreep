@@ -12,11 +12,13 @@ Examples:
   kip try "qsv: process CSV" --example "qsv stats file.csv"
   kip idea "Mox could read my shortcuts"
   kip todo "renew the domain"
+  kip todo "renew the domain" --on monday
   kip "qsv: process CSV" --dry-run
-  kip list --kind try
+  kip list todo
   kip list --json
 """
 import argparse
+from datetime import date, datetime, timedelta
 import hashlib
 import json
 import os
@@ -29,6 +31,7 @@ import urllib.parse
 
 TAGS = {"add": "#kip", "try": "#kip/try", "idea": "#kip/idea"}  # todo has its own marker
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 LSQ_TIMEOUT_SECONDS = 10
 HYPRCTL_TIMEOUT_SECONDS = 3
 ITEM_KINDS = ("todo", "note", "try", "idea", "shortcut", "tip")
@@ -36,6 +39,10 @@ ITEM_KINDS = ("todo", "note", "try", "idea", "shortcut", "tip")
 MODIFIERS = ((64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift"), (2, "Caps"), (16, "Mod2"), (32, "Mod3"), (128, "Mod5"))
 # Logseq's own task marker, with its optional [#A] priority.
 TODO_MARKER = re.compile(r"^TODO(?:\s+\[#[A-Z]\])?\s+(?=\S)")
+# Logseq's day for a task, on a line under it: SCHEDULED: <2027-01-04 Mon 09:00 .+1w>
+TASK_DATE = re.compile(r"\b(SCHEDULED|DEADLINE):\s*<(\d{4}-\d{2}-\d{2})(?:[^>\d]*\s(\d{1,2}:\d{2}))?[^>]*>")
+# [words](target), or the bare path of a Markdown file.
+TASK_LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)|(?<!\S)([~/]\S*\.md)(?!\S)")
 KIP_TAG = re.compile(r"(?:^|\s)#kip(?:/([\w-]+))?(?=\s|$)")
 
 
@@ -52,7 +59,33 @@ def single_line(value, label):
     return text
 
 
-def build_block(words, command="add", example=None):
+def parse_day(value, now):
+    """"monday", "tomorrow 09:00" or "2027-01-04" -> what Logseq writes between < and >."""
+    word, _, clock = value.strip().lower().partition(" ")
+    today = now.date()
+    if word in ("today", "tomorrow"):
+        day = today + timedelta(days=word == "tomorrow")
+    elif len(word) >= 3 and any(name.startswith(word) for name in WEEKDAYS):
+        index = next(index for index, name in enumerate(WEEKDAYS) if name.startswith(word))
+        # The next one. On a Monday, "monday" is in a week; today has its own word.
+        day = today + timedelta(days=(index - today.weekday() - 1) % 7 + 1)
+    else:
+        try:
+            day = date.fromisoformat(word)
+        except ValueError:
+            raise KipError(f'"{value}" is not a day. Use today, tomorrow, monday or 2027-01-04, with a time if you like: "monday 09:00".') from None
+    if day < today:
+        raise KipError(f"{day} has passed.")
+    text = f"{day} {WEEKDAYS[day.weekday()][:3].capitalize()}"
+    if clock.strip():
+        try:
+            text += datetime.strptime(clock.strip(), "%H:%M").strftime(" %H:%M")
+        except ValueError:
+            raise KipError(f'"{clock.strip()}" is not a time. Use 09:00.') from None
+    return text
+
+
+def build_block(words, command="add", example=None, on=None):
     # A leading "- " would nest a bullet inside the bullet lsq already writes.
     text = re.sub(r"^-(\s+|$)", "", single_line(" ".join(words), "The note"))
     if not text:
@@ -63,6 +96,8 @@ def build_block(words, command="add", example=None):
     # A real Logseq task, so it behaves like any other TODO there and needs no tag.
     if command == "todo":
         lines = [f"TODO {TODO_MARKER.sub('', text)}"]
+        if on is not None:
+            lines.append(f"  SCHEDULED: <{parse_day(on, datetime.now())}>")
         if example is not None:
             lines.append(f"  example:: {single_line(example, 'The example')}")
         return "\n".join(lines)
@@ -145,8 +180,10 @@ def logseq_page_name(folder, path, content):
     if folder == "journals" and journal:
         year, month, day = (int(part) for part in journal.groups())
         if 1 <= month <= 12:
-            # Logseq's default journal title format, "MMM do, yyyy".
-            return f"{MONTHS[month - 1]} {ordinal(day)}, {year}"
+            try:
+                return journal_title(date(year, month, day))
+            except ValueError:
+                pass  # a file named after the 31st of February
     title = re.search(r"^title::\s*(.+?)\s*$", content.split("\n- ")[0], re.M)
     if title:
         return title.group(1)
@@ -175,6 +212,46 @@ def logseq_graph():
     return Path(os.path.expandvars(match.group(1))).expanduser() if match else Path("~/Notes/Logseq").expanduser()
 
 
+def task_dates(line):
+    """{"scheduled": "2027-01-04T09:00"} from a line under a task; no time, no T."""
+    found = {}
+    for name, day, clock in TASK_DATE.findall(line):
+        value = f"{day}T{clock.zfill(5)}" if clock else day
+        try:
+            datetime.fromisoformat(value)
+        except ValueError:
+            continue  # the 31st of February: somebody's typo, not a date
+        found[name.lower()] = value
+    return found
+
+
+def journal_title(day):
+    """Logseq's default journal title, "MMM do, yyyy"."""
+    return f"{MONTHS[day.month - 1]} {ordinal(day.day)}, {day.year}"
+
+
+def understand_task(full, dates):
+    """What a task says, without Logseq's syntax, and what it links to.
+
+    A day that is already its SCHEDULED or DEADLINE is not said twice."""
+    links = []
+
+    def link(match):
+        label, target, bare = match.groups()
+        target = target or bare
+        place = urllib.parse.unquote(target.removeprefix("file://")) if target.startswith("file://") else target
+        path = str(Path(place).expanduser()) if place.startswith(("/", "~/")) else ""
+        label = label or Path(bare).name
+        links.append({"label": label, "target": target, "path": path if path and Path(path).exists() else ""})
+        return label
+
+    text = TASK_LINK.sub(link, full)
+    for value in dates.values():
+        text = text.replace(f"[[{journal_title(date.fromisoformat(value[:10]))}]]", " ")
+    text = " ".join(re.sub(r"\[\[(.+?)\]\]", r"\1", text).split())
+    return text or full, links
+
+
 def parse_notes(content, reference, url=""):
     items = []
     fenced = False
@@ -195,16 +272,23 @@ def parse_notes(content, reference, url=""):
         full = " ".join(KIP_TAG.sub(" ", TODO_MARKER.sub("", content)).split())
         if not full:
             continue
-        title, separator, text = full.partition(": ")
         example = ""
+        dates = {}
         for following in lines[index + 1:]:
             if re.match(r"^\s*-\s", following):
                 break
+            if is_todo:
+                dates.update(task_dates(following))
             prop = re.match(r"^\s+example::\s*(.*)$", following)
-            if prop:
+            if prop and not example:
                 example = prop.group(1).strip()
-                break
-        items.append(make_item(stable_id("logseq", full), kind, title, text if separator else "", example, "logseq", reference, url))
+        # The id comes from the words as written, so understanding more never makes a new item.
+        said, links = understand_task(full, dates) if is_todo else (full, [])
+        title, separator, text = said.partition(": ")
+        item = make_item(stable_id("logseq", full), kind, title, text if separator else "", example, "logseq", reference, url)
+        if is_todo:
+            item.update({"scheduled": dates.get("scheduled", ""), "deadline": dates.get("deadline", ""), "links": links})
+        items.append(item)
     return items
 
 
@@ -295,8 +379,9 @@ def collect_items():
 
 def command_list(args):
     document = collect_items()
-    if args.kind:
-        document["items"] = [item for item in document["items"] if item["kind"] == args.kind]
+    kind = args.only or args.kind
+    if kind:
+        document["items"] = [item for item in document["items"] if item["kind"] == kind]
     if args.json:
         print(json.dumps(document, ensure_ascii=False))
         return 0
@@ -307,7 +392,8 @@ def command_list(args):
         print(f"{kind} ({len(items)})")
         for item in items:
             detail = f": {item['text']}" if item["text"] else ""
-            print(f"  {item['title']}{detail}")
+            dates = "".join(f" ({word} {item[field].replace('T', ' ')})" for word, field in (("on", "scheduled"), ("by", "deadline")) if item.get(field))
+            print(f"  {item['title']}{detail}{dates}")
             if item["example"]:
                 print(f"      {item['example']}")
     for source in document["sources"]:
@@ -331,9 +417,13 @@ def build_parser():
         command = commands.add_parser(name, help=description)
         command.add_argument("note", nargs="+", help='What it is and what it is for: "qsv: process CSV".')
         command.add_argument("--example", help="One example worth seeing again.")
+        if name == "todo":
+            command.add_argument("--on", metavar="DAY", help='When to start: today, tomorrow, monday, 2027-01-04, or "monday 09:00".')
         command.add_argument("--dry-run", action="store_true", help="Print the block without saving it.")
     listing = commands.add_parser("list", help="Show what Kip knows: notes, Hyprland binds and zsh tips.")
-    listing.add_argument("--kind", choices=ITEM_KINDS, help="Show only one kind.")
+    which = listing.add_mutually_exclusive_group()
+    which.add_argument("only", nargs="?", choices=ITEM_KINDS, help="Show only one kind.")
+    which.add_argument("--kind", choices=ITEM_KINDS, help="The same, as an option.")
     listing.add_argument("--json", action="store_true", help="Print the kip-items-v1 document.")
     return parser
 
@@ -350,7 +440,7 @@ def main(argv=None):
     if args.command == "list":
         return command_list(args)
     try:
-        block = build_block(args.note, args.command, args.example)
+        block = build_block(args.note, args.command, args.example, getattr(args, "on", None))
         if args.dry_run:
             print(f"- {block}")
             return 0

@@ -636,7 +636,7 @@ None of these talk to the model or the network.
 - **`/kip`** runs `tools/kip/kip` with an argv, never a shell. `kip` owns the tags
   and the journal; the preview only shows what it will write. The panel stays open
   until `kip` confirms, so a failed save shows its reason. Everything after
-  `--example` is literal. `/kip list` shows your own notes unless you name a kind.
+  `--example` is literal, and a todo can end in `--on monday`. `/kip list` shows your own notes unless you name a kind.
 - **`/timer`** plans against the Qreep timer service (`shell.qml` passes
   `timer.service` in) using its own `parseDuration`/`parseFinishAt`, so KIP
   accepts exactly what the bar does. The preview says what will happen and

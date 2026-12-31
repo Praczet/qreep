@@ -49,6 +49,15 @@ TestCase {
         verify(planned.preview.indexOf("  example:: " + example) >= 0);
     }
 
+    function test_todo_on_a_day() {
+        const planned = keep.plan("todo renew it --on monday 09:00 --example x");
+        compare(planned.args, ["todo", "--example=x", "--on=monday 09:00", "--", "renew it"]);
+        verify(planned.preview.indexOf("SCHEDULED: monday 09:00") >= 0);
+        compare(keep.plan("todo write about --on switches later").args, ["todo", "--", "write about --on switches later"]);
+        compare(keep.plan("try x --on monday").text, "x --on monday");
+        verify(!keep.plan("todo --on monday").valid);
+    }
+
     function test_example_equals_form_and_word_inside_text() {
         compare(keep.plan("a --example=b c").example, "b c");
         compare(keep.plan("about--example words").example, "");

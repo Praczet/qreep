@@ -191,7 +191,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/expose/README.md` | `a627541` | `2026-12-21` |
 | `modules/fastpassword/README.md` | `ebceb11` | `2026-12-29` |
 | `modules/focus/README.md` | `0c55a71` | `2026-12-21` |
-| `modules/kip/README.md` | `0c55a71` | `2026-12-21` |
+| `modules/kip/README.md` | `ec62c22` | `2026-12-31` |
 | `modules/nightlight/README.md` | `7a3d9b3` | `2026-11-06` |
 | `modules/notification/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/orbit/README.md` | `7765957` | `2026-11-06` |
@@ -210,7 +210,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/wallpaper/README.md` | `b5b9bda` | `2026-10-19` |
 | `tools/attention/README.md` | `0c55a71` | `2026-12-21` |
 | `tools/jarvis/README.md` | `4481015` | `2026-10-15` |
-| `tools/kip/README.md` | `d9a9762` | `2026-11-02` |
+| `tools/kip/README.md` | `ec62c22` | `2026-12-31` |
 
 ## Quickshell / QML rules
 

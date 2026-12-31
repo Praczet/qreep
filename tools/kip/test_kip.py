@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Run with: python3 tools/kip/test_kip.py"""
+from datetime import datetime
+import importlib.machinery
+import importlib.util
 import json
 import os
 import shutil
@@ -10,6 +13,28 @@ import unittest
 from pathlib import Path
 
 KIP = Path(__file__).with_name("kip")
+
+
+def load_kip():
+    sys.dont_write_bytecode = True
+    loader = importlib.machinery.SourceFileLoader("kip", str(KIP))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("kip", loader))
+    loader.exec_module(module)
+    return module
+
+
+class KipDayTests(unittest.TestCase):
+    def test_days(self):
+        kip = load_kip()
+        thursday = datetime(2026, 12, 31, 12, 0)
+        cases = {"today": "2026-12-31 Thu", "tomorrow": "2027-01-01 Fri", "monday": "2027-01-04 Mon", "Mon 9:00": "2027-01-04 Mon 09:00",
+                 "thursday": "2027-01-07 Thu", "2027-01-04": "2027-01-04 Mon"}
+        for given, expected in cases.items():
+            with self.subTest(given):
+                self.assertEqual(kip.parse_day(given, thursday), expected)
+        for wrong in ("2026-12-30", "someday", "monday 25:00", "2027-02-31", ""):
+            with self.subTest(wrong), self.assertRaises(kip.KipError):
+                kip.parse_day(wrong, thursday)
 
 
 class KipAddTests(unittest.TestCase):
@@ -71,6 +96,13 @@ class KipAddTests(unittest.TestCase):
             self.run_kip("todo", "renew", "--example", "x y", "--dry-run").stdout,
             "- TODO renew\n  example:: x y\n",
         )
+
+    def test_todo_on_a_day(self):
+        result = self.run_kip("todo", "renew", "--on", "2099-01-05", "--example", "x", "--dry-run")
+        self.assertEqual(result.stdout, "- TODO renew\n  SCHEDULED: <2099-01-05 Mon>\n  example:: x\n")
+        self.assertEqual(self.run_kip("todo", "renew", "--on", "someday").returncode, 1)
+        self.assertEqual(self.run_kip("try", "renew", "--on", "monday").returncode, 2)
+        self.assertEqual(self.journal(), "")
 
     def test_todo_needs_text(self):
         self.assertEqual(self.run_kip("todo").returncode, 2)
@@ -336,6 +368,43 @@ class KipListTests(unittest.TestCase):
             [("renew", "the domain"), ("call the bank", ""), ("tagged thing", ""), ("from a page", "")],
         )
         self.assertEqual(items[3]["source"]["reference"], "pages/work.md")
+
+    def test_todo_dates(self):
+        (self.graph / "journals" / "a.md").write_text(
+            "- TODO a\n  SCHEDULED: <2027-01-04 Mon>\n  example:: x\n"
+            "- TODO b\n  example:: y\n  DEADLINE: <2027-01-05 Tue 9:30 .+1w>\n"
+            "- TODO c\n  SCHEDULED: <2027-02-31 Wed>\n"
+            "- TODO d\n\t- child\n\t  SCHEDULED: <2027-01-04 Mon>\n"
+            "- TODO e\n  SCHEDULED: <2027-01-04 Mon .+1w>\n"
+        )
+        items = self.listing("todo")["items"]
+        self.assertEqual([(i["title"], i["scheduled"], i["deadline"], i["example"]) for i in items],
+                         [("a", "2027-01-04", "", "x"), ("b", "", "2027-01-05T09:30", "y"), ("c", "", "", ""), ("d", "", "", ""), ("e", "2027-01-04", "", "")])
+
+    def test_todo_is_understood(self):
+        real = self.base / "my tasks.md"
+        real.touch()
+        target = f"file://{self.base}/my%20tasks.md"
+        (self.graph / "journals" / "a.md").write_text(
+            f"- TODO EOS: start [ten tasks]({target}) [[Jan 4th, 2027]]\n  SCHEDULED: <2027-01-04 Mon>\n"
+            f"- TODO read {self.base}/gone.md by [[Jan 5th, 2027]]\n"
+            "- TODO [[Paladin of Souls]]\n- TODO see [site](https://a.b/c)\n- see [site](https://a.b/c) [[x]] #kip\n"
+        )
+        items = self.listing()["items"]
+        self.assertEqual([(i["title"], i["text"]) for i in items],
+                         [("EOS", "start ten tasks"), ("read gone.md by Jan 5th, 2027", ""), ("Paladin of Souls", ""), ("see site", ""), ("see [site](https://a.b/c) [[x]]", "")])
+        self.assertEqual(items[0]["links"], [{"label": "ten tasks", "target": target, "path": str(real)}])
+        self.assertEqual([link["path"] for link in items[1]["links"] + items[3]["links"]], ["", ""])
+        self.assertNotIn("links", items[4])
+        raw = f"EOS: start [ten tasks]({target}) [[Jan 4th, 2027]]"
+        self.assertEqual(items[0]["id"], load_kip().stable_id("logseq", raw))
+
+    def test_the_kind_can_be_a_plain_word(self):
+        (self.graph / "journals" / "a.md").write_text("- a thing #kip\n- TODO b thing\n")
+        self.assertEqual([i["title"] for i in self.listing("todo")["items"]], ["b thing"])
+        self.assertEqual(self.listing("todo"), self.listing("--kind", "todo"))
+        result = subprocess.run([str(KIP), "list", "todo", "--json"], capture_output=True, text=True, env={**os.environ, **self.env})
+        self.assertEqual(json.loads(result.stdout), self.listing("todo"))
 
     def test_todo_in_a_code_block_is_not_a_task(self):
         (self.graph / "pages" / "a.md").write_text("- ```md\n  - TODO example\n  ```\n")

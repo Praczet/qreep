@@ -9,6 +9,7 @@ the next topic eats it. KIP owns the data; Mox will only display it.
 | `kip try "text"` | Try this later | `#kip/try` |
 | `kip idea "text"` | Worth thinking about | `#kip/idea` |
 | `kip todo "text"` | Something to do | `TODO`, no tag |
+| `kip todo "text" --on monday` | Something to start on that day | `TODO` with `SCHEDULED` |
 
 ```bash
 install -m 0755 tools/kip/kip ~/.local/bin/kip
@@ -40,6 +41,14 @@ or `$`, because zsh gets to them first.
 including your queries. Mark it `DONE` in Logseq and it leaves the list. Only
 `TODO` is listed, not `DOING` or `WAITING`.
 
+`--on` takes `today`, `tomorrow`, a weekday (the next one), or `2027-01-04`, with a
+time if you want one: `--on "monday 09:00"`. Lists show the day, and JSON todos carry
+`scheduled` and `deadline` (`2027-01-04` or `2027-01-04T09:00`, empty without one), also
+for dates set in Logseq itself. A todo is given in plain words: `[[brackets]]` and link
+targets are taken out of the text, a day it is already scheduled for is not repeated, and
+what it links to stands in `links` (`label`, `target`, and `path` when that file exists). Qreep's "Where was I?" keeps the task back until its day
+and notifies you then; Logseq never does. A repeat such as `.+1w` is left to Logseq.
+
 The first word matters: `kip idea for dinner` saves "for dinner" as an idea. For
 plain text that starts with `add`, `try`, `idea`, `todo` or `list`, write
 `kip add "idea for dinner"`.
@@ -59,8 +68,8 @@ In the launcher, `/kip` does the same without a terminal. Everything after
 
 ```bash
 kip list              # everything
-kip list --kind todo  # todo, note, try, idea, shortcut or tip
-kip list --json       # the kip-items-v1 document Mox reads
+kip list todo         # or note, try, idea, shortcut, tip; --kind todo is the same
+kip list --json       # the kip-items-v1 document Mox reads; also `kip list todo --json`
 ```
 
 Kip reads three places and never writes to any of them:

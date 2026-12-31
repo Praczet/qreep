@@ -7,6 +7,7 @@ import QtQuick
 //   /kip try qsv: process CSV          try it later
 //   /kip idea Mox reads my shortcuts   think about it
 //   /kip todo renew the domain         a plain Logseq TODO
+//   /kip todo renew --on monday 09:00  the same, scheduled; --on goes after the text
 //   /kip qsv --example qsv stats a.csv everything after --example is literal
 //   /kip list [todo|note|try|idea|shortcut|tip]
 QtObject {
@@ -59,7 +60,11 @@ QtObject {
 
     function planSave(command, rest) {
         const split = /(?:^|\s)--example(?:=|\s+)/.exec(rest);
-        const text = (split ? rest.slice(0, split.index) : rest).trim();
+        const said = (split ? rest.slice(0, split.index) : rest).trim();
+        // Only a todo has a day, and only at the end. kip knows which days exist.
+        const dated = command === "todo" ? /(?:^|\s)--on(?:=|\s+)(\S+(?:\s+\d{1,2}:\d{2})?)$/.exec(said) : null;
+        const on = dated ? dated[1] : "";
+        const text = dated ? said.slice(0, dated.index).trim() : said;
         const example = split ? rest.slice(split.index + split[0].length).trim() : "";
         const spec = saveCommands[command];
 
@@ -71,6 +76,8 @@ QtObject {
         // One argv item each, and -- keeps a note starting with a dash from reading as a flag.
         if (example.length > 0)
             args.push("--example=" + example);
+        if (on.length > 0)
+            args.push("--on=" + on);
         args.push("--", text);
 
         return result("save", true, {
@@ -79,6 +86,7 @@ QtObject {
             text: text,
             example: example,
             preview: "## " + spec.label + "\n\n```\n- " + (command === "todo" ? "TODO " + text.replace(/^TODO\s+/, "") : text + " " + spec.tag)
+                + (on.length > 0 ? "\n  SCHEDULED: " + on : "")
                 + (example.length > 0 ? "\n  example:: " + example : "")
                 + "\n```\n\nEnter saves this to today's journal."
         });
@@ -124,7 +132,8 @@ QtObject {
     function line(item) {
         const text = item.text ? ": " + item.text : "";
         const example = item.example ? "\n  - `" + item.example + "`" : "";
-        return "- **" + item.title + "**" + text + example;
+        const dates = (item.scheduled ? " · on " + item.scheduled.replace("T", " ") : "") + (item.deadline ? " · by " + item.deadline.replace("T", " ") : "");
+        return "- **" + item.title + "**" + text + dates + example;
     }
 
     function helpMarkdown() {
@@ -133,6 +142,7 @@ QtObject {
             + "- `/kip try qsv: process CSV` try it later\n"
             + "- `/kip idea Mox reads my shortcuts` think about it\n"
             + "- `/kip todo renew the domain` a plain Logseq TODO\n"
+            + "- `/kip todo renew the domain --on monday` the same, for that day\n"
             + "- `/kip qsv: tables --example qsv table a.csv` everything after `--example` is literal\n"
             + "- `/kip list` or `/kip list try` see what is there\n\n"
             + "Plain text that starts with `try`, `idea`, `todo` or `list` needs `/kip add` in front.";
