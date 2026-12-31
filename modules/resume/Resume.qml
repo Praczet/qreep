@@ -20,6 +20,8 @@ Scope {
     property var targetScreen: null
     property var projects: []
     property var errors: []
+    // At work only work projects are shown; resume.py decides, by the monitor profile.
+    property bool atWork: false
     property string problem: ""
     property bool loaded: false
     property real now: Date.now() / 1000
@@ -68,7 +70,7 @@ Scope {
         }
 
         function state(): string {
-            return "open=" + rootResume.open + " greeting=" + rootResume.greeting + " projects=" + rootResume.projects.map(project => project.id).join(",") + (rootResume.problem.length > 0 ? " problem=" + rootResume.problem : "");
+            return "open=" + rootResume.open + " greeting=" + rootResume.greeting + " atWork=" + rootResume.atWork + " projects=" + rootResume.projects.map(project => project.id).join(",") + (rootResume.problem.length > 0 ? " problem=" + rootResume.problem : "");
         }
     }
 
@@ -114,6 +116,7 @@ Scope {
                 const answer = JSON.parse(readerOutput.text);
                 rootResume.projects = answer.projects;
                 rootResume.errors = answer.errors;
+                rootResume.atWork = answer.atWork;
                 rootResume.problem = "";
             } catch (failure) {
                 rootResume.problem = failure.message || "tools/resume/resume.py failed";

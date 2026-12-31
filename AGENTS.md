@@ -155,7 +155,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `docs/archive/README.md` | `865c8af` | `2026-10-23` |
 | `docs/bar-ownership-map.md` | `7765957` | `2026-11-06` |
 | `docs/feature-design-notes.md` | `30f81dd` | `2026-12-21` |
-| `docs/module-map.md` | `406556a` | `2026-12-21` |
+| `docs/module-map.md` | `ec62c22` | `2026-12-31` |
 | `modules/record/README.md` | `0a0d60d` | `2026-11-06` |
 | `modules/awake/README.md` | `7765957` | `2026-11-06` |
 | `modules/aegis/README.md` | `1a769ca` | `2026-07-08` |

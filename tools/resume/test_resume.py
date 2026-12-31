@@ -26,6 +26,28 @@ class ResumeTest(unittest.TestCase):
         self.assertEqual(resume.current_quest({"quests": quests}), {"title": "New", "step": "c", "status": "active"})
         self.assertIsNone(resume.current_quest(None))
 
+    def test_at_work_only_the_work_group_counts(self):
+        with tempfile.TemporaryDirectory() as home:
+            for name in ("job", "hobby"):
+                path = Path(home) / name
+                path.mkdir()
+                subprocess.run(["git", "-C", str(path), "init", "-qb", "main"], check=True)
+                (path / "a.txt").touch()
+            config = Path(home) / ".config/qreep/places.json"
+            config.parent.mkdir(parents=True)
+            config.write_text(json.dumps({"groups": [{"name": group, "projects": [{"name": name, "path": f"~/{name}"}]} for group, name in (("Work", "job"), ("Personal", "hobby"))]}))
+            env = {**os.environ, "HOME": home, "XDG_RUNTIME_DIR": home}
+
+            def answer(classes):
+                (Path(home) / "hypr-monitor-profile-qreep.json").write_text(json.dumps({"classes": classes}))
+                done = subprocess.run([sys.executable, str(Path(__file__).with_name("resume.py"))], capture_output=True, text=True, env=env, check=True)
+                return json.loads(done.stdout)
+
+            office = answer(["work", "lid"])
+            self.assertEqual((office["atWork"], [item["name"] for item in office["projects"]]), (True, ["job"]))
+            house = answer(["home"])
+            self.assertEqual((house["atWork"], {item["name"] for item in house["projects"]}), (False, {"job", "hobby"}))
+
     def test_latest_work_first_and_theme_files_do_not_count(self):
         with tempfile.TemporaryDirectory() as home:
             def project(name, committed):

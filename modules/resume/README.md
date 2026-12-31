@@ -6,6 +6,10 @@ three projects you touched last, side by side on a thread that runs back in time
 uncommitted files, unpushed commits, your last commit. Errors that Qreep has a
 report for stand on top.
 
+At work only the projects of the `Work` group in `places.json` are shown. "At work" means
+Hyprland's monitor profile is `work` or `work-lid`, so the office monitor decides, not the
+clock. The laptop alone counts as not at work.
+
 ## Use
 
 **Where was I?** in KIP's Qreep list, or:
@@ -40,6 +44,7 @@ Qreep does not watch the lock itself. Adam's `~/.config/hypr/scripts/lock.sh` ru
 | last touched | your newest commit, or the newest file with uncommitted changes |
 | quest | the project's QuestLog: the active quest updated last, and its current step |
 | Claude | `sessions/*.json` in `~/.claude` and `~/.claude-private`: name and state, not the conversation |
+| at work | `$XDG_RUNTIME_DIR/hypr-monitor-profile-qreep.json`, written by `hypr/modules/monitors.lua` |
 | errors | `$XDG_RUNTIME_DIR/qreep/attention/` |
 
 Nothing records what you do, so there is nothing to leak or clean up. The price:

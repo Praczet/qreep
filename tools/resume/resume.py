@@ -4,6 +4,8 @@
 Description: Reads git, QuestLogs, Claude session states and error reports. Writes nothing.
 Usage: resume.py [--limit 3]
 
+At work (Hyprland's monitor profile says so) only the projects of the "Work" group count.
+
 "Latest" is your newest commit or the newest file with uncommitted changes,
 whichever is later. Nobody records what you do; the files already know.
 """
@@ -21,6 +23,7 @@ SESSION_DIRS = ("~/.claude/sessions", "~/.claude-private/sessions")
 # Rewritten by the wallpaper, not by you.
 GENERATED = ("UnclaimedBloom*", "matugen.*")
 SHOWN_FILES = 4
+WORK_GROUP = "work"
 
 
 def read_json(path):
@@ -121,6 +124,16 @@ def describe(project, sessions):
     }
 
 
+def runtime_dir():
+    return Path(os.environ.get("XDG_RUNTIME_DIR", "/nonexistent"))
+
+
+def at_work():
+    """hypr/modules/monitors.lua knows the office by its monitor and writes that down."""
+    profile = read_json(runtime_dir() / "hypr-monitor-profile-qreep.json")
+    return isinstance(profile, dict) and "work" in (profile.get("classes") or [])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--limit", type=int, default=3)
@@ -129,15 +142,17 @@ def main():
     if not config:
         print("Could not read ~/.config/qreep/places.json", file=sys.stderr)
         return 1
+    working = at_work()
     projects = [project for group in config.get("groups", []) if group.get("enabled", True)
+                and (not working or group.get("name", "").strip().lower() == WORK_GROUP)
                 for project in group.get("projects", []) if project.get("enabled", True)]
     sessions = claude_sessions()
     with ThreadPoolExecutor(4) as pool:
         found = [item for item in pool.map(lambda project: describe(project, sessions), projects) if item and item["at"]]
     found.sort(key=lambda item: -item["at"])
-    reports = (read_json(path) for path in (Path(os.environ.get("XDG_RUNTIME_DIR", "/nonexistent")) / "qreep/attention").glob("*.json"))
+    reports = (read_json(path) for path in (runtime_dir() / "qreep/attention").glob("*.json"))
     errors = [{"title": report.get("title", ""), "message": report.get("message", "")} for report in reports if report and report.get("level") == "error"]
-    print(json.dumps({"projects": found[:args.limit], "errors": errors}))
+    print(json.dumps({"atWork": working, "projects": found[:args.limit], "errors": errors}))
     return 0
 
 

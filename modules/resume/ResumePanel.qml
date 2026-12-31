@@ -187,7 +187,7 @@ PanelWindow {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: text.length > 0
-            text: rootResumePanel.controller.problem.length > 0 ? rootResumePanel.controller.problem : rootResumePanel.projects.length === 0 ? "No git project in ~/.config/qreep/places.json has work of yours in it." : ""
+            text: rootResumePanel.controller.problem.length > 0 ? rootResumePanel.controller.problem : rootResumePanel.projects.length === 0 ? (rootResumePanel.controller.atWork ? "You are at work, and no git project in the Work group of ~/.config/qreep/places.json has work of yours in it." : "No git project in ~/.config/qreep/places.json has work of yours in it.") : ""
             textFormat: Text.PlainText
             color: rootResumePanel.rt.errorColor
             font.pixelSize: rootResumePanel.rt.bodyPixelSize
@@ -272,7 +272,7 @@ PanelWindow {
         if (greeting && controller.awaySeconds >= 60)
             return "away " + wording.duration(controller.awaySeconds) + ". You were here:";
         if (projects.length > 0)
-            return "last here " + wording.ago(controller.now - projects[0].at);
+            return (controller.atWork ? "at work, " : "") + "last here " + wording.ago(controller.now - projects[0].at);
         return "";
     }
 
