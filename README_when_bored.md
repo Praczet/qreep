@@ -123,7 +123,7 @@ Bar features under `modules/bar/features/`:
 | wayvibes | key and click sounds | `qreep-wayvibes` | [README](modules/bar/features/wayvibes/README.md) |
 | workspaces | Hyprland workspaces and client popup | — | [README](modules/bar/features/workspaces/README.md) |
 
-The `doctor` and `questlog` pills live with their modules.
+The `doctor`, `resume` and `questlog` pills live with their modules.
 
 Some dashboard blocks have their own READMEs under `modules/dashboard/features/`
 (clock, image, weather, wotd); the rest are in the dashboard README. The word-of-the-day pipeline is in
@@ -208,7 +208,7 @@ makes it full-size. Separate switches. Fewer surprise side effects, which is a
 lifestyle choice.
 
 Current known runtime pills are `clock`, `workspaces`, `mpris`, `timer`, `record`,
-`awake`, `dnd`, `doctor`, `questlog`, `upchecker`, `monitorprofile`, `nightlight`,
+`awake`, `dnd`, `doctor`, `resume`, `questlog`, `upchecker`, `monitorprofile`, `nightlight`,
 `thememode`, `borg`, `potato-fast`, `vitals`, `battery`, `network`, `language`,
 `wayvibes`, `volume`, and `tray`. Unknown pill IDs return
 an error instead of inventing state for `banana`, which is growth.

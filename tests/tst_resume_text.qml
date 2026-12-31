@@ -95,6 +95,11 @@ TestCase {
         compare(found.tone, data.tone);
     }
 
+    function test_due_summary() {
+        compare(resumeText.dueSummary([{ days: -2 }, { days: -1 }, { days: 0 }]), "2 late, 1 for today");
+        compare(resumeText.dueSummary([{ days: 0 }]), "1 for today");
+    }
+
     function test_nothing_to_say() {
         compare(resumeText.lines(project({}), 0).length, 0);
     }

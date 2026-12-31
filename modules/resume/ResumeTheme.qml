@@ -17,6 +17,10 @@ QtObject {
     // The notes on the line above them.
     readonly property int noteWidth: 270
     readonly property int noteLineHeight: 190
+    // The bar pill and its tooltip.
+    readonly property int strandWidth: 40
+    readonly property int strandHeight: 20
+    readonly property int tooltipWidth: 340
     // Arriving is a little show; leaving is quick. See components/QreepEntrance.qml.
     readonly property int enterDuration: 700
     readonly property int exitDuration: 600
@@ -42,6 +46,7 @@ QtObject {
     readonly property color accentColor: qreep.primary
     readonly property color waitingColor: qreep.warningColor
     readonly property color errorColor: qreep.error
+    readonly property color badgeTextColor: qreep.surface
 
     // Away this long, by the clock, and the card greets you.
     readonly property int awayMinutes: 45

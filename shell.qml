@@ -119,6 +119,7 @@ ShellRoot {
             doctorController: doctor
             backupController: backup
             questLogController: questLog
+            resumeController: resume
             cityController: city
             weatherSource: weather
             sensorsService: systemSensors
@@ -199,6 +200,8 @@ ShellRoot {
 
     // "Where was I?", on request or after a long break.
     ResumeModule.Resume {
+        id: resume
+
         theme: qreepTheme
         kipController: kip
         placesController: places

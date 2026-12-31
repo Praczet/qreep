@@ -52,6 +52,14 @@ QtObject {
         return item.days < 0 ? "since " + name : name + time;
     }
 
+    // "2 late, 1 for today"
+    function dueSummary(items) {
+        const late = items.filter(item => item.days < 0).length;
+        const today = items.length - late;
+
+        return [late > 0 ? late + " late" : "", today > 0 ? today + " for today" : ""].filter(part => part.length > 0).join(", ");
+    }
+
     // A todo from resume.py as { head, body, text, file, where, tone }; text is head and body in one line.
     // where is its own date, else the journal's day or the page's name.
     function todo(item, today) {
