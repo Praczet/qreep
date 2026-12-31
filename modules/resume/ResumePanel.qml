@@ -7,8 +7,8 @@ import "../../components" as Components
 
 // "Where was I?", in the journal's style: a heading, the projects you touched last as
 // cards side by side (newest on the left) on a thread that runs back in time, and a
-// line of keys. As a greeting it takes no keyboard and lets every click outside the
-// cards through; opened on purpose it dims the screen and takes the keys.
+// line of keys. A greeting is the same page with another heading: it covers the screen,
+// so it takes the keys too, or you would type into a window you cannot see.
 PanelWindow {
     id: rootResumePanel
 
@@ -31,19 +31,12 @@ PanelWindow {
     }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    // A greeting must not eat your clicks or keys; only the page's own pieces take the mouse.
-    // While it leaves, nothing does.
-    mask: !controller.open ? passThrough : greeting ? pageRegion : null
+    // While it leaves, it takes no clicks.
+    mask: controller.open ? null : passThrough
 
     WlrLayershell.namespace: "qreep-blurred-resume"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: greeting || !controller.open ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
-
-    Region {
-        id: pageRegion
-
-        item: page
-    }
+    WlrLayershell.keyboardFocus: controller.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     Region {
         id: passThrough
@@ -98,7 +91,7 @@ PanelWindow {
         onActivated: rootResumePanel.choose(rootResumePanel.selected)
     }
 
-    // Opened on purpose, the page stands on the blurred wallpaper like the other pages.
+    // The page stands on the blurred wallpaper like the other pages.
     FileView {
         id: wallpaperFile
 
@@ -111,7 +104,7 @@ PanelWindow {
         id: wallpaper
 
         anchors.fill: parent
-        source: !rootResumePanel.greeting && wallpaperFile.text().trim().length > 0 ? "file://" + wallpaperFile.text().trim() : ""
+        source: wallpaperFile.text().trim().length > 0 ? "file://" + wallpaperFile.text().trim() : ""
         cache: false
         sourceSize.width: 480
         fillMode: Image.PreserveAspectCrop
@@ -120,7 +113,6 @@ PanelWindow {
 
     MultiEffect {
         anchors.fill: parent
-        visible: !rootResumePanel.greeting
         source: wallpaper
         opacity: rootResumePanel.entrance.backdrop()
         blurEnabled: true
@@ -131,22 +123,7 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        visible: !rootResumePanel.greeting
         color: rootResumePanel.rt.scrimColor
-        opacity: rootResumePanel.entrance.backdrop()
-    }
-
-    // A greeting lets your clicks through to the screen, so it must not hide it: only a
-    // soft dark cloud behind the page, light enough that Hyprland does not blur it.
-    RectangularShadow {
-        visible: rootResumePanel.greeting
-        anchors.centerIn: page
-        width: page.width + 80
-        height: page.height + 60
-        radius: 60
-        blur: 90
-        spread: 10
-        color: rootResumePanel.rt.cloudColor
         opacity: rootResumePanel.entrance.backdrop()
     }
 
@@ -285,17 +262,9 @@ PanelWindow {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             opacity: rootResumePanel.entrance.shown(rootResumePanel.projects.length + 1)
-            text: rootResumePanel.greeting ? "Click a project to open it  ·  leaves by itself  ·  ✕" : "←→ project   Enter open in Places   Esc"
+            text: rootResumePanel.greeting ? "←→ project   Enter open in Places   Esc   ·   leaves by itself" : "←→ project   Enter open in Places   Esc"
             color: rootResumePanel.rt.dimColor
             font.pixelSize: rootResumePanel.rt.metaPixelSize + 1
-
-            MouseArea {
-                anchors.fill: parent
-                anchors.margins: -8
-                enabled: rootResumePanel.greeting
-                cursorShape: Qt.PointingHandCursor
-                onClicked: rootResumePanel.controller.hide()
-            }
         }
     }
 

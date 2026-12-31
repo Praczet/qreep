@@ -15,7 +15,7 @@ Scope {
 
     readonly property QtObject rt: theme.modules.resume
     property bool open: false
-    // Nobody asked for it: no keyboard, no click catcher, and it leaves by itself.
+    // Nobody asked for it, so it leaves by itself.
     property bool greeting: false
     property var targetScreen: null
     property var projects: []

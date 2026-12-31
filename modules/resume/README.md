@@ -21,9 +21,9 @@ you makes the card's dot breathe amber.
 
 It greets you by itself when you unlock a screen that was locked for 5 minutes or
 more (`ResumeTheme.lockedMinutes`, 0 for every time), and after 45 minutes away without
-a lock (`awayMinutes`). `greet` shows that version without the wait. It says how long you were away, takes
-no keyboard focus, does not dim the screen, blocks no clicks beside the cards, and
-leaves after 90 seconds. The break is measured by the clock,
+a lock (`awayMinutes`). `greet` shows that version without the wait. It says how long you were away
+and leaves after 90 seconds, on Esc, or on a click beside the cards. It covers the screen
+like the page does, so it takes the keyboard too. The break is measured by the clock,
 because the laptop suspends halfway through it.
 
 Qreep does not watch the lock itself. Adam's `~/.config/hypr/scripts/lock.sh` runs

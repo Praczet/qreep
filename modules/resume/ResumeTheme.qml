@@ -24,11 +24,9 @@ QtObject {
     readonly property int metaPixelSize: 12
 
     // Cards more than 50% opaque, for the qreep-blurred- Hyprland rule. The page stands
-    // on the blurred wallpaper under this scrim; a greeting only on a soft cloud, under
-    // 40% so Hyprland does not blur it.
+    // on the blurred wallpaper under this scrim.
     readonly property color cardColor: Qt.rgba(qreep.surface.r, qreep.surface.g, qreep.surface.b, 0.82)
     readonly property color scrimColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, 0.62)
-    readonly property color cloudColor: Qt.rgba(qreep.background.r, qreep.background.g, qreep.background.b, 0.38)
     readonly property color threadColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.3)
     readonly property color borderColor: Qt.rgba(qreep.on_surface.r, qreep.on_surface.g, qreep.on_surface.b, 0.12)
     readonly property color selectedBorderColor: qreep.primary
