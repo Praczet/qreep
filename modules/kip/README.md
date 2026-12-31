@@ -320,7 +320,7 @@ Keys:
 - `Enter` on any **markdown** hit asks first, wherever the file lives.
   `Up`/`Down` or the number keys, `Enter` confirms, `Esc` cancels. Options live
   in `KipTheme.markdownOpeners`; the first one shown is the default. Files in
-  the Logseq graph get all five. In `/fd` and `/browse`, markdown outside
+  the Logseq graph get all six. In `/fd` and `/browse`, markdown outside
   the graph gets the normal file menu with Vivify, By my heart and By my mind after nvim; `/notes` hits
   outside the graph (`toreview/`, ...) get all but Logseq. Non-markdown
   `/notes` hits open with Default directly.
@@ -438,6 +438,7 @@ Arrow keys move, `Enter` asks:
    and path are passed as `$1`/`$2`, never pasted into the script.
 2. **Copy path**: `wl-copy <path>`.
 3. **Show image**: `xdg-open <path>`, i.e. your default image viewer.
+4. **Thunar**: the folder the shot is in.
 
 The actions are `KipTheme.screenshotActions`; KIP closes after one runs.
 
@@ -476,9 +477,9 @@ panel shows the top 50 (`fdShownResults`).
 
 | Hit | Options (first is default) |
 | --- | --- |
-| folder | Open (file manager) / Terminal here / Broot / Copy path |
+| folder | Open (file manager) / Terminal here / Broot / Thunar / Copy path |
 | `.md` file | `markdownOpeners` (Logseq only inside `logseqGraphDir`) |
-| other file | Open (default app) / nvim / containing Folder / Terminal in its folder / Copy path |
+| other file | Open (default app) / nvim / containing Folder / Terminal in its folder / its folder in Thunar / Copy path |
 
 ## Qreep IPC
 

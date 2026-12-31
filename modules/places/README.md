@@ -86,9 +86,9 @@ the file list. Every block takes `"enabled": false` and an optional `"title"`.
 | --- | --- | --- |
 | `apps` | desktop entry ids (`zen`, `org.gnome.Calculator`, `.desktop` optional) | launch (Terminal=true apps run in kitty) |
 | `documents` | paths, or `{ "name", "path" }` | Open with chooser; documents and images put "default app" first |
-| `folders` | paths, or `{ "name", "path" }` | folder chooser: superfile, terminal here, broot, copy path |
+| `folders` | paths, or `{ "name", "path" }` | folder chooser: superfile, terminal here, broot, Thunar, copy path |
 | `folder` | none; `"path"`, `"sort"` (`name` / `modified`), `"limit"`, `"hidden"` | lists the folder's contents, subfolders first; folder chooser or Open with |
-| `usb` | none | Open (mounts if needed, superfile), Terminal, Mount / Unmount, Eject (unmount + power off) |
+| `usb` | none | Open (mounts if needed, superfile), Terminal, Thunar, Mount / Unmount, Eject (unmount + power off) |
 | `smb` | `"shares": [{ "name", "url": "smb://host/share", "user", "domain" }]` | Open (mounts if needed, superfile), Terminal, Mount / Unmount, Change / Forget password |
 | `ssh` | none (every `~/.ssh/config` host), or host names / `{ "name", "host", "user", "port" }`; `"exclude"` | a terminal running `ssh <host>` |
 
@@ -193,7 +193,7 @@ until Qreep reloads.
 Clicking a file opens KIP's "Open
 with" chooser with KIP's file actions (`KipTheme.fileActions`): nvim first,
 Vivify and By my heart for markdown, then the default app, its folder in superfile, a terminal in
-its folder, and copy path. The panel behind the chooser is blurred.
+its folder, its folder in Thunar, and copy path. The panel behind the chooser is blurred.
 The order is decided in three steps: an extension guess right away
 (documents and images: their app first), then `xdg-mime` a moment later
 (text types such as `.conf`, `.log` or JSON: nvim first; anything else: its
@@ -201,7 +201,7 @@ every app whose desktop entry lists the type, the default first and marked
 so, each launched with `gio launch <app.desktop> <file>`), and
 finally whatever you picked last for that file type goes on top. The
 chooser shows two groups: "Open with" (the apps) and "Actions" (nvim, Vivify, By my heart,
-folder in superfile, terminal there, copy path). Text files list Actions first,
+folder in superfile, terminal there, Thunar, copy path). Text files list Actions first,
 everything else Open with first; a remembered choice brings its group up.
 Only the default app (and a remembered one) gets a number key; the other
 "can open it" apps are reached with the arrows, so nvim and the actions keep

@@ -454,6 +454,11 @@ Item {
             return;
         }
 
+        if (action === "thunar" && drive.mountpoint) {
+            run(["thunar", drive.mountpoint], drive.mountpoint);
+            return;
+        }
+
         const scripts = {
             // udisksctl prints "Mounted /dev/sdb1 at /run/media/adam/STICK"; keep the path.
             open: "out=$(udisksctl mount -b \"$1\" 2>&1) || { notify-send 'USB' \"$out\"; exit 1; }; printf '%s' \"$out\" | sed -n 's/^Mounted .* at \\(.*\\)$/\\1/p' | sed 's/\\.$//'",
@@ -462,18 +467,21 @@ Item {
             eject: "out=$(udisksctl unmount -b \"$1\" 2>&1 && udisksctl power-off -b \"$2\" 2>&1) && notify-send 'USB' 'Safe to remove.' || notify-send 'USB' \"$out\""
         };
 
-        if (!scripts[action] || usbActionProcess.running)
+        const script = scripts[action === "thunar" ? "open" : action];
+
+        if (!script || usbActionProcess.running)
             return;
 
-        usbActionProcess.openAfter = action === "open";
-        usbActionProcess.command = ["sh", "-c", scripts[action], "places", drive.device, drive.disk];
+        usbActionProcess.openWith = action === "thunar" ? ["thunar"] : action === "open" ? theme.terminalCommand(["spf"]) : [];
+        usbActionProcess.command = ["sh", "-c", script, "places", drive.device, drive.disk];
         usbActionProcess.running = true;
     }
 
     Process {
         id: usbActionProcess
 
-        property bool openAfter: false
+        // What opens the drive once it is mounted; empty when nothing should.
+        property var openWith: []
 
         stdout: StdioCollector {
             id: usbActionStdout
@@ -484,8 +492,8 @@ Item {
         onExited: (exitCode, exitStatus) => {
             const path = usbActionStdout.text.trim();
 
-            if (usbActionProcess.openAfter && exitCode === 0 && path.length > 0)
-                rootPlacesService.run(rootPlacesService.theme.terminalCommand(["spf", path]), path);
+            if (usbActionProcess.openWith.length > 0 && exitCode === 0 && path.length > 0)
+                rootPlacesService.run(usbActionProcess.openWith.concat([path]), path);
             rootPlacesService.refreshUsb();
         }
     }

@@ -16,6 +16,7 @@ QtObject {
             "bymymind": "~/.config/quickshell/qreep/assets/orbit/qreep_bymymind_icon.svg",
             "folder": "folder",
             "terminal": "utilities-terminal",
+            "thunar": "org.xfce.thunar",
             "copy-path": "edit-copy"
         })
 

@@ -922,10 +922,10 @@ Item {
             chooserIsFile = false;
             chooserOptions = [{ id: "open", label: "Open", icon: "󰉋", hint: item.mounted ? "in superfile" : "mount, then superfile" }].concat(item.mounted ? [
                     { id: "terminal", label: "Terminal", icon: "󰆍", hint: theme.terminal + " in it" },
-                    { id: "thunar", label: "Thunar", icon: "󰉋", hint: "in Thunar" },
+                    { id: "thunar", label: "Thunar", icon: "󰝰", hint: "in Thunar" },
                     { id: "unmount", label: "Unmount", icon: "󰕔", hint: "gio mount -u" }
                 ] : [
-                    { id: "thunar", label: "Thunar", icon: "󰉋", hint: "mount, then Thunar" },
+                    { id: "thunar", label: "Thunar", icon: "󰝰", hint: "mount, then Thunar" },
                     { id: "mount", label: "Mount", icon: "󰒍", hint: "no window" }
                 ], [
                     { id: "password", label: "Change password", icon: "󰌋", hint: "ask now, save in the keyring" },
@@ -945,8 +945,10 @@ Item {
             chooserIsFile = false;
             chooserOptions = [{ id: "open", label: "Open", icon: "󰉋", hint: mounted ? "in superfile" : "mount, then superfile" }].concat(mounted ? [
                     { id: "terminal", label: "Terminal", icon: "󰆍", hint: theme.terminal + " in it" },
+                    { id: "thunar", label: "Thunar", icon: "󰝰", hint: "in Thunar" },
                     { id: "unmount", label: "Unmount", icon: "󰕔", hint: "keep it plugged in" }
                 ] : [
+                    { id: "thunar", label: "Thunar", icon: "󰝰", hint: "mount, then Thunar" },
                     { id: "mount", label: "Mount", icon: "󰕓", hint: "no window" }
                 ], [
                     { id: "eject", label: "Eject", icon: "󱊞", hint: "unmount and power off: safe to pull" }
@@ -1138,7 +1140,7 @@ Item {
         // USB: udisksctl through the service. Only opening leaves Places.
         if (usb && option) {
             service.usbAction(usb, option.id);
-            if (option.id === "open" || option.id === "terminal")
+            if (option.id === "open" || option.id === "terminal" || option.id === "thunar")
                 closeRequested();
             return;
         }

@@ -200,6 +200,13 @@ QtObject {
             hint: "in the default image viewer",
             icon: "󰋩",
             command: ["xdg-open", "{path}"]
+        },
+        {
+            id: "thunar",
+            label: "Thunar",
+            hint: "its folder in Thunar",
+            icon: "󰝰",
+            command: ["thunar", "{dir}"]
         }
     ]
 
@@ -341,6 +348,13 @@ QtObject {
             command: qreep.terminalCommand(["broot", "{path}"])
         },
         {
+            id: "thunar",
+            label: "Thunar",
+            hint: "this folder in Thunar",
+            icon: "󰝰",
+            command: ["thunar", "{path}"]
+        },
+        {
             id: "copy-path",
             label: "Copy path",
             hint: "the folder path as text",
@@ -378,6 +392,14 @@ QtObject {
             command: qreep.terminalCommand([], {
                 cwd: "{dir}"
             })
+        },
+        // Given the file itself, Thunar would open it in its app instead of showing it.
+        {
+            id: "thunar",
+            label: "Thunar",
+            hint: "its folder in Thunar",
+            icon: "󰝰",
+            command: ["thunar", "{dir}"]
         },
         {
             id: "copy-path",
@@ -489,6 +511,13 @@ QtObject {
             hint: "as a mind map, only to look at",
             icon: "󰧑",
             command: ["bymymind", "{path}"]
+        },
+        {
+            id: "thunar",
+            label: "Thunar",
+            hint: "its folder in Thunar",
+            icon: "󰝰",
+            command: ["thunar", "{dir}"]
         }
     ]
     // The ones that show a page instead of editing it. KIP's file menu, Places and Orbit
