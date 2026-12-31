@@ -134,6 +134,13 @@ class Tree(unittest.TestCase):
         self.assertTrue(node["brief"].endswith("…</b>"))
         self.assertLess(len(node["brief"]), 200)
 
+    def test_a_long_sentence_under_the_title_is_kept_whole_too(self):
+        root = grow("# T\n\n" + "word " * 80 + "end.\n\n## A\n")["nodes"][0]
+        self.assertTrue(root["note"].endswith("end."))
+        self.assertTrue(root["noteBrief"].endswith("…"))
+        self.assertLess(len(root["noteBrief"]), 200)
+        self.assertNotIn("noteBrief", grow("# T\n\nShort.\n\n## A\n")["nodes"][0])
+
     def test_nothing_in_the_file_becomes_markup(self):
         found = grow('## A\n\n- `<img src="http://x">` <b>x</b> &lt;script&gt;\n- [x](javascript:alert)\n')
         self.assertEqual(found["nodes"][2]["text"], "<code>&lt;img src=&quot;http://x&quot;&gt;</code> x &lt;script&gt;")

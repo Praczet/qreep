@@ -10,6 +10,8 @@ parent always comes before its children. A node also has:
   text    small HTML: only <b> <i> <s> <code> <a href> <br>, everything else is escaped;
           in code also <k> keyword, <q> string, <n> number, <r> comment
   brief   the start of it, when the whole is too long for a map
+  note    under the title only: the sentence the file starts with, or a book's lines
+  noteBrief  the start of the note, when it is too long
   mark    "1." in a numbered list
   state   "todo", "doing" or "done"
   count   how many nodes hang below it
@@ -115,7 +117,10 @@ class Mapper:
         # A file that starts with a sentence: it belongs to the title, not to a branch.
         first = 0 if blocks and not known else None
         if first is not None and blocks[first]["t"] == "Para" and len(blocks) > first + 1:
-            root["note"] = self.write(self.keep(root, blocks[first]["c"]), BRIEF)[0]
+            inlines = self.keep(root, blocks[first]["c"])
+            root["note"], plain, _ = self.write(inlines)
+            if len(plain) > BRIEF * 1.25:
+                root["noteBrief"] = self.write(inlines, BRIEF)[0]
             blocks = blocks[:first] + blocks[first + 1:]
         self.walk(blocks, root)
         self.colour(version)

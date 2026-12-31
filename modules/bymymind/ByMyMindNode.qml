@@ -46,6 +46,7 @@ Item {
     readonly property bool leftward: kin.side < 0
     // A long text is whole while you are at it.
     readonly property string words: node.brief && !current ? node.brief : node.text
+    readonly property string remark: node.noteBrief && !current ? node.noteBrief : node.note || ""
     required property QtObject search
     // The words searched for, when this node has them.
     property string query: ""
@@ -357,11 +358,11 @@ Item {
 
                 readonly property bool ofBook: rootByMyMindNode.node.book === true
 
-                visible: !!rootByMyMindNode.node.note
+                visible: rootByMyMindNode.remark.length > 0
                 x: parent.bound ? parent.aside : (parent.width - width) / 2
                 y: label.y + label.height + 8
                 width: !visible ? 0 : ofBook ? undefined : rootByMyMindNode.st.headingWidth
-                text: visible ? rootByMyMindNode.styled(rootByMyMindNode.search.mark(rootByMyMindNode.node.note, rootByMyMindNode.query)) : ""
+                text: visible ? rootByMyMindNode.styled(rootByMyMindNode.search.mark(rootByMyMindNode.remark, rootByMyMindNode.query)) : ""
                 textFormat: Text.RichText
                 // A book's lines are short, and cut where they should be.
                 wrapMode: ofBook ? Text.NoWrap : Text.Wrap

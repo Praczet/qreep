@@ -19,7 +19,7 @@ A Markdown file as a mind map. You write in the editor; this is for seeing it.
 - **A line that ends with a colon** carries the list below it
 - **A table** gives one node per row, named by its first cell
 - **A task** has a ring: empty, half or full. `TODO`, `DOING`, `DONE` and `- [ ]` all count
-- **A long text** is cut short until you stand on it
+- **A long text** is cut short until you stand on it, also the one under the title
 - **A picture** is a small round one beside the text before it. Nothing is fetched from the web, and one that is missing says where it was looked for
 - **A book** (`type:: book` in Logseq) has its cover beside the title, and its properties as two quiet lines: whose it is, and how far you are. The cover is the page's own or the one Platen's shelf fetched
 - **A link** to a Markdown file or a Logseq page opens as the next map
