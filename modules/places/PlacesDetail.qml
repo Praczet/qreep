@@ -172,6 +172,16 @@ Flickable {
         }
     }
 
+    // Alt+F: into the file tab on show; from inside the tabs, the next one with something.
+    function focusFiles() {
+        const tabs = isPlace ? [] : fileTabs.map(tab => tab.id).filter(tab => fileRows(tab).length > 0);
+
+        if (tabs.length === 0)
+            return;
+        const at = tabs.indexOf(focusedCard);
+        focusCard(at < 0 ? shownTab : tabs[(at + 1) % tabs.length]);
+    }
+
     // Left/Right: the next card in cardOrder that has items, wrapping.
     function stepCard(step) {
         if (cardOrder.length === 0)

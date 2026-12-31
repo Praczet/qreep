@@ -181,6 +181,7 @@ until Qreep reloads.
 | `Ctrl+R` | re-read everything |
 | `Ctrl+/` | find anything clickable on this page (fuzzy); the list you were in ranks first; `↑↓` next match, `Enter` open, `Esc` back |
 | `Ctrl+1` … `Ctrl+9`, `Ctrl+0` | select the 1st … 10th entry in the list, places and projects alike |
+| `Alt+F` | into the file tab on show; again, or `←` `→`, for the next tab that has something |
 | `Alt+1` … `Alt+9` | a project's Changed, Pinned, Recent, Docs, Commits, then its blocks; a place's blocks |
 | in a list: `↑` `↓` / `←` `→` | move between files / to the next tab or block |
 | in a list: `Enter` | "Open with" chooser for a file; `git show` in a terminal for a commit |

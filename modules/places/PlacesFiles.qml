@@ -70,6 +70,14 @@ Column {
                 }
             }
         }
+
+        // The one key for the whole row; the caps above are for one tab each.
+        PlacesKeyCap {
+            anchors.verticalCenter: parent.verticalCenter
+            pt: rootPlacesFiles.pt
+            shown: rootPlacesFiles.showKeys
+            text: "Alt+F"
+        }
     }
 
     Column {

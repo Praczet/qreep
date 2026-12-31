@@ -110,6 +110,7 @@ Item {
         { keys: "double click", action: "Open in the editor" },
         { keys: "click a file", action: "Open with: editor, Vivify, app, folder, terminal, copy path" },
         { keys: "1–9  ↑↓ Enter", action: "Pick in the Open with chooser" },
+        { keys: "Alt+F", action: "Into the files; again, or ← →, for the next tab" },
         { keys: "Alt+1 … Alt+9", action: "Jump into a file tab, or a block" },
         { keys: "Ctrl+1 … Ctrl+0", action: "Select the 1st … 10th entry in the list" },
         { keys: "Ctrl+/", action: "Find anything on this page; ↑↓ next match" },
@@ -729,6 +730,12 @@ Item {
         if ((event.modifiers & Qt.AltModifier) && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
             event.accepted = true;
             detail.focusCardNumber(event.key - Qt.Key_0);
+            return;
+        }
+
+        if ((event.modifiers & Qt.AltModifier) && event.key === Qt.Key_F) {
+            event.accepted = true;
+            detail.focusFiles();
             return;
         }
 
