@@ -126,16 +126,20 @@ Item {
 
     Component.onCompleted: {
         search.forceActiveFocus();
-        if (panelOpen)
+        if (panelOpen) {
             enterTimer.restart();
+            goBack();
+        }
     }
 
     onPanelOpenChanged: {
         if (panelOpen) {
             search.forceActiveFocus();
             enterTimer.restart();
+            goBack();
             return;
         }
+        rememberSpot();
         enterTimer.stop();
         presented = false;
         shortcutsOpen = false;
@@ -143,6 +147,19 @@ Item {
         loginShare = null;
         findMode = false;
         chooserFile = "";
+    }
+
+    // Places opens where it was closed: the project (Places.show), then the button or file.
+    function goBack() {
+        const spot = service.lastSpot;
+
+        if (spot && service.query.length === 0 && service.selected && service.selected.id === spot.project)
+            detail.goBack(spot);
+    }
+
+    function rememberSpot() {
+        if (service.selected)
+            service.rememberSpot(Object.assign({ project: service.selected.id }, detail.whereYouAre()));
     }
 
     Timer {
@@ -700,8 +717,10 @@ Item {
         // Ctrl+Enter: page or window. An open chooser would be lost on the way, so it waits.
         if (ctrl && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
             event.accepted = true;
-            if (!chooserOpen)
+            if (!chooserOpen) {
+                rememberSpot();
                 modeToggleRequested();
+            }
             return;
         }
 

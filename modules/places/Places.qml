@@ -52,8 +52,7 @@ Scope {
 
         // Open with the filter typed, e.g. "qreep".
         function showWith(text: string) {
-            rootPlaces.show();
-            placesService.setQuery(text);
+            rootPlaces.show(text);
         }
 
         // Open with one project selected, by its config id.
@@ -122,12 +121,16 @@ Scope {
         repeat: false
     }
 
-    function show() {
+    // Where it was closed, unless there is something to look for.
+    function show(query) {
         if (!panelLoaded)
             targetScreen = screenForFocusedMonitor();
 
         closeTimer.stop();
-        placesService.setQuery("");
+        if (query)
+            placesService.setQuery(query);
+        else if (!open)
+            placesService.selectLast();
         open = true;
         // Open on what Places already knows; refresh once the open animation
         // is done, so git, todos, folders and ssh checks never compete with it.

@@ -297,6 +297,37 @@ Item {
         }
     }
 
+    // --- where Places was closed ----------------------------------------------
+    // { project, card, key, index, tab, action }: ids and paths, see PlacesDetail.itemKey.
+    property var lastSpot: null
+
+    FileView {
+        id: spotFile
+
+        path: (Quickshell.env("XDG_STATE_HOME") || rootPlacesService.home + "/.local/state") + "/qreep/places-last.json"
+        printErrors: false
+
+        onLoaded: {
+            try {
+                rootPlacesService.lastSpot = JSON.parse(text() || "null");
+            } catch (error) {
+                rootPlacesService.lastSpot = null;
+            }
+        }
+    }
+
+    function rememberSpot(spot) {
+        if (JSON.stringify(spot) === JSON.stringify(lastSpot))
+            return;
+        lastSpot = spot;
+        spotFile.setText(JSON.stringify(spot, null, 2) + "\n");
+    }
+
+    // The project Places was closed on; the first one when it is gone.
+    function selectLast() {
+        selectProject(lastSpot ? lastSpot.project : "");
+    }
+
     function openerKey(path, mime) {
         const name = String(path).replace(/^.*\//, "");
         const dot = name.lastIndexOf(".");

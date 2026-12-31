@@ -162,6 +162,16 @@ project, after the selection has settled for 120 ms, so arrowing through
 the list does not fork a small army. `tokei` results are cached per project
 until Qreep reloads.
 
+## Where you were
+
+Places opens where you closed it: the same project, and the same file, tab or
+button. A file is found again by its path, so it stays selected when the list has
+changed order meanwhile. If it is gone, the row in its place is selected.
+`showWith` and `showProject` go where they are told.
+
+The spot is kept in `~/.local/state/qreep/places-last.json`: ids and paths only.
+Delete it to start at the top.
+
 ## Keys
 
 | Key | Action |

@@ -108,7 +108,78 @@ Flickable {
     property int focusedIndex: 0
     readonly property var focusedItems: cardItems(focusedCard)
 
+    // --- where you were -----------------------------------------------------
+    // The spot to go back to: { card, key, index, tab, action }. It stays for a few
+    // seconds, because the lists are read again after opening and a file you just
+    // edited moves up. Whatever you do yourself ends it.
+    property var returnTo: null
+    property bool returning: false
+    readonly property var returnItems: returnTo ? cardItems(returnTo.card) : []
+
+    onReturnItemsChanged: settle()
+    onFocusedIndexChanged: endReturn()
+    onActionIndexChanged: endReturn()
+
+    Timer {
+        id: returnTimer
+
+        interval: 5000
+        onTriggered: rootPlacesDetail.returnTo = null
+    }
+
+    function endReturn() {
+        if (!returning)
+            returnTo = null;
+    }
+
+    // What an item is, whatever its place in the list. Empty for calendar events: what
+    // they are called stays out of the state file, so those go by position.
+    function itemKey(item) {
+        if (!item || item.kind === "event")
+            return "";
+        return [item.kind, item.path, item.absolutePath, item.line, item.hash, item.id, item.host, item.key, item.device].filter(part => part !== undefined && part !== "").join("|");
+    }
+
+    function whereYouAre() {
+        return { card: focusedCard, key: itemKey(focusedItem()), index: focusedIndex, tab: fileTab, action: actionIndex };
+    }
+
+    function goBack(spot) {
+        returning = true;
+        actionIndex = Math.max(0, Math.min(actions.length - 1, spot.action || 0));
+        if (fileTabs.some(tab => tab.id === spot.tab))
+            fileTab = spot.tab;
+        returning = false;
+        returnTo = spot.card ? spot : null;
+        returnTimer.restart();
+    }
+
+    function settle() {
+        if (!returnTo || returnItems.length === 0)
+            return;
+        const at = returnTo.key ? returnItems.findIndex(item => itemKey(item) === returnTo.key) : -1;
+
+        returning = true;
+        focusedCard = returnTo.card;
+        focusedIndex = at >= 0 ? at : Math.max(0, Math.min(returnItems.length - 1, returnTo.index || 0));
+        returning = false;
+    }
+
+    // A click: you are at that item from now on, like after the arrows.
+    function choose(item) {
+        const key = itemKey(item);
+        const at = card => cardItems(card).findIndex(candidate => itemKey(candidate) === key);
+        const card = key ? [shownTab].concat(cardOrder).find(candidate => cardOrder.includes(candidate) && at(candidate) >= 0) : undefined;
+
+        if (card) {
+            focusedCard = card;
+            focusedIndex = at(card);
+        }
+        itemChosen(item);
+    }
+
     onFocusedCardChanged: {
+        endReturn();
         if (fileTabs.some(tab => tab.id === focusedCard))
             fileTab = focusedCard;
     }
@@ -359,6 +430,7 @@ Flickable {
 
     // A new project starts at the top, with the editor action selected.
     onProjectChanged: {
+        returnTo = null;
         contentY = 0;
         actionIndex = 0;
         focusedCard = "";
@@ -471,7 +543,7 @@ Flickable {
                 if (questSelected)
                     rootPlacesDetail.contentY = 0;
             }
-            onQuestChosen: rootPlacesDetail.itemChosen(rootPlacesDetail.cardItems("quest")[0])
+            onQuestChosen: rootPlacesDetail.choose(rootPlacesDetail.cardItems("quest")[0])
         }
 
         // Action buttons. Tab / Shift+Tab move `actionIndex`, Enter runs it;
@@ -514,7 +586,7 @@ Flickable {
             pt: rootPlacesDetail.pt
             detailPane: rootPlacesDetail
             showKeys: rootPlacesDetail.altHeld
-            onChosen: item => rootPlacesDetail.itemChosen(item)
+            onChosen: item => rootPlacesDetail.choose(item)
         }
 
         // --- configured blocks: masonry segments, wide ones full width --------------
@@ -539,7 +611,7 @@ Flickable {
                     detailPane: rootPlacesDetail
                     block: segment.modelData.wide || ({ id: "", type: "", title: "", items: [] })
                     iconFontFamily: rootPlacesDetail.theme.iconFontFamily
-                    onActivated: item => rootPlacesDetail.itemChosen(item)
+                    onActivated: item => rootPlacesDetail.choose(item)
                 }
 
                 Column {
@@ -561,7 +633,7 @@ Flickable {
                             detailPane: rootPlacesDetail
                             block: modelData
                             iconFontFamily: rootPlacesDetail.theme.iconFontFamily
-                            onActivated: item => rootPlacesDetail.itemChosen(item)
+                            onActivated: item => rootPlacesDetail.choose(item)
                         }
                     }
                 }
@@ -586,7 +658,7 @@ Flickable {
                             detailPane: rootPlacesDetail
                             block: modelData
                             iconFontFamily: rootPlacesDetail.theme.iconFontFamily
-                            onActivated: item => rootPlacesDetail.itemChosen(item)
+                            onActivated: item => rootPlacesDetail.choose(item)
                         }
                     }
                 }
