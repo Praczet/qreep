@@ -1223,7 +1223,7 @@ PanelWindow {
 
                     onActivated: index => {
                         projectsCommand.index = index;
-                        projectsCommand.submit(false);
+                        projectsCommand.submit();
                     }
                 }
 

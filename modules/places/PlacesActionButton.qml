@@ -1,6 +1,6 @@
 import QtQuick
 
-// Main action button (editor, cockpit, folder, terminal, ...).
+// Main action button (editor, folder, terminal, ...).
 Rectangle {
     id: rootPlacesActionButton
 

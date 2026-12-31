@@ -150,7 +150,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | File | Synced against | Sync date |
 | --- | --- | --- |
 | `AGENTS.md` | `0c55a71` | `2026-12-21` |
-| `README.md` | `66d28db` | `2026-12-30` |
+| `README.md` | `ec62c22` | `2026-12-31` |
 | `README_when_bored.md` | `ec62c22` | `2026-12-31` |
 | `docs/archive/README.md` | `865c8af` | `2026-10-23` |
 | `docs/bar-ownership-map.md` | `ec62c22` | `2026-12-31` |

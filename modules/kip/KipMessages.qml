@@ -159,7 +159,7 @@ QtObject {
                 dry: ["Your projects, each one waiting to be finished.", "Choose where to be productive. Or at least present."]
             },
             "projects.found": {
-                neutral: ["Enter opens it in Places, Shift+Enter the cockpit, Ctrl+Enter the editor."],
+                neutral: ["Enter opens it in Places, Ctrl+Enter in the editor."],
                 dry: ["There it is. The uncommitted files missed you.", "Found it. Try not to start a new one instead."]
             },
             "projects.empty": {

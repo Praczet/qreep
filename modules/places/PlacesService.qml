@@ -1276,7 +1276,6 @@ Item {
                     icon: String(entry.icon || ""),
                     tint: entry.tint !== false,
                     editor: String(entry.editor || ""),
-                    cockpit: Array.isArray(entry.cockpit) ? entry.cockpit.map(String) : [],
                     links: (Array.isArray(entry.links) ? entry.links : []).map(link => ({
                                 name: String(link.name || link.path),
                                 path: expand(link.path || "")
@@ -1638,16 +1637,6 @@ Item {
     // Without the pager's quit-if-short: a small commit would flash by and be gone.
     function showCommit(project, hash) {
         run(theme.terminalCommand(["git", "-c", "core.pager=less -+F -R", "show", "--stat", "--patch", hash], { cwd: project.path }), project.path);
-    }
-
-    function openCockpit(project) {
-        if (!project)
-            return;
-        if (project.cockpit.length === 0) {
-            openInEditor(project, "");
-            return;
-        }
-        run(project.cockpit.map(arg => expand(arg)), project.path);
     }
 
     function openLink(project, link) {

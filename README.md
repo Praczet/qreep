@@ -100,7 +100,7 @@ the package triage window on the selected update.
 Some things are too large to pretend they are bar widgets:
 
 - **KIP** — the launcher, command line, and local-AI prompt in one box;
-- **Places** — a project cockpit: where you left off, then open it where you want;
+- **Places** — a project page: where you left off, then open it where you want;
 - **Orbit** — a keyboard-first radial launcher for the few things I open all the time, drawn from JSON;
 - **Wallpaper** — the wallpaper picker for Unclaimed Bloom, with colour search;
 - **Prism** — colour history, favourites, and palettes, fed by a picker and the clipboard;
@@ -150,7 +150,7 @@ They are mostly correct.
 
 Places shows where I was before I jump back in: what waits to be pushed, what the
 quest is waiting for, how the year went, and the files I touched last. The rest is
-one key away. Then it opens the project in an editor, the dev cockpit, superfile, or
+one key away. Then it opens the project in an editor, superfile, or
 a terminal. Folders,
 USB drives, SMB shares, SSH hosts, calendar events, and Logseq TODOs can live
 there too, all from one `~/.config/qreep/places.json`.
@@ -416,7 +416,7 @@ modules/nightlight/        remote for hyprsunset
 modules/notification/      notification server, popups, and centre
 modules/orbit/             radial launcher drawn from JSON
 modules/osd/               on-screen display
-modules/places/            project cockpit and other places
+modules/places/            project pages and other places
 modules/polkit/            Polkit auth prompt and demo surface
 modules/prism/             colour history, favourites, palettes
 modules/questlog/          quest journal

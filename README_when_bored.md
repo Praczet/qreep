@@ -79,7 +79,7 @@ Adam's Hyprland `binds.lua`, not something Qreep sets.
 | Notification | notification server, popups, centre | `qreep-notification` | `SUPER+N`, `SUPER+SHIFT+N` | [README](modules/notification/README.md) |
 | Orbit | keyboard-first radial launcher drawn from JSON | `qreep-orbit` | `SUPER+CTRL+Space` | [README](modules/orbit/README.md) |
 | OSD | on-screen messages, progress, volume, brightness | `osd` | — | [README](modules/osd/README.md) |
-| Places | project cockpit plus folders, drives, shares, hosts | `qreep-places` | `SUPER+grave` | [README](modules/places/README.md) |
+| Places | project pages plus folders, drives, shares, hosts | `qreep-places` | `SUPER+grave` | [README](modules/places/README.md) |
 | Polkit | session auth agent, with a demo mode | `qreep-polkit` | — | [README](modules/polkit/README.md) |
 | Prism | colour history, favourites, palettes, harmonies | `qreep-prism` | `SUPER+P` (pick), `SUPER+SHIFT+P` | [README](modules/prism/README.md) |
 | QuestLog | quest journal over the Places projects | `qreep-questlog` | — | [README](modules/questlog/README.md) |

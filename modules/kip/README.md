@@ -284,7 +284,7 @@ The size survives closing KIP but not a Quickshell restart.
 | `/calc 5 km to mi` (aliases `/c`, `/=`) | qalc result plus how qalc read it; live, Enter copies and saves to history (↓ picks, Shift+Enter recalculates, Tab edits) |
 | `/def word` (alias `/define`) | offline dictionary via sdcv; live, Enter copies |
 | `/win [words]` (aliases `/w`, `/window`) | windows by class/title/workspace; Enter switches and focuses |
-| `/p [words]` (aliases `/proj`, `/project`, `/places`) | projects from Places with branch, age, changes, quests; Enter opens Places on it, Shift+Enter its cockpit, Ctrl+Enter its editor |
+| `/p [words]` (aliases `/proj`, `/project`, `/places`) | projects from Places with branch, age, changes, quests; Enter opens Places on it, Ctrl+Enter its editor |
 | `/ssh [words]` (alias `/hosts`) | the ssh hosts from Places' ssh blocks, dimmed when unreachable, a red `prod` chip when kitty's `ssh.conf` gives them the prod theme; Enter connects in kitty with `kitten ssh` |
 | `/keys [words]` (aliases `/binds`, `/k`) | Hyprland keybindings by description or keys; Enter copies the keys |
 | `/kip text`, `try text`, `idea text`, `todo text`, `list [kind]` (alias `/remember`) | keep it in today's Logseq journal through `kip`; preview, then Enter saves |

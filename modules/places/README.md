@@ -1,8 +1,8 @@
 # Places
 
-The project cockpit. Pick a project and see where you were: what waits to be
+The project page. Pick a project and see where you were: what waits to be
 pushed, what the quest is waiting for, how the year went, and the files you
-touched last. Then open it in your editor, launch the dev-workspace cockpit, or
+touched last. Then open it in your editor, or
 drop into superfile or a terminal.
 
 It used to show everything it knew. Now it shows what you came for, and the
@@ -37,8 +37,7 @@ next look without restarting Qreep. Minimum per project: a name and a path.
           "iconName": "folder-code-symbolic",
           "editor": "nvim",
           "pinned": ["docs/DESIGN.md"],
-          "links": [{ "name": "Documentation", "path": "~/Documents/Projects/acme" }],
-          "cockpit": ["~/.config/hypr/scripts/launch-dev-project.sh", "acme"]
+          "links": [{ "name": "Documentation", "path": "~/Documents/Projects/acme" }]
         },
         { "name": "Scratch", "path": "~/Development/scratch" }
       ]
@@ -58,7 +57,6 @@ next look without restarting Qreep. Minimum per project: a name and a path.
 | `description` | One line under a place's name, or under a project without git. Without it a project uses the first paragraph of `README.md`, else of `AGENTS.md`, else nothing. |
 | `pinned` | Extra files, relative to the project. |
 | `links` | Related folders, opened in the file manager. |
-| `cockpit` | Command for the Cockpit button, run in the project folder. |
 | `enabled` | `false` hides the project (or a whole group) without deleting it. Missing means on. |
 
 `{path}` is the file or folder being opened. Commands with `"terminal": true`
@@ -211,8 +209,6 @@ mime type for files without one -> option id); delete a line to forget it.
 `1`–`9` or `↑↓` + `Enter` pick, `Esc` cancels. Copy path keeps Places open;
 everything else closes it.
 
-The cockpit has no key of its own: `Tab` to its button, then `Enter`.
-
 ## IPC
 
 ```bash
@@ -229,7 +225,7 @@ quickshell -c qreep ipc call qreep-places state
 ## KIP
 
 KIP's `/p acme` lists the same projects (same service)
-and opens Places on one; Shift+Enter there goes straight to the cockpit.
+and opens Places on one; Ctrl+Enter there opens its editor.
 `/ssh` lists the hosts of the ssh blocks (`sshHosts` on the service) and
 connects with `kitten ssh`, like Enter on an ssh row. Hosts that
 `~/.config/kitty/ssh.conf` paints with a scheme named `*Prod*` (a `hostname`

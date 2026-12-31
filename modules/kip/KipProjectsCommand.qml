@@ -2,7 +2,7 @@ import QtQuick
 
 // /p as the panel sees it: Places' projects, filtered by the typed words,
 // with git and quest state on the second line. Enter opens Places on the
-// project, Shift+Enter its cockpit, Ctrl+Enter its editor. The data is
+// project, Ctrl+Enter its editor. The data is
 // Places' own service (places = the Places controller), so the two never
 // disagree. host is KipPanel.
 Item {
@@ -71,18 +71,14 @@ Item {
         return parts.join(" · ");
     }
 
-    // Enter: Places on it. Shift+Enter: cockpit (Ctrl+Enter is in handleKey).
-    // KIP closes either way.
-    function submit(shifted) {
+    // Enter: Places on it (Ctrl+Enter is in handleKey). KIP closes either way.
+    function submit() {
         const project = matches[index];
 
         if (!project)
             return;
 
-        if (shifted)
-            service.openCockpit(project);
-        else
-            places.showProject(project.id);
+        places.showProject(project.id);
         host.closeRequested();
     }
 
@@ -121,6 +117,6 @@ Item {
     }
 
     function keyHints() {
-        return listVisible ? "↑↓ choose · Enter Places · Shift+Enter cockpit · Ctrl+Enter editor · Esc back" : "Esc back · fewer words?";
+        return listVisible ? "↑↓ choose · Enter Places · Ctrl+Enter editor · Esc back" : "Esc back · fewer words?";
     }
 }

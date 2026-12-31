@@ -12,7 +12,7 @@ Both keep a version 1 `docs/ai/QUESTLOG.json` with the same useful contract:
 quests, steps, actors, statuses, and UTC update timestamps.
 
 The pill is a glanceable status, not a second project dashboard. Places already
-owns the cockpit-shaped version of this problem. The bar gets one useful line
+owns the full-page version of this problem. The bar gets one useful line
 and a tooltip; it does not get a municipal archive with rounded corners.
 
 ## Decisions
@@ -44,7 +44,7 @@ create watchers only for the project IDs selected for the pill.
 This division avoids two bad outcomes:
 
 - duplicating project names and paths in `places.json` and `settings.json`;
-- making the bar open or refresh the full Places cockpit just to read two small
+- making the bar open or refresh all of Places just to read two small
   JSON files.
 
 ## What "current quest" means

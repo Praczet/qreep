@@ -371,8 +371,6 @@ Flickable {
 
         if (action.kind === "editor")
             service.openInEditor(project, "", action.editor);
-        else if (action.kind === "cockpit")
-            service.openCockpit(project);
         else if (action.kind === "folder")
             service.openFolder(project, "");
         else if (action.kind === "terminal")
@@ -385,7 +383,7 @@ Flickable {
         if (!project)
             return [];
 
-        // A place has no editor or cockpit: its folder (if any) and links.
+        // A place has no editor: its folder (if any) and links.
         if (isPlace) {
             const placeActions = project.path ? [{
                     kind: "folder",
@@ -417,13 +415,6 @@ Flickable {
                 hint: "↵"
             }];
 
-        if (project.cockpit.length > 0)
-            list.push({
-                kind: "cockpit",
-                icon: "󰍹",
-                label: "Cockpit",
-                hint: "⇧↵"
-            });
         list.push({
             kind: "folder",
             icon: "󰉋",
