@@ -145,7 +145,15 @@ Flickable {
             return fileRows(card).slice(0, listRows).map(row => row.item);
 
         const block = blocks.find(candidate => candidate.id === card);
-        return block ? service.blockItems(block) : [];
+        if (!block)
+            return [];
+        // The "and 14 more" line under a folder is a stop too: the folder itself.
+        return service.blockItems(block).concat(folderRest(block) > 0 ? [{ kind: "folder", path: block.path }] : []);
+    }
+
+    // How many of a folder's entries did not fit under its "limit".
+    function folderRest(block) {
+        return block.type === "folder" ? Math.max(0, service.folderTotal(block) - service.blockItems(block).length) : 0;
     }
 
     // "Alt+3" for the third card, nothing past 9.
@@ -208,6 +216,13 @@ Flickable {
     }
 
     function moveFile(step) {
+        const block = blocks.find(candidate => candidate.id === focusedCard);
+
+        // Up from the first entry is the short way to the folder's last line.
+        if (step < 0 && focusedIndex === 0 && block && folderRest(block) > 0) {
+            focusedIndex = focusedItems.length - 1;
+            return;
+        }
         focusedIndex = Math.max(0, Math.min(focusedItems.length - 1, focusedIndex + step));
     }
 

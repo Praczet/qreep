@@ -69,15 +69,22 @@ PlacesSection {
         }
     }
 
-    // folder: what did not fit under "limit". Click opens the folder itself.
+    // folder: what did not fit under "limit". Click or Enter opens the folder itself;
+    // for the arrows it is the entry after the last one.
     Rectangle {
-        readonly property int more: rootPlacesBlock.block.type === "folder" ? rootPlacesBlock.service.folderTotal(rootPlacesBlock.block) - rootPlacesBlock.items.length : 0
+        readonly property int more: rootPlacesBlock.detailPane.folderRest(rootPlacesBlock.block)
+        readonly property bool selected: more > 0 && rootPlacesBlock.detailPane.isFileSelected(rootPlacesBlock.block.id, rootPlacesBlock.items.length)
+
+        onSelectedChanged: {
+            if (selected)
+                rootPlacesBlock.detailPane.ensureVisible(this);
+        }
 
         visible: more > 0
         width: parent.width
         height: rootPlacesBlock.pt.pageRowHeight
         radius: rootPlacesBlock.pt.rowRadius
-        color: moreMouse.containsMouse ? rootPlacesBlock.pt.hoveredRowColor : "transparent"
+        color: selected ? rootPlacesBlock.pt.selectedRowColor : moreMouse.containsMouse ? rootPlacesBlock.pt.hoveredRowColor : "transparent"
 
         Text {
             anchors {
@@ -86,7 +93,7 @@ PlacesSection {
                 verticalCenter: parent.verticalCenter
             }
             text: "and " + parent.more + " more: open the folder"
-            color: rootPlacesBlock.pt.secondaryTextColor
+            color: parent.selected ? rootPlacesBlock.pt.primaryTextColor : rootPlacesBlock.pt.secondaryTextColor
             font.pixelSize: rootPlacesBlock.pt.quietPixelSize
         }
 

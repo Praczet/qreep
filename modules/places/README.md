@@ -184,6 +184,7 @@ until Qreep reloads.
 | `Alt+1` … `Alt+9` | a project's Changed, Pinned, Recent, Docs, Commits, then its blocks; a place's blocks |
 | in a list: `↑` `↓` / `←` `→` | move between files / to the next tab or block |
 | in a list: `Enter` | "Open with" chooser for a file; `git show` in a terminal for a commit |
+| in a folder's list: `↑` on the first entry | the "and 14 more" line, so `Enter` opens the folder; `↓` past the last entry gets there too |
 | in a list: `Esc` | back to the project list (typing does that too) |
 | `F1` | shortcuts sheet |
 | `Esc` | close the sheet, clear the filter, then close |
