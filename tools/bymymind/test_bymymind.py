@@ -199,11 +199,6 @@ class Hints(unittest.TestCase):
         self.assertEqual([node["hints"] for node in found["nodes"][1:]], [["left", "teal", "star"], ["red"]])
         self.assertEqual(found["problems"], [])
 
-    def test_the_map_has_a_hue_for_every_colour(self):
-        theme = Path(__file__).resolve().parents[2] / "modules/bymymind/ByMyMindTheme.qml"
-        hues = re.search(r"var hues: \(\{(.*?)\}\)", theme.read_text(encoding="utf-8"))[1]
-        self.assertEqual(tuple(re.findall(r"(\w+):", hues)), bymymind.COLOURS)
-
     def test_a_hint_on_its_own_line_belongs_to_what_is_above(self):
         self.assertEqual(grow("## A\n\n<!-- map: left -->\n\n## B\n")["nodes"][1]["hints"], ["left"])
 

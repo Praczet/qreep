@@ -375,10 +375,10 @@ Item {
 
     // What the file says, or else the place of its topic on the wheel.
     function hueOf(id) {
-        const named = layout.colourOf(nodes, id, Object.keys(st.hues));
+        const named = layout.colourOf(nodes, id, Object.keys(st.hues.named));
         const topic = topicOf(id);
 
-        return named ? st.namedColor(named) : topic < 0 ? st.accentColor : st.topicColor(topic, kin[0].children.length);
+        return named ? st.hues.byName(named) : topic < 0 ? st.accentColor : st.topicColor(topic, kin[0].children.length);
     }
 
     // The colours a frame side runs between; one branch needs no frame.
