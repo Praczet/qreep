@@ -125,6 +125,9 @@ class Shelf(unittest.TestCase):
         for text, wanted in {
             "1 kg beef for stewing: shoulder or chuck": (1, None, "kg", "1 kg", "beef for stewing", "shoulder or chuck"),
             "1 big onion, about 200 g": (1, None, "big", "1 big", "onion", "about 200 g"),
+            "1 level tbsp wheat flour, can be left out": (1, None, "level tbsp", "1 level tbsp", "wheat flour", "can be left out"),
+            "2 heaped tsp cocoa": (2, None, "heaped tsp", "2 heaped tsp", "cocoa", ""),
+            "1 level surface": (1, None, "", "1", "level surface", ""),
             "4 cloves of garlic": (4, None, "cloves", "4 cloves", "garlic", ""),
             "1½ tsp salt": (1.5, None, "tsp", "1½ tsp", "salt", ""),
             "1 1/2 tsp salt": (1.5, None, "tsp", "1 1/2 tsp", "salt", ""),
