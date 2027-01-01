@@ -196,7 +196,7 @@ Item {
                 rightRim: rootByMyMindBody.rimOf(index, 1)
                 leftRim: rootByMyMindBody.rimOf(index, -1)
                 order: stem ? stem.kin.children.indexOf(index) : 0
-                hue: topic < 0 ? st.accentColor : st.topicColor(topic, rootByMyMindBody.kin[0].children.length)
+                hue: rootByMyMindBody.hueOf(index)
                 shown: rootByMyMindBody.seen[index] === true
                 opened: rootByMyMindBody.isOpen(index)
                 spot: rootByMyMindBody.spots[index] || Qt.point(0, 0)
@@ -373,6 +373,14 @@ Item {
         return layout.topDown(kin, kin[id].parent, kin[id].side);
     }
 
+    // What the file says, or else the place of its topic on the wheel.
+    function hueOf(id) {
+        const named = layout.colourOf(nodes, id, Object.keys(st.hues));
+        const topic = topicOf(id);
+
+        return named ? st.namedColor(named) : topic < 0 ? st.accentColor : st.topicColor(topic, kin[0].children.length);
+    }
+
     // The colours a frame side runs between; one branch needs no frame.
     function rimOf(id, side) {
         if (id >= kin.length)
@@ -380,7 +388,7 @@ Item {
         const children = layout.topDown(kin, id, side);
         if (children.length < 2)
             return [];
-        return [children[0], children[children.length - 1]].map(child => st.topicColor(topicOf(child), kin[0].children.length));
+        return [children[0], children[children.length - 1]].map(hueOf);
     }
 
     function laneOf(id) {

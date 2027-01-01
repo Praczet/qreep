@@ -44,6 +44,7 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 - `<!-- map: left -->` or `right`, for a topic: its side of the title
 - `<!-- map: star -->` stands out a little
 - `<!-- map: hide -->` is not on the map, and nothing below it
+- `<!-- map: teal -->` is the colour of the branch, and of all that hangs on it until a line below names another one: `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple` or `pink`, each as soft as the rest of the map. Without one a topic keeps the colour it gets from your accent <!-- map: teal -->
 - Several at once: `<!-- map: left star -->`
 - A typo is told at the bottom of the page, with the hints that exist
 

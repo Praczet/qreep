@@ -194,6 +194,16 @@ class Hints(unittest.TestCase):
         self.assertEqual(outline(found), [(0, "A file"), (1, "A"), (2, "x")])
         self.assertEqual([node["hints"] for node in found["nodes"]], [[], ["left", "star"], ["open"]])
 
+    def test_a_colour_is_a_hint_too(self):
+        found = grow("## A <!-- map: left teal star -->\n\n- x <!-- map: red -->\n")
+        self.assertEqual([node["hints"] for node in found["nodes"][1:]], [["left", "teal", "star"], ["red"]])
+        self.assertEqual(found["problems"], [])
+
+    def test_the_map_has_a_hue_for_every_colour(self):
+        theme = Path(__file__).resolve().parents[2] / "modules/bymymind/ByMyMindTheme.qml"
+        hues = re.search(r"var hues: \(\{(.*?)\}\)", theme.read_text(encoding="utf-8"))[1]
+        self.assertEqual(tuple(re.findall(r"(\w+):", hues)), bymymind.COLOURS)
+
     def test_a_hint_on_its_own_line_belongs_to_what_is_above(self):
         self.assertEqual(grow("## A\n\n<!-- map: left -->\n\n## B\n")["nodes"][1]["hints"], ["left"])
 
@@ -201,6 +211,7 @@ class Hints(unittest.TestCase):
         found = grow("## A <!-- map: strar -->\n\n- x <!-- a note to myself -->\n")
         self.assertEqual(len(found["problems"]), 1)
         self.assertIn("“strar” at “A”", found["problems"][0])
+        self.assertIn("teal", found["problems"][0])
 
 
 class Links(unittest.TestCase):

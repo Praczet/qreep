@@ -18,7 +18,7 @@ parent always comes before its children. A node also has:
   pictures  the ones that stand after its words, see tools/common/pictures.py
   book    true for the title of a `type:: book` page, see tools/common/book.py
   intro   true for the branch that gathers what stands before the first topic
-  hints   from <!-- map: ... -->, see HINTS; Logseq's `collapsed:: true` is "fold"
+  hints   from <!-- map: ... -->, see HINTS and COLOURS; Logseq's `collapsed:: true` is "fold"
 """
 
 import html
@@ -37,6 +37,8 @@ import codecolour  # noqa: E402
 import pictures  # noqa: E402
 
 HINTS = ("open", "fold", "left", "right", "star", "hide")
+# The map gives each its hue: `hues` in modules/bymymind/ByMyMindTheme.qml. Change both.
+COLOURS = ("red", "orange", "yellow", "green", "teal", "blue", "purple", "pink")
 BRIEF = 170
 CODE_LETTERS = 76
 CODE_LINES = 4
@@ -252,11 +254,11 @@ class Mapper:
     def hint(self, node, comment):
         found = re.fullmatch(r"\s*<!--\s*map:(.*?)-->\s*", comment, flags=re.S)
         for word in re.split(r"[\s,]+", found[1].strip()) if found else []:
-            if word in HINTS:
+            if word in HINTS + COLOURS:
                 node["hints"].append(word)
             elif word:
                 self.problems.append(f"“{word}” at “{node['plain'] or 'the title'}” is not a map hint, so it does "
-                                     f"nothing. The hints are: {', '.join(HINTS)}.")
+                                     f"nothing. The hints are: {', '.join(HINTS)}; and the colours: {', '.join(COLOURS)}.")
 
     def write(self, inlines, room=None):
         """(html, plain, cut). With `room` it stops after about that many letters, at a word."""

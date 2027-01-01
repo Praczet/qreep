@@ -56,6 +56,18 @@ QtObject {
         return node.hints.includes(hint);
     }
 
+    // The colour a node has from a hint: its own, or else the nearest one above it. "" for none.
+    function colourOf(nodes, id, colours) {
+        while (id >= 0 && id < nodes.length) {
+            const own = nodes[id].hints.find(hint => colours.includes(hint));
+
+            if (own)
+                return own;
+            id = nodes[id].parent;
+        }
+        return "";
+    }
+
     // What you can see: a node whose every ancestor is open. The title is always open.
     function seen(nodes, opened) {
         const found = [];

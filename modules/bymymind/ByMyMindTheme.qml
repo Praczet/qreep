@@ -64,6 +64,10 @@ QtObject {
     readonly property color finderColor: Qt.alpha(qreep.background, 0.82)
     readonly property color commentColor: Qt.tint(qreep.on_surface, Qt.alpha(qreep.background, 0.42))
 
+    // The colours a file can name in a hint. The reader knows the same names: COLOURS in
+    // tools/bymymind/bymymind.
+    readonly property var hues: ({ red: 0, orange: 0.07, yellow: 0.14, green: 0.33, teal: 0.48, blue: 0.6, purple: 0.74, pink: 0.9 })
+
     // Strings and numbers: a step along the wheel from the keywords.
     function besideColor(hue) {
         return Qt.hsva((hue.hsvHue + 0.14) % 1, 0.24, 0.9, 1);
@@ -74,6 +78,14 @@ QtObject {
         const start = accentColor.hsvHue < 0 ? 0.55 : accentColor.hsvHue;
         const along = count > 1 ? index / (count - 1) : 0;
 
-        return Qt.hsva((start + along * 0.3) % 1, 0.3, 0.88, 1);
+        return softly((start + along * 0.3) % 1);
+    }
+
+    function namedColor(name) {
+        return softly(hues[name]);
+    }
+
+    function softly(hue) {
+        return Qt.hsva(hue, 0.3, 0.88, 1);
     }
 }

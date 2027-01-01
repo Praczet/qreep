@@ -27,6 +27,16 @@ TestCase {
         compare(sides(tree([-1, 0, 0, 0, 0], { 4: ["right"] })), [0, 1, -1, -1, 1]);
     }
 
+    function test_a_colour_flows_down_until_another_one() {
+        // 1 is teal and has 2; 3 below it is red and has 4. 5 has no colour.
+        const nodes = tree([-1, 0, 1, 1, 3, 0], { 1: ["left", "teal"], 3: ["star", "red"] });
+        const names = nodes.map((node, id) => layout.colourOf(nodes, id, ["red", "teal"]));
+
+        compare(names, ["", "teal", "teal", "red", "red", ""]);
+        // For a moment the map can be shorter than what is drawn.
+        compare(layout.colourOf([], 3, ["red"]), "");
+    }
+
     function test_a_folded_branch_hides_everything_below() {
         const nodes = tree([-1, 0, 1, 2]);
 
