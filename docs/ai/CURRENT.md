@@ -12,11 +12,14 @@ history.
 
 ## Now
 
-**IN PROGRESS, 2027-01-01: dotted links in By my mind** (QuestLog `bymymind-branch-text`). `<!-- map: ~> Branch I "text" -->` on any branch.
-- The line shows only while you stand on one of its ends, and the rest dims. Otherwise both ends have a small mark. A key goes to the other end.
-- A folded end: the line goes to the nearest branch you can see, and going there unfolds it. A name that is not there is told at the bottom.
-- Verify: `scripts/check`, pictures, and maps without links drawn exactly as before.
+**IN PROGRESS, 2027-01-01: `t`, a table of contents in all three** (QuestLog `bymy-toc`). `t` opens, arrows choose, `Enter` goes there, `t` or
+`Esc` goes back. By my heart: the headings as stations of one rail line. By my mind: the same map with only the headings. By my soul: a graph
+of the graphs, each box with its diagram in small. Adam put the `style` part of By my soul aside for it.
+- Verify: `scripts/check`, pictures, and the pages drawn exactly as before while it is closed.
 After an interruption: `git status`, then `scripts/check`.
+
+**DONE, 2027-01-01: dotted links and numbers in By my mind** (`97c98af`, `bbc0bdf`, `4e483b4`). `<!-- map: ~> Branch I "text" -->` and `g`; `:1.1.2`.
+In zen a dotted line only starts, and fades. Details are in the module README.
 
 **DONE, 2027-01-01: text on the branches of By my mind** (`6ec4a90`). `<!-- map: "This is text" -->`. Details are in the module README.
 
@@ -50,8 +53,6 @@ The `style` part of By my soul (QuestLog `diagrams`), when Adam says go. Otherwi
 
 ## Paused
 
-- **Numbers to move fast in By my mind** (QuestLog `bymymind-number-keys`; Adam, 2027-01-01: talk about it later). Press the number of a
-  topic, go there. To decide: topics above 9, whether the beads (`o`) must be on, and what a number does deeper in the map.
 
 The next two come from the local notes in `.ai/memories/` (November 2026) and were not checked again on 2027-01-01. Check them first.
 

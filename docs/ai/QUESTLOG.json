@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T15:55:44Z",
+  "updatedAt": "2027-01-01T16:14:25Z",
   "updatedBy": "claude",
   "quests": [
     {
@@ -9,7 +9,7 @@
       "status": "active",
       "actor": "adam",
       "note": "Text first, a GUI later, left to right. Nothing is committed before Adam has seen it.",
-      "updatedAt": "2027-01-01T15:55:44Z",
+      "updatedAt": "2027-01-01T16:14:25Z",
       "steps": [
         {"title": "Sketch one recipe", "summary": "A goulash as a throwaway picture, to judge the look.", "status": "done", "actor": "claude"},
         {"title": "Test the automatic places", "summary": "Our own rows and columns, a grid in the text, no Graphviz.", "status": "done", "actor": "claude"},
@@ -26,18 +26,33 @@
       ]
     },
     {
+      "id": "bymy-toc",
+      "title": "t: a table of contents in By my heart, By my mind and By my soul",
+      "status": "active",
+      "actor": "claude",
+      "note": "Adam: different in each, and the same at the same time. Everywhere: t opens, arrows choose, Enter goes there, t or Esc goes back.",
+      "updatedAt": "2027-01-01T16:14:25Z",
+      "steps": [
+        {"title": "By my heart", "summary": "The headings as stations of one rail line, solid up to where you are.", "status": "active", "actor": "claude"},
+        {"title": "By my mind", "summary": "The same map with only the headings.", "status": "todo", "actor": "claude"},
+        {"title": "By my soul", "summary": "A graph of the graphs: every box holds its diagram in small, and you fly into it.", "status": "todo", "actor": "claude"},
+        {"title": "Adam: look and say commit", "summary": "One commit for each page.", "status": "todo", "actor": "adam"}
+      ]
+    },
+    {
       "id": "bymymind-branch-text",
       "title": "By my mind: text on a branch, and links between branches",
-      "status": "active",
+      "status": "done",
       "actor": "claude",
       "doc": "modules/bymymind/README.md",
       "note": "In the hint that is there already: a text in quotes. The dotted links show only when you stand on one end.",
-      "updatedAt": "2027-01-01T15:55:44Z",
+      "updatedAt": "2027-01-01T16:14:25Z",
       "steps": [
         {"title": "Text on a branch", "summary": "Read it, give the branch room for it, draw it, find it with /.", "status": "done", "actor": "claude", "commit": "6ec4a90"},
         {"title": "Adam: look and say commit", "summary": "Adam, 2027-01-01: commit, and build the links.", "status": "done", "actor": "adam"},
-        {"title": "Dotted links to another branch", "summary": "map: ~> Branch I and a text. Drawn only while you stand on one end; a small mark otherwise; a key goes to the other end.", "status": "active", "actor": "claude"},
-        {"title": "Adam: look and say commit", "summary": "The dotted links.", "status": "todo", "actor": "adam"}
+        {"title": "Dotted links to another branch", "summary": "map: ~> Branch I and a text. Drawn only while you stand on one end; a small mark otherwise; g goes to the other end.", "status": "done", "actor": "claude", "commit": "97c98af"},
+        {"title": "The line in zen", "summary": "Adam found it missing: it starts at your node and fades, and its words say where it goes.", "status": "done", "actor": "claude", "commit": "4e483b4"},
+        {"title": "Adam: look and say commit", "summary": "Adam, 2027-01-01: commit all.", "status": "done", "actor": "adam"}
       ]
     },
     {
@@ -47,7 +62,7 @@
       "actor": "claude",
       "doc": "modules/bymyheart/README.md",
       "note": "Adam saw a block cut before its last line, a missing pane, and a table as plain text.",
-      "updatedAt": "2027-01-01T15:55:44Z",
+      "updatedAt": "2027-01-01T16:14:25Z",
       "steps": [
         {"title": "Panes that are always there", "summary": "Passages made in the background lost theirs; with a test.", "status": "done", "actor": "claude", "commit": "02250b1"},
         {"title": "Code in one piece", "summary": "Up to 18 rows, and never a piece of fewer than four lines.", "status": "done", "actor": "claude", "commit": "638b44e"},
@@ -57,14 +72,16 @@
     },
     {
       "id": "bymymind-number-keys",
-      "title": "By my mind: jump to a topic by its number",
-      "status": "paused",
-      "actor": "adam",
-      "note": "Talk first, no code: Adam wants to use the numbers to move fast.",
-      "updatedAt": "2027-01-01T15:55:44Z",
+      "title": "By my mind: go to any node by its number",
+      "status": "done",
+      "actor": "claude",
+      "doc": "modules/bymymind/README.md",
+      "note": "Adam, 2027-01-01: the beads stay a choice (o); a colon shows a number on every open node, and :1.1.2 goes there.",
+      "updatedAt": "2027-01-01T16:14:25Z",
       "steps": [
-        {"title": "Talk it through", "summary": "What a number does, topics above 9, and whether the beads must be on.", "status": "todo", "actor": "adam"},
-        {"title": "Build it", "summary": "ByMyMindBody.qml, the help and the README.", "status": "todo", "actor": "claude"}
+        {"title": "Talk it through", "summary": "What a number does, topics above 9, and whether the beads must be on.", "status": "done", "actor": "adam"},
+        {"title": "Build it", "summary": "ByMyMindBody.qml, the help and the README.", "status": "done", "actor": "claude", "commit": "bbc0bdf"},
+        {"title": "Adam: look and say commit", "summary": "Adam, 2027-01-01: commit all.", "status": "done", "actor": "adam"}
       ]
     },
     {
