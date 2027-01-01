@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Description: Check Qreep: QML syntax and imports, script syntax, unit tests, and the running shell.
+# Description: Check Qreep: QML syntax and imports, script syntax, the QuestLog, unit tests, and the running shell.
 # Usage: scripts/check
 #
 # Read-only. It never starts a second Qreep: two of them would fight over
@@ -52,6 +52,7 @@ check_qml_tests() {
   return "${failed}"
 }
 
+check_questlog() { scripts/questlog-check; }
 check_kip_cli() { python3 tools/kip/test_kip.py; }
 check_qreep_cli() { python3 tools/qreep/test_qreep.py; }
 check_doctor() { python3 tools/doctor/test_doctor.py; }
@@ -80,7 +81,7 @@ check_running_shell() {
   [[ -z "${missing}" ]] || { printf 'No answer from IPC target: %s\n' ${missing}; return 1; }
 }
 
-checks=(qml scripts qml_tests kip_cli qreep_cli attention bymyheart bymymind resume doctor backup triagectl running_shell)
+checks=(qml scripts questlog qml_tests kip_cli qreep_cli attention bymyheart bymymind resume doctor backup triagectl running_shell)
 declare -A pids
 for name in "${checks[@]}"; do
   "check_${name}" >"${work}/${name}" 2>&1 &

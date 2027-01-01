@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+# Description: Check the shape of docs/ai/QUESTLOG.json, the agents' short work log.
+# Usage: scripts/questlog-check [file]
+# Documentation: docs/ai/QUESTLOG.md
+#
+# Python standard library only, and read-only. The rules are those of questlog-check.php in
+# EOS, WARD and RUNE, so a file that passes here passes there, and Qreep's journal can show it.
+# It checks the form, not whether the claims are true.
+
+import json
+import re
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ACTORS = ("claude", "codex", "mimo", "adam")
+QUEST_STATUSES = ("active", "paused", "done")
+STEP_STATUSES = ("todo", "active", "blocked", "done")
+
+
+class Invalid(Exception):
+    pass
+
+
+def fail(path, message):
+    raise Invalid(f"{path} {message}")
+
+
+def check_object(value, path, required, optional=()):
+    if not isinstance(value, dict):
+        fail(path, "must be an object.")
+    for key in value:
+        if key not in required and key not in optional:
+            fail(f"{path}.{key}", "is not a known field.")
+    for key in required:
+        if key not in value:
+            fail(f"{path}.{key}", "is required.")
+
+
+def check_list(value, path):
+    if not isinstance(value, list):
+        fail(path, "must be a list.")
+
+
+def check_text(value, path, maximum):
+    if not isinstance(value, str) or not value.strip() or len(value) > maximum or re.search(r"[\r\n]", value):
+        fail(path, f"must be one non-empty line of at most {maximum} characters.")
+
+
+def check_choice(value, path, choices):
+    if value not in choices:
+        fail(path, "must be one of: " + ", ".join(choices) + ".")
+
+
+def check_time(value, path):
+    try:
+        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", value):
+            raise ValueError
+        moment = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        fail(path, "must be a valid UTC time such as 2026-11-23T12:29:04Z.")
+    if moment > datetime.now(timezone.utc) + timedelta(minutes=5):
+        fail(path, "is in the future; write the current UTC time (date -u).")
+
+
+def check_step(step, path, quest_status):
+    check_object(step, path, ("title", "summary", "status"), ("actor", "commit"))
+    check_text(step["title"], f"{path}.title", 80)
+    check_text(step["summary"], f"{path}.summary", 160)
+    check_choice(step["status"], f"{path}.status", STEP_STATUSES)
+    if quest_status == "done" and step["status"] != "done":
+        fail(f"{path}.status", "must be done because the quest is done.")
+    if "actor" in step:
+        check_choice(step["actor"], f"{path}.actor", ACTORS)
+    if "commit" in step and not (isinstance(step["commit"], str) and re.fullmatch(r"[0-9a-f]{7,40}", step["commit"])):
+        fail(f"{path}.commit", "must be a lower-case Git hash from 7 to 40 characters.")
+
+
+def check_quest(quest, path, ids):
+    check_object(quest, path, ("id", "title", "status", "actor", "updatedAt", "steps"), ("doc", "note"))
+    check_text(quest["id"], f"{path}.id", 40)
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", quest["id"]):
+        fail(f"{path}.id", "must be lower-case kebab-case.")
+    if quest["id"] in ids:
+        fail(f"{path}.id", f"duplicates quest id {quest['id']}.")
+    ids.add(quest["id"])
+    check_text(quest["title"], f"{path}.title", 80)
+    check_choice(quest["status"], f"{path}.status", QUEST_STATUSES)
+    check_choice(quest["actor"], f"{path}.actor", ACTORS)
+    check_time(quest["updatedAt"], f"{path}.updatedAt")
+    if "doc" in quest:
+        check_text(quest["doc"], f"{path}.doc", 160)
+        if quest["doc"].startswith("/") or ".." in quest["doc"]:
+            fail(f"{path}.doc", "must be a path relative to the repository root.")
+    if "note" in quest:
+        check_text(quest["note"], f"{path}.note", 160)
+    check_list(quest["steps"], f"{path}.steps")
+    for index, step in enumerate(quest["steps"]):
+        check_step(step, f"{path}.steps[{index}]", quest["status"])
+    if sum(step["status"] == "active" for step in quest["steps"]) > 1:
+        fail(path, "has more than one active step.")
+
+
+def check_log(log):
+    check_object(log, "$", ("version", "updatedAt", "updatedBy", "quests"))
+    if type(log["version"]) is not int or log["version"] != 1:
+        fail("$.version", "must be 1.")
+    check_time(log["updatedAt"], "$.updatedAt")
+    check_choice(log["updatedBy"], "$.updatedBy", ACTORS)
+    check_list(log["quests"], "$.quests")
+    ids = set()
+    for index, quest in enumerate(log["quests"]):
+        check_quest(quest, f"$.quests[{index}]", ids)
+    return len(log["quests"])
+
+
+def main():
+    default = Path(__file__).resolve().parent.parent / "docs/ai/QUESTLOG.json"
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else default
+    try:
+        count = check_log(json.loads(path.read_text(encoding="utf-8")))
+    except OSError as error:
+        sys.exit(f"{path} could not be read: {error.strerror}.")
+    except ValueError as error:
+        sys.exit(f"{path}: invalid JSON: {error}")
+    except Invalid as error:
+        sys.exit(f"{path}: {error}")
+    print(f"QuestLog is valid ({count} quest(s)).")
+
+
+if __name__ == "__main__":
+    main()

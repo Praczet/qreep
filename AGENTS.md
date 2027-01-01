@@ -109,10 +109,11 @@ No. Absolutely not. Put it back.
 Before changing files:
 
 1. Read `AGENTS.md`.
-2. Inspect the relevant files.
-3. Check the current tree and existing naming conventions.
-4. Prefer the smallest change that solves the requested problem.
-5. Do not invent architecture before there is pain that deserves architecture.
+2. Read `docs/ai/CURRENT.md` and `docs/ai/QUESTLOG.json`, and compare `git status` with both.
+3. Inspect the relevant files.
+4. Check the current tree and existing naming conventions.
+5. Prefer the smallest change that solves the requested problem.
+6. Do not invent architecture before there is pain that deserves architecture.
 
 When working:
 
@@ -128,6 +129,25 @@ When working:
 If Adam asks for a plan, provide a useful plan. If Adam asks for code, provide code.
 
 If Adam asks for both, do not spend three pages admiring the plan while the code dies of loneliness.
+
+## Checkpoint and QuestLog
+
+Same rules as in EOS. Past Adam is not available for questioning, so he leaves notes.
+
+Before every meaningful step, update `docs/ai/CURRENT.md` with what will change,
+why, how it will be verified, and the exact first action after an interruption.
+Update it again after a finished step, a decision, a commit, an interruption, or a
+blocking question. Keep it short: finished work belongs in the module README,
+`docs/module-map.md`, and Git.
+
+Every `CURRENT.md` update also updates `docs/ai/QUESTLOG.json` in the same change:
+the quest, its steps, Now and Next, the actor (`claude`, `codex`, `mimo`, `adam`),
+and commits. A new topic gets its own quest. Uncommitted work that neither file
+explains becomes an `adam` quest. Rules and format: `docs/ai/QUESTLOG.md`. Run
+`scripts/questlog-check` after every edit.
+
+Both files are committed, so nothing private goes in. Personal notes stay in
+`.ai/memories/`, which is not in Git.
 
 ## Documentation refresh and synchronization ledger
 
@@ -530,7 +550,7 @@ scripts/check
 ```
 
 It takes about 12 seconds and is read-only: QML syntax and missing types, script
-syntax, the tests in `tests/` and `tools/`, and whether the running shell loaded
+syntax, the QuestLog, the tests in `tests/` and `tools/`, and whether the running shell loaded
 the last save and answers on every IPC target. It never starts a second Qreep.
 
 Use `/usr/lib/qt6/bin/qmllint` when linting by hand. The `qmllint` on `PATH` can be

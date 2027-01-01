@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "updatedAt": "2027-01-01T09:53:53Z",
+  "updatedBy": "claude",
+  "quests": [
+    {
+      "id": "status-tracking",
+      "title": "Status files: CURRENT.md and QuestLog",
+      "status": "done",
+      "actor": "claude",
+      "doc": "docs/ai/QUESTLOG.md",
+      "note": "Adam asked for the EOS approach here and in wildpaper (2027-01-01).",
+      "updatedAt": "2027-01-01T09:53:53Z",
+      "steps": [
+        {"title": "Write the files and the rules", "summary": "CURRENT.md, QUESTLOG.json, QUESTLOG.md, a section in AGENTS.md.", "status": "done", "actor": "claude"},
+        {"title": "Add the checker", "summary": "scripts/questlog-check, run by scripts/check.", "status": "done", "actor": "claude"},
+        {"title": "Adam: say commit", "summary": "Yes, 2027-01-01; wildpaper also goes into Places.", "status": "done", "actor": "adam"}
+      ]
+    },
+    {
+      "id": "hablo-leftovers",
+      "title": "q-hablo: what was left in November",
+      "status": "paused",
+      "actor": "claude",
+      "doc": "docs/q-hablo.md",
+      "note": "From the local notes of November 2026, not checked again on 2027-01-01.",
+      "updatedAt": "2027-01-01T09:51:30Z",
+      "steps": [
+        {"title": "Pronunciation from Wiktionary data", "summary": "Generated cards have none; see whether it links real recordings.", "status": "todo"},
+        {"title": "Timer for Mox's vitality", "summary": "It refreshes only on Sync. A maybe, and a FoviaSprout change.", "status": "todo"},
+        {"title": "Throwaway database in headless tests", "summary": "One run logged a fake answer into the real log.", "status": "todo"}
+      ]
+    },
+    {
+      "id": "mox-night-light-test",
+      "title": "Night light with Mox: test end to end",
+      "status": "paused",
+      "actor": "claude",
+      "doc": "modules/schedule/README.md",
+      "note": "From the local notes of November 2026, not checked again on 2027-01-01.",
+      "updatedAt": "2027-01-01T09:51:30Z",
+      "steps": [
+        {"title": "Run the night and day tasks", "summary": "Changes the screen colour and the wallpaper: tell Adam before running it.", "status": "todo"}
+      ]
+    }
+  ]
+}
