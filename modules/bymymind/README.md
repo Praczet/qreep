@@ -56,6 +56,7 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 
 - **Arrows** or `h` `j` `k` `l` walk; walking outward unfolds
 - **Tab** goes to the next topic of the file, wherever you are; `Shift+Tab` back
+- `t` is the table of contents: the same map with only its headings, all of them. Walk, and `Enter` or a click goes there, unfolded; `t` or `Esc` takes you back with your folds as they were. A file without headings shows its topics, and what carries something
 - `:` shows a number on everything that is open, and goes along while you type one: `:2.1.3` is the third thing below the first below topic 2. A dot behind a number unfolds it, so you see how it goes on. `Enter` stays there, `Esc` takes you back with your folds as they were. A comma counts as a dot, and the introduction is 0
 - `o` threads a numbered bead on the branch of every topic, or takes them off. It is remembered
 - **Enter**, `Space` or a click unfolds, and folds again

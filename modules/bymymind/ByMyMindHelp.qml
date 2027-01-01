@@ -10,6 +10,7 @@ QyHelp {
                 rows: [
                     [["←", "↑", "↓", "→"], "along the branches, or h j k l"],
                     [["tab"], "the next topic of the file; shift goes back"],
+                    [["t"], "only the headings; enter goes there, t goes back"],
                     [[":"], "numbers on everything; 1.2 goes there, 1. opens it"],
                     [["enter"], "open a branch, or fold it"],
                     [["a"], "open everything, or only the topics"],

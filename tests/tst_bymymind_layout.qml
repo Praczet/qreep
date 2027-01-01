@@ -83,6 +83,21 @@ TestCase {
         fuzzyCompare(layout.restNear(straight, true, 100, 40, 20).x, 180, 3);
     }
 
+    function test_the_contents_are_only_headings() {
+        const nodes = tree([-1, 0, 1, 1, 3, 0, 5]);
+        const family = layout.family(nodes);
+
+        // Without headings: the topics, and what carries something.
+        compare(layout.outline(nodes, family).seen, [true, true, false, true, false, true, false]);
+        // A heading in a list keeps the line it hangs on.
+        [1, 4].forEach(id => nodes[id].kind = "heading");
+        const only = layout.outline(nodes, family);
+        compare(only.seen, [true, true, false, true, true, false, false]);
+        compare(only.kin.map(one => one.children), [[1], [3], [], [4], [], [], []]);
+        compare(only.kin[4].side, family[4].side);
+        compare(family[1].children, [2, 3]);
+    }
+
     function test_every_node_has_an_address() {
         const nodes = tree([-1, 0, 1, 0, 3, 4, 4, 3, 0]);
 

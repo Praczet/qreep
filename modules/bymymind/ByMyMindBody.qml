@@ -15,7 +15,11 @@ Item {
     required property QreepEntrance entrance
 
     readonly property var nodes: service.map ? service.map.nodes : []
-    property var kin: []
+    // The whole family, and what of it is on the map: all of it, or for `t` only the headings.
+    property var family: []
+    readonly property var outline: outlined ? layout.outline(nodes, family) : null
+    readonly property var kin: outline ? outline.kin : family
+    property bool outlined: false
     property var seen: []
     property var spots: []
     property int current: 0
@@ -49,7 +53,7 @@ Item {
             wanted = wanted.slice(0, -1);
         return wanted;
     }
-    readonly property var addresses: kin.length === nodes.length ? layout.addresses(nodes, kin) : []
+    readonly property var addresses: family.length === nodes.length ? layout.addresses(nodes, family) : []
 
     // Dotted lines: all of them, [{from, to, say}], and the ones that touch where you are, each
     // with its two ends as far as you can see them.
@@ -65,7 +69,7 @@ Item {
     property bool numbered: false
     // A new map draws itself once in the order it is read: 0 only the title, 1 all of it.
     property real unrolled: 1
-    readonly property int topics: kin.length > 0 ? kin[0].children.length : 0
+    readonly property int topics: family.length > 0 ? family[0].children.length : 0
 
     // The code beside an open diagram.
     property bool coded: false
@@ -268,7 +272,7 @@ Item {
         Repeater {
             id: lines
 
-            model: rootByMyMindBody.typing || rootByMyMindBody.counting ? [] : rootByMyMindBody.ties
+            model: rootByMyMindBody.typing || rootByMyMindBody.counting || rootByMyMindBody.outlined ? [] : rootByMyMindBody.ties
 
             ByMyMindLink {
                 required property var modelData
@@ -302,8 +306,8 @@ Item {
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
         // Only until you walk; after that it would lie on the map.
-        opacity: (1 - rootByMyMindBody.softness) * rootByMyMindBody.entrance.shown(2) * (rootByMyMindBody.complaint || rootByMyMindBody.current === 0 && !finder.shown && !rootByMyMindBody.counting ? 1 : 0)
-        text: rootByMyMindBody.complaint || "arrows walk  ·  enter opens  ·  / search" + (rootByMyMindBody.service.trail.length > 0 ? "  ·  backspace goes back" : "") + "  ·  f1 all keys  ·  esc"
+        opacity: (1 - rootByMyMindBody.softness) * rootByMyMindBody.entrance.shown(2) * (rootByMyMindBody.complaint || (rootByMyMindBody.outlined || rootByMyMindBody.current === 0 && !finder.shown && !rootByMyMindBody.counting) ? 1 : 0)
+        text: rootByMyMindBody.complaint || (rootByMyMindBody.outlined ? "arrows walk  ·  enter  go there  ·  t or esc  back" : "arrows walk  ·  enter opens  ·  t contents  ·  / search" + (rootByMyMindBody.service.trail.length > 0 ? "  ·  backspace goes back" : "") + "  ·  f1 all keys  ·  esc")
         color: rootByMyMindBody.complaint ? rootByMyMindBody.st.errorColor : rootByMyMindBody.st.faintColor
         font.pixelSize: rootByMyMindBody.st.hintPixelSize
     }
@@ -408,6 +412,26 @@ Item {
         }
         if (typing || counting)
             return;
+        if (event.key === Qt.Key_T && nodes.length > 0) {
+            if (outlined)
+                shutContents();
+            else
+                openContents();
+            return;
+        }
+        if (outlined) {
+            if (event.key === Qt.Key_Escape) {
+                shutContents();
+                return;
+            }
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                choose(current);
+                return;
+            }
+            // These are about the whole map, so they get it back first.
+            if (event.text === "/" || event.text === ":" || [Qt.Key_A, Qt.Key_Z, Qt.Key_G].includes(event.key))
+                shutContents();
+        }
         if (event.key === Qt.Key_Escape && query.length > 0)
             forget();
         else if (event.key === Qt.Key_Escape && zen)
@@ -527,11 +551,11 @@ Item {
     }
 
     function topicOf(id) {
-        if (id === 0 || kin.length === 0)
+        if (id === 0 || id >= family.length)
             return -1;
-        while (id >= 0 && kin[id].parent > 0)
-            id = kin[id].parent;
-        return kin[0].children.indexOf(id);
+        while (id >= 0 && family[id].parent > 0)
+            id = family[id].parent;
+        return family[0].children.indexOf(id);
     }
 
     // How far a topic, and all that hangs on it, has come while the map draws itself.
@@ -551,7 +575,7 @@ Item {
         const named = layout.colourOf(nodes, id, Object.keys(st.hues.named));
         const topic = topicOf(id);
 
-        return named ? st.hues.byName(named) : topic < 0 ? st.accentColor : st.topicColor(topic, kin[0].children.length);
+        return named ? st.hues.byName(named) : topic < 0 ? st.accentColor : st.topicColor(topic, family[0].children.length);
     }
 
     // The colours a frame side runs between; one branch needs no frame.
@@ -572,12 +596,17 @@ Item {
     }
 
     function isOpen(id) {
+        if (outline)
+            return id < kin.length && kin[id].children.length > 0;
         // Null for a moment, when another map is on its way.
         return id === 0 || id < nodes.length && service.opened !== null && service.opened[nodes[id].key] === true;
     }
 
     // Beside the thread it is quieter, but the brothers of where you are stay readable.
     function nearnessOf(id) {
+        // You read all of a table of contents.
+        if (outlined)
+            return current === 0 || id >= nodes.length || layout.related(nodes, id, current) ? 1 : 0.7;
         // While you search only the hits count, and the threads that lead to them.
         if (found.hits.length > 0)
             return [-0.3, 0.6, 1][found.glow[id]] || 0;
@@ -611,7 +640,8 @@ Item {
         ties = [];
         taken = {};
         back = null;
-        kin = layout.family(nodes);
+        outlined = false;
+        family = layout.family(nodes);
         query = "";
         typing = false;
         stepping.stop();
@@ -674,6 +704,31 @@ Item {
         for (let above = nodes[id].parent; above > 0; above = nodes[above].parent)
             next[nodes[above].key] = true;
         return next;
+    }
+
+    // `t`: the same map with only its headings. Your folds stay as they are behind it.
+    function openContents() {
+        forget();
+        zen = false;
+        leaving = { id: current, opened: service.opened };
+        outlined = true;
+        let id = current;
+        while (id > 0 && !outline.seen[id])
+            id = nodes[id].parent;
+        go(id);
+        Qt.callLater(whole);
+    }
+
+    function shutContents() {
+        outlined = false;
+        go(leaving.id);
+    }
+
+    // To a heading, unfolded, in the whole map.
+    function choose(id) {
+        outlined = false;
+        service.opened = id === 0 ? leaving.opened : Object.assign(openedTo(id, leaving.opened), { [nodes[id].key]: true });
+        go(id);
     }
 
     // ":" and a number. The map goes along while you type.
@@ -803,7 +858,7 @@ Item {
     }
 
     function arrange() {
-        seen = layout.seen(nodes, service.opened || {});
+        seen = outline ? outline.seen : layout.seen(nodes, service.opened || {});
         // The boxes that just appeared are made by the line above, so they have a size now.
         spots = layout.place(kin, seen, id => garden.itemAt(id) || ({ width: 0, height: 0 }));
         tie();
@@ -846,6 +901,10 @@ Item {
     }
 
     function pick(id) {
+        if (outlined) {
+            choose(id);
+            return;
+        }
         if (id !== 0 && kin[id].children.length > 0) {
             if (!isOpen(id))
                 unfold(id);
@@ -892,13 +951,21 @@ Item {
     function whole() {
         zen = false;
         gliding = true;
-        frame(seen.map((shown, id) => shown ? id : -1).filter(id => id >= 0), 0.12, true);
+        frame(shownIds(), outlined ? 0.5 : 0.12, true);
+    }
+
+    function shownIds() {
+        return seen.map((shown, id) => shown ? id : -1).filter(id => id >= 0);
     }
 
     // The current node with its parent and what is open below it. At the title: all of it.
     function look(always) {
         if (nodes.length === 0 || spots.length !== nodes.length)
             return;
+        if (outlined) {
+            frame(shownIds(), 0.5, always);
+            return;
+        }
         const wanted = [];
         for (let id = 0; id < nodes.length; id++) {
             if (seen[id] && (current === 0 || !zen && id === kin[current].parent || layout.under(nodes, id, current)))

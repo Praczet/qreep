@@ -80,6 +80,19 @@ QtObject {
         return found;
     }
 
+    // Only the headings, and what they hang on. A file without any keeps its topics, and what has
+    // something below it. {kin, seen}: the same family without the others.
+    function outline(nodes, kin) {
+        const headed = nodes.some((node, id) => id > 0 && node.kind === "heading");
+        const kept = nodes.map((node, id) => id === 0 || (headed ? node.kind === "heading" : kin[id].depth === 1 || kin[id].children.length > 0));
+
+        for (let id = nodes.length - 1; id > 0; id--) {
+            if (kept[id])
+                kept[nodes[id].parent] = true;
+        }
+        return { seen: kept, kin: kin.map(one => Object.assign({}, one, { children: one.children.filter(child => kept[child]) })) };
+    }
+
     // [{x, y}], the top left corner of every box. `size(id)` gives {width, height} of a seen
     // one, and when its branch says something, how long and how high that is: {sayWidth, sayHeight}.
     // A long number on a short branch needs its `numberWidth`. A folded node waits, without a size, at the edge of the one it will grow out of.
