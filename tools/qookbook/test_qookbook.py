@@ -165,6 +165,11 @@ class Meals(unittest.TestCase):
         self.assertEqual(text, self.PAGE + "- TODO Eat [[Goulash]] for breakfast, for 6\n  SCHEDULED: <2027-02-01 Mon>\n")
         last = tool.meals.read(text)[-1]
         self.assertEqual((last["cook"], last["amount"], last["meal"]), (False, "for 6", "breakfast"))
+        # Another dish for the same meal stands behind the first one, and the same one does not come twice.
+        text = tool.meals.plan(self.PAGE, "Salad", "2027-01-05", "dinner")
+        self.assertEqual([one["title"] for one in tool.meals.read(text)], ["Goulash", "Tea", "Salad"])
+        with self.assertRaisesRegex(source.RecipeError, "planned for that dinner already"):
+            tool.meals.plan(text, "Salad", "2027-01-05", "dinner", "2×")
         for empty in ("", "-", "-\n"):
             self.assertEqual(tool.meals.plan(empty, "Tea", "2027-01-05", "dinner"), "- TODO Cook [[Tea]] for dinner\n  SCHEDULED: <2027-01-05 Tue>\n")
         for wrong in (("T]]", "2027-01-05", "dinner"), ("Tea", "2027-02-30", "dinner"), ("Tea", "2027-01-05", "brunch"), ("Tea", "2027-01-05", "dinner", "a lot")):

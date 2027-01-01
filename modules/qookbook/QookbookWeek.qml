@@ -16,6 +16,8 @@ Item {
     property bool walking: false
     property int dayAt: 0
     property int mealAt: 0
+    // Which one, when there are more dishes for that meal.
+    property int dishAt: 0
     property var hand: null
     // The meal you are asked about, "How was it?", or null. Then the keyboard is in the line for the answer.
     property var about: null
@@ -200,7 +202,9 @@ Item {
             const day = rootQookbookWeek.start + rootQookbookWeek.dayAt;
             const there = Meals.at(rootQookbookWeek.meals, day, rootQookbookWeek.mealAt);
 
-            return Meals.short(day) + ", " + Meals.MEALS[rootQookbookWeek.mealAt] + ": " + (there.length > 0 ? there.map(Meals.said).join("; ") : "nothing yet");
+            return Meals.short(day) + ", " + Meals.MEALS[rootQookbookWeek.mealAt] + ": " + (there.length === 0 ? "nothing yet"
+                : rootQookbookWeek.hand ? there.map(meal => meal.title).join(", ") + ", and this one beside it"
+                : (there.length > 1 ? (rootQookbookWeek.dishAt + 1) + " of " + there.length + ", Tab: the next  ·  " : "") + Meals.said(there[rootQookbookWeek.dishAt] || there[0]));
         }
     }
 
@@ -278,7 +282,7 @@ Item {
                         title: visible ? rootQookbookWeek.hand.title : ""
                     }
                     Repeater {
-                        model: cell.there.slice(-3)
+                        model: cell.there.slice(0, 3)
 
                         Item {
                             id: dish
@@ -286,7 +290,10 @@ Item {
                             required property var modelData
                             required property int index
                             readonly property int many: Math.min(3, cell.there.length)
+                            readonly property bool isBehind: cell.isHere && rootQookbookWeek.hand === null && index !== rootQookbookWeek.dishAt
 
+                            z: isBehind ? 0 : 1
+                            scale: isBehind ? 0.8 : 1
                             x: (cell.width - width) / 2 + (index - (many - 1) / 2) * 20
                             anchors.verticalCenter: parent.verticalCenter
                             width: cell.plate

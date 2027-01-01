@@ -38,13 +38,14 @@ What the importer made and nobody has saved yet stands there too, as DRAFT.
 
 `Ctrl+D` takes the recipe into the week, to the first free day for a meal it is good for. The arrows move it, past the end is the next
 week, `Enter` cooks it then, and `L` only eats what is left of it. `+` and `-` still count, and the plan remembers for how many.
-A click on a day does it too.
+A click on a day does it too. Soup and a main dish can be one meal: put the second one on the same spot, and it stands beside the first.
 
 `Ctrl+W` goes there with empty hands, and the card shows what stands where you are:
 
 | Key | |
 | --- | --- |
 | `Enter` | that recipe over the whole page |
+| `Tab` | the next dish, when there are more for that meal |
 | `Space` | it is cooked; again, and it is not |
 | `1` to `5` | how good it was, which means it is cooked |
 | `N` | what to remember about it |

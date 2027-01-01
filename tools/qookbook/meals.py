@@ -75,6 +75,9 @@ def plan(text, title, day, meal, amount="", left=False):
     new = [f"- TODO {'Eat' if left else 'Cook'} [[{title}]] for {meal}{', ' + amount if amount else ''}", f"  SCHEDULED: <{date} {date:%a}>"]
     lines = text.rstrip("\n").split("\n") if text.strip() not in ("", "-") else []
     place = (day, MEALS.index(meal))
+    for _at, _end, head, other in blocks(lines):
+        if (other, head["meal"] or "dinner", head["title"], head["verb"]) == (day, meal, title, "Eat" if left else "Cook"):
+            raise RecipeError(f"{title} is planned for that {meal} already, so nothing was added. For more people take it out with Delete and plan it again with +.")
     at = next((first for first, _end, head, other in blocks(lines) if not head["in"] and (other, MEALS.index(head["meal"] or "dinner")) > place), None)
     if at is None:
         # Logseq leaves an empty bullet at the end.

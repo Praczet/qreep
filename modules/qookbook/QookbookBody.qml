@@ -61,8 +61,12 @@ Item {
     property var about: null
     property int dayAt: 0
     property int mealAt: 2
+    // Soup and a main dish can be one meal.
+    property int dishAt: 0
     readonly property var cooked: service.meals.filter(meal => meal.done && meal.cook).reduce((all, meal) => Object.assign(all, { [meal.page]: true }), {})
-    readonly property var meal: walking && !hand ? Meals.at(service.meals, week + dayAt, mealAt).slice(-1)[0] || null : null
+    readonly property string place: week + dayAt + " " + mealAt
+    readonly property var dishes: walking && !hand ? Meals.at(service.meals, week + dayAt, mealAt) : []
+    readonly property var meal: dishes[Math.min(dishAt, dishes.length - 1)] || null
 
     readonly property var current: hand || recipeOf(meal) || onShelf
     readonly property var story: current && !current.draft ? Meals.history(service.meals, current.page, today) : null
@@ -90,6 +94,8 @@ Item {
         if (onShelf && idOf(onShelf) !== selectedPage)
             selectedPage = idOf(onShelf);
     }
+    onPlaceChanged: dishAt = 0
+    onDishesChanged: dishAt = Math.max(0, Math.min(dishAt, dishes.length - 1))
     onMealChanged: {
         if (walking && !hand)
             factor = meal && recipeOf(meal) ? Amounts.factor(recipeOf(meal), meal.amount) : 1;
@@ -555,6 +561,7 @@ Item {
                     walking: rootQookbookBody.walking
                     dayAt: rootQookbookBody.dayAt
                     mealAt: rootQookbookBody.mealAt
+                    dishAt: rootQookbookBody.dishAt
                     hand: rootQookbookBody.hand
                     about: rootQookbookBody.about
                     complaint: rootQookbookBody.service.complaint
@@ -857,6 +864,8 @@ Item {
                 put(!isEnter);
         } else if (!meal)
             return;
+        else if (event.key === Qt.Key_Tab)
+            dishAt = (dishAt + 1) % dishes.length;
         else if (isEnter)
             large = recipeOf(meal) !== null;
         else if (event.key === Qt.Key_Space) {

@@ -466,6 +466,35 @@ TestCase {
         compare(shelf.factor, 1);
     }
 
+    function test_two_dishes_for_one_meal() {
+        const shelf = page();
+
+        kitchen.meals = [meal("Goulash", "2027-01-02", "dinner"), meal("Pancakes", "2027-01-02", "dinner")];
+        keyClick("w", Qt.ControlModifier);
+        shelf.dayAt = 0;
+        compare(shelf.current.title, "Goulash");
+        keyClick(Qt.Key_Tab);
+        compare(shelf.current.title, "Pancakes");
+        verify(findChild(shelf, "told").text.includes("2 of 2"));
+        keyClick(Qt.Key_Delete);
+        compare(kitchen.asked, ["unplan -- Pancakes 2027-01-02"]);
+        kitchen.meals = [kitchen.meals[0]];
+        compare(shelf.current.title, "Goulash");
+        kitchen.meals = [kitchen.meals[0], meal("Pancakes", "2027-01-02", "dinner")];
+        keyClick(Qt.Key_Tab);
+        keyClick(Qt.Key_Right);
+        keyClick(Qt.Key_Left);
+        compare(shelf.current.title, "Goulash");
+        // One more, on a day that is taken.
+        keyClick(Qt.Key_Escape);
+        keyClick("d", Qt.ControlModifier);
+        shelf.dayAt = 0;
+        shelf.mealAt = 2;
+        verify(findChild(shelf, "told").text.endsWith("Goulash, Pancakes, and this one beside it"));
+        keyClick(Qt.Key_Return);
+        compare(kitchen.asked[1], "plan --day 2027-01-02 --meal dinner -- Goulash");
+    }
+
     function test_how_was_it() {
         const shelf = page();
         const cooked = more => meal("Goulash", "2027-01-02", "dinner", Object.assign({ done: true }, more));
