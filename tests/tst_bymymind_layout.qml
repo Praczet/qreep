@@ -49,6 +49,8 @@ TestCase {
         compare(said[5].x, plain[5].x + 80);
         compare(said[4].x, plain[4].x - 80);
         compare(said[2].x, plain[2].x);
+        // A number only when the branch is too short for it.
+        compare(layout.place(kin, seen, () => ({ width: 100, height: 20, numberWidth: 90 }))[5].x - plain[5].x, 90 - layout.reach[2]);
         // The words stand above the branch, so they need that height on both sides of it.
         compare(said[2].y - said[1].y, 50 + 10 + layout.gaps[1]);
     }
@@ -75,6 +77,14 @@ TestCase {
         const gap = layout.rest(boxes, way, 60, 20);
         verify(boxes.every(one => gap.x >= one.x + one.width || gap.y >= one.y + one.height || gap.y + gap.height <= one.y));
         verify(count(gap) < count(null));
+    }
+
+    function test_every_node_has_an_address() {
+        const nodes = tree([-1, 0, 1, 0, 3, 4, 4, 3, 0]);
+
+        nodes[1].intro = true;
+        compare(layout.addresses(nodes, layout.family(nodes)), ["", "0", "0.1", "1", "1.1", "1.1.1", "1.1.2", "1.2", "2"]);
+        compare(["1.1.2", "1,1,2", "1.1.", "01", ".", ""].map(layout.address), ["1.1.2", "1.1.2", "1.1", "1", "", ""]);
     }
 
     function test_a_folded_branch_hides_everything_below() {

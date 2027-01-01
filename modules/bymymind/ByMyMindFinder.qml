@@ -1,15 +1,20 @@
 import QtQuick
 
-// The line you type a search in: "/" as in nvim. It stays, quieter, while you walk the hits.
+// The line you type in, as in nvim: "/" and a search, ":" and a number. A search stays, quieter,
+// while you walk the hits.
 Rectangle {
     id: rootByMyMindFinder
 
     required property QtObject st
     property bool shown: false
     property bool typing: false
+    property string sign: "/"
+    // What stands at its end, in the place of how many hits there are.
+    property var told: null
     property int hit: 0
     property int count: 0
     readonly property alias words: input.text
+    property alias validator: input.validator
 
     signal edited(string words)
     signal stepped(int step)
@@ -37,7 +42,7 @@ Rectangle {
 
         x: 20
         anchors.verticalCenter: parent.verticalCenter
-        text: "/"
+        text: rootByMyMindFinder.sign
         color: rootByMyMindFinder.st.accentColor
         font.pixelSize: 18
     }
@@ -80,7 +85,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.rightMargin: 20
         anchors.verticalCenter: parent.verticalCenter
-        text: input.text.trim().length === 0 ? "" : rootByMyMindFinder.count === 0 ? "not here" : (rootByMyMindFinder.hit + 1) + " of " + rootByMyMindFinder.count + (rootByMyMindFinder.typing ? "" : "  ·  n  N")
+        text: rootByMyMindFinder.told !== null ? rootByMyMindFinder.told : input.text.trim().length === 0 ? "" : rootByMyMindFinder.count === 0 ? "not here" : (rootByMyMindFinder.hit + 1) + " of " + rootByMyMindFinder.count + (rootByMyMindFinder.typing ? "" : "  ·  n  N")
         color: rootByMyMindFinder.st.dimColor
         font.pixelSize: 13
     }

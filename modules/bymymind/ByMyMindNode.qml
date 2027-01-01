@@ -26,11 +26,14 @@ Item {
     // While a new map draws itself: first the branch grows, then the words come.
     property real arrived: 1
     // Its bead: the number, whether you want to see it, and when it is its turn.
-    property int number: 0
+    property string number: ""
     // A dotted line starts or ends here; the mark has the colour of its other end.
     property bool tied: false
     property color tieHue: hue
     property bool numbered: false
+    // You are typing a number: every node shows its own, and the ones it cannot be are quieter.
+    property bool counted: false
+    property bool possible: true
     property int turn: 0
     // Its place among the brothers on its side, counted from the middle one.
     property real lane: 0
@@ -54,6 +57,7 @@ Item {
     readonly property string say: node.sayBrief && !current ? node.sayBrief : node.say || ""
     readonly property real sayWidth: saying.item ? saying.item.width + sayAside + 14 : 0
     readonly property real sayHeight: saying.item ? saying.item.height + 6 : 0
+    readonly property real numberWidth: counted && !bead.big ? bead.width + 24 : 0
     // Only a topic has a bead to keep clear of.
     readonly property int sayAside: kin.depth === 1 ? 34 : 12
     required property QtObject search
@@ -117,7 +121,8 @@ Item {
             readonly property real topX: onFrame(fromY - base)
             readonly property real bottomX: onFrame(fromY + base)
             // To the words, or only just under the bead: it is a little see-through.
-            readonly property real short: 8 + (bead.away + bead.width / 2 - 2 - 8) * Math.min(1, bead.threaded)
+            readonly property real reach: way > 0 ? -fromX : fromX - rootByMyMindNode.width
+            readonly property real short: 8 + Math.max(0, Math.min(bead.away + bead.width / 2 - 2, reach - 16) - 8) * Math.min(1, bead.threaded)
             readonly property real toX: way > 0 ? -short : rootByMyMindNode.width + short
             readonly property real toY: rootByMyMindNode.height / 2
             // Where the curve ends, and the flat part for the words begins.
@@ -407,7 +412,8 @@ Item {
 
         active: rootByMyMindNode.met && rootByMyMindNode.say.length > 0
         x: rootByMyMindNode.leftward ? rootByMyMindNode.width + rootByMyMindNode.sayAside : -rootByMyMindNode.sayAside - width
-        y: rootByMyMindNode.height / 2 - height - 5
+        // Clear of a number on the same branch.
+        y: rootByMyMindNode.height / 2 - height - 5 - (rootByMyMindNode.kin.depth > 1 ? 6 * Math.min(1, bead.threaded) : 0)
         opacity: (0.35 + 0.55 * rootByMyMindNode.nearness) * rootByMyMindNode.said
 
         sourceComponent: Item {
@@ -440,38 +446,41 @@ Item {
         }
     }
 
-    // A bead on the branch, with the place of the topic in the file.
+    // A bead on the branch, with its place in the file. Below the topics it is smaller, and longer.
     Rectangle {
         id: bead
 
-        readonly property bool wanted: rootByMyMindNode.numbered && rootByMyMindNode.number > 0
+        readonly property bool wanted: (rootByMyMindNode.numbered || rootByMyMindNode.counted) && rootByMyMindNode.number.length > 0
+        readonly property bool big: rootByMyMindNode.kin.depth < 2
         property real threaded: wanted ? 1 : 0
         // From the words to its middle.
-        readonly property int away: 20
+        readonly property real away: 9 + width / 2
 
-        width: rootByMyMindNode.st.beadSize
-        height: width
-        radius: width / 2
+        width: big ? height : Math.max(height, Math.ceil(digits.implicitWidth) + 10)
+        height: big ? rootByMyMindNode.st.beadSize : rootByMyMindNode.st.smallBeadSize
+        radius: height / 2
         x: (rootByMyMindNode.leftward ? rootByMyMindNode.width + away : -away) - width / 2
         y: rootByMyMindNode.height / 2 - height / 2
         visible: threaded > 0.01
         scale: threaded
-        opacity: (0.55 + 0.45 * rootByMyMindNode.nearness) * rootByMyMindNode.said
+        opacity: (rootByMyMindNode.counted ? (rootByMyMindNode.possible ? 1 : 0.42) : 0.55 + 0.45 * rootByMyMindNode.nearness) * rootByMyMindNode.said
         color: rootByMyMindNode.hue
 
         // One after another, the way you read them. They leave together.
         Behavior on threaded {
             SequentialAnimation {
-                PauseAnimation { duration: bead.wanted ? rootByMyMindNode.turn * 55 : 0 }
-                NumberAnimation { duration: bead.wanted ? 380 : 180; easing.type: bead.wanted ? Easing.OutBack : Easing.InCubic; easing.overshoot: 2 }
+                PauseAnimation { duration: bead.wanted && !rootByMyMindNode.counted ? rootByMyMindNode.turn * 55 : 0 }
+                NumberAnimation { duration: bead.wanted && !rootByMyMindNode.counted ? 380 : 180; easing.type: bead.wanted ? Easing.OutBack : Easing.InCubic; easing.overshoot: 2 }
             }
         }
 
         Text {
+            id: digits
+
             anchors.centerIn: parent
             text: rootByMyMindNode.number
             color: rootByMyMindNode.st.markTextColor
-            font.pixelSize: rootByMyMindNode.number > 99 ? 9 : 12
+            font.pixelSize: !bead.big ? 11 : rootByMyMindNode.number.length > 2 ? 9 : 12
             font.weight: Font.DemiBold
         }
     }

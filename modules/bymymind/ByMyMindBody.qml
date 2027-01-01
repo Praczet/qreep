@@ -37,6 +37,20 @@ Item {
     // Something lies over the page.
     readonly property real softness: Math.max(help.presence, openWith.presence, view.presence, drawing.presence)
 
+    // Going by number: what is typed after the colon, and where you were.
+    property bool counting: false
+    property string typed: ""
+    property var leaving: null
+    // What is typed, as far as there is something like it.
+    readonly property string hoped: {
+        let wanted = layout.address(typed);
+
+        while (wanted.length > 0 && !addresses.some(one => one.startsWith(wanted)))
+            wanted = wanted.slice(0, -1);
+        return wanted;
+    }
+    readonly property var addresses: kin.length === nodes.length ? layout.addresses(nodes, kin) : []
+
     // Dotted lines: all of them, [{from, to, say}], and the ones that touch where you are, each
     // with its two ends as far as you can see them.
     readonly property var links: nodes.reduce((all, node, id) => all.concat((node.links || []).map(link => ({ from: id, to: link.to, say: link.say }))), [])
@@ -87,6 +101,14 @@ Item {
 
         interval: 220
         onTriggered: rootByMyMindBody.land(seeker.nearest(rootByMyMindBody.found.hits, rootByMyMindBody.before.id))
+    }
+
+    // 12 begins with a 1: no need to go there on the way.
+    Timer {
+        id: stepping
+
+        interval: 180
+        onTriggered: rootByMyMindBody.step()
     }
 
     Behavior on eyeX {
@@ -220,8 +242,10 @@ Item {
                 lively: rootByMyMindBody.lively
                 presence: rootByMyMindBody.entrance.shown(Math.min(kin.depth, 2))
                 arrived: rootByMyMindBody.arrivedOf(topic)
-                number: kin.depth === 1 ? rootByMyMindBody.numberOf(index) : 0
-                numbered: rootByMyMindBody.numbered
+                number: rootByMyMindBody.addresses[index] || ""
+                numbered: rootByMyMindBody.numbered && kin.depth === 1 && !node.intro
+                counted: rootByMyMindBody.counting
+                possible: number.startsWith(rootByMyMindBody.hoped)
                 turn: topic
                 tied: rootByMyMindBody.links.some(link => link.from === index || link.to === index)
                 tieHue: tied ? rootByMyMindBody.hueOf(rootByMyMindBody.farEnd(rootByMyMindBody.links.find(link => link.from === index || link.to === index), index)) : hue
@@ -230,6 +254,7 @@ Item {
                 onHeightChanged: Qt.callLater(rootByMyMindBody.arrange)
                 onSayWidthChanged: Qt.callLater(rootByMyMindBody.arrange)
                 onSayHeightChanged: Qt.callLater(rootByMyMindBody.arrange)
+                onNumberWidthChanged: Qt.callLater(rootByMyMindBody.arrange)
                 onPicked: rootByMyMindBody.pick(index)
                 onLinked: target => rootByMyMindBody.linked(target)
                 onPictured: {
@@ -240,7 +265,7 @@ Item {
         }
 
         Repeater {
-            model: rootByMyMindBody.zen || rootByMyMindBody.typing ? [] : rootByMyMindBody.ties
+            model: rootByMyMindBody.zen || rootByMyMindBody.typing || rootByMyMindBody.counting ? [] : rootByMyMindBody.ties
 
             ByMyMindLink {
                 required property var modelData
@@ -267,7 +292,7 @@ Item {
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
         // Only until you walk; after that it would lie on the map.
-        opacity: (1 - rootByMyMindBody.softness) * rootByMyMindBody.entrance.shown(2) * (rootByMyMindBody.complaint || rootByMyMindBody.current === 0 && !finder.shown ? 1 : 0)
+        opacity: (1 - rootByMyMindBody.softness) * rootByMyMindBody.entrance.shown(2) * (rootByMyMindBody.complaint || rootByMyMindBody.current === 0 && !finder.shown && !rootByMyMindBody.counting ? 1 : 0)
         text: rootByMyMindBody.complaint || "arrows walk  ·  enter opens  ·  / search" + (rootByMyMindBody.service.trail.length > 0 ? "  ·  backspace goes back" : "") + "  ·  f1 all keys  ·  esc"
         color: rootByMyMindBody.complaint ? rootByMyMindBody.st.errorColor : rootByMyMindBody.st.faintColor
         font.pixelSize: rootByMyMindBody.st.hintPixelSize
@@ -288,6 +313,29 @@ Item {
         onStepped: step => rootByMyMindBody.next(step)
         onAccepted: rootByMyMindBody.accept()
         onCancelled: rootByMyMindBody.giveUp()
+    }
+
+    ByMyMindFinder {
+        id: counter
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 26
+        st: rootByMyMindBody.st
+        sign: ":"
+        typing: rootByMyMindBody.counting
+        shown: rootByMyMindBody.counting
+        told: rootByMyMindBody.choices(rootByMyMindBody.typed)
+        validator: RegularExpressionValidator {
+            regularExpression: /[0-9.,]*/
+        }
+
+        onEdited: words => {
+            rootByMyMindBody.typed = words;
+            stepping.restart();
+        }
+        onAccepted: rootByMyMindBody.arrive()
+        onCancelled: rootByMyMindBody.turnBack()
     }
 
     ByMyMindHelp {
@@ -348,7 +396,7 @@ Item {
             openWith.open();
             return;
         }
-        if (typing)
+        if (typing || counting)
             return;
         if (event.key === Qt.Key_Escape && query.length > 0)
             forget();
@@ -364,6 +412,8 @@ Item {
             return;
         else if (event.text === "/")
             startSearch();
+        else if (event.text === ":")
+            count();
         else if (event.key === Qt.Key_N && query.length > 0)
             next(event.modifiers & Qt.ShiftModifier ? -1 : 1);
         else if (event.key === Qt.Key_M)
@@ -469,11 +519,6 @@ Item {
         return topic < 0 || unrolled === 1 ? 1 : Math.max(0, Math.min(1, (unrolled * (topics + 3) - topic) / 4));
     }
 
-    // Counted from 1; the introduction is not a topic of its own.
-    function numberOf(id) {
-        return nodes[id]?.intro ? 0 : kin[0].children.filter(topic => topic <= id && !nodes[topic]?.intro).length;
-    }
-
     // On the same side, itself included, the topmost first.
     function brothersOf(id) {
         if (id === 0 || id >= kin.length)
@@ -549,6 +594,9 @@ Item {
         kin = layout.family(nodes);
         query = "";
         typing = false;
+        stepping.stop();
+        counting = false;
+        typed = "";
         zen = false;
         library = [];
         found = seeker.find(nodes, library, "");
@@ -606,6 +654,66 @@ Item {
         for (let above = nodes[id].parent; above > 0; above = nodes[above].parent)
             next[nodes[above].key] = true;
         return next;
+    }
+
+    // ":" and a number. The map goes along while you type.
+    function count() {
+        forget();
+        leaving = { id: current, opened: service.opened };
+        typed = "";
+        counting = true;
+        counter.start();
+    }
+
+    // To what is typed so far; a dot behind it unfolds it, so you see how it goes on. A number
+    // that is not there moves nothing.
+    function step() {
+        stepping.stop();
+        const wanted = layout.address(typed);
+        const id = wanted.length === 0 ? leaving.id : addresses.indexOf(wanted);
+
+        if (id < 0)
+            return;
+        const opened = openedTo(id, leaving.opened);
+        if (wanted.length > 0 && /[.,]$/.test(typed))
+            opened[nodes[id].key] = true;
+        service.opened = opened;
+        go(id);
+    }
+
+    // What can come next.
+    function choices(typed) {
+        const whole = layout.address(typed);
+        const last = /[.,]$/.test(typed) || whole.length === 0 ? "" : whole.split(".").pop();
+        const above = last.length === 0 ? whole : whole.split(".").slice(0, -1).join(".");
+        const parent = above.length === 0 ? 0 : addresses.indexOf(above);
+
+        if (parent < 0 || parent >= kin.length)
+            return "not here";
+        const below = kin[parent].children.filter(id => !nodes[id]?.intro).length;
+        const range = below === 0 ? "nothing in here" : below === 1 ? "only 1" : "1 to " + below;
+        return last.length === 0 ? range : addresses.includes(whole) ? "enter stays" : "not here, " + range;
+    }
+
+    // Enter: you are there.
+    function arrive() {
+        const wanted = layout.address(typed);
+
+        if (!addresses.includes(wanted) || wanted.length === 0) {
+            turnBack();
+            return;
+        }
+        step();
+        counting = false;
+        forceActiveFocus();
+    }
+
+    function turnBack() {
+        stepping.stop();
+        counting = false;
+        service.opened = leaving.opened;
+        go(leaving.id);
+        forceActiveFocus();
     }
 
     function startSearch() {

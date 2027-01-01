@@ -40,6 +40,7 @@ QtObject {
     readonly property var laneMost: [18, 9]
     readonly property int budSize: 8
     readonly property int beadSize: 22
+    readonly property int smallBeadSize: 16
     readonly property int pictureSize: 36
     // The cover beside the title of a book.
     readonly property int coverSize: 68

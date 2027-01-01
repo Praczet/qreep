@@ -81,7 +81,8 @@ QtObject {
     }
 
     // [{x, y}], the top left corner of every box. `size(id)` gives {width, height} of a seen
-    // one, and when its branch says something, how long and how high that is: {sayWidth, sayHeight}. A folded node waits, without a size, at the edge of the one it will grow out of.
+    // one, and when its branch says something, how long and how high that is: {sayWidth, sayHeight}.
+    // A long number on a short branch needs its `numberWidth`. A folded node waits, without a size, at the edge of the one it will grow out of.
     function place(kin, seenNodes, size) {
         const spots = kin.map(() => null);
         const tall = kin.map(() => 0);
@@ -102,7 +103,7 @@ QtObject {
 
             for (const id of ids) {
                 const box = size(id);
-                const far = byDepth(reach, depth) + (box.sayWidth || 0);
+                const far = Math.max(byDepth(reach, depth) + (box.sayWidth || 0), box.numberWidth || 0);
 
                 spots[id] = Qt.point(side > 0 ? edge + far : edge - far - box.width, top + tall[id] / 2 - box.height / 2);
                 put(visible(id), side, side > 0 ? spots[id].x + box.width : spots[id].x, top + tall[id] / 2, depth + 1);
@@ -274,6 +275,28 @@ QtObject {
             id = kin[id].parent;
         const at = topics.indexOf(id);
         return topics[at < 0 ? (step > 0 ? 0 : topics.length - 1) : (at + step + topics.length) % topics.length];
+    }
+
+    // "2.1.3" for every node: its topic, and then its place among its brothers, as in the file.
+    // The introduction is 0, and the title has none.
+    function addresses(nodes, kin) {
+        const found = nodes.map(() => "");
+        let topics = 0;
+
+        for (let id = 1; id < nodes.length; id++) {
+            const parent = nodes[id].parent;
+
+            if (parent === 0)
+                found[id] = nodes[id].intro ? "0" : String(++topics);
+            else
+                found[id] = found[parent] + "." + (kin[parent].children.indexOf(id) + 1);
+        }
+        return found;
+    }
+
+    // What somebody typed, as an address. A comma is a dot: some number pads have no other.
+    function address(typed) {
+        return typed.split(/[.,]+/).filter(part => part.length > 0).map(part => String(Number(part))).join(".");
     }
 
     // Is `id` on the thread of `current`: above it, below it, or itself?
