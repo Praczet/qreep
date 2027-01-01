@@ -17,7 +17,6 @@ Item {
     readonly property int columns: diagram.nodes.reduce((most, node) => Math.max(most, node.col + node.span), 0)
     readonly property real clock: unrolled * (columns + 1.6)
 
-    signal picked(int id)
     signal arranged
 
     width: plan.width
@@ -113,7 +112,6 @@ Item {
 
             onNaturalWidthChanged: Qt.callLater(rootQyDiagram.arrange)
             onNaturalHeightChanged: Qt.callLater(rootQyDiagram.arrange)
-            onPicked: rootQyDiagram.picked(index)
         }
     }
 
@@ -132,6 +130,11 @@ Item {
             return edge.say ? ruler.advanceWidth : 0;
         }, Math.max(0, ...names));
         arranged();
+    }
+
+    // The element at a point, or -1.
+    function hit(x, y) {
+        return plan.boxes.findIndex(box => x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height);
     }
 
     function neighbour(id, x, y) {

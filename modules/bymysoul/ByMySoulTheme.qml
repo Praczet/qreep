@@ -17,7 +17,6 @@ QtObject {
     readonly property int titlePixelSize: 34
     readonly property int hintPixelSize: 13
     readonly property int codePixelSize: 14
-    readonly property int codeRowHeight: 23
     readonly property string codeFamily: qreep.iconFontFamily
 
     readonly property color textColor: qreep.on_surface

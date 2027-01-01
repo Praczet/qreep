@@ -24,8 +24,6 @@ Item {
     readonly property real naturalWidth: bare ? label.contentWidth + 18 : question ? label.contentWidth / (1 - label.contentHeight / naturalHeight) + 12 : Math.max(node.shape === "step" ? 96 : 74, label.contentWidth + (end ? 44 : 36))
     readonly property real naturalHeight: bare ? label.contentHeight + 14 : question ? label.contentHeight * 2 + 26 : label.contentHeight + 26 + (node.shape === "data" ? 10 : 0)
 
-    signal picked
-
     opacity: (0.3 + 0.7 * nearness) * Math.min(1, arrived * 1.6)
     // Set down, with a little bounce.
     scale: 0.86 + 0.14 * (1 + 2.4 * Math.pow(arrived - 1, 3) + 1.4 * Math.pow(arrived - 1, 2))
@@ -219,9 +217,5 @@ Item {
             font.pixelSize: 13
             font.weight: Font.DemiBold
         }
-    }
-
-    TapHandler {
-        onTapped: rootQyDiagramBox.picked()
     }
 }

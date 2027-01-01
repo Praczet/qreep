@@ -1,8 +1,9 @@
 import QtQuick
 
-// The words of the diagram, beside it. The line of the element you are at is marked.
+// The words of a diagram, beside it. The line of the element you are at is marked. `st` needs
+// codeFamily, codePixelSize, textColor, dimColor, accentColor, paneColor and paneRimColor.
 Rectangle {
-    id: rootByMySoulCode
+    id: rootQyDiagramCode
 
     required property QtObject st
     property string code: ""
@@ -10,10 +11,13 @@ Rectangle {
     property bool shown: false
     readonly property var lines: code.split("\n")
     property real most: 560
+    readonly property int rowHeight: Math.round(st.codePixelSize * 1.64)
+    // All of it, without scrolling.
+    readonly property real tall: lines.length * rowHeight + 30
 
     // As wide as the code, up to `most`.
     width: Math.min(most, ruler.advanceWidth * Math.max(12, ...lines.map(one => one.length)) + 44)
-    height: Math.min(parent.height - st.headRoom * 2, lines.length * st.codeRowHeight + 30)
+    height: tall
     radius: 16
     color: st.paneColor
     border.width: 1
@@ -28,8 +32,8 @@ Rectangle {
     TextMetrics {
         id: ruler
 
-        font.family: rootByMySoulCode.st.codeFamily
-        font.pixelSize: rootByMySoulCode.st.codePixelSize
+        font.family: rootQyDiagramCode.st.codeFamily
+        font.pixelSize: rootQyDiagramCode.st.codePixelSize
         text: "0"
     }
 
@@ -52,17 +56,17 @@ Rectangle {
             id: paper
 
             Repeater {
-                model: rootByMySoulCode.lines
+                model: rootQyDiagramCode.lines
 
                 Rectangle {
                     required property string modelData
                     required property int index
-                    readonly property bool marked: index === rootByMySoulCode.line
+                    readonly property bool marked: index === rootQyDiagramCode.line
 
                     width: Math.max(roll.width, row.implicitWidth + 14)
-                    height: rootByMySoulCode.st.codeRowHeight
+                    height: rootQyDiagramCode.rowHeight
                     radius: 6
-                    color: marked ? Qt.alpha(rootByMySoulCode.st.accentColor, 0.18) : "transparent"
+                    color: marked ? Qt.alpha(rootQyDiagramCode.st.accentColor, 0.18) : "transparent"
 
                     Text {
                         id: row
@@ -71,9 +75,9 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         textFormat: Text.PlainText
                         text: parent.modelData
-                        color: parent.marked ? rootByMySoulCode.st.textColor : rootByMySoulCode.st.dimColor
-                        font.family: rootByMySoulCode.st.codeFamily
-                        font.pixelSize: rootByMySoulCode.st.codePixelSize
+                        color: parent.marked ? rootQyDiagramCode.st.textColor : rootQyDiagramCode.st.dimColor
+                        font.family: rootQyDiagramCode.st.codeFamily
+                        font.pixelSize: rootQyDiagramCode.st.codePixelSize
                     }
                 }
             }
@@ -82,9 +86,9 @@ Rectangle {
 
     // The marked line is always in sight.
     onLineChanged: {
-        const top = line * st.codeRowHeight;
+        const top = line * rowHeight;
 
-        if (line >= 0 && (top < roll.contentY || top + st.codeRowHeight > roll.contentY + roll.height))
+        if (line >= 0 && (top < roll.contentY || top + rowHeight > roll.contentY + roll.height))
             roll.contentY = Math.max(0, Math.min(roll.contentHeight - roll.height, top - roll.height / 2));
     }
 }
