@@ -73,6 +73,29 @@ QtObject {
         onExited: (exitCode, exitStatus) => rootNetworkService.applyWiredDetails(wiredDetailsStdout.text, wiredDetailsStderr.text, exitCode)
     }
 
+    readonly property BluetoothPairing bluetoothPairing: BluetoothPairing {
+        adapter: rootNetworkService.bluetoothAdapter
+        onConnectionWanted: device => {
+            bluetoothConnectRunner.command = ["busctl", "--system", "--timeout=20", "call", "org.bluez", device.dbusPath, "org.bluez.Device1", "Connect"];
+            bluetoothConnectRunner.running = true;
+        }
+        onConnectionAbandoned: bluetoothConnectRunner.running = false
+    }
+
+    // Answers when sound or input is really connected, unlike device.connect().
+    readonly property Process bluetoothConnectRunner: Process {
+        stderr: StdioCollector {
+            id: bluetoothConnectStderr
+            waitForEnd: true
+        }
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0 && rootNetworkService.bluetoothPairing.busy)
+                console.warn("Bluetooth connect failed:", bluetoothConnectStderr.text.trim());
+            rootNetworkService.bluetoothPairing.connectionAnswered(exitCode === 0);
+        }
+    }
+
     readonly property Timer scanStopTimer: Timer {
         interval: 10000
         repeat: false
@@ -487,21 +510,30 @@ QtObject {
     }
 
     function connectBluetooth(device) {
-        if (device)
-            device.connect();
+        bluetoothPairing.connectTo(device, deviceName(device));
     }
 
     function disconnectBluetooth(device) {
+        if (device && bluetoothPairing.device === device)
+            bluetoothPairing.cancel();
         if (device)
             device.disconnect();
     }
 
     function pairBluetooth(device) {
-        if (device)
-            device.pair();
+        bluetoothPairing.pair(device, deviceName(device));
+    }
+
+    function cancelBluetoothPairing(device) {
+        if (device && bluetoothPairing.device === device)
+            bluetoothPairing.cancel();
+        else if (device)
+            device.cancelPair();
     }
 
     function forgetBluetooth(device) {
+        if (device && bluetoothPairing.device === device)
+            bluetoothPairing.cancel();
         if (device)
             device.forget();
     }

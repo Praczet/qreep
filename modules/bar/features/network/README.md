@@ -31,6 +31,7 @@ windows of their own and would open underneath the page.
 * `WifiEnterpriseForm.qml` - username/password login for 802.1X networks.
 * `wifi-enterprise-join` - creates the 802.1X profile with `nmcli` and connects.
 * `WifiQrService.qml` - local ZBar camera/image decoding and Wi-Fi QR parsing.
+* `BluetoothPairing.qml` - pairs a device so the key is saved: makes the adapter pairable for the moment, pairs, trusts, connects, and says what failed. It connects through `busctl`, because `device.connect()` refuses while the short link left by pairing is still up. It has no BlueZ agent, so a device that asks for a PIN still needs `bluetoothctl`.
 * `NetworkService.qml` - shared Quickshell networking/Bluetooth state and actions.
 * `NetworkStatusIcon.qml` - active/inactive icon renderer.
 * `NetworkTheme.qml` - panel, row, icon, and action tokens.

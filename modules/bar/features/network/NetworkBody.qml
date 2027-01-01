@@ -156,10 +156,12 @@ Item {
         return service.bluetoothDiscovering ? "Looking for devices…" : "No devices yet. Press Find devices below.";
     }
 
-    readonly property bool failed: service.wifiConnectionError.length > 0 || qrService.errorText.length > 0
+    readonly property string bluetoothError: section === "bluetooth" ? service.bluetoothPairing.errorText : ""
+    readonly property string bluetoothStatus: section === "bluetooth" ? service.bluetoothPairing.statusText : ""
+    readonly property bool failed: bluetoothError.length > 0 || service.wifiConnectionError.length > 0 || qrService.errorText.length > 0
 
     function statusLine() {
-        return service.wifiConnectionError || qrService.errorText || service.wifiConnectionStatus || qrService.statusText || service.lastCopiedText || (section === "wifi" && service.wifiScanning ? "looking for networks" : section === "bluetooth" && service.bluetoothDiscovering ? "looking for devices" : " ");
+        return bluetoothError || bluetoothStatus || service.wifiConnectionError || qrService.errorText || service.wifiConnectionStatus || qrService.statusText || service.lastCopiedText || (section === "wifi" && service.wifiScanning ? "looking for networks" : section === "bluetooth" && service.bluetoothDiscovering ? "looking for devices" : " ");
     }
 
     // --- what you can do ----------------------------------------------------------------
@@ -191,10 +193,14 @@ Item {
             return list;
         }
 
-        if (item.connected || isPaired(item))
+        if (isPaired(item)) {
             list.push(item.connected ? "disconnect" : "connect", "forget");
-        else
+        } else {
+            // A device can connect without being paired. It still needs Pair to stay.
             list.push(item.pairing ? "cancelPair" : "pair");
+            if (item.connected)
+                list.push("disconnect");
+        }
         return list;
     }
 
@@ -223,7 +229,7 @@ Item {
             service.pairBluetooth(item);
             break;
         case "cancelPair":
-            item.cancelPair();
+            service.cancelBluetoothPairing(item);
             break;
         case "restart":
             service.restartWired();
@@ -266,6 +272,7 @@ Item {
 
     function clearMessages() {
         service.clearWifiConnectionMessage();
+        service.bluetoothPairing.clearMessage();
         service.lastCopiedText = "";
         qrService.clearMessage();
     }
