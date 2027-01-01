@@ -78,6 +78,8 @@ Rectangle {
                         color: parent.marked ? rootQyDiagramCode.st.textColor : rootQyDiagramCode.st.dimColor
                         font.family: rootQyDiagramCode.st.codeFamily
                         font.pixelSize: rootQyDiagramCode.st.codePixelSize
+                        // No ligatures: "->" must look like what you have to type.
+                        font.features: ({ calt: 0, liga: 0 })
                     }
                 }
             }
