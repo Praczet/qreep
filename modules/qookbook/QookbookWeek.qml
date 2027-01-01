@@ -17,6 +17,9 @@ Item {
     property int dayAt: 0
     property int mealAt: 0
     property var hand: null
+    // The meal you are asked about, "How was it?", or null. Then the keyboard is in the line for the answer.
+    property var about: null
+    property int stars: 0
     // Why the last change did not happen.
     property string complaint: ""
     readonly property bool alternates: !isNaN(Meals.number(st.myWeek))
@@ -29,6 +32,16 @@ Item {
     readonly property int discSize: rowHeight - 10
 
     signal picked(int day, int meal)
+    signal answered(int stars, string note)
+    signal dismissed
+
+    onAboutChanged: {
+        if (!about)
+            return;
+        stars = about.stars;
+        line.text = about.note;
+        line.forceActiveFocus();
+    }
 
     component Small: Text {
         color: rootQookbookWeek.st.dimColor
@@ -69,7 +82,7 @@ Item {
         id: heading
 
         spacing: 14
-        visible: rootQookbookWeek.complaint.length === 0
+        visible: rootQookbookWeek.complaint.length === 0 && !question.visible
 
         Text {
             color: rootQookbookWeek.isMine ? rootQookbookWeek.st.textColor : rootQookbookWeek.st.dimColor
@@ -84,8 +97,94 @@ Item {
                 + (rootQookbookWeek.count > 0 ? "  ·  " + rootQookbookWeek.count + (rootQookbookWeek.count === 1 ? " meal" : " meals") : "")
         }
     }
+    Row {
+        id: question
+
+        spacing: 16
+        visible: rootQookbookWeek.about !== null && rootQookbookWeek.complaint.length === 0
+
+        Text {
+            id: asked
+
+            width: Math.min(implicitWidth, rootQookbookWeek.width * 0.42)
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            color: rootQookbookWeek.st.textColor
+            font.family: rootQookbookWeek.st.capsFamily
+            font.pixelSize: 24
+            font.letterSpacing: 1
+            text: rootQookbookWeek.about ? "HOW WAS " + rootQookbookWeek.about.title.toUpperCase() + "?" : ""
+        }
+        Row {
+            id: rating
+
+            y: 2
+
+            Repeater {
+                model: 5
+
+                Text {
+                    required property int index
+
+                    color: index < rootQookbookWeek.stars ? rootQookbookWeek.st.accentColor : rootQookbookWeek.st.faintColor
+                    font.pixelSize: 19
+                    text: index < rootQookbookWeek.stars ? "★" : "☆"
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: rootQookbookWeek.stars = parent.index + 1
+                    }
+                }
+            }
+        }
+        Item {
+            width: rootQookbookWeek.width - asked.width - rating.width - question.spacing * 2
+            height: 28
+
+            TextInput {
+                id: line
+
+                objectName: "line"
+                width: parent.width
+                anchors.verticalCenter: parent.verticalCenter
+                clip: true
+                maximumLength: 200
+                color: rootQookbookWeek.st.textColor
+                selectionColor: Qt.alpha(rootQookbookWeek.st.accentColor, 0.3)
+                font.family: rootQookbookWeek.st.machineFamily
+                font.pixelSize: 18
+
+                // Every key stays here, or the page would take it for one of its own.
+                Keys.onPressed: event => {
+                    event.accepted = true;
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
+                        rootQookbookWeek.answered(rootQookbookWeek.stars, line.text);
+                    else if (event.key === Qt.Key_Escape)
+                        rootQookbookWeek.dismissed();
+                    else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down)
+                        rootQookbookWeek.stars = Math.max(0, Math.min(5, rootQookbookWeek.stars + (event.key === Qt.Key_Up ? 1 : -1)));
+                    else if (event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab)
+                        event.accepted = false;
+                }
+
+                Text {
+                    visible: line.text.length === 0
+                    color: rootQookbookWeek.st.faintColor
+                    font: line.font
+                    text: "less salt, for the next time"
+                }
+            }
+            Rectangle {
+                y: parent.height - 1
+                width: parent.width
+                height: 1
+                color: rootQookbookWeek.st.accentColor
+            }
+        }
+    }
     Small {
         objectName: "told"
+        visible: !question.visible
         x: rootQookbookWeek.complaint ? 0 : heading.width + 24
         y: rootQookbookWeek.complaint ? 0 : 5
         width: parent.width - x

@@ -452,7 +452,9 @@ TestCase {
         compare(shelf.current.title, "Pancakes");
         compare(shelf.factor, 1.5);
         keyClick(Qt.Key_Space);
+        keyClick(Qt.Key_Escape);
         keyClick("4");
+        keyClick(Qt.Key_Escape);
         keyClick(Qt.Key_Delete);
         compare(kitchen.asked, ["cooked -- Pancakes 2027-01-02", "rate --stars 4 -- Pancakes 2027-01-02", "unplan -- Pancakes 2027-01-02"]);
         keyClick(Qt.Key_Return);
@@ -462,6 +464,50 @@ TestCase {
         keyClick(Qt.Key_Escape);
         compare(shelf.current.title, "Goulash");
         compare(shelf.factor, 1);
+    }
+
+    function test_how_was_it() {
+        const shelf = page();
+        const cooked = more => meal("Goulash", "2027-01-02", "dinner", Object.assign({ done: true }, more));
+
+        kitchen.meals = [meal("Goulash", "2027-01-02", "dinner")];
+        keyClick("w", Qt.ControlModifier);
+        shelf.dayAt = 0;
+        keyClick(Qt.Key_Space);
+        compare(kitchen.asked, ["cooked -- Goulash 2027-01-02"]);
+        kitchen.meals = [cooked()];
+        const line = findChild(shelf, "line");
+
+        verify(line.activeFocus);
+        // Digits, spaces and a minus are words here.
+        for (const letter of "2 tbsp - less")
+            keyClick(letter);
+        keyClick(Qt.Key_Up);
+        keyClick(Qt.Key_Up);
+        keyClick(Qt.Key_Tab);
+        keyClick(Qt.Key_Return);
+        compare(kitchen.asked[1], "rate --stars 2 --note=2 tbsp - less -- Goulash 2027-01-02");
+        compare(shelf.about, null);
+        verify(shelf.walking);
+        // N has what you said, and the same again changes nothing.
+        kitchen.meals = [cooked({ stars: 2, note: "less salt" })];
+        keyClick("n");
+        compare(line.text, "less salt");
+        compare(findChild(shelf, "week").stars, 2);
+        keyClick(Qt.Key_Return);
+        compare(kitchen.asked.length, 2);
+        // Space takes it back and asks nothing.
+        keyClick(Qt.Key_Space);
+        compare(kitchen.asked[2], "uncooked -- Goulash 2027-01-02");
+        compare(shelf.about, null);
+        keyClick("5");
+        compare(findChild(shelf, "week").stars, 5);
+        // It did not work: the keys are the page's again, and the next one takes the reason away.
+        kitchen.complaint = "No.";
+        compare(shelf.about, null);
+        keyClick(Qt.Key_Escape);
+        keyClick("x");
+        compare(shelf.query, "x");
     }
 
     function test_a_draft_cannot_be_planned() {

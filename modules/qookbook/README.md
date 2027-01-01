@@ -47,9 +47,13 @@ A click on a day does it too.
 | `Enter` | that recipe over the whole page |
 | `Space` | it is cooked; again, and it is not |
 | `1` to `5` | how good it was, which means it is cooked |
+| `N` | what to remember about it |
 | `Delete` | takes it out. Not what is cooked, and not where you wrote something |
 | `Ctrl+D` | the same recipe on another day |
 | `Ctrl+←`, `Ctrl+→` | another week; this works outside the week as well |
+
+After `Space`, `1` to `5` and `N` a line asks how it was. Type what to do better the next time (`↑` and `↓` are the stars), `Enter` keeps it.
+`Esc` says nothing, and it is cooked all the same.
 
 All of it is on one Logseq page, `Meals`, as tasks:
 
@@ -60,7 +64,7 @@ All of it is on one Logseq page, `Meals`, as tasks:
   SCHEDULED: <2027-01-05 Tue>
 ```
 
-Logseq shows a scheduled task in the journal of its day, and you can tick it off there. What you write behind it is how it was, and
+Logseq shows a scheduled task in the journal of its day, and you can tick it off there. What stands behind it is how it was, and
 the card says so the next time: "★★★★ · cooked twice, last on 12 December · less salt". Anything else on that page stays as it is.
 A draft cannot be planned, because there is no page to link to.
 

@@ -4,7 +4,8 @@
   qookbook add SOURCE    a link to a recipe, the path of a PDF, or the text of a recipe becomes a draft of a Logseq page
   qookbook shelf         {"recipes": every recipe page, and the drafts, "meals"}, see recipe_shelf.py and meals.py
   qookbook plan TITLE --day 2027-01-04 --meal dinner [--amount "2×"] [--left]
-  qookbook unplan KEY, cooked KEY, rate KEY --stars 4     a planned meal; these four answer with {"meals"}
+  qookbook unplan KEY, cooked KEY, uncooked KEY, rate KEY --stars 4 [--note "less salt"]
+                         a planned meal; these five answer with {"meals"}
 
 Options of add: --provider claude|codex|vibe|ollama, --model NAME.
 
@@ -73,7 +74,7 @@ def table(args):
     if args.command == "plan":
         text = meals.plan(text, args.source, args.day, args.meal, args.amount, args.left)
     else:
-        text = meals.change(text, args.source, args.command, args.stars)
+        text = meals.change(text, args.source, args.command, args.stars, args.note)
     notes.write_whole(path, text)
     return {"meals": meals.read(text, recipe_shelf.recipes(graph))}
 
@@ -125,7 +126,7 @@ def add(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["add", "shelf", "plan", "unplan", "cooked", "rate"])
+    parser.add_argument("command", choices=["add", "shelf", "plan", "unplan", "cooked", "uncooked", "rate"])
     parser.add_argument("source", nargs="?", default="")
     parser.add_argument("--provider", default="claude")
     parser.add_argument("--model", default="")
@@ -134,6 +135,7 @@ def main():
     parser.add_argument("--amount", default="")
     parser.add_argument("--left", action="store_true", help="what is left of it, not cooked again")
     parser.add_argument("--stars", type=int, default=0)
+    parser.add_argument("--note", help="how it was; an empty one takes the old one away")
     args = parser.parse_args()
     try:
         print(json.dumps({"add": add, "shelf": shelf_of}.get(args.command, table)(args), ensure_ascii=False))

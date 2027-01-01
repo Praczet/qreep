@@ -57,6 +57,8 @@ Item {
     // The keys walk through it, with a recipe to put down or only to look.
     property bool walking: false
     property var hand: null
+    // The meal you say something about, or null.
+    property var about: null
     property int dayAt: 0
     property int mealAt: 2
     readonly property var cooked: service.meals.filter(meal => meal.done && meal.cook).reduce((all, meal) => Object.assign(all, { [meal.page]: true }), {})
@@ -99,6 +101,16 @@ Item {
         select(at >= 0 ? at : 0);
     }
 
+    // The reason stands where the question was.
+    Connections {
+        target: rootQookbookBody.service
+
+        function onComplaintChanged() {
+            if (rootQookbookBody.service.complaint && rootQookbookBody.about)
+                rootQookbookBody.hush();
+        }
+    }
+
     Behavior on grown {
         NumberAnimation {
             duration: 420
@@ -128,6 +140,7 @@ Item {
         large = false;
         walking = false;
         hand = null;
+        about = null;
         service.complaint = "";
         arrive(new Date());
         select(Math.max(0, results.findIndex(recipe => idOf(recipe) === page)));
@@ -177,6 +190,22 @@ Item {
         leave();
     }
 
+    // `stars` is 0 when you did not say.
+    function ask(stars) {
+        about = Object.assign({}, meal, { stars: stars || meal.stars });
+    }
+
+    function answer(stars, note) {
+        if (!meal || stars !== meal.stars || note.trim() !== meal.note)
+            service.change(["rate", "--stars", String(stars), "--note=" + note.trim(), "--", about.key]);
+        hush();
+    }
+
+    function hush() {
+        about = null;
+        input.forceActiveFocus();
+    }
+
     // Past the end is the next week.
     function pace(days) {
         const to = week + dayAt + days;
@@ -188,6 +217,8 @@ Item {
     function pick(day, which) {
         const again = walking && dayAt === day && mealAt === which;
 
+        if (about)
+            hush();
         dayAt = day;
         mealAt = which;
         if (hand)
@@ -525,8 +556,11 @@ Item {
                     dayAt: rootQookbookBody.dayAt
                     mealAt: rootQookbookBody.mealAt
                     hand: rootQookbookBody.hand
+                    about: rootQookbookBody.about
                     complaint: rootQookbookBody.service.complaint
                     onPicked: (day, meal) => rootQookbookBody.pick(day, meal)
+                    onAnswered: (stars, note) => rootQookbookBody.answer(stars, note)
+                    onDismissed: rootQookbookBody.hush()
                 }
             }
 
@@ -731,8 +765,9 @@ Item {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 opacity: rootQookbookBody.entrance.shown(3)
-                text: (rootQookbookBody.service.adding ? "Reading a recipe…  ·  " : "") + (rootQookbookBody.hand ? "Enter: cook it then  ·  L: eat what is left of it then  ·  arrows: which day and meal  ·  Ctrl+← →: another week  ·  + −: for more or fewer  ·  Esc"
-                    : rootQookbookBody.walking ? "Enter: the recipe, large  ·  Space: cooked, or not  ·  1 to 5: how good it was  ·  Delete: take it out  ·  Ctrl+D: plan it again  ·  Ctrl+← →: another week  ·  Esc"
+                text: (rootQookbookBody.service.adding ? "Reading a recipe…  ·  " : "") + (rootQookbookBody.about ? "↑ ↓: how many stars  ·  Enter: keep it, and the recipe says it the next time  ·  Esc: say nothing"
+                    : rootQookbookBody.hand ? "Enter: cook it then  ·  L: eat what is left of it then  ·  arrows: which day and meal  ·  Ctrl+← →: another week  ·  + −: for more or fewer  ·  Esc"
+                    : rootQookbookBody.walking ? "Enter: the recipe, large  ·  Space: cooked, or not  ·  1 to 5, N: how it was  ·  Delete: take it out  ·  Ctrl+D: plan it again  ·  Ctrl+← →: another week  ·  Esc"
                     : "Enter: large, with a diagram  ·  Ctrl+D: on which day  ·  Ctrl+W: the week  ·  + −: for more or fewer  ·  Ctrl+O: open the page with…  ·  Tab: which recipes  ·  Shift+Tab: order (" + rootQookbookBody.orders[rootQookbookBody.orderAt].name + ")  ·  Esc")
             }
         }
@@ -824,12 +859,18 @@ Item {
             return;
         else if (isEnter)
             large = recipeOf(meal) !== null;
-        else if (event.key === Qt.Key_Space)
-            service.change(["cooked", "--", meal.key]);
+        else if (event.key === Qt.Key_Space) {
+            service.change([meal.done ? "uncooked" : "cooked", "--", meal.key]);
+            if (!meal.done)
+                ask(0);
+        } else if (event.key === Qt.Key_N)
+            ask(0);
         else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace)
             service.change(["unplan", "--", meal.key]);
-        else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_5)
+        else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_5) {
             service.change(["rate", "--stars", String(event.key - Qt.Key_0), "--", meal.key]);
+            ask(event.key - Qt.Key_0);
+        }
     }
 
     // Up and down keep the column; past the end is the last recipe.

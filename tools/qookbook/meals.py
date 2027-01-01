@@ -6,7 +6,7 @@
       SCHEDULED: <2027-01-05 Tue>
 
 Eat is what was left of it, so nobody has to buy it again. Whatever else is on the page stays as it is.
-A meal is {"key", "done", "cook", "title", "page", "day", "meal", "amount", "stars", "note"}.
+`key` stays the same when it is cooked or rated. A meal is {"key", "done", "cook", "title", "page", "day", "meal", "amount", "stars", "note"}.
 """
 
 import datetime
@@ -39,6 +39,10 @@ def blocks(lines):
     return found
 
 
+def key_of(head, day):
+    return f"{head['what']} {day}"
+
+
 def read(text, recipes=()):
     """`recipes` are those of the shelf: they say which page a meal is."""
     pages = {}
@@ -49,7 +53,7 @@ def read(text, recipes=()):
     meals = []
     for _at, _end, head, day in blocks(text.split("\n")):
         said = re.match(r"\s*(★*)[☆\s]*(.*)$", head["rest"])
-        meals.append({"key": f"{head[0].strip()} {day}", "done": head["state"] == "DONE", "cook": head["verb"] == "Cook", "title": head["title"],
+        meals.append({"key": key_of(head, day), "done": head["state"] == "DONE", "cook": head["verb"] == "Cook", "title": head["title"],
                       "page": pages.get(head["title"].strip().lower(), ""), "day": day, "meal": head["meal"] or "dinner", "amount": head["amount"] or "",
                       "stars": min(5, len(said[1])), "note": said[2].strip()})
     return sorted(meals, key=lambda one: (one["day"], MEALS.index(one["meal"])))
@@ -80,10 +84,10 @@ def plan(text, title, day, meal, amount="", left=False):
     return "\n".join(lines[:at] + new + lines[at:]) + "\n"
 
 
-def change(text, key, action, stars=0):
-    """`action` is unplan, cooked (and back), or rate, which is cooked too."""
+def change(text, key, action, stars=0, note=None):
+    """`action` is unplan, cooked, uncooked, or rate, which is cooked too. Without a note, rate keeps the one that is there."""
     lines = text.split("\n")
-    found = next((one for one in blocks(lines) if f"{one[2][0].strip()} {one[3]}" == key), None)
+    found = next((one for one in blocks(lines) if key_of(one[2], one[3]) == key), None)
     if not found:
         raise RecipeError(f"The page {PAGE} was changed meanwhile, and this meal is not there any more. Nothing was done; look again.")
     at, end, head, _day = found
@@ -95,10 +99,10 @@ def change(text, key, action, stars=0):
         if own or under or head["rest"].strip():
             raise RecipeError(f"You wrote something at {head['title']} on the page {PAGE}, so it was not taken out. Do it there, in Logseq.")
         return "\n".join(lines[:at] + lines[end:])
-    state = "DONE" if action == "rate" or head["state"] != "DONE" else "TODO"
+    state = ("TODO" if head["state"] == "DONE" else head["state"]) if action == "uncooked" else "DONE"
     rest = head["rest"]
     if action == "rate":
-        note = re.sub(r"^\s*[★☆]*\s*", "", rest)
-        rest = f" {'★' * max(1, min(5, stars))}{' ' + note if note else ''}"
+        note = re.sub(r"^\s*[★☆]*\s*", "", rest) if note is None else " ".join(note.split())
+        rest = "".join(f" {part}" for part in ("★" * max(0, min(5, stars)), note) if part)
     lines[at] = f"{head['in']}- {state} {head['what']}{rest}"
     return "\n".join(lines)

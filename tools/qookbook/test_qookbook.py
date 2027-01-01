@@ -153,7 +153,7 @@ class Meals(unittest.TestCase):
     def test_reading(self):
         recipes = [{"page": "Beef goulash", "title": "Beef goulash", "alias": "Gulasz, goulash", "draft": False}, {"page": "Tea", "title": "Tea", "alias": "", "draft": True}]
         goulash, tea = tool.meals.read(self.PAGE, recipes)
-        self.assertEqual(goulash, {"key": "- DONE Cook [[Goulash]] for dinner ★★★ less salt 2026-12-12", "done": True, "cook": True, "title": "Goulash", "page": "Beef goulash",
+        self.assertEqual(goulash, {"key": "Cook [[Goulash]] for dinner 2026-12-12", "done": True, "cook": True, "title": "Goulash", "page": "Beef goulash",
                                    "day": "2026-12-12", "meal": "dinner", "amount": "", "stars": 3, "note": "less salt"})
         # By hand, without the meal; and a draft is no page.
         self.assertEqual((tea["done"], tea["day"], tea["meal"], tea["page"]), (False, "2027-01-05", "dinner", ""))
@@ -175,10 +175,18 @@ class Meals(unittest.TestCase):
         tea = tool.meals.read(self.PAGE)[1]["key"]
         text = tool.meals.change(self.PAGE, tea, "cooked")
         self.assertEqual(text, self.PAGE.replace("TODO Cook [[Tea]]", "DONE Cook [[Tea]]"))
-        self.assertEqual(tool.meals.change(text, tea.replace("TODO", "DONE"), "cooked"), self.PAGE)
+        # Twice is not back again.
+        self.assertEqual(tool.meals.change(text, tea, "cooked"), text)
+        self.assertEqual(tool.meals.change(text, tea, "uncooked"), self.PAGE)
+        self.assertEqual(tool.meals.change(self.PAGE, tea, "uncooked"), self.PAGE)
         self.assertIn("- DONE Cook [[Tea]] ★★★★\n", tool.meals.change(self.PAGE, tea, "rate", 4))
         goulash = tool.meals.read(self.PAGE)[0]["key"]
         self.assertIn("- DONE Cook [[Goulash]] for dinner ★★★★★ less salt\n", tool.meals.change(self.PAGE, goulash, "rate", 9))
+        for stars, note, wanted in ((4, " more\n red  pepper ", " ★★★★ more red pepper"), (0, "2 tbsp less flour", " 2 tbsp less flour"), (2, "", " ★★"), (0, "", "")):
+            text = tool.meals.change(self.PAGE, goulash, "rate", stars, note)
+            self.assertIn(f"- DONE Cook [[Goulash]] for dinner{wanted}\n  SCHEDULED", text)
+            one = tool.meals.read(text)[0]
+            self.assertEqual((one["key"], one["stars"], one["note"]), (goulash, stars, " ".join(note.split())))
 
     def test_only_a_bare_plan_can_go(self):
         goulash, tea = (one["key"] for one in tool.meals.read(self.PAGE))
@@ -244,7 +252,7 @@ class Adding(unittest.TestCase):
 
     def test_a_meal_goes_to_the_page_meals(self):
         def do(command, text, **more):
-            return tool.table(argparse.Namespace(**{"command": command, "source": text, "day": "", "meal": "", "amount": "", "left": False, "stars": 0} | more))["meals"]
+            return tool.table(argparse.Namespace(**{"command": command, "source": text, "day": "", "meal": "", "amount": "", "left": False, "stars": 0, "note": None} | more))["meals"]
 
         (self.base / "graph/pages/Tea.md").write_text("type:: recipe\n\n- ## Steps\n\t- Boil it.\n")
         one, = do("plan", "Tea", day="2027-01-04", meal="dinner")
