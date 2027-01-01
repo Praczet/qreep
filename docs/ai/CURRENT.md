@@ -12,6 +12,17 @@ history.
 
 ## Now
 
+**IN PROGRESS, 2027-01-01: dotted links in By my mind** (QuestLog `bymymind-branch-text`). `<!-- map: ~> Branch I "text" -->` on any branch.
+- The line shows only while you stand on one of its ends, and the rest dims. Otherwise both ends have a small mark. A key goes to the other end.
+- A folded end: the line goes to the nearest branch you can see, and going there unfolds it. A name that is not there is told at the bottom.
+- Verify: `scripts/check`, pictures, and maps without links drawn exactly as before.
+After an interruption: `git status`, then `scripts/check`.
+
+**DONE, 2027-01-01: text on the branches of By my mind** (`6ec4a90`). `<!-- map: "This is text" -->`. Details are in the module README.
+
+**DONE, 2027-01-01: By my heart** (QuestLog `bymyheart-tables` and `diagrams`; `02250b1`, `638b44e`, `e9a8681`, `b1e0597`). Panes that are
+always there, code in one piece, real tables, and the diagram icon. Details are in the module README.
+
 **DONE, 2027-01-01: By my soul, and its icon in By my mind** (QuestLog `diagrams`; `cd13e7e`, `15a8d0d`, `36d1fd7`, `5ecfb84`). Diagrams from
 `bymysoul` code blocks, on their own page and opened from a map. The language and the files are in `modules/bymysoul/README.md`.
 - Adam's rules: the bare minimum of text must already look awesome; his word on places wins, no Graphviz; no glass on glass.
