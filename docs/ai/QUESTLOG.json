@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T19:05:57Z",
+  "updatedAt": "2027-01-01T21:56:32Z",
   "updatedBy": "claude",
   "quests": [
     {
@@ -46,7 +46,7 @@
       "status": "active",
       "actor": "claude",
       "note": "Adam will not type recipes in: an AI makes them from a PDF or a link. What he cooked goes to Logseq, then to the calendar or dashboard.",
-      "updatedAt": "2027-01-01T19:05:57Z",
+      "updatedAt": "2027-01-01T21:56:32Z",
       "steps": [
         {"title": "Talk: what a recipe page looks like", "summary": "Adam wants: mealtime (breakfast, lunch, dinner: none, some or all), and a last heading with data to search by, such as salty or sweet, filled in by the AI.", "status": "done", "actor": "adam"},
         {"title": "The first recipe", "summary": "pages/Beef goulash.md in Logseq, from aniagotuje.pl, and a mock-up in .ai/previews/qookbook/. Adam, 2027-01-01: GWS.", "status": "done", "actor": "claude"},
@@ -74,7 +74,8 @@
           "status": "blocked",
           "actor": "adam"
         },
-        {"title": "Interview for a recipe that is written down nowhere", "summary": "Ctrl+T: one question at a time in Qookbook, Ctrl+Enter makes a draft. What Adam does not know stays a question mark.", "status": "active", "actor": "claude"}
+        {"title": "Interview for a recipe that is written down nowhere", "summary": "Ctrl+T: one question at a time, Ctrl+Enter makes a draft, what Adam does not know stays a question mark. 83fa43c.", "status": "done", "actor": "claude"},
+        {"title": "Adam: tell it a recipe", "summary": "Ctrl+T in Qookbook. After that maybe photos of cookbook pages, only when he says so.", "status": "active", "actor": "adam"}
       ]
     },
     {

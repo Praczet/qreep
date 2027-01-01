@@ -222,7 +222,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/places/README.md` | `ec62c22` | `2026-12-31` |
 | `modules/polkit/README.md` | `63f3bf5` | `2026-07-15` |
 | `modules/prism/README.md` | `fcd38ff` | `2026-10-19` |
-| `modules/qookbook/README.md` | `fe57021` | `2027-01-01` |
+| `modules/qookbook/README.md` | `83fa43c` | `2027-01-01` |
 | `modules/qyui/README.md` | `52fcacb` | `2026-11-04` |
 | `modules/questlog/README.md` | `d1eb7fa` | `2026-12-21` |
 | `modules/resume/README.md` | `ec62c22` | `2026-12-31` |

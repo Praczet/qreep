@@ -21,9 +21,9 @@ history.
 - Committed: "How was it?" (`8803543`), every dish of a meal (`9c5bdad`), saving drafts and the commands (`f7dd14c`), guides, dragging and keys on show (`fe57021`),
   round photos (`6d5a7a0`), an icon (`b91cb6d`). Adam's own config has `qreep-qookbook.desktop` and a planet in `orbit/qreep.json`.
 - Committed (`1bdc0fa`): the shopping list, `Ctrl+L`, for the days on show, kept on the Logseq page `Shopping`. Never make a real print in a test.
-- Being written (Adam, 2027-01-01, GWS): an interview for a recipe that is written down nowhere, `Ctrl+T`. `tools/qookbook/recipe_talk.py` asks, `modules/qookbook/QookbookTalk.qml`
-  shows the talk, and the draft is made by what makes one from a pasted text. First action after an interruption: `git status`, then the newest of those files.
-- Adam, 2027-01-01: a cooking week starts on a day of his choice, Saturday for now, and every second week is his (the next one from 2 January 2027), the other is his partner's.
+- Committed (`83fa43c`): the interview for a recipe that is written down nowhere, `Ctrl+T`. Adam has not tried it himself yet.
+- Maybe next: photos of cookbook pages. Only when Adam says so.
+- Adam, 2027-01-01: a cooking week starts on a day of his choice, Saturday for now, and every second week is his (the next one from 2 January 2027).
   Settings `qookbook.weekStart` and `qookbook.myWeek`, both set in his `settings.json`. All other calendars stay on Monday.
 - Verify: `tools/qookbook/test_qookbook.py`, a QML test of the body, pictures drawn off-screen, `scripts/check`. After an interruption: `git status`, then the newest file in `modules/qookbook/`.
 
@@ -62,6 +62,7 @@ shows it.
 
 ## Waiting on Adam
 
+The recipe interview: tell it a recipe.
 The shopping list: shop with it, print once, and point the phone at the code.
 Three overwritten book dates: Magus Reborn 3 and 4, The Burning White; were they real? Later, when he wants to talk: `bymysoul` code in the colours of its lanes.
 
