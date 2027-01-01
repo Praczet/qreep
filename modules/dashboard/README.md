@@ -75,7 +75,7 @@ Notes that save a trip into the QML:
   fetches one itself; a book without a cover gets a cloth binding until you open that shelf. The
   line under the covers names the one under the mouse. The text of your notes never reaches the card.
   It reads `title`, `author`, `series`, `volume`, `status`
-  (`in-progress`, `to-read`, `finished`), `medium` and `finished`. `medium`
+  (`in-progress`, `to-read`, `finished`), `medium`, `finished` and `history` (every time; the stats count them all). `medium`
   is `audio`, `ebook` (also `kindle`, `epub`) or `book` (also `paper`,
   `physical`, `print`, `paperback`, `hardcover`); anything else counts as
   other. Stats: a donut per recent year, this year's months, this month's

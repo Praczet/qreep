@@ -235,6 +235,8 @@ class Books(unittest.TestCase):
         self.assertTrue(root["pictures"][0]["path"].endswith("/assets/p.jpg"))
         done = self.book("status:: Finished\nmedium:: audio\nrating:: 3.5\nfinished:: [[2026-03-02]]\n")[0]
         self.assertTrue(done["note"].endswith("<br>finished 2 March 2026, audiobook  ★★★½"))
+        again = self.book("status:: in-progress\nmedium:: audio\nfinished:: [[2026-03-02]]\nhistory:: 2019, [[2026-03-02]] audio\n")[0]
+        self.assertTrue(again["note"].endswith("<br>listening now, 3rd time"))
 
     def test_a_book_without_a_cover_and_a_sentence_that_is_not_its_note(self):
         nodes = self.book("status:: to-read\n", "\nLoose.\n\n## A\n", cover=False)

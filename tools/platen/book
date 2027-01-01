@@ -4,7 +4,8 @@
   book search QUERY    your own pages that match, and books from the book sources
   book shelf           all your book pages, for the browser; --no-notes leaves out what you wrote
   book covers          fetches missing covers into Platen's data folder, one JSON line each
-  book finish          marks --page NAME as finished on --date, or with --undo as being read again
+  book finish          adds --date to the times --page NAME was finished; --correct replaces the last one, --undo takes it away
+  book again           --page NAME is being read once more; the times before stay
   book interview       --page NAME and the talk so far as {"text"} on stdin; the next question
   book compose         the same; makes a draft of the page in Platen from your answers
   book fill            --page NAME and its text on the paper as {"text"} on stdin; makes a draft
@@ -16,7 +17,7 @@ For write: --status, --medium, --no-ai.
 
 Facts come only from Open Library, Wikidata and (with GOOGLE_BOOKS_KEY) Google Books. The AI
 guesses which book a misspelled title means and writes the spoiler-free part. An existing
-page is never changed by it; `finish` writes two properties, status and finished. Every answer is one JSON object; a failure goes to stderr, exit 1.
+page is never changed by it; `finish` and `again` write only status, finished and history. Every answer is one JSON object; a failure goes to stderr, exit 1.
 """
 import argparse
 import datetime
@@ -92,6 +93,19 @@ def command_covers(_args):
         print(json.dumps({"page": name, "cover": cover}, ensure_ascii=False), flush=True)
 
 
+def book_page(name):
+    """(path, text, its properties)"""
+    path = graph() / "pages" / f"{name}.md"
+    if "/" in name or not path.is_file():
+        raise BookError(f"There is no page {path}. Nothing was changed.")
+    with open(path, encoding="utf-8", newline="") as file:
+        text = file.read()
+    facts = page.header(text)[0]
+    if facts.get("type", "").lower() != "book":
+        raise BookError(f"The page {name} is not a book page. Nothing was changed.")
+    return path, text, facts
+
+
 def command_finish(args):
     try:
         day = datetime.date.fromisoformat(args.date) if args.date else datetime.date.today()
@@ -99,16 +113,37 @@ def command_finish(args):
         raise BookError(f"'{args.date}' is not a date. Write it as YYYY-MM-DD. Nothing was changed.") from None
     if day > datetime.date.today():
         raise BookError(f"{day} has not come yet. Nothing was changed.")
-    path = graph() / "pages" / f"{args.page}.md"
-    if "/" in args.page or not path.is_file():
-        raise BookError(f"There is no page {path}. Nothing was changed.")
-    with open(path, encoding="utf-8", newline="") as file:
-        text = file.read()
-    if page.header(text)[0].get("type", "").lower() != "book":
-        raise BookError(f"The page {args.page} is not a book page. Nothing was changed.")
-    facts = {"status": args.status, "finished": "0000-00-00"} if args.undo else {"status": "finished", "finished": f"[[{day}]]"}
-    platen().write_whole(path, shelf.set_facts(text, facts))
-    print(json.dumps({"page": args.page, "message": f"Back to {args.status}." if args.undo else f"Finished on {day}."}, ensure_ascii=False))
+    path, text, facts = book_page(args.page)
+    times, day = shelf.entries(facts), str(day)
+    medium, status = facts.get("medium") or facts.get("format", ""), "finished"
+    if args.undo or args.correct:
+        last = next((index for index in reversed(range(len(times))) if shelf.when(times[index])), None)
+        gone = times.pop(last) if last is not None else ""
+        medium = gone.replace(shelf.when(gone), "").strip("[] ") if gone else medium
+    if args.undo:
+        status = args.status
+        said = f"Back to {status}." + (f" Finished before on {shelf.last_day(times)}." if shelf.last_day(times) else "")
+    elif any(shelf.when(text) == day for text in times):
+        said = f"{day} was there already."
+    else:
+        # A time from before does not end the one he is in the middle of.
+        if day < shelf.last_day(times):
+            status = facts.get("status") or status
+        times = sorted([*times, shelf.entry(day, medium)], key=shelf.when)
+        said = f"Finished on {day}." if len(times) == 1 else f"Finished on {day}. That makes {len(times)} times."
+    last = shelf.last_day(times)
+    platen().write_whole(path, shelf.set_facts(text, {"status": status, "finished": f"[[{last}]]" if last else "0000-00-00", "history": ", ".join(times)}))
+    print(json.dumps({"page": args.page, "message": said}, ensure_ascii=False))
+
+
+def command_again(args):
+    """Being read once more: the times before stay."""
+    path, text, facts = book_page(args.page)
+    times = shelf.entries(facts)
+    if facts.get("status", "").lower() != "finished":
+        raise BookError(f"{args.page} is not finished, so it cannot start again. Nothing was changed.")
+    platen().write_whole(path, shelf.set_facts(text, {"status": args.status, "history": ", ".join(times)}))
+    print(json.dumps({"page": args.page, "message": f"Started again, for the {shelf.ordinal(len(times) + 1)} time." if times else "Started again. The page has no date for the time before."}, ensure_ascii=False))
 
 
 def read_facts(name):
@@ -277,8 +312,13 @@ def main():
     finish.add_argument("--page", required=True)
     finish.add_argument("--date")
     finish.add_argument("--undo", action="store_true")
+    finish.add_argument("--correct", action="store_true")
     finish.add_argument("--status", default="in-progress", help="What --undo goes back to.")
     finish.set_defaults(run=command_finish)
+    again = commands.add_parser("again")
+    again.add_argument("--page", required=True)
+    again.add_argument("--status", default="in-progress")
+    again.set_defaults(run=command_again)
     args = parser.parse_args()
     try:
         args.run(args)

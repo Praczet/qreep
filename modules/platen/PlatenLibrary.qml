@@ -24,11 +24,20 @@ Scope {
             reader.running = true;
     }
 
-    // date is yyyy-MM-dd; without one the book is being read again.
-    function finish(page, date, status) {
+    // date is yyyy-MM-dd, one more time or, with `correct`, instead of the last; without one the last time goes.
+    function finish(page, date, status, correct) {
+        write(["finish", "--page", page].concat(date ? ["--date", date] : ["--undo", "--status", status], date && correct ? ["--correct"] : []));
+    }
+
+    // Read once more; the times before stay.
+    function again(page, status) {
+        write(["again", "--page", page, "--status", status]);
+    }
+
+    function write(command) {
         if (marker.running)
             return;
-        marker.command = [tool, "finish", "--page", page].concat(date ? ["--date", date] : ["--undo", "--status", status]);
+        marker.command = [tool].concat(command);
         marker.running = true;
     }
 

@@ -24,14 +24,15 @@ def about(source, path):
     # Only now: most files are no books, and these bring the shelf along.
     from platen_books import page, shelf
 
-    facts = {name: page.bare(value) for name, value in page.header(source)[0].items()}
+    top = page.header(source)[0]
+    facts = {name: page.bare(value) for name, value in top.items()}
     if facts.get("type", "").lower() != "book":
         return None
     title = facts.get("title") or path.stem
-    cover = shelf.own_cover(path.parent.parent, path.stem, page.header(source)[0])
+    cover = shelf.own_cover(path.parent.parent, path.stem, top)
     return {
         "title": title,
-        "lines": [line for line in (whose(facts, title), how(facts)) if line],
+        "lines": [line for line in (whose(facts, title), how(facts, shelf.history(top))) if line],
         "pictures": [{"alt": title, "url": Path(cover).as_uri(), "path": cover}] if cover else [],
     }
 
@@ -48,7 +49,9 @@ def whose(facts, title):
     return " · ".join(part for part in (", ".join(writers), f"{series} {volume}".strip() if series else "", facts.get("published")) if part)
 
 
-def how(facts):
+def how(facts, times):
+    from platen_books.shelf import ordinal
+
     status = facts.get("status", "").lower()
     medium = (facts.get("medium") or facts.get("format", "")).strip()
     medium = MEDIA.get(medium.lower(), medium)
@@ -60,7 +63,10 @@ def how(facts):
         said = f"finished {day(facts.get('finished', ''))}".strip()
     else:
         said = status.replace("-", " ")
-    return "  ".join(part for part in (", ".join(part for part in (said, medium) if part), stars(facts.get("rating", ""))) if part)
+    # The one he is in the middle of has no date yet.
+    count = len(times) + (status in NOW)
+    often = f"{ordinal(count)} time" if count > 1 else ""
+    return "  ".join(part for part in (", ".join(part for part in (said, often, medium) if part), stars(facts.get("rating", ""))) if part)
 
 
 def day(value):

@@ -59,6 +59,41 @@ def day(value):
         return ""
 
 
+WHEN = re.compile(r"\d{4}(?:-\d\d(?:-\d\d)?)?")
+
+
+def entries(facts):
+    """history:: as its entries, "[[2026-03-02]] audio", oldest first. A page from before has only finished::, which is then the first."""
+    found = [text.strip() for text in facts.get("history", "").split(",") if text.strip()]
+    last = day(facts.get("finished", ""))
+    if last and not any(last in text for text in found):
+        found.append(entry(last, facts.get("medium") or facts.get("format", "")))
+    return sorted(found, key=when)
+
+
+def entry(date, medium):
+    return f"[[{date}]] {page.bare(medium)}".strip()
+
+
+def when(text):
+    """Its date. Somebody who only remembers the year writes only the year."""
+    found = WHEN.search(text)
+    return found[0] if found and (len(found[0]) < 10 or day(found[0])) else ""
+
+
+def history(facts):
+    """Every time it was finished, oldest first."""
+    return [{"date": when(text), "medium": page.bare(text).replace(when(text), "", 1).strip().lower()} for text in entries(facts) if when(text)]
+
+
+def last_day(found):
+    return max((when(text) for text in found if len(when(text)) == 10), default="")
+
+
+def ordinal(number):
+    return f"{number}{'th' if 10 < number % 100 < 14 else {1: 'st', 2: 'nd', 3: 'rd'}.get(number % 10, 'th')}"
+
+
 def books(folder, with_notes=True):
     """Without notes nothing you wrote on a page is in the answer, only its properties."""
     found = []
@@ -80,7 +115,7 @@ def books(folder, with_notes=True):
             "series": page.bare(facts.get("series", "")), "volume": facts.get("volume") or facts.get("series-order", ""),
             "year": facts.get("published", ""), "status": facts.get("status", "").lower() or "no status",
             "medium": (facts.get("medium") or facts.get("format", "")).lower(), "rating": float(rating[0]) if rating else 0,
-            "finished": day(facts.get("finished", "")), "tags": page.bare(facts.get("tags", "")), "takeaway": takeaway, "about": " ".join(about)[:600],
+            "finished": last_day(entries(facts)), "history": history(facts), "tags": page.bare(facts.get("tags", "")), "takeaway": takeaway, "about": " ".join(about)[:600],
             # Your own words are what makes it a note; facts and a takeaway alone are a stub.
             "stub": not personal, "notes": notes(parts), "cover": own_cover(folder, path.stem, facts),
         })
@@ -105,7 +140,7 @@ def set_facts(text, facts):
     _found, at = page.header(text)
     lines = text[:at].splitlines(keepends=True)
     for name, value in facts.items():
-        line = f"{name}:: {value}{ending}"
+        line = f"{name}:: {value}".rstrip() + ending
         place = next((index for index, old in enumerate(lines) if old.lower().startswith(name + "::")), None)
         if place is None:
             lines.append(line)

@@ -7,7 +7,7 @@ Item {
     id: rootBooksStats
 
     required property QtObject theme
-    // Each with its `medium` and `finished` ("2026-12-21", or empty).
+    // Each with its `medium` and `history`: every time it was finished, as { date, medium }. A date can be only a year.
     property var books: []
     property int yearCount: 3
     property bool wide: false
@@ -26,10 +26,10 @@ Item {
     readonly property int smallPixelSize: wide ? 13 : 10
     readonly property int textPixelSize: wide ? 14 : dt.metaPixelSize
 
-    readonly property var finished: books.filter(book => book.finished.length > 0).map(book => ({
-                medium: Media.mediumOf(book.medium),
-                finished: book.finished
-            }))
+    readonly property var finished: books.reduce((all, book) => all.concat(book.history.map(time => ({
+                        medium: Media.mediumOf(time.medium || book.medium),
+                        finished: time.date
+                    }))), [])
     readonly property string year: Qt.formatDate(today, "yyyy")
     readonly property string month: Qt.formatDate(today, "yyyy-MM")
     readonly property var thisYearCounts: countIn(year)
@@ -57,7 +57,7 @@ Item {
     readonly property var monthDays: {
         const result = {};
 
-        finished.filter(book => book.finished.startsWith(month)).forEach(book => {
+        finished.filter(book => book.finished.startsWith(month + "-")).forEach(book => {
             const day = Number(book.finished.slice(8, 10));
 
             (result[day] = result[day] || []).push(book.medium);

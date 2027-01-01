@@ -140,7 +140,7 @@ def build(book, content, sections, tags, status, medium, cover):
     if book["series"]:
         facts.append(("series", f"[[{one_line(book['series'])}]]"))
     facts += [(key, one_line(book[source])) for key, source in (("volume", "volume"), ("published", "year"), ("isbn", "isbn")) if book.get(source)]
-    facts += [("tags", " ".join("#" + tag for tag in tags)), ("status", status), ("medium", medium), ("rating", ""), ("finished", "0000-00-00")]
+    facts += [("tags", " ".join("#" + tag for tag in tags)), ("status", status), ("medium", medium), ("rating", ""), ("finished", "0000-00-00"), ("history", "")]
     if cover:
         facts += [("cover", f"![cover](../assets/{cover})"), ("cover-source", book["coverSource"])]
 

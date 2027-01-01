@@ -123,13 +123,18 @@ lines show beside the shelf, `Ctrl+Up/Down` chooses one and Platen opens the pag
 which books, `Shift+Tab` their order (`platen.shelfOrder`) and `Ctrl+G` the groups: none, date,
 series, author (`platen.shelfGroup`). `Ctrl+S` piles every group into a stack (`platen.shelfStacks`);
 Enter opens a stack, Esc goes back. `Ctrl+F` marks a book as finished on the day chosen in a
-calendar; it writes the page's `status::` and `finished::` and nothing else. A label under each book says audio, Kindle or paper.
+calendar, and `Ctrl+R` starts a finished one again; they write the page's `status::`, `finished::` and `history::` and nothing else. A label under each book says audio, Kindle or paper.
 Enter on a book asks what opens its page: Platen first, so Enter twice is the paper, then KIP's list
 for a Markdown file (Logseq, nvim, Vivify, By my heart, By my mind). Those open the page at its top.
 The full-screen page stays under By my heart and By my mind: close them and you are on the shelf
 where you left it, also after `e` for nvim. When you go on to another program, the shelf goes too.
 Over the paper, an unfinished note stays a draft. "Without my notes" are finished books whose
 personal sections are empty.
+
+A new part comes out, and you listen to the whole series again. `finished::` has room for one date, so `history::` keeps them
+all: `history:: [[2026-03-02]] audio, [[2027-02-10]] Kindle`. `finished::` stays the last of them. A time you add later goes to its
+place, and by hand a year or a month is enough (`2019`). A page without `history::` has the one time of its `finished::`. Grouped by date,
+the book stands in every month it was finished in, and the statistics count every time.
 
 A page's own `cover::` is used first. For the others `book covers` asks Open Library by title
 and author, and keeps the pictures in `~/Data/qreep/platen/covers`; the pages are only read. A

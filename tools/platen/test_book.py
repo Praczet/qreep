@@ -67,6 +67,7 @@ status:: in-progress
 medium:: Kindle
 rating::
 finished:: 0000-00-00
+history::
 cover:: ![cover](../assets/books/curse-chalion.jpg)
 cover-source:: https://openlibrary.org/works/OL1W
 
@@ -334,20 +335,60 @@ cover-source:: https://openlibrary.org/works/OL1W
         rest = "rating:: 5\n\n- ## Personal note\n\t- status:: mine\n"
         path.write_text("type:: book\nStatus:: in-progress\nfinished:: 0000-00-00\n" + rest)
         self.run_tool("finish", "--page", "A", "--date", "2026-02-03")
-        self.assertEqual(path.read_text(), "type:: book\nstatus:: finished\nfinished:: [[2026-02-03]]\n" + rest)
+        self.assertEqual(path.read_text(), "type:: book\nstatus:: finished\nfinished:: [[2026-02-03]]\n" + rest.replace("\n\n", "\nhistory:: [[2026-02-03]]\n\n", 1))
         self.assertEqual(self.run_tool("shelf")["books"][0]["finished"], "2026-02-03")
         self.run_tool("finish", "--page", "A", "--undo")
-        self.assertEqual(path.read_text(), "type:: book\nstatus:: in-progress\nfinished:: 0000-00-00\n" + rest)
+        self.assertEqual(path.read_text(), "type:: book\nstatus:: in-progress\nfinished:: 0000-00-00\n" + rest.replace("\n\n", "\nhistory::\n\n", 1))
         # Missing properties go to the end of the head, line endings stay.
         path.write_bytes(b"type:: book\r\n\r\n- x\r\n")
         self.run_tool("finish", "--page", "A", "--date", "2026-02-03")
-        self.assertEqual(path.read_bytes(), b"type:: book\r\nstatus:: finished\r\nfinished:: [[2026-02-03]]\r\n\r\n- x\r\n")
+        self.assertEqual(path.read_bytes(), b"type:: book\r\nstatus:: finished\r\nfinished:: [[2026-02-03]]\r\nhistory:: [[2026-02-03]]\r\n\r\n- x\r\n")
+
+    def test_a_book_keeps_every_time(self):
+        path = self.graph / "pages/A.md"
+
+        def head():
+            return path.read_text().split("\n\n")[0].split("\n")[1:]
+
+        def times():
+            return [(one["date"], one["medium"]) for one in self.run_tool("shelf")["books"][0]["history"]]
+
+        # A page from before history:: has its first time already.
+        path.write_text("type:: book\nmedium:: audio\nstatus:: finished\nfinished:: [[2026-03-02]]\n\n- x\n")
+        self.assertEqual(times(), [("2026-03-02", "audio")])
+        self.assertEqual(self.run_tool("again", "--page", "A")["message"], "Started again, for the 2nd time.")
+        self.assertEqual(head(), ["medium:: audio", "status:: in-progress", "finished:: [[2026-03-02]]", "history:: [[2026-03-02]] audio"])
+        self.assertIn("not finished", self.run_tool("again", "--page", "A", fails=True))
+        # The next time on Kindle; the first stays an audiobook.
+        path.write_text(path.read_text().replace("medium:: audio", "medium:: Kindle"))
+        self.assertIn("2 times", self.run_tool("finish", "--page", "A", "--date", "2026-12-10")["message"])
+        both = "history:: [[2026-03-02]] audio, [[2026-12-10]] Kindle"
+        self.assertEqual(head()[1:], ["status:: finished", "finished:: [[2026-12-10]]", both])
+        self.assertIn("there already", self.run_tool("finish", "--page", "A", "--date", "2026-12-10")["message"])
+        self.assertEqual(head()[3], both)
+        self.run_tool("finish", "--page", "A", "--date", "2026-12-11", "--correct")
+        self.assertEqual(head()[2:], ["finished:: [[2026-12-11]]", both.replace("12-10", "12-11")])
+        self.run_tool("finish", "--page", "A", "--undo")
+        self.assertEqual(head()[1:], ["status:: in-progress", "finished:: [[2026-03-02]]", "history:: [[2026-03-02]] audio"])
+        # One you only remember now does not end the one you are in.
+        self.run_tool("finish", "--page", "A", "--date", "2024-05-01")
+        self.assertEqual(head()[1:], ["status:: in-progress", "finished:: [[2026-03-02]]", "history:: [[2024-05-01]] Kindle, [[2026-03-02]] audio"])
+
+    def test_history_written_by_hand(self):
+        (self.graph / "pages/A.md").write_text("type:: book\nhistory:: as a child, 2026-12-01 audio, 2019, [[2024-05]] Paper, 2026-99-01\n\n- x\n")
+        book = self.run_tool("shelf")["books"][0]
+        self.assertEqual([(one["date"], one["medium"]) for one in book["history"]], [("2019", ""), ("2024-05", "paper"), ("2026-12-01", "audio")])
+        self.assertEqual(book["finished"], "2026-12-01")
+        # What is no date stays on the page.
+        self.run_tool("finish", "--page", "A", "--date", "2026-12-05")
+        self.assertIn("as a child", (self.graph / "pages/A.md").read_text())
 
     def test_finish_refusals(self):
         path = self.graph / "pages/S.md"
         path.write_text("type:: series\n")
         for args, words in ((("S",), "not a book"), (("No",), "no page"), (("../S",), "no page"), (("S", "--date", "2999-01-01"), "not come"), (("S", "--date", "x"), "not a date")):
             self.assertIn(words, self.run_tool("finish", "--page", *args, fails=True))
+        self.assertIn("not a book", self.run_tool("again", "--page", "S", fails=True))
         self.assertEqual(path.read_text(), "type:: series\n")
 
     def test_file_names(self):

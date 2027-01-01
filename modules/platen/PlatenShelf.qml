@@ -37,7 +37,8 @@ Rectangle {
         { name: "all", test: () => true },
         { name: "reading", test: book => book.status === "in-progress" || book.status === "reading" },
         { name: "to read", test: book => book.status === "to-read" },
-        { name: "finished", test: book => book.status === "finished" },
+        // One you are in again was finished too.
+        { name: "finished", test: book => book.status === "finished" || book.history.length > 0 },
         // Finished, and not one word of your own on the page.
         { name: "without my notes", test: book => book.status === "finished" && book.stub }
     ]
@@ -51,7 +52,8 @@ Rectangle {
     // key: what sorts the groups, title: what stands above them.
     readonly property var groups: [
         { name: "none", of: () => ({ key: "", title: "" }), compare: () => 0 },
-        { name: "date", of: book => month(book), compare: (a, b) => b.key.localeCompare(a.key) },
+        // A book you read twice stands in both months.
+        { name: "date", all: book => months(book), compare: (a, b) => b.key.localeCompare(a.key) },
         { name: "series", of: book => ({ key: book.series, title: book.series || "On their own" }), compare: (a, b) => byText(a.key, b.key) },
         { name: "author", of: book => ({ key: surname(book), title: book.author.split(",")[0] || "Unknown author" }), compare: (a, b) => byText(a.key, b.key) || a.title.localeCompare(b.title) }
     ]
@@ -147,12 +149,27 @@ Rectangle {
         return names[names.length - 1] || "";
     }
 
-    function month(book): var {
+    function months(book): var {
+        const found = Array.from(new Set(book.history.map(time => time.date.slice(0, 7)))).map(key => ({
+                    key: key,
+                    title: key.length < 7 ? key + ", some month" : Qt.locale("en_GB").toString(new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1), "MMMM yyyy")
+                }));
+
         if (turn(book) === 0)
-            return { key: "9999", title: "Reading now" };
-        if (book.finished)
-            return { key: book.finished.slice(0, 7), title: Qt.locale("en_GB").toString(new Date(Number(book.finished.slice(0, 4)), Number(book.finished.slice(5, 7)) - 1, 1), "MMMM yyyy") };
-        return book.status === "finished" ? { key: "0001", title: "Finished, no date" } : { key: "0000", title: "To read" };
+            found.push({ key: "9999", title: "Reading now" });
+        if (found.length === 0)
+            found.push(book.status === "finished" ? { key: "0001", title: "Finished, no date" } : { key: "0000", title: "To read" });
+        return found;
+    }
+
+    // "2nd time  ·  before: 2026-03-02 audio". Empty for a book you read once.
+    function timesBefore(book): string {
+        const before = turn(book) === 0 ? book.history : book.history.slice(0, -1);
+        const count = before.length + 1;
+
+        if (before.length === 0)
+            return "";
+        return (count === 2 ? "2nd" : count === 3 ? "3rd" : count + "th") + " time  ·  before: " + before.slice().reverse().map(time => (time.date + " " + time.medium).trim()).join(", ");
     }
 
     function arrange(books): var {
@@ -162,12 +179,13 @@ Rectangle {
         const found = new Map();
 
         for (const book of books) {
-            const place = group.of(book);
-            const id = place.key + "\n" + place.title;
+            for (const place of group.all ? group.all(book) : [group.of(book)]) {
+                const id = place.key + "\n" + place.title;
 
-            if (!found.has(id))
-                found.set(id, { id: id, key: place.key, title: place.title, books: [] });
-            found.get(id).books.push(book);
+                if (!found.has(id))
+                    found.set(id, { id: id, key: place.key, title: place.title, books: [] });
+                found.get(id).books.push(book);
+            }
         }
         const list = Array.from(found.values()).sort(group.compare);
 
@@ -189,7 +207,7 @@ Rectangle {
             page: "stack\n" + shelf.id, stack: shelf.id, books: books, title: shelf.title, series: "", volume: "", year: "", cover: "", stub: false,
             author: authors.length < 3 ? authors.join(", ") : authors.length + " authors",
             medium: all("medium").join(" + "), rating: rated.length ? Math.round(rated.reduce((sum, book) => sum + book.rating, 0) / rated.length * 2) / 2 : 0,
-            status: books.length + " books  ·  " + finished + " finished", finished: "",
+            status: books.length + " books  ·  " + finished + " finished", finished: "", history: [],
             takeaway: books.map(book => (numbers ? String(book.volume || "").padEnd(numbers + 1) : "") + book.title).join("\n")
         };
     }
@@ -197,7 +215,8 @@ Rectangle {
     function pick() {
         if (!current || current.stack)
             return;
-        picker.open(current.finished);
+        // Of a book you are in again, finished is the time before.
+        picker.open(current.status === "finished" ? current.finished : "");
         isPicking = true;
     }
 
@@ -213,9 +232,18 @@ Rectangle {
         interviewWanted(current.page);
     }
 
-    function mark(date) {
+    function mark(date, correct) {
         isPicking = false;
-        library.finish(current.page, date, pt.bookStatus);
+        library.finish(current.page, date, pt.bookStatus, correct === true);
+    }
+
+    function again() {
+        if (!current || current.stack)
+            return;
+        if (current.status === "finished")
+            library.again(current.page, pt.bookStatus);
+        else
+            tell("Only a finished book can start again. Ctrl+F: finished it.", false);
     }
 
     function tell(text, error) {
@@ -535,7 +563,7 @@ Rectangle {
                     if (event.key === Qt.Key_Escape || (event.key === Qt.Key_F && isCtrl))
                         shelf.isPicking = false;
                     else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
-                        shelf.mark(picker.iso);
+                        shelf.mark(picker.iso, isCtrl && shelf.current.status === "finished");
                     else if (event.key === Qt.Key_Backspace && shelf.current.status === "finished")
                         shelf.mark("");
                     else
@@ -544,6 +572,8 @@ Rectangle {
                 }
                 if (event.key === Qt.Key_F && isCtrl)
                     shelf.pick();
+                else if (event.key === Qt.Key_R && isCtrl)
+                    shelf.again();
                 else if (event.key === Qt.Key_T && isCtrl)
                     shelf.interview();
                 else if (event.key === Qt.Key_Escape && shelf.isInStack)
@@ -889,7 +919,7 @@ Rectangle {
             opacity: rootPlatenShelf.shownAt(2)
             visible: rootPlatenShelf.current !== null
 
-            readonly property var book: rootPlatenShelf.current || ({ page: "", title: "", author: "", series: "", volume: "", year: "", status: "", medium: "", rating: 0, finished: "", takeaway: "", about: "", cover: "", stub: false })
+            readonly property var book: rootPlatenShelf.current || ({ page: "", title: "", author: "", series: "", volume: "", year: "", status: "", medium: "", rating: 0, finished: "", history: [], takeaway: "", about: "", cover: "", stub: false })
 
             Rectangle {
                 x: -28
@@ -946,7 +976,14 @@ Rectangle {
                 }
                 Small {
                     width: parent.width
-                    text: [side.book.status, side.book.finished].filter(part => part).join("  ·  ")
+                    text: [side.book.status, side.book.status === "finished" ? side.book.finished : ""].filter(part => part).join("  ·  ")
+                }
+                Small {
+                    width: parent.width
+                    visible: text.length > 0
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 3
+                    text: rootPlatenShelf.timesBefore(side.book)
                 }
                 Text {
                     width: parent.width
@@ -1066,8 +1103,8 @@ Rectangle {
                     visible: !side.book.stack
                     wrapMode: Text.Wrap
                     elide: Text.ElideNone
-                    text: !rootPlatenShelf.isPicking ? (side.book.status === "finished" ? "Ctrl+F: change the date" : "Ctrl+F: finished it") + (side.book.status === "to-read" ? "" : "  ·  Ctrl+T: interview")
-                        : "Enter saves  ·  arrows, PgUp PgDn  ·  Home: today  ·  Esc" + (side.book.status === "finished" ? "  ·  Backspace: not finished" : "")
+                    text: !rootPlatenShelf.isPicking ? (side.book.status === "finished" ? "Ctrl+R: start again  ·  Ctrl+F: the date" : "Ctrl+F: finished it") + (side.book.status === "to-read" ? "" : "  ·  Ctrl+T: interview")
+                        : (side.book.status === "finished" ? "Enter: once more  ·  Ctrl+Enter: correct the last date  ·  Backspace: remove it" : "Enter saves  ·  arrows, PgUp PgDn") + "  ·  Home: today  ·  Esc"
                 }
             }
         }
