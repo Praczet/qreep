@@ -21,6 +21,9 @@ QtObject {
     readonly property int textPixelSize: 15
     readonly property int codePixelSize: 13
     readonly property int hintPixelSize: 13
+    // What stands on a branch.
+    readonly property int sayPixelSize: 14
+    readonly property int sayWidth: 210
     readonly property int headingWidth: 340
     readonly property int textWidth: 370
     readonly property string codeFamily: qreep.iconFontFamily

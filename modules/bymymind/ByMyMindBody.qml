@@ -217,6 +217,8 @@ Item {
 
                 onWidthChanged: Qt.callLater(rootByMyMindBody.arrange)
                 onHeightChanged: Qt.callLater(rootByMyMindBody.arrange)
+                onSayWidthChanged: Qt.callLater(rootByMyMindBody.arrange)
+                onSayHeightChanged: Qt.callLater(rootByMyMindBody.arrange)
                 onPicked: rootByMyMindBody.pick(index)
                 onLinked: target => rootByMyMindBody.linked(target)
                 onPictured: {
@@ -513,7 +515,7 @@ Item {
 
     function startSearch() {
         if (library.length !== nodes.length)
-            library = nodes.map(node => seeker.words(node.text + (node.note ? " " + node.note : "")));
+            library = nodes.map(node => seeker.words([node.text, node.note, node.say].filter(words => words).join(" ")));
         before = { id: current, opened: service.opened };
         seek("");
         typing = true;

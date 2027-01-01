@@ -81,7 +81,7 @@ QtObject {
     }
 
     // [{x, y}], the top left corner of every box. `size(id)` gives {width, height} of a seen
-    // one. A folded node waits, without a size, at the edge of the one it will grow out of.
+    // one, and when its branch says something, how long and how high that is: {sayWidth, sayHeight}. A folded node waits, without a size, at the edge of the one it will grow out of.
     function place(kin, seenNodes, size) {
         const spots = kin.map(() => null);
         const tall = kin.map(() => 0);
@@ -94,7 +94,7 @@ QtObject {
 
         for (let id = kin.length - 1; id > 0; id--) {
             if (seenNodes[id])
-                tall[id] = Math.max(size(id).height, stack(visible(id), kin[id].depth + 1));
+                tall[id] = Math.max(size(id).height, (size(id).sayHeight || 0) * 2, stack(visible(id), kin[id].depth + 1));
         }
 
         const put = (ids, side, edge, middle, depth) => {
@@ -102,8 +102,9 @@ QtObject {
 
             for (const id of ids) {
                 const box = size(id);
+                const far = byDepth(reach, depth) + (box.sayWidth || 0);
 
-                spots[id] = Qt.point(side > 0 ? edge + byDepth(reach, depth) : edge - byDepth(reach, depth) - box.width, top + tall[id] / 2 - box.height / 2);
+                spots[id] = Qt.point(side > 0 ? edge + far : edge - far - box.width, top + tall[id] / 2 - box.height / 2);
                 put(visible(id), side, side > 0 ? spots[id].x + box.width : spots[id].x, top + tall[id] / 2, depth + 1);
                 top += tall[id] + byDepth(gaps, depth);
             }

@@ -115,6 +115,24 @@ class Tree(unittest.TestCase):
         self.assertIn("&lt;", node["text"])
         self.assertIn("&#x27;b&#x27;", re.sub(r"</?q>", "", node["text"]))
 
+    def test_a_branch_says_something(self):
+        found = grow('# T\n\n## A\n<!-- map: "This is <b>, text" -->\nwords\n\n## B <!-- map: teal “why, \'so\'” star -->\n\n- one <!-- map: "' + "long words " * 9 + '" -->\n')
+        says = {node["plain"]: node for node in found["nodes"]}
+        self.assertEqual(says["A"]["say"], "This is &lt;b&gt;, text")
+        self.assertEqual((says["B"]["say"], says["B"]["hints"]), ("why, &#x27;so&#x27;", ["teal", "star"]))
+        self.assertNotIn("sayBrief", says["A"])
+        self.assertEqual(says["one"]["sayBrief"], "long words " * 3 + "long words…")
+        self.assertNotIn("say", says["words"])
+        self.assertEqual(found["problems"], [])
+
+    def test_a_branch_text_that_cannot_be_shown_is_told(self):
+        found = grow('# T <!-- map: "no branch" -->\n\n## A <!-- map: teal "open -->\n\n## B <!-- map: taal "x" -->\n')
+        self.assertEqual(len(found["problems"]), 3)
+        self.assertIn("title has no branch", found["problems"][0])
+        self.assertIn("second quote", found["problems"][1])
+        self.assertIn("taal", found["problems"][2])
+        self.assertEqual([node.get("say") for node in found["nodes"]], [None, None, "x"])
+
     def test_a_diagram_hangs_on_its_code(self):
         found = grow("# T\n\n## Make tea\n\n- How:\n  ```bymysoul\n  Boil -> Pour\n  ```\n\n## B\n\n```sql\nSELECT 1;\n```\n\n```bymysoul\n# later\n```\n")
         tea, sql, empty = [node for node in found["nodes"] if node["kind"] == "code"]

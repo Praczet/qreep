@@ -47,6 +47,12 @@ Item {
     // A long text is whole while you are at it.
     readonly property string words: node.brief && !current ? node.brief : node.text
     readonly property string remark: node.noteBrief && !current ? node.noteBrief : node.note || ""
+    // What its branch says. The branch is that much longer, and the words lie on its flat end.
+    readonly property string say: node.sayBrief && !current ? node.sayBrief : node.say || ""
+    readonly property real sayWidth: saying.item ? saying.item.width + sayAside + 14 : 0
+    readonly property real sayHeight: saying.item ? saying.item.height + 6 : 0
+    // Only a topic has a bead to keep clear of.
+    readonly property int sayAside: kin.depth === 1 ? 34 : 12
     required property QtObject search
     // The words searched for, when this node has them.
     property string query: ""
@@ -111,7 +117,9 @@ Item {
             readonly property real short: 8 + (bead.away + bead.width / 2 - 2 - 8) * Math.min(1, bead.threaded)
             readonly property real toX: way > 0 ? -short : rootByMyMindNode.width + short
             readonly property real toY: rootByMyMindNode.height / 2
-            readonly property real bend: (toX - fromX) * 0.52
+            // Where the curve ends, and the flat part for the words begins.
+            readonly property real kneeX: toX - way * rootByMyMindNode.sayWidth
+            readonly property real bend: (kneeX - fromX) * 0.52
             readonly property int depth: Math.min(rootByMyMindNode.kin.depth, 3)
             readonly property real base: Math.min(rootByMyMindNode.st.branchBase[depth], Math.max(1.2, laneStep)) / 2
             readonly property real tip: rootByMyMindNode.st.branchTip[depth] / 2 * (rootByMyMindNode.star ? 1.8 : 1)
@@ -141,21 +149,29 @@ Item {
                 startY: branch.fromY - branch.base
 
                 PathCubic {
-                    x: branch.toX
+                    x: branch.kneeX
                     y: branch.toY - branch.tip
                     control1X: branch.fromX + branch.bend
                     control1Y: branch.fromY - branch.base * 0.7
-                    control2X: branch.toX - branch.bend
+                    control2X: branch.kneeX - branch.bend
                     control2Y: branch.toY - branch.tip
+                }
+                PathLine {
+                    x: branch.toX
+                    y: branch.toY - branch.tip
                 }
                 PathLine {
                     x: branch.toX
                     y: branch.toY + branch.tip
                 }
+                PathLine {
+                    x: branch.kneeX
+                    y: branch.toY + branch.tip
+                }
                 PathCubic {
                     x: branch.bottomX
                     y: branch.fromY + branch.base
-                    control1X: branch.toX - branch.bend
+                    control1X: branch.kneeX - branch.bend
                     control1Y: branch.toY + branch.tip
                     control2X: branch.fromX + branch.bend
                     control2Y: branch.fromY + branch.base * 0.7
@@ -378,6 +394,45 @@ Item {
                 horizontalAlignment: parent.bound ? Text.AlignLeft : Text.AlignHCenter
                 color: rootByMyMindNode.st.dimColor
                 font.pixelSize: rootByMyMindNode.st.textPixelSize
+            }
+        }
+    }
+
+    // What the branch says, level above its flat end.
+    Loader {
+        id: saying
+
+        active: rootByMyMindNode.met && rootByMyMindNode.say.length > 0
+        x: rootByMyMindNode.leftward ? rootByMyMindNode.width + rootByMyMindNode.sayAside : -rootByMyMindNode.sayAside - width
+        y: rootByMyMindNode.height / 2 - height - 5
+        opacity: (0.35 + 0.55 * rootByMyMindNode.nearness) * rootByMyMindNode.said
+
+        sourceComponent: Item {
+            width: Math.ceil(Math.min(words.implicitWidth, words.contentWidth))
+            height: words.height
+
+            Text {
+                id: words
+
+                x: (parent.width - width) / 2
+                width: Math.min(measure.implicitWidth + 1, rootByMyMindNode.st.sayWidth)
+                text: rootByMyMindNode.styled(rootByMyMindNode.search.mark(rootByMyMindNode.say, rootByMyMindNode.query))
+                textFormat: Text.RichText
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                color: Qt.lighter(rootByMyMindNode.hue, 1.12)
+                font.pixelSize: rootByMyMindNode.st.sayPixelSize
+                font.italic: true
+            }
+
+            // How long the words are in one line.
+            Text {
+                id: measure
+
+                visible: false
+                text: words.text
+                textFormat: Text.RichText
+                font: words.font
             }
         }
     }

@@ -10,6 +10,7 @@ parent always comes before its children. A node also has:
   text    small HTML: only <b> <i> <s> <code> <a href> <br>, everything else is escaped;
           in code also <k> keyword, <q> string, <n> number, <r> comment
   brief   the start of it, when the whole is too long for a map
+  say     what stands on the branch that leads to it, escaped; sayBrief is the start of a long one
   note    under the title only: the sentence the file starts with, or a book's lines
   noteBrief  the start of the note, when it is too long
   mark    "1." in a numbered list
@@ -41,6 +42,8 @@ import soul_diagram  # noqa: E402
 
 HINTS = ("open", "fold", "left", "right", "star", "hide")
 BRIEF = 170
+# Two lines on a branch.
+SAY = 44
 CODE_LETTERS = 76
 CODE_LINES = 4
 STATES = {"TODO": "todo", "LATER": "todo", "WAITING": "todo", "DOING": "doing", "NOW": "doing",
@@ -265,12 +268,26 @@ class Mapper:
 
     def hint(self, node, comment):
         found = re.fullmatch(r"\s*<!--\s*map:(.*?)-->\s*", comment, flags=re.S)
-        for word in re.split(r"[\s,]+", found[1].strip()) if found else []:
-            if word in HINTS + colours.NAMES:
+        for quoted, curly, word in re.findall(r'"([^"]*)"|“([^”]*)”|([^\s,]+)', found[1]) if found else []:
+            if not word:
+                self.say(node, " ".join((quoted or curly).split()))
+            elif word in HINTS + colours.NAMES:
                 node["hints"].append(word)
+            elif word[0] in "\"“":
+                self.problems.append(f"The text on the branch of “{node['plain']}” has no second quote, so it is not shown. "
+                                     'Write it like this: <!-- map: "your text" -->')
+                return
             elif word:
                 self.problems.append(f"“{word}” at “{node['plain'] or 'the title'}” is not a map hint, so it does "
-                                     f"nothing. The hints are: {', '.join(HINTS)}; and the colours: {', '.join(colours.NAMES)}.")
+                                     f"nothing. The hints are: {', '.join(HINTS)}; the colours: {', '.join(colours.NAMES)}; and a \"text\" for the branch.")
+
+    def say(self, node, text):
+        if node["parent"] is None:
+            self.problems.append(f"The title has no branch, so there is no place for “{text}”. Put it under a heading.")
+        elif text:
+            node["say"] = html.escape(text)
+            if len(text) > SAY:
+                node["sayBrief"] = html.escape(text[:SAY].rsplit(" ", 1)[0].rstrip(" ,;:.")) + "…"
 
     def write(self, inlines, room=None):
         """(html, plain, cut). With `room` it stops after about that many letters, at a word."""

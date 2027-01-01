@@ -37,6 +37,22 @@ TestCase {
         compare(layout.colourOf([], 3, ["red"]), "");
     }
 
+    function test_a_text_makes_only_its_own_branch_longer() {
+        const nodes = tree([-1, 0, 0, 0, 0, 1]);
+        const kin = layout.family(nodes);
+        const seen = nodes.map(() => true);
+        const plain = layout.place(kin, seen, () => ({ width: 100, height: 20 }));
+        const said = layout.place(kin, seen, id => ({ width: 100, height: 20, sayWidth: id === 1 || id === 4 ? 80 : 0, sayHeight: id === 1 ? 50 : 0 }));
+
+        // Right and left, and what hangs on it goes along.
+        compare(said[1].x, plain[1].x + 80);
+        compare(said[5].x, plain[5].x + 80);
+        compare(said[4].x, plain[4].x - 80);
+        compare(said[2].x, plain[2].x);
+        // The words stand above the branch, so they need that height on both sides of it.
+        compare(said[2].y - said[1].y, 50 + 10 + layout.gaps[1]);
+    }
+
     function test_a_folded_branch_hides_everything_below() {
         const nodes = tree([-1, 0, 1, 2]);
 
