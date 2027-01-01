@@ -1,15 +1,15 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T15:23:20Z",
+  "updatedAt": "2027-01-01T15:35:48Z",
   "updatedBy": "claude",
   "quests": [
     {
       "id": "diagrams",
       "title": "By my soul: diagrams from text, recipes on top",
       "status": "active",
-      "actor": "claude",
+      "actor": "adam",
       "note": "Text first, a GUI later, left to right. Nothing is committed before Adam has seen it.",
-      "updatedAt": "2027-01-01T15:23:20Z",
+      "updatedAt": "2027-01-01T15:35:48Z",
       "steps": [
         {"title": "Sketch one recipe", "summary": "A goulash as a throwaway picture, to judge the look.", "status": "done", "actor": "claude"},
         {"title": "Test the automatic places", "summary": "Our own rows and columns, a grid in the text, no Graphviz.", "status": "done", "actor": "claude"},
@@ -18,8 +18,21 @@
         {"title": "Draw it", "summary": "components/QyDiagram*, shared with the other two pages later.", "status": "done", "actor": "claude"},
         {"title": "The page", "summary": "modules/bymysoul and the bymysoul command.", "status": "done", "actor": "claude", "commit": "15a8d0d"},
         {"title": "Adam: look and say commit", "summary": "Adam, 2027-01-01: commit, and go on with the icon.", "status": "done", "actor": "adam"},
-        {"title": "The icon in By my mind", "summary": "The code stays; a round icon beside it opens the diagram the way pictures open.", "status": "active", "actor": "claude"},
-        {"title": "Adam: look at the icon", "summary": "Then style, recipes, highlighting, export, the GUI.", "status": "todo", "actor": "adam"}
+        {"title": "The icon in By my mind", "summary": "The code stays; a round icon beside it opens the diagram the way pictures open.", "status": "done", "actor": "claude", "commit": "5ecfb84"},
+        {"title": "Adam: look at the icon", "summary": "Adam, 2027-01-01: one glass only, the code with c, commit.", "status": "done", "actor": "adam"},
+        {"title": "The style part", "summary": "How all questions look, or one element, said once. Then recipes, highlighting, export, the GUI.", "status": "todo", "actor": "claude"}
+      ]
+    },
+    {
+      "id": "bymymind-number-keys",
+      "title": "By my mind: jump to a topic by its number",
+      "status": "paused",
+      "actor": "adam",
+      "note": "Talk first, no code: Adam wants to use the numbers to move fast.",
+      "updatedAt": "2027-01-01T15:35:48Z",
+      "steps": [
+        {"title": "Talk it through", "summary": "What a number does, topics above 9, and whether the beads must be on.", "status": "todo", "actor": "adam"},
+        {"title": "Build it", "summary": "ByMyMindBody.qml, the help and the README.", "status": "todo", "actor": "claude"}
       ]
     },
     {

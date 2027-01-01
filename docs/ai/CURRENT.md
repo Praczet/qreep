@@ -12,15 +12,10 @@ history.
 
 ## Now
 
-**IN PROGRESS, 2027-01-01: the diagram icon in By my mind** (QuestLog `diagrams`). By my soul itself is committed (`cd13e7e`, `15a8d0d`).
-A `bymysoul` block on a map stays code, with a round icon where pictures have theirs; `i`, `Enter` or a click opens the diagram over the
-soft page, as a picture opens.
-- `tools/bymymind/bymymind` gives such a node its `diagram`, from `tools/bymysoul/soul_diagram.py`.
-- The eye, drag, wheel and walking move from `ByMySoulBody.qml` to `components/QyDiagramStage.qml`; `components/QyDiagramView.qml` is the
-  opened one. bymyheart can use the same later.
-- Verify: `scripts/check`, a test that opens and closes it, maps without a diagram drawn as before, and pictures.
-- Later, in this order: the `style` part, recipes, colours for `bymysoul` code in bymymind, bymyheart and nvim, picture export, the GUI.
-After an interruption: `git status`, then `scripts/check`.
+**DONE, 2027-01-01: By my soul, and its icon in By my mind** (QuestLog `diagrams`; `cd13e7e`, `15a8d0d`, `36d1fd7`, `5ecfb84`). Diagrams from
+`bymysoul` code blocks, on their own page and opened from a map. The language and the files are in `modules/bymysoul/README.md`.
+- Adam's rules: the bare minimum of text must already look awesome; his word on places wins, no Graphviz; no glass on glass.
+- Next, in this order: the `style` part, recipes, colours for `bymysoul` code in bymymind, bymyheart and nvim, picture export, the GUI.
 
 **DONE, 2027-01-01: By my mind** (QuestLog `bymymind-colours` `c2965f4`, `bymymind-beads` `8999c22`). `<!-- map: teal -->` colours a
 branch and all below it; with numbers on, a branch ends under the circle. Details are in the module README.
@@ -40,11 +35,14 @@ Nothing.
 
 ## Next
 
-There is no default next project. The open items are in `AGENTS.md` § Next-session priority.
+The `style` part of By my soul (QuestLog `diagrams`), when Adam says go. Otherwise there is no default next project. The open items are in `AGENTS.md` § Next-session priority.
 
 ## Paused
 
-Both come from the local notes in `.ai/memories/` (November 2026) and were not checked again on 2027-01-01. Check them first.
+- **Numbers to move fast in By my mind** (QuestLog `bymymind-number-keys`; Adam, 2027-01-01: talk about it later). Press the number of a
+  topic, go there. To decide: topics above 9, whether the beads (`o`) must be on, and what a number does deeper in the map.
+
+The next two come from the local notes in `.ai/memories/` (November 2026) and were not checked again on 2027-01-01. Check them first.
 
 - **q-hablo leftovers** (QuestLog `hablo-leftovers`, `next-hablo.md`): pronunciation from Wiktionary data, a timer for Mox's
   vitality, and headless tests on a throwaway database. "Continue hablo" means this.
