@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Tests for the qookbook tool: made-up pages, a throwaway graph, no web and no AI."""
+
+import argparse
+import copy
+import importlib.machinery
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.dont_write_bytecode = True
+TOOL = Path(__file__).with_name("qookbook")
+loader = importlib.machinery.SourceFileLoader("qookbook", str(TOOL))
+tool = importlib.util.module_from_spec(importlib.util.spec_from_loader("qookbook", loader))
+loader.exec_module(tool)
+ai, source, page = tool.recipe_ai, tool.recipe_source, tool.recipe_page
+
+DATA = {"@context": "https://schema.org", "@graph": [{"@type": "WebPage"}, {
+    "@type": ["Recipe", "NewsArticle"], "name": "Zupa", "author": [{"@type": "Person", "name": "Ann"}], "image": [{"url": "/soup.jpg"}],
+    "prepTime": "PT10M", "totalTime": "PT1H30M", "recipeYield": ["4", "4 porcje"], "nutrition": {"calories": "90 kcal"},
+    "recipeIngredient": ["500 g ziemniaków", "2 cebule", "sól"],
+    "recipeInstructions": [{"@type": "HowToSection", "name": "A", "itemListElement": [{"@type": "HowToStep", "text": "Obierz <b>ziemniaki</b>."}]}]}]}
+STORY = "Gotuj ziemniaki z cebulą przez 20 minut, aż będą miękkie, potem dodaj sól i podawaj gorącą zupę z chlebem dla całej rodziny. "
+HTML = f"""<html><head><title>x</title><script type="application/ld+json">{json.dumps(DATA)}</script></head>
+<body><nav>Menu</nav><p>{STORY}</p><ul><li>500 g ziemniaków</li><li>2 cebule</li><li>sól</li></ul><script>var no = 1;</script></body></html>"""
+MICRO = """<div itemscope itemtype="https://schema.org/Recipe"><h1 itemprop="name">Herbata</h1><meta itemprop="totalTime" content="PT5M">
+<div itemprop="author" itemscope itemtype="https://schema.org/Person"><span itemprop="name">Ola</span></div>
+<img itemprop="image" src="t.jpg"><ul><li itemprop="recipeIngredient"><span>1 łyżka</span> <b>herbaty</b></li><li itemprop="recipeIngredient">woda</li></ul></div>
+<div itemscope itemtype="https://schema.org/Person"><span itemprop="name">Nobody</span></div>"""
+ANSWER = {
+    "is_recipe": True, "title": "Potato soup", "original_title": "Zupa", "mealtime": ["lunch", "dinner"], "serves": "4", "makes": "", "total": "9 h", "hands_on": "9 h",
+    "ingredients": [{"amount": "500 g", "name": "potatoes", "note": "", "line": "500 g ziemniaków"}, {"amount": "2", "name": "onions", "note": "about 200 g", "line": "2 cebule"},
+                    {"amount": "", "name": "salt", "note": "to taste", "line": "sól"}],
+    "steps": [{"title": "Peel.", "text": "Peel the potatoes::now."}, {"title": "Cook", "text": "Cook for 20 min."}, {"title": "Salt", "text": "Salt it."}],
+    "diagram": "```\nlane Board\npeel: [Peel the potatoes]\nlane Pot\ncook: [Cook | 20 min]\n\npeel -> cook -> (Serve)\n```", "tips": ["With bread."],
+    "taste": ["salty"], "kind": "soup", "main": "potatoes", "cuisine": "Polish", "effort": "easy", "equipment": ["pot"], "season": [], "keeps": "",
+    "kcal": "", "diet": [], "tags": ["Cheap", "#Kids"]}
+JPEG = b"\xff\xd8\xff" + b"0" * 2000
+
+
+def pdf(text):
+    """The smallest PDF with a text in it."""
+    stream = f"BT /F1 12 Tf 20 700 Td ({text}) Tj ET"
+    parts = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+             "<</Type/Page/Parent 2 0 R/MediaBox[0 0 2000 800]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+             f"<</Length {len(stream)}>>stream\n{stream}\nendstream", "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+    made, places = "%PDF-1.4\n", []
+    for number, part in enumerate(parts, 1):
+        places.append(len(made))
+        made += f"{number} 0 obj{part}endobj\n"
+    table = "".join(f"{place:010} 00000 n \n" for place in places)
+    return (made + f"xref\n0 6\n0000000000 65535 f \n{table}trailer<</Size 6/Root 1 0 R>>\nstartxref\n{len(made)}\n%%EOF").encode()
+
+
+class Reading(unittest.TestCase):
+    def test_json_ld_is_copied(self):
+        text, facts = source.page(HTML, "https://x.pl/a/zupa")
+        self.assertEqual((facts["name"], facts["author"], facts["image"]), ("Zupa", "Ann", "https://x.pl/soup.jpg"))
+        self.assertEqual((facts["prep"], facts["total"], facts["yield"], facts["calories"]), ("10 min", "1 h 30 min", "4 porcje", "90 kcal"))
+        self.assertEqual((facts["ingredients"], facts["steps"]), (["500 g ziemniaków", "2 cebule", "sól"], ["Obierz ziemniaki ."]))
+        self.assertIn("2 cebule\nsól", text)
+        self.assertNotIn("Menu", text)
+        self.assertNotIn("var no", text)
+
+    def test_microdata_is_copied(self):
+        facts = source.page(MICRO, "https://x.pl/a/")[1]
+        self.assertEqual(facts, {"name": "Herbata", "author": "Ola", "image": "https://x.pl/a/t.jpg", "total": "5 min", "ingredients": ["1 łyżka herbaty", "woda"]})
+
+    def test_a_broken_page_is_only_text(self):
+        text, facts = source.page('<script type="application/ld+json">{no</script><p>One<p>Two</div></b>', "https://x.pl")
+        self.assertEqual((text, facts), ("One\nTwo", {}))
+
+    def test_times(self):
+        said = [source.span(one) for one in ("PT165M", "P0DT2H", "PT0M", "PT45M0S", "P1DT1H", "soon", "")]
+        self.assertEqual(said, ["2 h 45 min", "2 h", "", "45 min", "25 h", "", ""])
+
+    def test_links_lose_where_you_came_from(self):
+        self.assertEqual(source.tidy("https://x.pl/a?utm_source=n&id=3&fbclid=9#top"), "https://x.pl/a?id=3")
+
+    def test_a_long_story_is_cut_around_the_recipe(self):
+        text = source.shorten("story " * 5000 + "500 g ziemniaków" + " more" * 5000, {"ingredients": ["500 g ziemniaków"]})
+        self.assertEqual(len(text), source.LETTERS)
+        self.assertIn("500 g ziemniaków", text)
+
+    def test_what_cannot_be_read_says_why(self):
+        with tempfile.TemporaryDirectory() as folder:
+            scan, good = Path(folder, "scan.pdf"), Path(folder, "good soup.pdf")
+            scan.write_bytes(pdf(""))
+            good.write_bytes(pdf("Cook 500 g potatoes and 2 onions in a big pot for 20 minutes until they are soft then add salt and serve it hot with bread"))
+            for given, why in ((str(scan), "scan"), ("/nowhere.pdf", "no file"), ("ftp://x/y", "https://"), ("", "no file")):
+                with self.assertRaisesRegex(source.RecipeError, why):
+                    source.read(given)
+            self.assertIn("500 g potatoes", source.read(str(good))["text"])
+            self.assertIn("500 g potatoes", source.read("file://" + str(good).replace(" ", "%20"))["text"])
+
+
+class Adding(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.base = Path(folder.name).resolve()
+        for name in ("graph/pages", "graph/journals", "data"):
+            (self.base / name).mkdir(parents=True)
+        self.file = self.base / "soup.html"
+        self.file.write_text(HTML.replace("/soup.jpg", "https://x.pl/soup.jpg"))
+        self.asked = mock.Mock(side_effect=lambda *_args, **_more: copy.deepcopy(ANSWER))
+        for patch in (mock.patch.dict(os.environ, {"PLATEN_LOGSEQ_DIR": str(self.base / "graph"), "PLATEN_DATA_DIR": str(self.base / "data")}),
+                      mock.patch.dict(ai.writer.PROVIDERS, {"claude": self.asked}), mock.patch.object(tool.covers, "fetch", lambda url, timeout: JPEG)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def add(self, path=None):
+        return tool.add(argparse.Namespace(source=str(path or self.file), provider="claude", model=""))
+
+    def draft(self, name):
+        notes = tool.platen()
+        return notes.load_note(notes.page_note_id(name))
+
+    def test_a_page_becomes_a_draft_and_logseq_stays_as_it_is(self):
+        answer = self.add()
+        self.assertEqual((answer["page"], answer["created"], answer["notes"]), ("Potato soup", True, ["These numbers are not on the page, so they are converted or wrong: 200."]))
+        self.assertEqual([path for path in (self.base / "graph").rglob("*") if path.is_file()], [])
+        draft = self.draft("Potato soup")
+        cover = draft["new"]["picture"]
+        self.assertEqual(draft["new"]["top"], f"type:: recipe\ntitle:: Potato soup\nalias:: Zupa\nmealtime:: lunch, dinner\nserves:: 4\ntime:: 1 h 30 min\nhands-on:: 10 min\n"
+                         f"source:: {self.file}\nauthor:: Ann\ncover:: ![cover](../{cover['to']})\n")
+        self.assertEqual(Path(cover["from"]).read_bytes(), JPEG)
+        self.assertEqual(draft["text"], "- ## Ingredients\n\t- 500 g potatoes\n\t- 2 onions, about 200 g\n\t- salt, to taste\n"
+                         "- ## Steps\n\t- **Peel.** Peel the potatoes:now.\n\t- **Cook.** Cook for 20 min.\n\t- **Salt.** Salt it.\n"
+                         "- ## Diagram\n\t- ```bymysoul\n\t  lane Board\n\t  peel: [Peel the potatoes]\n\t  lane Pot\n\t  cook: [Cook | 20 min]\n\n\t  peel -> cook -> (Serve)\n\t  ```\n"
+                         "- ## Good to know\n\t- With bread.\n- ## My notes\n\t-\n"
+                         "- ## About\n  taste:: salty\n  kind:: soup\n  main:: potatoes\n  cuisine:: Polish\n  effort:: easy\n  equipment:: pot\n  tags:: #Recipes #Cheap #Kids")
+
+    def test_the_same_link_is_asked_for_once(self):
+        self.add()
+        self.assertEqual((self.add()["created"], self.asked.call_count), (False, 1))
+        (self.base / "graph/pages/Mine.md").write_text(f"type:: recipe\nsource:: {self.file}\n\n- x\n")
+        self.assertEqual((self.add()["page"], self.asked.call_count), ("Mine", 1))
+
+    def test_another_recipe_with_the_same_name(self):
+        (self.base / "graph/pages/potato soup.md").write_text("- my own\n")
+        self.assertEqual(self.add()["page"], "Potato soup, Ann")
+        self.assertEqual((self.base / "graph/pages/potato soup.md").read_text(), "- my own\n")
+
+    def test_only_the_recipe_and_its_tags_go_to_the_ai(self):
+        (self.base / "graph/pages/Diary.md").write_text("- private #Secret\n")
+        (self.base / "graph/pages/Tea.md").write_text("type:: recipe\n\n- ## My notes\n\t- private\n- ## About\n  tags:: #Recipes #Quick\n")
+        self.add()
+        prompt = self.asked.call_args.args[0]
+        self.assertIn("Use one of these when it fits: Quick.", prompt)
+        self.assertNotIn("rivate", prompt)
+        self.assertNotIn("Secret", prompt)
+
+    def test_a_page_without_a_recipe_makes_nothing(self):
+        self.asked.side_effect = lambda *_args, **_more: {**copy.deepcopy(ANSWER), "is_recipe": False}
+        with self.assertRaisesRegex(source.RecipeError, "does not look like one recipe"):
+            self.add()
+        self.assertEqual(tool.platen().all_notes(), [])
+
+    def test_a_bad_diagram_is_asked_for_again_and_then_replaced(self):
+        answers = [{**copy.deepcopy(ANSWER), "diagram": "nothing"}, {"diagram": "still nothing"}]
+        self.asked.side_effect = lambda *_args, **_more: answers.pop(0)
+        self.assertIn("The diagram is only the steps in a row: the AI did not manage a better one.", self.add()["notes"])
+        self.assertIn("\t  [Peel.] -> [Cook] -> [Salt] -> (Serve)\n", self.draft("Potato soup")["text"])
+
+    def test_what_is_missing_is_told(self):
+        recipe = copy.deepcopy(ANSWER)
+        recipe["ingredients"] = [{"amount": "?", "name": "potatoes", "note": "", "line": "500 g ziemniaków"}]
+        notes = ai.check(recipe, {"text": STORY, "facts": {"ingredients": ["500 g ziemniaków", "2 cebule", "sól"]}})
+        self.assertEqual(notes, ["On the page, but not in this list: 2 cebule; sól.", "The page gives no amount for: potatoes."])
+
+
+if __name__ == "__main__":
+    unittest.main()

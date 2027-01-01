@@ -271,6 +271,7 @@ The size survives closing KIP but not a Quickshell restart.
 | `/icon ` + name (alias `/icons`) | icon grid from `kip-icons`, current theme first; Enter copies name or path |
 | `/book ` + rough title (alias `/bk`) | finds the book and starts or opens its Logseq page in Platen |
 | `/books ` + optional words (alias `/shelf`) | your book pages as covers in Platen |
+| `/recipe ` + link or PDF (alias `/cook`) | makes a draft of a Logseq recipe page in Platen; a notification says when ([Qookbook](../qookbook/README.md)) |
 | `/ask-chat ` + question (alias `/ac`) | opens the question on chatgpt.com and closes KIP |
 | `/notes-ask ` + question (alias `/na`) | note-grounded answer (mock) |
 | `/notes ` + query (aliases `/n`, `/search`) | notes search (mock) |

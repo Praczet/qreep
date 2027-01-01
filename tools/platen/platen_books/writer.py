@@ -79,37 +79,37 @@ def run(command, timeout, prompt=None):
     return done.stdout
 
 
-def claude(prompt, schema, model, timeout):
+def claude(prompt, schema, model, timeout, system=SYSTEM, room=4096):
     reply = json.loads(run(["claude", "-p", "--model", model, "--output-format", "json", "--json-schema", json.dumps(schema),
                             "--tools", "", "--no-session-persistence", "--strict-mcp-config", "--setting-sources", "",
-                            "--system-prompt", SYSTEM, "--", prompt], timeout))
+                            "--system-prompt", system, "--", prompt], timeout))
     if reply.get("is_error"):
         raise BookError(f"Claude: {str(reply.get('result') or 'an error without explanation')[:240]}")
     return reply.get("structured_output") or json.loads(unfence(reply.get("result", "")))
 
 
-def codex(prompt, schema, model, timeout):
+def codex(prompt, schema, model, timeout, system=SYSTEM, room=4096):
     with tempfile.TemporaryDirectory(prefix="platen-book-") as folder:
         wanted, last = Path(folder, "schema.json"), Path(folder, "answer.json")
         wanted.write_text(json.dumps(schema), encoding="utf-8")
         run(["codex", "exec", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules", "-s", "read-only",
              "-C", folder, *(["-m", model] if model else []), "--output-schema", str(wanted), "-o", str(last), "-"],
-            timeout, SYSTEM + "\n\n" + prompt)
+            timeout, system + "\n\n" + prompt)
         return json.loads(unfence(last.read_text(encoding="utf-8")))
 
 
-def vibe(prompt, schema, model, timeout):
+def vibe(prompt, schema, model, timeout, system=SYSTEM, room=4096):
     # "none" matches no tool, which vibe reads as: no tools at all (see KipTheme.mistralCommand).
-    asked = f"{SYSTEM}\n\n{prompt}\n\nThe JSON schema of the answer:\n{json.dumps(schema)}"
+    asked = f"{system}\n\n{prompt}\n\nThe JSON schema of the answer:\n{json.dumps(schema)}"
     return json.loads(unfence(run(["vibe", "--output", "text", "--enabled-tools", "none", "--max-turns", "3", "--max-price", "0.05",
                                    "--workdir", "/var/empty", *(["--model", model] if model else []), "-p", asked], timeout)))
 
 
-def ollama(prompt, schema, model, timeout):
+def ollama(prompt, schema, model, timeout, system=SYSTEM, room=4096):
     base = os.environ.get("JARVIS_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
     body = {"model": model, "stream": False, "think": False, "format": schema,
-            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
-            "options": {"temperature": 0.2, "num_ctx": 4096, "num_predict": 1500}}
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+            "options": {"temperature": 0.2, "num_ctx": room, "num_predict": max(1500, room // 4)}}
     request = urllib.request.Request(base + "/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as reply:
@@ -126,11 +126,12 @@ def unfence(text):
     return text[start:end + 1] if start >= 0 else text
 
 
-def ask(provider, model, prompt, schema, timeout):
+def ask(provider, model, prompt, schema, timeout, **more):
+    """`more`: another `system` prompt, and the `room` in tokens a local model needs."""
     if provider not in PROVIDERS:
         raise BookError(f"'{provider}' is not a provider. Set platen.bookAi to one of: {', '.join(PROVIDERS)}.")
     try:
-        return check(PROVIDERS[provider](prompt, schema, model or MODELS[provider], timeout), schema)
+        return check(PROVIDERS[provider](prompt, schema, model or MODELS[provider], timeout, **more), schema)
     except (ValueError, KeyError, TypeError) as problem:
         raise BookError(f"{provider} answered in a form that cannot be used ({problem}).") from None
 

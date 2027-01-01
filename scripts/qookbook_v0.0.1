@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Description: Turn a recipe on the web, or in a PDF, into a draft of a Logseq page.
+# Usage: qookbook LINK | FILE.pdf
+# Install: scripts/install, or: install -Dm755 scripts/qookbook_v0.0.1 ~/.local/bin/qookbook
+#
+# Qreep does the work and sends a notification. Nothing is in Logseq before you save the draft in Platen.
+
+set -euo pipefail
+
+case "${1:-}" in
+  "" | -h | --help) sed -n '2,3s/^# //p' "$0"; exit ;;
+esac
+
+if [[ $# -gt 1 ]]; then
+  printf 'qookbook: one recipe at a time. Put a link or a name with spaces in quotes.\n' >&2
+  exit 2
+fi
+
+source="$1"
+if [[ ! "${source}" =~ ^https?:// ]]; then
+  if [[ ! -f "${source}" ]]; then
+    printf 'qookbook: there is no file %s. A link has to start with https://\n' "${source}" >&2
+    exit 1
+  fi
+  source="$(realpath -- "${source}")"
+fi
+if ! quickshell -c qreep ipc call qreep-qookbook add "${source}"; then
+  printf 'qookbook: Qreep did not answer, so nothing was read. Start it with: quickshell -c qreep\n' >&2
+  exit 1
+fi

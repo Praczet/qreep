@@ -22,6 +22,8 @@ Scope {
     property QtObject placesController: null
     // Platen, for /book. Null when Platen is not hosted.
     property QtObject platenController: null
+    // For /recipe.
+    property QtObject qookbookController: null
     // "jarvis" or "mock"; starts from the theme, switchable over IPC for testing.
     property string backend: theme.modules.kip.backend
     // Who answers the current request: "local" (the backend above), "claude", or "mistral".
@@ -317,6 +319,7 @@ Scope {
             onChatGptRequested: question => rootKip.askChatGpt(question)
             onBookRequested: title => rootKip.findBook(title)
             onBooksRequested: query => rootKip.showBooks(query)
+            onRecipeRequested: source => rootKip.addRecipe(source)
             onAskProviderRequested: provider => rootKip.setAskProvider(provider)
             onCloseFinished: {
                 if (!rootKip.open)
@@ -453,6 +456,12 @@ Scope {
         hide();
         if (platenController)
             platenController.showBooks(query);
+    }
+
+    function addRecipe(source) {
+        hide();
+        if (qookbookController)
+            qookbookController.add(source);
     }
 
     // Whoever is being replaced stops first, so a late reply has nowhere to land.
@@ -594,6 +603,8 @@ Scope {
             findBook(parsed.argument);
         else if (parsed.mode === "ready" && parsed.command.kind === "books")
             showBooks(parsed.argument);
+        else if (parsed.mode === "ready" && parsed.command.kind === "recipe" && parsed.argument.length > 0)
+            addRecipe(parsed.argument);
         else if (parsed.mode === "ready" && parsed.command.kind === "files" && parsed.argument.length > 0)
             fileService.search(parsed.argument, parsed.flags.from || "", parsed.flags.hidden === true, false);
         else if (parsed.mode === "ready" && parsed.command.kind === "screenshots")

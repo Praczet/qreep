@@ -24,6 +24,7 @@ import "modules/osd" as OsdModule
 import "modules/places" as PlacesModule
 import "modules/questlog" as QuestLogModule
 import "modules/platen" as PlatenModule
+import "modules/qookbook" as QookbookModule
 import "modules/polkit" as PolkitModule
 import "modules/qyui" as QyuiModule
 import "modules/record" as RecordModule
@@ -189,6 +190,7 @@ ShellRoot {
         exposeService: expose.service
         placesController: places
         platenController: platen
+        qookbookController: qookbook
     }
 
     PlacesModule.Places {
@@ -295,6 +297,15 @@ ShellRoot {
         osd: osd
         kipController: kip
         readers: [byMyHeart, byMyMind]
+    }
+
+    // Recipes from the web, as drafts in Platen.
+    QookbookModule.Qookbook {
+        id: qookbook
+
+        theme: qreepTheme
+        osd: osd
+        platenController: platen
     }
 
     HabloModule.Hablo {

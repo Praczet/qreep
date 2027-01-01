@@ -127,6 +127,22 @@ QtObject {
             actions: "KIP closes and the shelf opens in its own window or page. Enter on a cover asks what opens the page: Platen, Logseq, nvim or a viewer."
         },
         {
+            name: "recipe",
+            aliases: ["cook"],
+            label: "Recipe",
+            description: "Turn a recipe on the web, or in a PDF, into a draft of a Logseq page.",
+            helper: "Paste the link, or the path of a PDF, then Enter.",
+            eventKey: "recipe.ready",
+            placeholder: "https://… or ~/recipe.pdf",
+            icon: "󰩰",
+            sourceHint: "that page · qookbook.ai · leaves this machine",
+            kind: "recipe",
+            takesArgument: true,
+            syntax: "/recipe <link or PDF>",
+            examples: ["/recipe https://aniagotuje.pl/przepis/gulasz-wolowy", "/recipe ~/Downloads/soup.pdf"],
+            actions: "KIP closes and Qookbook reads the recipe: the facts from the page, and the AI translates it, puts the steps in order and draws them. A notification says when the draft is ready in Platen. Nothing is in Logseq before you save it there."
+        },
+        {
             name: "notes-ask",
             aliases: ["na"],
             label: "Ask notes",

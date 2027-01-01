@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Qookbook's recipes.
+
+  qookbook add SOURCE    a link to a recipe, or the path of a PDF, becomes a draft of a Logseq page
+
+Options: --provider claude|codex|vibe|ollama, --model NAME.
+
+The draft lies in Platen; nothing is in Logseq before it is saved there. The AI gets the text of that
+recipe and the tags of your recipe pages, nothing else from your notes. Every answer is one JSON object
+{"page", "created", "message", "notes": what to look at}; a failure goes to stderr, exit 1.
+"""
+import argparse
+import datetime
+import importlib.machinery
+import importlib.util
+import json
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+TOOLS = Path(__file__).resolve().parents[1]
+sys.path += [str(TOOLS / folder) for folder in ("platen", "bymysoul", "common")]
+import recipe_ai  # noqa: E402
+import recipe_page  # noqa: E402
+import recipe_source  # noqa: E402
+from platen_books import BookError, covers, shelf  # noqa: E402
+from platen_books.page import file_name  # noqa: E402
+from recipe_source import RecipeError  # noqa: E402
+
+
+def platen():
+    loader = importlib.machinery.SourceFileLoader("platen_tool", str(TOOLS / "platen/platen"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader("platen_tool", loader))
+    loader.exec_module(module)
+    return module
+
+
+def add(args):
+    notes = platen()
+    graph = notes.journals_dir().parent
+    if not (graph / "pages").is_dir():
+        raise RecipeError(f"The Logseq graph {graph} has no pages folder.")
+    found = recipe_source.read(args.source)
+    recipes = recipe_page.library(graph)
+    have = next((recipe["page"] for recipe in recipes if recipe["source"] == found["source"]), "")
+    if have:
+        return {"page": have, "created": False, "message": "You have this recipe already. Nothing was changed.", "notes": []}
+    have = next((note["page"] for note in notes.all_notes() if note.get("new") and f"source:: {found['source']}\n" in note["new"]["top"]), "")
+    if have:
+        return {"page": have, "created": False, "message": "This recipe waits as a draft already. Nothing was changed.", "notes": []}
+
+    tags = sorted({tag for recipe in recipes for tag in recipe["tags"]} - {"Recipes"})
+    with ThreadPoolExecutor(1) as pool:
+        picture = pool.submit(covers.download, found["facts"].get("image", ""))
+        recipe, look = recipe_ai.write(found, tags, args.provider, args.model)
+        picture = picture.result()
+    if recipe is None:
+        raise RecipeError(f"{found['host']} does not look like one recipe, so no draft was made.")
+
+    names = {path.stem.lower() for path in (graph / "pages").glob("*.md")}
+
+    def taken(title):
+        name = file_name(title)[:-3]
+        return name.lower() in names or notes.load_note(notes.page_note_id(name)) is not None
+
+    title = recipe_page.value(recipe["title"]).strip(" .")
+    if taken(title):
+        # Another goulash.
+        title = f"{title}, {found['facts'].get('author') or found['host']}"
+    if taken(title):
+        raise RecipeError(f"There is a page {title} already, so no draft was made.")
+    name = file_name(title)[:-3]
+    cover = ""
+    if picture:
+        place = shelf.store() / f"{shelf.key(name)}.{picture[1]}"
+        place.parent.mkdir(parents=True, exist_ok=True)
+        place.write_bytes(picture[0])
+        cover = f"assets/recipes/{'-'.join(recipe_ai.tokens(title))[:60]}-{shelf.key(name)[:6]}.{picture[1]}"
+    top, text = recipe_page.build(recipe | {"title": title}, found, cover, taken)
+    notes.store_note({**notes.new_note(notes.page_note_id(name), "book", datetime.date.today().isoformat()), "page": name, "text": text,
+                      "new": {"top": top, "picture": {"from": str(place), "to": cover} if cover else None, "look": look}})
+    return {"page": name, "created": True, "message": "A draft. Check it, then save it: before that it is not in Logseq.", "notes": look}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=["add"])
+    parser.add_argument("source")
+    parser.add_argument("--provider", default="claude")
+    parser.add_argument("--model", default="")
+    args = parser.parse_args()
+    try:
+        print(json.dumps(add(args), ensure_ascii=False))
+    except (RecipeError, BookError, OSError) as problem:
+        sys.exit(f"{problem}")
+
+
+if __name__ == "__main__":
+    main()

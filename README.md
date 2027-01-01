@@ -403,6 +403,7 @@ modules/bloom/             Bloom progress surface
 modules/bymyheart/         learning a text by heart, and reading Markdown
 modules/bymymind/          a Markdown file as a mind map
 modules/bymysoul/          diagrams, written as text
+modules/qookbook/          recipes from the web, as Logseq pages
 modules/city/              the city on the wallpaper, and why it looks like that
 modules/clipboard/         clipboard picker
 modules/dashboard/         dashboard engine and surface
@@ -439,6 +440,7 @@ tools/backup/, tools/doctor/, tools/resume/   the checks behind those pages
 tools/bymyheart/           texts, audio, and Markdown for By my heart
 tools/bymymind/            turns a Markdown file into a tree
 tools/bymysoul/            reads a diagram and puts everything in its place
+tools/qookbook/            reads a recipe page and makes a draft of it
 tools/attention/           lets a dev server put a dot on its workspace
 tools/jarvis/              KIP's local-AI backend
 tools/kip/                 `kip`: one-line memories into Logseq
