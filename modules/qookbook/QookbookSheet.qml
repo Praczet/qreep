@@ -92,6 +92,7 @@ Item {
         st: rootQookbookSheet.st
         recipe: rootQookbookSheet.recipe
         capsPixelSize: 46
+        radius: 28
     }
 
     Loader {

@@ -815,6 +815,7 @@ Item {
                         st: rootQookbookBody.st
                         recipe: inner.recipe
                         capsPixelSize: 38
+                        radius: 18
 
                         Column {
                             x: 10
