@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Description: Your recipes; or turn one on the web, or in a PDF, into a draft of a Logseq page.
-# Usage: qookbook [LINK | FILE.pdf]
+# Description: Your recipes; or turn a link, a PDF or the text of a recipe into a draft of a Logseq page.
+# Usage: qookbook [LINK | FILE.pdf | TEXT | -], where - reads the text from a pipe: wl-paste | qookbook -
 # Install: scripts/install, or: install -Dm755 scripts/qookbook_v0.0.1 ~/.local/bin/qookbook
 #
 # Without anything it opens the page. For a new recipe Qreep does the work and sends a notification. Nothing is in Logseq before you save the draft in Platen.
@@ -24,12 +24,13 @@ if [[ $# -gt 1 ]]; then
 fi
 
 source="$1"
-if [[ ! "${source}" =~ ^https?:// ]]; then
-  if [[ ! -f "${source}" ]]; then
-    printf 'qookbook: there is no file %s. A link has to start with https://\n' "${source}" >&2
-    exit 1
-  fi
+if [[ "${source}" == - ]]; then
+  source="$(cat)"
+elif [[ -f "${source}" ]]; then
   source="$(realpath -- "${source}")"
+elif [[ ! "${source}" =~ https?:// && "$(wc -w <<<"${source}")" -lt 20 ]]; then
+  printf 'qookbook: there is no file %s. A link has to start with https://, and the text of a recipe has at least 20 words.\n' "${source}" >&2
+  exit 1
 fi
 if ! quickshell -c qreep ipc call qreep-qookbook add "${source}"; then
   printf 'qookbook: Qreep did not answer, so nothing was read. Start it with: quickshell -c qreep\n' >&2

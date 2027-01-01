@@ -6,10 +6,11 @@ Your recipes: Logseq pages with `type:: recipe`, on shelves, and the chosen one 
 qookbook                                                  # the page
 qookbook https://aniagotuje.pl/przepis/gulasz-wolowy     # a new recipe, scripts/qookbook_v0.0.1
 qookbook ~/Downloads/soup.pdf
+wl-paste | qookbook -                                     # the text you copied
 quickshell -c qreep ipc call qreep-qookbook toggle       # search "onion garlic", add "https://…"
 ```
 
-In KIP: `/recipes [words]`, `/recipe <link or PDF>`.
+In KIP: `/recipes [words]`, `/recipe <link, PDF or text>`.
 
 ## The page
 
@@ -22,7 +23,7 @@ Type a dish, or what is in the fridge: every word has to be in the recipe, in it
 | `+`, `-` | for one person more or fewer. A recipe that does not say for how many takes ½, 1½, 2… times |
 | `Tab`, `Shift+Tab` | breakfast, lunch, dinner, up to 30 minutes; the order |
 | `Ctrl+O` | opens the page with Platen, Logseq, nvim, By my heart, By my mind |
-| a link or a path, `Enter` | makes a draft of a new recipe |
+| `Ctrl+V`, `Enter` | makes a draft of a new recipe from what you copied |
 
 In the large view the arrows walk from box to box, and the step stands below in full. Which step belongs to a box is found by its words
 (`belongs` in `recipe_shelf.py`); a box without one, such as Serve, says nothing.
@@ -34,7 +35,8 @@ What the importer made and nobody has saved yet stands there too, as DRAFT.
 
 ## A new recipe
 
-Nobody here will ever type one in. So you give it a link, and a minute later you have a page with the
+Nobody here will ever type one in. So you paste it: a link, the path of a PDF, or all of the text, from a mail or a chat.
+It sees which one it is (`kind_of` in `recipe_source.py`; text is anything with 20 words or more). A minute later you have a page with the
 ingredients, the steps in plain English, and a drawing of the whole cooking.
 
 Go on with what you were doing: a notification says when it is ready, and
@@ -80,7 +82,7 @@ Settings in `settings.json`: `qookbook.ai` (`claude`, `codex`, `vibe`, `ollama`)
 
 - A scan, or a photo of a book: there is no text in it
 - A site that lets no programs in: save the page as a PDF in the browser and give it that. A PDF brings no photo along
-- The same link twice: it opens what you have
+- The same link twice: it opens what you have. Text has no link, so pasting it twice makes a second draft
 
 ## Files
 

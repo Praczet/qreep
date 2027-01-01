@@ -1,4 +1,4 @@
-"""Gets a recipe from a link or a file: its text, and the facts the page states as data.
+"""Gets a recipe from a link, a file, or the recipe itself as text: its text, and the facts the page states as data.
 
 Most recipe sites describe their recipe for search engines, as JSON-LD or as microdata. Those facts
 are copied, so nobody can get them wrong.
@@ -18,6 +18,8 @@ AGENT = "Mozilla/5.0 (compatible; qookbook/1.0)"
 LIMIT = 8_000_000
 # What the AI gets to read. Recipe pages like to tell a long story first.
 LETTERS = 16_000
+# Fewer words are no recipe.
+ENOUGH = 20
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 SKIPPED = {"script", "style", "noscript", "svg", "template", "nav", "footer", "form", "button", "select", "iframe"}
 BLOCKS = {"p", "li", "div", "br", "tr", "ul", "ol", "section", "article", "h1", "h2", "h3", "h4", "h5", "h6", "dt", "dd", "figcaption"}
@@ -27,10 +29,28 @@ class RecipeError(Exception):
     pass
 
 
-def read(source):
-    """{"source", "host", "text", "facts"}"""
+def kind_of(source):
+    """(link | file | text, the source itself), for whatever somebody pastes."""
     source = source.strip().strip("'\"")
-    if re.match(r"https?://", source, re.I):
+    links = re.findall(r"https?://[^\s<>\"]+", source, re.I)
+    words = len(source.split())
+    # A phone shares "Look at this! https://…".
+    if len(links) == 1 and words < ENOUGH:
+        return "link", links[0].rstrip(".,;)") if words > 1 else source
+    if "\n" in source or words >= ENOUGH:
+        return "text", source
+    return "file", source
+
+
+def read(source):
+    """{"source", "host", "text", "facts"}. Text has no source."""
+    kind, source = kind_of(source)
+    if kind == "text":
+        text = squeeze(source)
+        if len(text.split()) < ENOUGH:
+            raise RecipeError(f"This text has only {len(text.split())} words, which is too short for a recipe. Copy the ingredients and the steps too.")
+        return {"source": "", "host": "The pasted text", "text": shorten(text, {}), "facts": {}}
+    if kind == "link":
         source = tidy(source)
         data, kind, charset = fetch(source)
         host = urllib.parse.urlsplit(source).hostname.removeprefix("www.")
@@ -39,7 +59,7 @@ def read(source):
     else:
         path = Path(urllib.parse.unquote(source.removeprefix("file://"))).expanduser()
         if not path.is_file():
-            raise RecipeError(f"There is no file {path}. Give a link that starts with https://, or the path of a PDF.")
+            raise RecipeError(f"There is no file {path}. Give a link that starts with https://, the path of a PDF, or the whole text of a recipe.")
         if path.stat().st_size > 50_000_000:
             raise RecipeError(f"{path} is larger than 50 MB; that is a whole book, not a recipe.")
         data, kind, charset, source, host = path.read_bytes(), path.suffix.lower(), "utf-8", str(path), path.name
@@ -49,7 +69,7 @@ def read(source):
         text, facts = data.decode(charset, "replace"), {}
     else:
         text, facts = page(data.decode(charset, "replace"), source)
-    if len(text.split()) < 20 and not facts.get("ingredients"):
+    if len(text.split()) < ENOUGH and not facts.get("ingredients"):
         raise RecipeError(f"There is almost no text in {host}. " + ("It is probably a scan, and reading pictures is not possible yet."
                           if data.startswith(b"%PDF") else "The page may need a login or a browser. Save it there as a PDF and give me that file."))
     return {"source": source, "host": host, "text": shorten(text, facts), "facts": facts}

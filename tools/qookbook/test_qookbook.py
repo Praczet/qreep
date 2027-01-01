@@ -99,6 +99,23 @@ class Reading(unittest.TestCase):
             self.assertIn("500 g potatoes", source.read("file://" + str(good).replace(" ", "%20"))["text"])
 
 
+    def test_what_somebody_pastes(self):
+        for given, wanted in {
+            " https://x.pl/a \n": ("link", "https://x.pl/a"),
+            "Look at this! https://x.pl/a.": ("link", "https://x.pl/a"),
+            "https://x.pl/a_(b)": ("link", "https://x.pl/a_(b)"),
+            "'~/My soup.pdf'": ("file", "~/My soup.pdf"),
+            "file:///a%20b.pdf": ("file", "file:///a%20b.pdf"),
+            "Soup\n2 onions": ("text", "Soup\n2 onions"),
+            STORY: ("text", STORY.strip()),
+            STORY + "From https://x.pl": ("text", STORY + "From https://x.pl"),
+        }.items():
+            self.assertEqual(source.kind_of(given), wanted)
+        self.assertEqual(source.read("Zupa\r\n\r\n" + STORY), {"source": "", "host": "The pasted text", "text": "Zupa\n" + STORY.strip(), "facts": {}})
+        with self.assertRaisesRegex(source.RecipeError, "only 3 words"):
+            source.read("Soup\n2 onions")
+
+
 class Shelf(unittest.TestCase):
     def test_amounts(self):
         def read(text):
@@ -183,6 +200,14 @@ class Adding(unittest.TestCase):
         self.assertEqual((self.add()["created"], self.asked.call_count), (False, 1))
         (self.base / "graph/pages/Mine.md").write_text(f"type:: recipe\nsource:: {self.file}\n\n- x\n")
         self.assertEqual((self.add()["page"], self.asked.call_count), ("Mine", 1))
+
+    def test_pasted_text_has_no_source(self):
+        (self.base / "graph/pages/Mine.md").write_text("type:: recipe\n\n- x\n")
+        self.assertEqual(self.add(STORY)["page"], "Potato soup")
+        self.assertNotIn("source::", self.draft("Potato soup")["new"]["top"])
+        self.assertEqual(self.add(STORY)["page"], "Potato soup, pasted")
+        with self.assertRaisesRegex(source.RecipeError, "There is a page Potato soup, pasted already"):
+            self.add(STORY)
 
     def test_another_recipe_with_the_same_name(self):
         (self.base / "graph/pages/potato soup.md").write_text("- my own\n")

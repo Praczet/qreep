@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Qookbook's recipes.
 
-  qookbook add SOURCE    a link to a recipe, or the path of a PDF, becomes a draft of a Logseq page
+  qookbook add SOURCE    a link to a recipe, the path of a PDF, or the text of a recipe becomes a draft of a Logseq page
   qookbook shelf         {"recipes": every recipe page, and the drafts}, see recipe_shelf.py
 
 Options of add: --provider claude|codex|vibe|ollama, --model NAME.
@@ -56,10 +56,10 @@ def add(args):
     graph = graph_of(notes)
     found = recipe_source.read(args.source)
     recipes = recipe_page.library(graph)
-    have = next((recipe["page"] for recipe in recipes if recipe["source"] == found["source"]), "")
+    have = next((recipe["page"] for recipe in recipes if found["source"] and recipe["source"] == found["source"]), "")
     if have:
         return {"page": have, "created": False, "message": "You have this recipe already. Nothing was changed.", "notes": []}
-    have = next((note["page"] for note in notes.all_notes() if note.get("new") and f"source:: {found['source']}\n" in note["new"]["top"]), "")
+    have = next((note["page"] for note in notes.all_notes() if found["source"] and note.get("new") and f"source:: {found['source']}\n" in note["new"]["top"]), "")
     if have:
         return {"page": have, "created": False, "message": "This recipe waits as a draft already. Nothing was changed.", "notes": []}
 
@@ -80,7 +80,7 @@ def add(args):
     title = recipe_page.value(recipe["title"]).strip(" .")
     if taken(title):
         # Another goulash.
-        title = f"{title}, {found['facts'].get('author') or found['host']}"
+        title = f"{title}, {found['facts'].get('author') or (found['host'] if found['source'] else 'pasted')}"
     if taken(title):
         raise RecipeError(f"There is a page {title} already, so no draft was made.")
     name = file_name(title)[:-3]

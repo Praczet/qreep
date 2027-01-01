@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Recipes: the page to look at them, and the way in. A link or a PDF becomes a draft in Platen while you
+// Recipes: the page to look at them, and the way in. A link, a PDF or a pasted text becomes a draft in Platen while you
 // do something else. tools/qookbook/qookbook does the work.
 Scope {
     id: rootQookbook
@@ -54,7 +54,7 @@ Scope {
             rootQookbook.show(words);
         }
 
-        // `source` is a link, or the absolute path of a PDF.
+        // `source` is a link, the absolute path of a PDF, or the text of a recipe.
         function add(source: string): string {
             return rootQookbook.add(source);
         }
@@ -185,10 +185,11 @@ Scope {
     }
 
     function add(source) {
-        const wanted = source.trim();
+        // The tool reads 16 000 letters, and a command line has an end.
+        const wanted = source.trim().slice(0, 24000);
 
         if (wanted.length === 0)
-            return "There is no link. Give a link to a recipe, or the path of a PDF.";
+            return "There is nothing to read. Give a link to a recipe, the path of a PDF, or its text.";
         waiting = waiting.concat([wanted]);
         const message = reader.running ? "The recipe waits for the one before it." : "Reading the recipe. This takes about 15 seconds.";
 
@@ -220,7 +221,7 @@ Scope {
         if (answer)
             notice.createObject(rootQookbook, { page: answer.page }).say(answer.page, [answer.message].concat(answer.notes).join("\n"));
         else
-            notice.createObject(rootQookbook).say("No recipe", (complaint.trim() || tool + " stopped with exit status " + exitCode + " and no explanation.") + "\n" + source);
+            notice.createObject(rootQookbook).say("No recipe", (complaint.trim() || tool + " stopped with exit status " + exitCode + " and no explanation.") + "\n" + (source.length > 200 ? source.slice(0, 80) + "…" : source));
         next();
     }
 

@@ -258,6 +258,32 @@ TestCase {
         verify(!shelf.large);
     }
 
+    function test_what_is_pasted_data() {
+        return [
+            { tag: "a phone shares", text: "Look at this! https://x.y/a", source: true, isText: false },
+            { tag: "a file", text: "file:///home/me/soup.pdf", source: true, isText: false },
+            { tag: "the recipe", text: "Onion soup\n2 onions\nBoil them.", source: true, isText: true },
+            { tag: "one long line", text: "onion ".repeat(20), source: true, isText: true },
+            { tag: "only words", text: "onion red", source: false, isText: false }
+        ];
+    }
+
+    function test_what_is_pasted(data) {
+        const shelf = page();
+
+        spy.target = shelf;
+        spy.signalName = "addRequested";
+        spy.clear();
+        shelf.open(data.text);
+        compare(shelf.isSource, data.source);
+        compare(shelf.isText, data.isText);
+        compare(shelf.results.length, data.source ? 0 : 1);
+        keyClick(Qt.Key_Return);
+        compare(spy.count, data.source ? 1 : 0);
+        if (data.source)
+            compare(spy.signalArguments[0][0], data.text.trim());
+    }
+
     function test_open_with() {
         const shelf = page();
 

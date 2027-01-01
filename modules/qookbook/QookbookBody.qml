@@ -42,8 +42,10 @@ Item {
     readonly property var folded: service.recipes.reduce((all, recipe) => Object.assign(all, { [idOf(recipe)]: Words.fold(recipe.words) }), {})
     readonly property alias query: input.text
     readonly property var typed: Words.fold(input.text).trim().split(" ").filter(word => word.length > 0)
-    readonly property bool isSource: /^(https?:\/\/\S+|[~\/].*\.(pdf|html?|txt|md))$/i.test(input.text.trim())
-    readonly property var matching: service.recipes.filter(recipe => typed.every(word => (folded[idOf(recipe)] || "").includes(" " + word)))
+    // A new recipe, pasted: a link, a file, or all of its text. recipe_source.py looks closer.
+    readonly property bool isText: !/https?:\/\/\S/i.test(input.text) && (input.text.trim().includes("\n") || input.text.trim().split(/\s+/).length >= 20)
+    readonly property bool isSource: isText || /https?:\/\/\S|^(file:\/\/|[~\/]).*\.(pdf|html?|txt|md)$/i.test(input.text.trim())
+    readonly property var matching: isSource ? [] : service.recipes.filter(recipe => typed.every(word => (folded[idOf(recipe)] || "").includes(" " + word)))
     readonly property var results: matching.filter(filters[filterAt].test).sort(orders[orderAt].compare)
     readonly property var current: results[selected] || null
 
@@ -55,7 +57,7 @@ Item {
     readonly property int photoHeight: Math.round((cellWidth - 24) * 0.82)
 
     signal closeRequested
-    // The link of a recipe, or the path of a file.
+    // The link of a recipe, the path of a file, or the recipe itself.
     signal addRequested(string source)
     // Its page with one of KIP's openers, or with Platen.
     signal openRequested(var recipe, var option)
@@ -403,10 +405,10 @@ Item {
                     color: rootQookbookBody.service.error ? rootQookbookBody.st.errorColor : rootQookbookBody.st.textColor
                     text: rootQookbookBody.service.error ? rootQookbookBody.service.error + "\nClose and open Qookbook to try again."
                         : rootQookbookBody.results.length > 0 ? ""
-                        : rootQookbookBody.isSource ? "Enter makes a draft of this recipe. Nothing is in Logseq before you save it."
+                        : rootQookbookBody.isSource ? "Enter makes a draft of " + (rootQookbookBody.isText ? "the recipe in this text" : "this recipe") + ". Nothing is in Logseq before you save it."
                         : rootQookbookBody.service.loading && rootQookbookBody.service.recipes.length === 0 ? "Fetching the recipes…"
-                        : rootQookbookBody.service.recipes.length === 0 ? "No recipes yet. Paste the link of one, or the path of a PDF, and press Enter."
-                        : rootQookbookBody.typed.length > 0 ? "No recipe has all of that. Paste the link of a new one, and Enter makes a draft of it."
+                        : rootQookbookBody.service.recipes.length === 0 ? "No recipes yet. Paste one and press Enter: its link, the path of a PDF, or all of its text."
+                        : rootQookbookBody.typed.length > 0 ? "No recipe has all of that. For a new one paste its link, the path of a PDF or its text, and press Enter."
                         : "No recipes here. Tab shows the others."
                 }
             }
