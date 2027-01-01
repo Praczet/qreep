@@ -216,10 +216,12 @@ Scope {
         } catch (problem) {
             console.warn("qookbook: not an answer:", problem);
         }
+        if (answer && body && body.isIdle)
+            body.awaited = (answer.created ? "draft " : "") + answer.page;
         if (open)
             recipeService.load();
         if (answer)
-            notice.createObject(rootQookbook, { page: answer.page }).say(answer.page, [answer.message].concat(answer.notes).join("\n"));
+            notice.createObject(rootQookbook, { page: (answer.created ? "draft " : "") + answer.page }).say(answer.page, [answer.message].concat(answer.notes).join("\n"));
         else
             notice.createObject(rootQookbook).say("No recipe", (complaint.trim() || tool + " stopped with exit status " + exitCode + " and no explanation.") + "\n" + (source.length > 200 ? source.slice(0, 80) + "…" : source));
         next();
@@ -247,13 +249,14 @@ Scope {
         Process {
             id: one
 
+            // As the page's selectedPage has it.
             property string page: ""
 
             function say(title, body) {
                 // Markup is allowed there, and a recipe can hold anything.
                 const plain = body.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-                command = ["notify-send", "--app-name=Qookbook", "--icon=accessories-text-editor-symbolic"].concat(page.length > 0 ? ["--action=default=Open", "--action=open=Open the draft"] : []).concat(["--", title, plain]);
+                command = ["notify-send", "--app-name=Qookbook", "--icon=accessories-text-editor-symbolic"].concat(page.length > 0 ? ["--action=default=Open", "--action=open=Show it"] : []).concat(["--", title, plain]);
                 running = true;
             }
 
@@ -262,8 +265,8 @@ Scope {
             }
 
             onExited: {
-                if (page.length > 0 && clicked.text.trim().length > 0 && rootQookbook.platenController)
-                    rootQookbook.platenController.openPage(page, "");
+                if (page.length > 0 && clicked.text.trim().length > 0)
+                    rootQookbook.appear({ words: "", page: page });
                 one.destroy();
             }
         }

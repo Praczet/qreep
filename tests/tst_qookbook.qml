@@ -41,6 +41,10 @@ TestCase {
             readonly property QtObject platen: QtObject {
                 readonly property string calendarCapsFamily: "sans"
                 readonly property string fontFamily: "monospace"
+                readonly property color helpKeyColor: "white"
+                readonly property color helpTextColor: "grey"
+                readonly property color printSpotColor: "red"
+                readonly property int cardGap: 40
             }
             readonly property QtObject kip: QtObject {
                 readonly property string logseqGraphDir: "/notes"
@@ -115,7 +119,7 @@ TestCase {
     function recipe(title, more) {
         return Object.assign({
             page: title, path: "/notes/pages/" + title + ".md", draft: false, title: title, alias: "", meals: [], minutes: 0, time: "", serves: "", makes: "", lines: [], cover: "",
-            ingredients: [], steps: [], tips: [], mine: [], diagram: null, words: title
+            ingredients: [], steps: [], tips: [], mine: [], look: [], diagram: null, words: title
         }, more);
     }
 
@@ -549,6 +553,99 @@ TestCase {
         compare(findChild(shelf, "told").text, kitchen.complaint);
         keyClick(Qt.Key_Left);
         compare(kitchen.complaint, "");
+    }
+
+    function test_save_a_draft() {
+        const shelf = page();
+
+        // A page has nothing to save.
+        keyClick("s", Qt.ControlModifier);
+        compare(kitchen.asked.length, 0);
+        verify(kitchen.complaint.includes("already"));
+        keyClick(Qt.Key_Right);
+        keyClick(Qt.Key_Right);
+        compare(shelf.current.title, "Tea");
+        keyClick("s", Qt.ControlModifier);
+        compare(kitchen.asked, ["save -- Tea"]);
+        // Or as in vim; the words you searched for stay.
+        keyClick(":");
+        verify(findChild(shelf, "palette").shown);
+        keyClick("w");
+        keyClick(Qt.Key_Return);
+        compare(kitchen.asked, ["save -- Tea", "save -- Tea"]);
+        verify(!findChild(shelf, "palette").shown);
+        compare(shelf.query, "");
+        // You stay at it, and then it can be planned.
+        kitchen.recipes = kitchen.recipes.slice(0, 2).concat([recipe("Tea", {})]);
+        compare(shelf.current.title, "Tea");
+        keyClick("d", Qt.ControlModifier);
+        verify(shelf.walking);
+    }
+
+    function test_go_to_the_new_one() {
+        const shelf = page();
+
+        shelf.open("https://x.y/beet");
+        keyClick(Qt.Key_Return);
+        verify(shelf.isIdle);
+        shelf.awaited = "draft Beetroot";
+        // It is not there yet.
+        kitchen.recipes = kitchen.recipes.slice();
+        compare(shelf.current.title, "Goulash");
+        kitchen.recipes = kitchen.recipes.concat([recipe("Beetroot", { draft: true })]);
+        compare(shelf.current.title, "Beetroot");
+        // You went on meanwhile, so it leaves you alone.
+        keyClick(Qt.Key_Left);
+        verify(!shelf.isIdle);
+        const title = shelf.current.title;
+
+        kitchen.recipes = kitchen.recipes.slice();
+        compare(shelf.current.title, title);
+        shelf.open("", "draft Soup");
+        kitchen.recipes = kitchen.recipes.concat([recipe("Soup", { draft: true })]);
+        compare(shelf.current.title, "Soup");
+    }
+
+    function test_commands() {
+        const shelf = page();
+        const palette = findChild(shelf, "palette");
+        const does = words => {
+            keyClick("/", Qt.ControlModifier);
+            for (const letter of words)
+                keyClick(letter);
+            keyClick(Qt.Key_Return);
+        };
+
+        does("breakf");
+        compare(titles(shelf), "Pancakes");
+        does("plan");
+        verify(shelf.walking);
+        compare(shelf.hand.title, "Pancakes");
+        // The same from in there.
+        does(":plan");
+        verify(!shelf.walking);
+        does("more");
+        compare(shelf.factor, 1.25);
+        does("full");
+        verify(shelf.large);
+        does("show all");
+        verify(shelf.large);
+        does("full");
+        verify(!shelf.large);
+        does("zzz");
+        verify(palette.shown);
+        keyClick(Qt.Key_Escape);
+        verify(!palette.shown);
+        spy.target = shelf;
+        spy.signalName = "closeRequested";
+        spy.clear();
+        does("q");
+        compare(spy.count, 1);
+        // A link has its own colon.
+        for (const letter of "https://x.y")
+            keyClick(letter);
+        compare(shelf.query, "https://x.y");
+        verify(!palette.shown);
     }
 
     function test_the_mouse_plans_too() {

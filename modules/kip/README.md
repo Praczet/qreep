@@ -272,7 +272,7 @@ The size survives closing KIP but not a Quickshell restart.
 | `/book ` + rough title (alias `/bk`) | finds the book and starts or opens its Logseq page in Platen |
 | `/books ` + optional words (alias `/shelf`) | your book pages as covers in Platen |
 | `/recipes ` + optional words (alias `/qookbook`) | your recipe pages on shelves in [Qookbook](../qookbook/README.md) |
-| `/recipe ` + link, PDF, or the pasted text of a recipe (alias `/cook`) | makes a draft of a Logseq recipe page in Platen; a notification says when ([Qookbook](../qookbook/README.md)) |
+| `/recipe ` + link, PDF, or the pasted text of a recipe (alias `/cook`) | makes a draft of a Logseq recipe page, which Qookbook shows and saves; a notification says when ([Qookbook](../qookbook/README.md)) |
 | `/ask-chat ` + question (alias `/ac`) | opens the question on chatgpt.com and closes KIP |
 | `/notes-ask ` + question (alias `/na`) | note-grounded answer (mock) |
 | `/notes ` + query (aliases `/n`, `/search`) | notes search (mock) |

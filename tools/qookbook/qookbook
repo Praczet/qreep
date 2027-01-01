@@ -3,6 +3,7 @@
 
   qookbook add SOURCE    a link to a recipe, the path of a PDF, or the text of a recipe becomes a draft of a Logseq page
   qookbook shelf         {"recipes": every recipe page, and the drafts, "meals"}, see recipe_shelf.py and meals.py
+  qookbook save PAGE     makes the page of a draft, as Ctrl+Enter in Platen does, and answers like shelf
   qookbook plan TITLE --day 2027-01-04 --meal dinner [--amount "2×"] [--left]
   qookbook unplan KEY, cooked KEY, uncooked KEY, rate KEY --stars 4 [--note "less salt"]
                          a planned meal; these five answer with {"meals"}
@@ -65,6 +66,19 @@ def text_of(path):
     return path.read_text(encoding="utf-8").replace("\r\n", "\n") if path.is_file() else ""
 
 
+def save(args):
+    notes = platen()
+    graph_of(notes)
+    note = notes.load_note(notes.page_note_id(args.source))
+    if not note or not note.get("new"):
+        raise RecipeError(f"There is no draft {args.source} any more: it was saved or thrown away in Platen. Nothing was done.")
+    try:
+        notes.file_note(note)
+    except notes.PlatenError as problem:
+        raise RecipeError(str(problem)) from None
+    return shelf_of(args)
+
+
 def table(args):
     """Changes one meal on the page."""
     notes = platen()
@@ -121,12 +135,12 @@ def add(args):
     top, text = recipe_page.build(recipe | {"title": title}, found, cover, taken)
     notes.store_note({**notes.new_note(notes.page_note_id(name), "book", datetime.date.today().isoformat()), "page": name, "text": text,
                       "new": {"top": top, "picture": {"from": str(place), "to": cover} if cover else None, "look": look}})
-    return {"page": name, "created": True, "message": "A draft. Check it, then save it: before that it is not in Logseq.", "notes": look}
+    return {"page": name, "created": True, "message": "A draft. Check it, then save it with Ctrl+S in Qookbook: before that it is not in Logseq.", "notes": look}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["add", "shelf", "plan", "unplan", "cooked", "uncooked", "rate"])
+    parser.add_argument("command", choices=["add", "shelf", "save", "plan", "unplan", "cooked", "uncooked", "rate"])
     parser.add_argument("source", nargs="?", default="")
     parser.add_argument("--provider", default="claude")
     parser.add_argument("--model", default="")
@@ -138,7 +152,7 @@ def main():
     parser.add_argument("--note", help="how it was; an empty one takes the old one away")
     args = parser.parse_args()
     try:
-        print(json.dumps({"add": add, "shelf": shelf_of}.get(args.command, table)(args), ensure_ascii=False))
+        print(json.dumps({"add": add, "shelf": shelf_of, "save": save}.get(args.command, table)(args), ensure_ascii=False))
     except (RecipeError, BookError, OSError) as problem:
         sys.exit(f"{problem}")
 

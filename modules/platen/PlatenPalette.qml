@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Effects
 
 // Ctrl+/: every command behind one line of text, on a pane of smoked glass. What they are and
-// do is in PlatenCommands. The glass blurs `backdrop`, whatever lies under it at the moment.
+// do is in PlatenCommands; Qookbook has its own. The glass blurs `backdrop`, whatever lies under it at the moment.
 Item {
     id: rootPlatenPalette
 
@@ -12,6 +12,8 @@ Item {
     // Where the pane stands. Its foot stays there while the list above the text field changes.
     required property real paneX
     required property real paneFoot
+    // When no command has those words.
+    property string nothing: "No sheet like that. Esc goes back to all commands."
     property bool shown: false
     // "" for all commands, "templates" for the list one of them opens.
     property string level: ""
@@ -364,7 +366,7 @@ Item {
             height: 44
             visible: rootPlatenPalette.shown && rootPlatenPalette.results.length === 0
             color: rootPlatenPalette.pt.helpTextColor
-            text: "No sheet like that. Esc goes back to all commands."
+            text: rootPlatenPalette.nothing
         }
         Label {
             x: 28

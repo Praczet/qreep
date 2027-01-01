@@ -255,6 +255,28 @@ class Adding(unittest.TestCase):
         for word in ("potatoes", "salty", "Kids", "Zupa", "Polish"):
             self.assertIn(word, soup["words"])
 
+    def test_a_draft_is_saved_from_the_shelf(self):
+        self.add()
+        soup, = tool.shelf_of(None)["recipes"]
+        self.assertEqual((soup["draft"], soup["look"]), (True, ["These numbers are not on the page, so they are converted or wrong: 200."]))
+        saved, = tool.save(argparse.Namespace(source=soup["page"]))["recipes"]
+        self.assertEqual((saved["draft"], saved["look"], saved["page"]), (False, [], "Potato soup"))
+        self.assertEqual(Path(saved["cover"]).read_bytes(), JPEG)
+        self.assertTrue(Path(saved["cover"]).is_relative_to(self.base / "graph/assets/recipes"))
+        text = (self.base / "graph/pages/Potato soup.md").read_text()
+        self.assertTrue(text.startswith("type:: recipe\ntitle:: Potato soup\n"))
+        with self.assertRaisesRegex(source.RecipeError, "no draft Potato soup any more"):
+            tool.save(argparse.Namespace(source="Potato soup"))
+        self.assertEqual((self.base / "graph/pages/Potato soup.md").read_text(), text)
+
+    def test_a_page_made_meanwhile_is_left_alone(self):
+        self.add()
+        (self.base / "graph/pages/Potato soup.md").write_text("- my own\n")
+        with self.assertRaisesRegex(source.RecipeError, "made in the meantime, so nothing was written"):
+            tool.save(argparse.Namespace(source="Potato soup"))
+        self.assertEqual((self.base / "graph/pages/Potato soup.md").read_text(), "- my own\n")
+        self.assertIsNotNone(self.draft("Potato soup")["new"])
+
     def test_a_meal_goes_to_the_page_meals(self):
         def do(command, text, **more):
             return tool.table(argparse.Namespace(**{"command": command, "source": text, "day": "", "meal": "", "amount": "", "left": False, "stars": 0, "note": None} | more))["meals"]

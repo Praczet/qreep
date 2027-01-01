@@ -1,6 +1,7 @@
 import QtQuick
 import "../../components"
 import "../kip"
+import "../platen"
 import "../platen/PlatenWords.js" as Words
 import "QookbookAmounts.js" as Amounts
 import "QookbookMeals.js" as Meals
@@ -20,6 +21,10 @@ Item {
     property int selected: 0
     // Kept while the list changes under it.
     property string selectedPage: ""
+    // A recipe that is not in the list yet, as selectedPage has it: go there when it comes.
+    property string awaited: ""
+    // You gave it a new recipe and have not touched a key since.
+    property bool isIdle: false
     property int filterAt: 0
     property int orderAt: 0
     // For more or fewer people, until you go to another recipe.
@@ -102,9 +107,13 @@ Item {
     }
     onSelectedPageChanged: factor = 1
     onResultsChanged: {
-        const at = results.findIndex(recipe => idOf(recipe) === selectedPage);
+        const at = results.findIndex(recipe => idOf(recipe) === (awaited || selectedPage));
 
-        select(at >= 0 ? at : 0);
+        if (awaited && at < 0)
+            return;
+        awaited = "";
+        // A draft that was saved is a page now.
+        select(at >= 0 ? at : Math.max(0, results.findIndex(recipe => "draft " + recipe.page === selectedPage)));
     }
 
     // The reason stands where the question was.
@@ -149,7 +158,11 @@ Item {
         about = null;
         service.complaint = "";
         arrive(new Date());
-        select(Math.max(0, results.findIndex(recipe => idOf(recipe) === page)));
+        const at = results.findIndex(recipe => idOf(recipe) === page);
+
+        select(Math.max(0, at));
+        awaited = at < 0 && page ? page : "";
+        isIdle = false;
         input.forceActiveFocus();
     }
 
@@ -165,7 +178,7 @@ Item {
     // Into the week, with a recipe to put on a day, or null to look around.
     function walk(recipe) {
         if (recipe && recipe.draft) {
-            service.complaint = recipe.title + " is a draft, so Logseq has no page for it yet and it cannot be planned. Save it first: Ctrl+O, then Ctrl+Enter in Platen.";
+            service.complaint = recipe.title + " is a draft, so Logseq has no page for it yet and it cannot be planned. Save it first: Ctrl+S.";
             return;
         }
         if (recipe) {
@@ -239,6 +252,7 @@ Item {
         if (isSource) {
             addRequested(input.text.trim());
             input.text = "";
+            isIdle = true;
         } else if (current) {
             large = true;
         }
@@ -247,6 +261,29 @@ Item {
     function more(by) {
         if (current)
             factor = Amounts.step(current, factor, by);
+    }
+
+    function save() {
+        if (current && current.draft)
+            service.change(["save", "--", current.page]);
+        else if (current)
+            service.complaint = current.title + " is a page in Logseq already, so there is nothing to save.";
+    }
+
+    // Takes the recipe into the week, or puts it back.
+    function carry() {
+        if (hand)
+            leave();
+        else if (current)
+            walk(current);
+    }
+
+    function show(filter) {
+        filterAt = filter;
+    }
+
+    function turnOrder() {
+        orderAt = (orderAt + 1) % orders.length;
     }
 
     function chooseOpener() {
@@ -602,8 +639,6 @@ Item {
 
                         x: photo.width + 28
                         width: parent.width - x
-                        height: photo.height
-                        clip: true
                         spacing: 8
 
                         Caps {
@@ -665,9 +700,9 @@ Item {
                             width: parent.width
                             visible: inner.recipe !== null && inner.recipe.draft
                             wrapMode: Text.Wrap
-                            maximumLineCount: 3
+                            maximumLineCount: 7
                             color: rootQookbookBody.st.accentColor
-                            text: "A draft, so it is not in Logseq yet. Ctrl+O opens it in Platen, and Ctrl+Enter there saves it."
+                            text: inner.recipe && inner.recipe.draft ? ["Not in Logseq yet. Ctrl+S saves it, Ctrl+O opens it in Platen to change it first."].concat(inner.recipe.look).join("\n") : ""
                         }
                         Small {
                             width: parent.width
@@ -684,7 +719,7 @@ Item {
                     Row {
                         id: aboveIngredients
 
-                        y: photo.height + 24
+                        y: Math.max(photo.height, facts.height) + 24
                         spacing: 14
 
                         Caps {
@@ -775,7 +810,7 @@ Item {
                 text: (rootQookbookBody.service.adding ? "Reading a recipe…  ·  " : "") + (rootQookbookBody.about ? "↑ ↓: how many stars  ·  Enter: keep it, and the recipe says it the next time  ·  Esc: say nothing"
                     : rootQookbookBody.hand ? "Enter: cook it then  ·  L: eat what is left of it then  ·  arrows: which day and meal  ·  Ctrl+← →: another week  ·  + −: for more or fewer  ·  Esc"
                     : rootQookbookBody.walking ? "Enter: the recipe, large  ·  Space: cooked, or not  ·  1 to 5, N: how it was  ·  Delete: take it out  ·  Ctrl+D: plan it again  ·  Ctrl+← →: another week  ·  Esc"
-                    : "Enter: large, with a diagram  ·  Ctrl+D: on which day  ·  Ctrl+W: the week  ·  + −: for more or fewer  ·  Ctrl+O: open the page with…  ·  Tab: which recipes  ·  Shift+Tab: order (" + rootQookbookBody.orders[rootQookbookBody.orderAt].name + ")  ·  Esc")
+                    : "Enter: large, with a diagram  ·  " + (rootQookbookBody.current && rootQookbookBody.current.draft ? "Ctrl+S: save it in Logseq" : "Ctrl+D: on which day") + "  ·  Ctrl+W: the week  ·  + −: for more or fewer  ·  Tab: which recipes  ·  :  all commands  ·  Esc")
             }
         }
 
@@ -803,17 +838,21 @@ Item {
 
         event.accepted = true;
         service.complaint = "";
+        awaited = "";
+        isIdle = false;
         if (event.key === Qt.Key_O && isCtrl)
             chooseOpener();
+        else if (event.key === Qt.Key_S && isCtrl)
+            save();
+        // Not the one in https:// when somebody types a link.
+        else if ((event.key === Qt.Key_Slash && isCtrl) || (event.text === ":" && !/^(https?|file)$/i.test(input.text.trim()) && !isSource))
+            palette.open();
         // A link has its own dashes.
         else if ((event.text === "+" || event.text === "-") && !isSource)
             more(event.text === "+" ? 1 : -1);
-        else if (event.key === Qt.Key_D && isCtrl) {
-            if (hand)
-                leave();
-            else if (current)
-                walk(current);
-        } else if (event.key === Qt.Key_W && isCtrl) {
+        else if (event.key === Qt.Key_D && isCtrl)
+            carry();
+        else if (event.key === Qt.Key_W && isCtrl) {
             if (walking)
                 leave();
             else
@@ -846,7 +885,7 @@ Item {
         else if (event.key === Qt.Key_Tab)
             filterAt = (filterAt + 1) % filters.length;
         else if (event.key === Qt.Key_Backtab)
-            orderAt = (orderAt + 1) % orders.length;
+            turnOrder();
         else
             event.accepted = false;
     }
@@ -890,6 +929,26 @@ Item {
             select(to);
         else if (to < 0)
             select(selected % perRow);
+    }
+
+    PlatenPalette {
+        id: palette
+
+        objectName: "palette"
+        anchors.fill: parent
+        pt: rootQookbookBody.st.qreep.modules.platen
+        commands: QookbookCommands {
+            desk: rootQookbookBody
+        }
+        backdrop: page
+        paneX: (width - paneWidth) / 2
+        paneFoot: height - 56
+        nothing: "No command has those words. Esc closes this."
+        onChosen: command => {
+            close();
+            command.run();
+        }
+        onClosed: input.forceActiveFocus()
     }
 
     KipOpenWith {

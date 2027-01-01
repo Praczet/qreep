@@ -157,7 +157,7 @@ QtObject {
             takesArgument: true,
             syntax: "/recipe <link, PDF or text>",
             examples: ["/recipe https://aniagotuje.pl/przepis/gulasz-wolowy", "/recipe ~/Downloads/soup.pdf"],
-            actions: "KIP closes and Qookbook reads the recipe: the facts from the page, and the AI translates it, puts the steps in order and draws them. A notification says when the draft is ready in Platen. Nothing is in Logseq before you save it there."
+            actions: "KIP closes and Qookbook reads the recipe: the facts from the page, and the AI translates it, puts the steps in order and draws them. A notification says when the draft is ready in Qookbook. Nothing is in Logseq before you save it there, with Ctrl+S."
         },
         {
             name: "notes-ask",

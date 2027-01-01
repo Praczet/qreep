@@ -10,7 +10,7 @@ Scope {
     property var recipes: []
     property var meals: []
     property string error: ""
-    // Why the last change of a meal did not happen.
+    // Why the last change of a meal did not happen, or a draft was not saved.
     property string complaint: ""
     // One change after the other, or the second would not see the first.
     property var waiting: []
@@ -23,7 +23,7 @@ Scope {
             reader.running = true;
     }
 
-    // The words for the tool, such as ["cooked", "--", meal.key].
+    // The words for the tool, such as ["cooked", "--", meal.key] or ["save", "--", recipe.page].
     function change(words) {
         waiting = waiting.concat([words]);
         next();
@@ -51,8 +51,12 @@ Scope {
         onExited: exitCode => Qt.callLater(() => {
             try {
                 if (exitCode !== 0)
-                    throw new Error(refusal.text.trim() || rootQookbookService.tool + " stopped with exit status " + exitCode + ", so the meal was not changed.");
-                rootQookbookService.meals = JSON.parse(changed.text).meals;
+                    throw new Error(refusal.text.trim() || rootQookbookService.tool + " stopped with exit status " + exitCode + ", so nothing was changed.");
+                const answer = JSON.parse(changed.text);
+
+                if (answer.recipes)
+                    rootQookbookService.recipes = answer.recipes;
+                rootQookbookService.meals = answer.meals;
                 rootQookbookService.complaint = "";
             } catch (failure) {
                 rootQookbookService.complaint = failure.message;
@@ -84,9 +88,10 @@ Scope {
                     throw new Error(problem.text.trim() || rootQookbookService.tool + " stopped with exit status " + exitCode + ".");
                 const shelf = JSON.parse(list.text);
 
-                rootQookbookService.recipes = shelf.recipes;
-                if (!reader.old)
+                if (!reader.old) {
+                    rootQookbookService.recipes = shelf.recipes;
                     rootQookbookService.meals = shelf.meals;
+                }
                 rootQookbookService.error = "";
             } catch (failure) {
                 rootQookbookService.error = failure.message;

@@ -25,6 +25,8 @@ Type a dish, or what is in the fridge: every word has to be in the recipe, in it
 | `Ctrl+D`, `Ctrl+W` | puts the recipe on a day; walks through the week |
 | `Ctrl+O` | opens the page with Platen, Logseq, nvim, By my heart, By my mind |
 | `Ctrl+V`, `Enter` | makes a draft of a new recipe from what you copied |
+| `Ctrl+S`, or `:w` | saves a draft: now it is a page in Logseq, and it can be planned |
+| `:`, or `Ctrl+/` | all commands, as in vim: `:plan`, `:week`, `:e`, `:q` |
 
 In the large view the arrows walk from box to box, and the step stands below in full. Which step belongs to a box is found by its words
 (`belongs` in `recipe_shelf.py`); a box without one, such as Serve, says nothing.
@@ -32,7 +34,7 @@ In the large view the arrows walk from box to box, and the step stands below in 
 `+` and `-` change only the ingredients. The steps go on saying what the page says ("2 tbsp of the flour"), and the page tells you so.
 Close to an amount, "about 270 g" goes away as well, because it was about the other amount.
 
-What the importer made and nobody has saved yet stands there too, as DRAFT.
+What the importer made and nobody has saved yet stands there too, as DRAFT, and the card says what to check in it.
 
 ## The week
 
@@ -82,9 +84,9 @@ Nobody here will ever type one in. So you paste it: a link, the path of a PDF, o
 It sees which one it is (`kind_of` in `recipe_source.py`; text is anything with 20 words or more). A minute later you have a page with the
 ingredients, the steps in plain English, and a drawing of the whole cooking.
 
-Go on with what you were doing: a notification says when it is ready, and
-"Open the draft" shows it in Platen. `Ctrl+Enter` there makes the page; `Esc` keeps the draft, and it stays in Platen's
-list of drafts. Before that, nothing is in Logseq, not even the photo.
+Go on with what you were doing: a notification says when it is ready, and "Show it" shows it here. If you only waited, Qookbook goes
+there by itself. `Ctrl+S` makes the page. To change something first, `Ctrl+O` opens the draft in Platen, where `Ctrl+Enter` saves it.
+Before that, nothing is in Logseq, not even the photo, and the draft waits on the shelf and in Platen's list of drafts.
 
 ## A recipe page
 
@@ -132,6 +134,7 @@ Settings in `settings.json`: `qookbook.ai` (`claude`, `codex`, `vibe`, `ollama`)
 - `Qookbook.qml` opens the page, takes the links, one at a time, and sends the notification
 - `QookbookPage.qml` is the window, `QookbookBody.qml` everything in it, `QookbookSheet.qml` the large recipe. The last two have no Quickshell: `tests/tst_qookbook.qml`
 - `QookbookAmounts.js` counts the amounts, `QookbookMeals.js` the days
+- `QookbookCommands.qml` are the commands; the pane they stand in is Platen's `PlatenPalette.qml`
 - `QookbookWeek.qml` draws the week; `QookbookBody.qml` has its keys
 - `tools/qookbook/qookbook` does the work: `recipe_source.py` reads the page, `recipe_ai.py` asks and compares, `recipe_page.py` writes, `recipe_shelf.py` reads, `meals.py` keeps the page `Meals`
 - Platen keeps the draft: a note with `new` is a page that does not exist yet ([platen](../platen/README.md))

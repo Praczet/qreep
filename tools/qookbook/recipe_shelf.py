@@ -1,7 +1,7 @@
 """The recipe pages as the Qookbook page shows them: read here once, so QML only draws.
 
 read() is {"page", "path", "draft", "title", "alias", "meals", "minutes", "time", "serves", "makes", "lines", "cover",
-"ingredients", "steps", "tips", "mine", "diagram", "words"}. An amount is a number with its unit, so the page can count for more people.
+"ingredients", "steps", "tips", "mine", "diagram", "words", "look": what to check in a draft}. An amount is a number with its unit, so the page can count for more people.
 """
 
 import importlib.machinery
@@ -54,7 +54,7 @@ def drafts(notes, graph):
         if not note.get("new") or not (one := read(note["new"]["top"] + "\n" + note["text"], graph / "pages" / f"{note['page']}.md")):
             continue
         picture = note["new"].get("picture")
-        found.append(one | {"draft": True, "path": "", "cover": picture["from"] if picture and Path(picture["from"]).is_file() else ""})
+        found.append(one | {"draft": True, "path": "", "look": note["new"].get("look", []), "cover": picture["from"] if picture and Path(picture["from"]).is_file() else ""})
     return found
 
 
@@ -71,7 +71,7 @@ def read(source, path):
     words = [known["title"], facts.get("alias", ""), facts.get("mealtime", ""), facts.get("author", ""), *(one["name"] for one in ingredients),
              *(page.bare(value).replace("#", " ") for name, value in data.items() if name not in ("kcal", "keeps"))]
     return {
-        "page": path.stem, "path": str(path), "draft": False, "title": known["title"], "alias": facts.get("alias", ""),
+        "page": path.stem, "path": str(path), "draft": False, "look": [], "title": known["title"], "alias": facts.get("alias", ""),
         "meals": listed(facts.get("mealtime", "").lower()), "minutes": minutes(facts.get("time", "")), "time": facts.get("time", ""),
         "serves": facts.get("serves", ""), "makes": facts.get("makes", ""), "lines": known["lines"],
         "cover": known["pictures"][0]["path"] if known["pictures"] else "", "ingredients": ingredients, "steps": steps,
