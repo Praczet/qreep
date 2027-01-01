@@ -12,6 +12,15 @@ history.
 
 ## Now
 
+**TALKING, 2027-01-01: diagrams, and recipes on top of them** (QuestLog `diagrams`). No code before Adam says so.
+Agreed: a diagram is text first, a GUI comes later; it runs left to right. Proposed, not decided: a small language with Mermaid's
+basic shapes and lanes, Graphviz only for the positions, Qreep draws; the GUI writes places back into the text, so the text stays
+the only source. A recipe page (`type:: recipe`) is then a list of ingredients and one diagram for preparing and cooking. A throwaway
+sketch of a goulash is in `.ai/previews/diagrams/` (not in Git). After an interruption: show it and go on talking.
+
+**DONE, 2027-01-01: By my mind** (QuestLog `bymymind-colours` `c2965f4`, `bymymind-beads` `8999c22`). `<!-- map: teal -->` colours a
+branch and all below it; with numbers on, a branch ends under the circle. Details are in the module README.
+
 **DONE, 2027-01-01: Bluetooth pairing that is saved** (QuestLog `bluetooth-pairing`, `7a50244`). Adam forgot a real speaker and
 paired it again from Qreep: it works. Details are in the network README.
 
@@ -23,7 +32,9 @@ shows it.
 
 ## Waiting on Adam
 
-Nothing.
+| What | Why it waits |
+| --- | --- |
+| Talk the diagrams through | The look of the sketch, the language, and where a diagram lives |
 
 ## Next
 

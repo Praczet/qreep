@@ -1,8 +1,47 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T14:11:24Z",
+  "updatedAt": "2027-01-01T14:40:45Z",
   "updatedBy": "claude",
   "quests": [
+    {
+      "id": "diagrams",
+      "title": "Diagrams from text, and recipes on top",
+      "status": "active",
+      "actor": "adam",
+      "note": "Text first, a GUI later, left to right. No code before Adam says so.",
+      "updatedAt": "2027-01-01T14:40:45Z",
+      "steps": [
+        {"title": "Sketch one recipe", "summary": "A goulash as a throwaway picture, to judge the look.", "status": "active", "actor": "claude"},
+        {"title": "Talk it through", "summary": "The look, the language, and where a diagram lives.", "status": "todo", "actor": "adam"}
+      ]
+    },
+    {
+      "id": "bymymind-beads",
+      "title": "By my mind: branches end at the number",
+      "status": "done",
+      "actor": "claude",
+      "doc": "modules/bymymind/README.md",
+      "note": "The branch ran on under the number and came out as a stub beside the word.",
+      "updatedAt": "2027-01-01T14:40:45Z",
+      "steps": [
+        {"title": "Stop the branch under the circle", "summary": "ByMyMindNode.qml, with before and after pictures.", "status": "done", "actor": "claude", "commit": "8999c22"},
+        {"title": "Adam: look and say commit", "summary": "Its own commit, apart from the colours.", "status": "done", "actor": "adam"}
+      ]
+    },
+    {
+      "id": "bymymind-colours",
+      "title": "By my mind: steer the colour of a branch",
+      "status": "done",
+      "actor": "claude",
+      "doc": "modules/bymymind/README.md",
+      "note": "Eight colour names as map hints; what hangs below takes the colour too.",
+      "updatedAt": "2027-01-01T14:40:45Z",
+      "steps": [
+        {"title": "Read the colour names", "summary": "The hint list of tools/bymymind/bymymind, with tests.", "status": "done", "actor": "claude"},
+        {"title": "Draw them", "summary": "Layout, theme and body, with tests and a picture.", "status": "done", "actor": "claude", "commit": "c2965f4"},
+        {"title": "Adam: look and say commit", "summary": "Nothing is committed before that.", "status": "done", "actor": "adam"}
+      ]
+    },
     {
       "id": "bluetooth-pairing",
       "title": "Bluetooth: pairing that is saved",
