@@ -233,6 +233,25 @@ class Files(unittest.TestCase):
         self.assertTrue(all(steps[-1]["kind"] != "heading" for steps in page["passages"]))
         self.assertEqual([page["passages"][at][0]["text"] for at in page["sections"]], ["Part 0", "Part 1", "Part 2", "Part 3"])
 
+    def test_code_stays_in_one_piece(self):
+        path = Path(self.folder.name, "code.md")
+
+        def pieces(before, lines):
+            path.write_text(f"{before}\n\n```\n" + "\n".join(f"line {n}" for n in range(lines)) + "\n```\n\nAfter.\n")
+            passages = json.loads(self.call("page", str(path)).stdout)["passages"]
+            self.assertEqual(sum(step["text"].startswith("line") for steps in passages for step in steps), lines)
+            return [count for count in (sum(step["text"].startswith("line") for step in steps) for steps in passages) if count]
+
+        talk = " ".join("This cup is a long way from the pot." for _ in range(20))
+        self.assertEqual(pieces("# T\n\n## Beef goulash", 17), [17])
+        self.assertEqual(pieces("# T\n\n## Login", 24), [24])
+        self.assertEqual(pieces(f"# T\n\n{talk}", 10), [10])
+        for lines in range(30, 60):
+            found = pieces("# T\n\n## Long", lines)
+            self.assertGreaterEqual(len(found), 2)
+            self.assertGreaterEqual(min(found), 4)
+            self.assertLessEqual(max(found), 30)
+
     def test_the_command_sends_the_whole_path(self):
         script = TOOL.parents[2] / "scripts" / "bymyheart_v0.0.1"
         folder = Path(self.folder.name)

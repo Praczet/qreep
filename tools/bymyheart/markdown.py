@@ -23,6 +23,10 @@ import codecolour  # noqa: E402
 import pictures  # noqa: E402
 
 ROWS = 12
+# Code is easier to read whole, so it may run over, and no piece of it is a line or two.
+CODE_ROWS = 18
+CODE_ROW = 0.6
+CODE_LEAST = 4
 ROW_LETTERS = 88
 CODE_LETTERS = 108
 DOTS = 24
@@ -164,22 +168,26 @@ def cut(blocks, sentences):
             passages.append(steps)
         steps, rows = carry, 2 * len(carry)
 
-    def put(step, cost):
+    def put(step, cost, stay=False):
         nonlocal rows
-        if steps and rows + cost > ROWS:
+        if steps and rows + cost > ROWS and not stay:
             close()
         steps.append(step)
         rows += cost
 
     for block in blocks:
         if block["kind"] == "code":
+            size = len(block["lines"]) * CODE_ROW
+            if rows + size > ROWS + 2 and size + 2 <= CODE_ROWS:
+                close()
+            whole = rows + size <= CODE_ROWS
             for number, (line, coloured) in enumerate(block["lines"]):
                 step = {"text": line, "kind": "code", "start": number == 0, "silent": True}
                 if re.search("<[kqnr]>", coloured):
                     step["html"] = coloured
                 if number == 0 and block["pictures"]:
                     step["pictures"] = block["pictures"]
-                put(step, 0.6)
+                put(step, CODE_ROW, whole and number > 0 or number > len(block["lines"]) - CODE_LEAST)
             continue
         if block["kind"] == "heading" and (block["level"] <= 2 or rows > ROWS / 2):
             if any(step.get("kind") != "heading" for step in steps):
