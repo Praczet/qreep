@@ -1,6 +1,6 @@
 # Qookbook
 
-Your recipes: Logseq pages with `type:: recipe`, on shelves, and the chosen one beside them.
+Your recipes: Logseq pages with `type:: recipe`, on shelves, the chosen one beside them, and the week you cook them in below.
 
 ```bash
 qookbook                                                  # the page
@@ -21,7 +21,8 @@ Type a dish, or what is in the fridge: every word has to be in the recipe, in it
 | arrows | another recipe |
 | `Enter` | the recipe over the whole page, with the cooking as a diagram; `Esc` goes back |
 | `+`, `-` | for one person more or fewer. A recipe that does not say for how many takes ½, 1½, 2… times |
-| `Tab`, `Shift+Tab` | breakfast, lunch, dinner, up to 30 minutes; the order |
+| `Tab`, `Shift+Tab` | breakfast, lunch, dinner, up to 30 minutes, not cooked yet; the order |
+| `Ctrl+D`, `Ctrl+W` | puts the recipe on a day; walks through the week |
 | `Ctrl+O` | opens the page with Platen, Logseq, nvim, By my heart, By my mind |
 | `Ctrl+V`, `Enter` | makes a draft of a new recipe from what you copied |
 
@@ -32,6 +33,43 @@ In the large view the arrows walk from box to box, and the step stands below in 
 Close to an amount, "about 270 g" goes away as well, because it was about the other amount.
 
 What the importer made and nobody has saved yet stands there too, as DRAFT.
+
+## The week
+
+`Ctrl+D` takes the recipe into the week, to the first free day for a meal it is good for. The arrows move it, past the end is the next
+week, `Enter` cooks it then, and `L` only eats what is left of it. `+` and `-` still count, and the plan remembers for how many.
+A click on a day does it too.
+
+`Ctrl+W` goes there with empty hands, and the card shows what stands where you are:
+
+| Key | |
+| --- | --- |
+| `Enter` | that recipe over the whole page |
+| `Space` | it is cooked; again, and it is not |
+| `1` to `5` | how good it was, which means it is cooked |
+| `Delete` | takes it out. Not what is cooked, and not where you wrote something |
+| `Ctrl+D` | the same recipe on another day |
+| `Ctrl+←`, `Ctrl+→` | another week; this works outside the week as well |
+
+All of it is on one Logseq page, `Meals`, as tasks:
+
+```
+- TODO Cook [[Beef goulash]] for dinner, 2×
+  SCHEDULED: <2027-01-04 Mon>
+- DONE Eat [[Beef goulash]] for lunch ★★★★ less salt
+  SCHEDULED: <2027-01-05 Tue>
+```
+
+Logseq shows a scheduled task in the journal of its day, and you can tick it off there. What you write behind it is how it was, and
+the card says so the next time: "★★★★ · cooked twice, last on 12 December · less salt". Anything else on that page stays as it is.
+A draft cannot be planned, because there is no page to link to.
+
+Two settings in `settings.json`, and only for this week. Every other calendar here starts on Monday.
+
+| | |
+| --- | --- |
+| `qookbook.weekStart` | the first day, `monday` without it |
+| `qookbook.myWeek` | `2027-01-02`: any day of a week in which you cook. Every second week from there is yours, and the page opens on the next one. Without it, all are |
 
 ## A new recipe
 
@@ -88,7 +126,8 @@ Settings in `settings.json`: `qookbook.ai` (`claude`, `codex`, `vibe`, `ollama`)
 
 - `Qookbook.qml` opens the page, takes the links, one at a time, and sends the notification
 - `QookbookPage.qml` is the window, `QookbookBody.qml` everything in it, `QookbookSheet.qml` the large recipe. The last two have no Quickshell: `tests/tst_qookbook.qml`
-- `QookbookAmounts.js` counts the amounts
-- `tools/qookbook/qookbook` does the work: `recipe_source.py` reads the page, `recipe_ai.py` asks and compares, `recipe_page.py` writes, `recipe_shelf.py` reads
+- `QookbookAmounts.js` counts the amounts, `QookbookMeals.js` the days
+- `QookbookWeek.qml` draws the week; `QookbookBody.qml` has its keys
+- `tools/qookbook/qookbook` does the work: `recipe_source.py` reads the page, `recipe_ai.py` asks and compares, `recipe_page.py` writes, `recipe_shelf.py` reads, `meals.py` keeps the page `Meals`
 - Platen keeps the draft: a note with `new` is a page that does not exist yet ([platen](../platen/README.md))
 - `tools/qookbook/test_qookbook.py` has made-up pages, no web and no AI

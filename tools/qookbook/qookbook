@@ -2,7 +2,9 @@
 """Qookbook's recipes.
 
   qookbook add SOURCE    a link to a recipe, the path of a PDF, or the text of a recipe becomes a draft of a Logseq page
-  qookbook shelf         {"recipes": every recipe page, and the drafts}, see recipe_shelf.py
+  qookbook shelf         {"recipes": every recipe page, and the drafts, "meals"}, see recipe_shelf.py and meals.py
+  qookbook plan TITLE --day 2027-01-04 --meal dinner [--amount "2×"] [--left]
+  qookbook unplan KEY, cooked KEY, rate KEY --stars 4     a planned meal; these four answer with {"meals"}
 
 Options of add: --provider claude|codex|vibe|ollama, --model NAME.
 
@@ -22,6 +24,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path += [str(TOOLS / folder) for folder in ("platen", "bymysoul", "common")]
+import meals  # noqa: E402
 import recipe_ai  # noqa: E402
 import recipe_page  # noqa: E402
 import recipe_shelf  # noqa: E402
@@ -48,7 +51,31 @@ def graph_of(notes):
 def shelf_of(_args):
     notes = platen()
     graph = graph_of(notes)
-    return {"recipes": sorted(recipe_shelf.recipes(graph) + recipe_shelf.drafts(notes.all_notes(), graph), key=lambda one: one["title"].lower())}
+    recipes = sorted(recipe_shelf.recipes(graph) + recipe_shelf.drafts(notes.all_notes(), graph), key=lambda one: one["title"].lower())
+    return {"recipes": recipes, "meals": meals.read(text_of(meals_page(graph)), recipes)}
+
+
+def meals_page(graph):
+    """Logseq does not care about capitals, so neither may this."""
+    return next((path for path in (graph / "pages").glob("*.md") if path.stem.lower() == meals.PAGE.lower()), graph / "pages" / f"{meals.PAGE}.md")
+
+
+def text_of(path):
+    return path.read_text(encoding="utf-8").replace("\r\n", "\n") if path.is_file() else ""
+
+
+def table(args):
+    """Changes one meal on the page."""
+    notes = platen()
+    graph = graph_of(notes)
+    path = meals_page(graph)
+    text = text_of(path)
+    if args.command == "plan":
+        text = meals.plan(text, args.source, args.day, args.meal, args.amount, args.left)
+    else:
+        text = meals.change(text, args.source, args.command, args.stars)
+    notes.write_whole(path, text)
+    return {"meals": meals.read(text, recipe_shelf.recipes(graph))}
 
 
 def add(args):
@@ -98,13 +125,18 @@ def add(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["add", "shelf"])
+    parser.add_argument("command", choices=["add", "shelf", "plan", "unplan", "cooked", "rate"])
     parser.add_argument("source", nargs="?", default="")
     parser.add_argument("--provider", default="claude")
     parser.add_argument("--model", default="")
+    parser.add_argument("--day", default="")
+    parser.add_argument("--meal", default="")
+    parser.add_argument("--amount", default="")
+    parser.add_argument("--left", action="store_true", help="what is left of it, not cooked again")
+    parser.add_argument("--stars", type=int, default=0)
     args = parser.parse_args()
     try:
-        print(json.dumps((add if args.command == "add" else shelf_of)(args), ensure_ascii=False))
+        print(json.dumps({"add": add, "shelf": shelf_of}.get(args.command, table)(args), ensure_ascii=False))
     except (RecipeError, BookError, OSError) as problem:
         sys.exit(f"{problem}")
 

@@ -22,7 +22,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         visible: photo.status !== Image.Ready
-        color: Qt.hsva(rootQookbookPhoto.recipe ? Array.from(rootQookbookPhoto.recipe.title).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 7) / 997 : 0, 0.45, 0.36, 1)
+        color: rootQookbookPhoto.st.cloth(rootQookbookPhoto.recipe ? rootQookbookPhoto.recipe.title : "")
 
         Rectangle {
             anchors.fill: parent

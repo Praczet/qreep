@@ -1,5 +1,6 @@
 import QtQuick
 import "../bymysoul"
+import "QookbookMeals.js" as Meals
 
 // The desktop's colours, and the two typefaces of the book shelf. What a diagram needs is in ByMySoulTheme.
 ByMySoulTheme {
@@ -14,8 +15,20 @@ ByMySoulTheme {
     // Up to half an hour.
     readonly property color quickColor: qreep.successColor
     readonly property color gildingColor: "#f0dfb8"
+    readonly property string iconFontFamily: qreep.iconFontFamily
+
+    // The planner's week, not the calendars: the day it starts on (0 is Sunday), and any day of a week in
+    // which you cook. Every second week from there is yours; empty means all of them are.
+    readonly property int weekStart: Meals.WEEKDAYS.indexOf(qreep.config.choice("qookbook.weekStart", "monday", Meals.WEEKDAYS))
+    readonly property string myWeek: String(qreep.config.get("qookbook.myWeek", ""))
 
     readonly property int pageWidth: 1812
     readonly property int pageHeight: 1200
     readonly property int pageMargin: 40
+    readonly property int weekHeight: 290
+
+    // What a dish without a photo stands on. The same name has the same one everywhere.
+    function cloth(title) {
+        return Qt.hsva(Array.from(title).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 7) / 997, 0.45, 0.36, 1);
+    }
 }

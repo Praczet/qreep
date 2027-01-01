@@ -3,12 +3,13 @@ import "../../components"
 import "../kip"
 import "../platen/PlatenWords.js" as Words
 import "QookbookAmounts.js" as Amounts
+import "QookbookMeals.js" as Meals
 
-// The recipes on their shelves, and the chosen one beside them in full: half and half. Type to
-// search, Enter shows one over the whole page.
+// The recipes on their shelves with the week of meals below, and the chosen one beside them in full: half
+// and half. Type to search, Enter shows one over the whole page, Ctrl+D puts it on a day.
 //
 // No Quickshell in here, so qmltestrunner can load it: tests/tst_qookbook.qml. `service` has
-// { recipes, error, loading, adding }.
+// { recipes, meals, error, complaint, loading, adding, change(words) }.
 Item {
     id: rootQookbookBody
 
@@ -32,7 +33,8 @@ Item {
         { name: "breakfast", test: recipe => recipe.meals.includes("breakfast") },
         { name: "lunch", test: recipe => recipe.meals.includes("lunch") },
         { name: "dinner", test: recipe => recipe.meals.includes("dinner") },
-        { name: "up to 30 min", test: recipe => isQuick(recipe) }
+        { name: "up to 30 min", test: recipe => isQuick(recipe) },
+        { name: "not cooked yet", test: recipe => !recipe.draft && !cooked[recipe.page] }
     ]
     readonly property var orders: [
         { name: "title", compare: (a, b) => a.title.localeCompare(b.title) },
@@ -47,7 +49,21 @@ Item {
     readonly property bool isSource: isText || /https?:\/\/\S|^(file:\/\/|[~\/]).*\.(pdf|html?|txt|md)$/i.test(input.text.trim())
     readonly property var matching: isSource ? [] : service.recipes.filter(recipe => typed.every(word => (folded[idOf(recipe)] || "").includes(" " + word)))
     readonly property var results: matching.filter(filters[filterAt].test).sort(orders[orderAt].compare)
-    readonly property var current: results[selected] || null
+    readonly property var onShelf: results[selected] || null
+
+    // The week below the shelves. Days are numbers, see QookbookMeals.js.
+    property int today: 0
+    property int week: 0
+    // The keys walk through it, with a recipe to put down or only to look.
+    property bool walking: false
+    property var hand: null
+    property int dayAt: 0
+    property int mealAt: 2
+    readonly property var cooked: service.meals.filter(meal => meal.done && meal.cook).reduce((all, meal) => Object.assign(all, { [meal.page]: true }), {})
+    readonly property var meal: walking && !hand ? Meals.at(service.meals, week + dayAt, mealAt).slice(-1)[0] || null : null
+
+    readonly property var current: hand || recipeOf(meal) || onShelf
+    readonly property var story: current && !current.draft ? Meals.history(service.meals, current.page, today) : null
 
     readonly property int cardsY: 150
     readonly property int cardsHeight: frame.height - cardsY - 62
@@ -67,8 +83,14 @@ Item {
     onCurrentChanged: {
         if (!current)
             large = false;
-        else if (idOf(current) !== selectedPage)
-            selectedPage = idOf(current);
+    }
+    onOnShelfChanged: {
+        if (onShelf && idOf(onShelf) !== selectedPage)
+            selectedPage = idOf(onShelf);
+    }
+    onMealChanged: {
+        if (walking && !hand)
+            factor = meal && recipeOf(meal) ? Amounts.factor(recipeOf(meal), meal.amount) : 1;
     }
     onSelectedPageChanged: factor = 1
     onResultsChanged: {
@@ -104,8 +126,76 @@ Item {
         input.text = query;
         filterAt = 0;
         large = false;
+        walking = false;
+        hand = null;
+        service.complaint = "";
+        arrive(new Date());
         select(Math.max(0, results.findIndex(recipe => idOf(recipe) === page)));
         input.forceActiveFocus();
+    }
+
+    function arrive(date) {
+        today = Meals.ofDate(date);
+        week = Meals.opening(today, st.myWeek, st.weekStart);
+    }
+
+    function recipeOf(meal): var {
+        return meal ? service.recipes.find(recipe => !recipe.draft && recipe.page === meal.page) || null : null;
+    }
+
+    // Into the week, with a recipe to put on a day, or null to look around.
+    function walk(recipe) {
+        if (recipe && recipe.draft) {
+            service.complaint = recipe.title + " is a draft, so Logseq has no page for it yet and it cannot be planned. Save it first: Ctrl+O, then Ctrl+Enter in Platen.";
+            return;
+        }
+        if (recipe) {
+            const place = Meals.free(service.meals, week, today, recipe.meals);
+
+            dayAt = place.day - week;
+            mealAt = place.meal;
+        } else if (today >= week && today < week + 7) {
+            dayAt = today - week;
+        }
+        large = false;
+        hand = recipe;
+        walking = true;
+    }
+
+    function leave() {
+        if (!hand)
+            factor = 1;
+        walking = false;
+        hand = null;
+    }
+
+    // `left`: nobody cooks then, you eat what there is.
+    function put(left) {
+        const amount = left || factor === 1 ? [] : ["--amount", Amounts.label(hand, factor)];
+
+        service.change(["plan", "--day", Meals.iso(week + dayAt), "--meal", Meals.MEALS[mealAt]].concat(amount, left ? ["--left"] : [], ["--", hand.title]));
+        leave();
+    }
+
+    // Past the end is the next week.
+    function pace(days) {
+        const to = week + dayAt + days;
+
+        week = Meals.weekOf(to, st.weekStart);
+        dayAt = to - week;
+    }
+
+    function pick(day, which) {
+        const again = walking && dayAt === day && mealAt === which;
+
+        dayAt = day;
+        mealAt = which;
+        if (hand)
+            put(false);
+        else if (again && recipeOf(meal))
+            large = true;
+        else
+            walking = true;
     }
 
     function take() {
@@ -151,8 +241,9 @@ Item {
 
     component Card: Rectangle {
         property int slot: 1
+        property int offset: 0
 
-        y: rootQookbookBody.cardsY + rootQookbookBody.entrance.rise(slot)
+        y: rootQookbookBody.cardsY + offset + rootQookbookBody.entrance.rise(slot)
         width: rootQookbookBody.half
         height: rootQookbookBody.cardsHeight
         opacity: rootQookbookBody.entrance.shown(slot)
@@ -249,6 +340,8 @@ Item {
             Card {
                 id: shelves
 
+                height: rootQookbookBody.cardsHeight - rootQookbookBody.st.weekHeight - 16
+
                 Rectangle {
                     x: 30
                     y: 22
@@ -285,9 +378,9 @@ Item {
                     id: list
 
                     x: 30
-                    y: 84
+                    y: 76
                     width: rootQookbookBody.perRow * rootQookbookBody.cellWidth
-                    height: parent.height - y - 20
+                    height: parent.height - y - 12
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     model: Math.ceil(rootQookbookBody.results.length / rootQookbookBody.perRow)
@@ -414,6 +507,30 @@ Item {
             }
 
             Card {
+                offset: shelves.height + 16
+                height: rootQookbookBody.st.weekHeight
+
+                QookbookWeek {
+                    objectName: "week"
+                    x: 30
+                    y: 18
+                    width: parent.width - 60
+                    height: parent.height - 32
+                    st: rootQookbookBody.st
+                    meals: rootQookbookBody.service.meals
+                    recipes: rootQookbookBody.service.recipes
+                    start: rootQookbookBody.week
+                    today: rootQookbookBody.today
+                    walking: rootQookbookBody.walking
+                    dayAt: rootQookbookBody.dayAt
+                    mealAt: rootQookbookBody.mealAt
+                    hand: rootQookbookBody.hand
+                    complaint: rootQookbookBody.service.complaint
+                    onPicked: (day, meal) => rootQookbookBody.pick(day, meal)
+                }
+            }
+
+            Card {
                 id: side
 
                 slot: 2
@@ -467,6 +584,40 @@ Item {
                                 maximumLineCount: 2
                                 font.pixelSize: 16
                                 text: modelData
+                            }
+                        }
+                        Small {
+                            width: parent.width
+                            visible: text.length > 0
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            font.pixelSize: 16
+                            text: {
+                                const story = rootQookbookBody.story;
+
+                                if (!story)
+                                    return "";
+                                return ["★".repeat(story.stars), Meals.past(story, rootQookbookBody.today), story.note].filter(said => said.length > 0).join("  ·  ");
+                            }
+                        }
+                        Rectangle {
+                            width: Math.min(parent.width, nextTime.implicitWidth + 28)
+                            height: 30
+                            radius: 15
+                            visible: nextTime.text.length > 0
+                            color: Qt.alpha(rootQookbookBody.st.accentColor, 0.14)
+                            border.color: rootQookbookBody.st.accentColor
+
+                            Small {
+                                id: nextTime
+
+                                anchors.centerIn: parent
+                                color: rootQookbookBody.st.accentColor
+                                text: {
+                                    const next = rootQookbookBody.story ? rootQookbookBody.story.next : null;
+
+                                    return next ? "Planned: " + Meals.spoken(Meals.number(next.day), rootQookbookBody.today) + ", " + next.meal : "";
+                                }
                             }
                         }
                         Small {
@@ -580,7 +731,9 @@ Item {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 opacity: rootQookbookBody.entrance.shown(3)
-                text: (rootQookbookBody.service.adding ? "Reading a recipe…  ·  " : "") + "Enter: large, with the cooking as a diagram  ·  + −: for more or fewer  ·  Ctrl+O: open the page with…  ·  Tab: which recipes  ·  Shift+Tab: order (" + rootQookbookBody.orders[rootQookbookBody.orderAt].name + ")  ·  Esc"
+                text: (rootQookbookBody.service.adding ? "Reading a recipe…  ·  " : "") + (rootQookbookBody.hand ? "Enter: cook it then  ·  L: eat what is left of it then  ·  arrows: which day and meal  ·  Ctrl+← →: another week  ·  + −: for more or fewer  ·  Esc"
+                    : rootQookbookBody.walking ? "Enter: the recipe, large  ·  Space: cooked, or not  ·  1 to 5: how good it was  ·  Delete: take it out  ·  Ctrl+D: plan it again  ·  Ctrl+← →: another week  ·  Esc"
+                    : "Enter: large, with a diagram  ·  Ctrl+D: on which day  ·  Ctrl+W: the week  ·  + −: for more or fewer  ·  Ctrl+O: open the page with…  ·  Tab: which recipes  ·  Shift+Tab: order (" + rootQookbookBody.orders[rootQookbookBody.orderAt].name + ")  ·  Esc")
             }
         }
 
@@ -607,23 +760,38 @@ Item {
         const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
 
         event.accepted = true;
+        service.complaint = "";
         if (event.key === Qt.Key_O && isCtrl)
             chooseOpener();
         // A link has its own dashes.
         else if ((event.text === "+" || event.text === "-") && !isSource)
             more(event.text === "+" ? 1 : -1);
-        else if (large) {
+        else if (event.key === Qt.Key_D && isCtrl) {
+            if (hand)
+                leave();
+            else if (current)
+                walk(current);
+        } else if (event.key === Qt.Key_W && isCtrl) {
+            if (walking)
+                leave();
+            else
+                walk(null);
+        } else if (large) {
             if (event.key === Qt.Key_Escape || isEnter)
                 large = false;
             else if (sheet.item)
                 sheet.item.press(event);
-        } else if (event.key === Qt.Key_Escape)
+        } else if (isCtrl && (event.key === Qt.Key_Left || event.key === Qt.Key_Right))
+            week += event.key === Qt.Key_Left ? -7 : 7;
+        else if (walking)
+            pressInWeek(event, isEnter);
+        else if (event.key === Qt.Key_Escape)
             closeRequested();
         else if (isEnter)
             take();
-        else if (event.key === Qt.Key_Right && !isCtrl)
+        else if (event.key === Qt.Key_Right)
             select(selected + 1);
-        else if (event.key === Qt.Key_Left && !isCtrl)
+        else if (event.key === Qt.Key_Left)
             select(selected - 1);
         else if (event.key === Qt.Key_Down)
             climb(1);
@@ -639,6 +807,29 @@ Item {
             orderAt = (orderAt + 1) % orders.length;
         else
             event.accepted = false;
+    }
+
+    // Nothing goes to the search from here.
+    function pressInWeek(event, isEnter) {
+        if (event.key === Qt.Key_Escape)
+            leave();
+        else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right)
+            pace(event.key === Qt.Key_Left ? -1 : 1);
+        else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down)
+            mealAt = Math.max(0, Math.min(2, mealAt + (event.key === Qt.Key_Up ? -1 : 1)));
+        else if (hand) {
+            if (isEnter || event.key === Qt.Key_L)
+                put(!isEnter);
+        } else if (!meal)
+            return;
+        else if (isEnter)
+            large = recipeOf(meal) !== null;
+        else if (event.key === Qt.Key_Space)
+            service.change(["cooked", "--", meal.key]);
+        else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace)
+            service.change(["unplan", "--", meal.key]);
+        else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_5)
+            service.change(["rate", "--stars", String(event.key - Qt.Key_0), "--", meal.key]);
     }
 
     // Up and down keep the column; past the end is the last recipe.

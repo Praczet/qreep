@@ -143,6 +143,50 @@ class Shelf(unittest.TestCase):
         self.assertEqual([tool.recipe_shelf.minutes(text) for text in ("1 h 20 min", "45 min", "1.5 h", "a while", "")], [80, 45, 90, 0, 0])
 
 
+class Meals(unittest.TestCase):
+    PAGE = ("- Ideas\n\t- soup\n- DONE Cook [[Goulash]] for dinner ★★★ less salt\n  SCHEDULED: <2026-12-12 Sat>\n  :LOGBOOK:\n  CLOCK: [2026-12-12 Sat 18:00:00]\n  :END:\n"
+            "- TODO Cook [[Tea]]\n  SCHEDULED: <2027-01-05 Tue>\n- TODO Cook the books\n  SCHEDULED: <2027-01-06 Wed>\n- TODO Cook [[Goulash]] for lunch\n")
+
+    def test_reading(self):
+        recipes = [{"page": "Beef goulash", "title": "Beef goulash", "alias": "Gulasz, goulash", "draft": False}, {"page": "Tea", "title": "Tea", "alias": "", "draft": True}]
+        goulash, tea = tool.meals.read(self.PAGE, recipes)
+        self.assertEqual(goulash, {"key": "- DONE Cook [[Goulash]] for dinner ★★★ less salt 2026-12-12", "done": True, "cook": True, "title": "Goulash", "page": "Beef goulash",
+                                   "day": "2026-12-12", "meal": "dinner", "amount": "", "stars": 3, "note": "less salt"})
+        # By hand, without the meal; and a draft is no page.
+        self.assertEqual((tea["done"], tea["day"], tea["meal"], tea["page"]), (False, "2027-01-05", "dinner", ""))
+
+    def test_planning_keeps_the_order_and_the_rest(self):
+        text = tool.meals.plan(self.PAGE, "Goulash", "2027-01-05", "lunch", "2×")
+        self.assertEqual(text, self.PAGE.replace("- TODO Cook [[Tea]]", "- TODO Cook [[Goulash]] for lunch, 2×\n  SCHEDULED: <2027-01-05 Tue>\n- TODO Cook [[Tea]]"))
+        text = tool.meals.plan(self.PAGE, "Goulash", "2027-02-01", "breakfast", "for 6", True)
+        self.assertEqual(text, self.PAGE + "- TODO Eat [[Goulash]] for breakfast, for 6\n  SCHEDULED: <2027-02-01 Mon>\n")
+        last = tool.meals.read(text)[-1]
+        self.assertEqual((last["cook"], last["amount"], last["meal"]), (False, "for 6", "breakfast"))
+        for empty in ("", "-", "-\n"):
+            self.assertEqual(tool.meals.plan(empty, "Tea", "2027-01-05", "dinner"), "- TODO Cook [[Tea]] for dinner\n  SCHEDULED: <2027-01-05 Tue>\n")
+        for wrong in (("T]]", "2027-01-05", "dinner"), ("Tea", "2027-02-30", "dinner"), ("Tea", "2027-01-05", "brunch"), ("Tea", "2027-01-05", "dinner", "a lot")):
+            with self.assertRaises(source.RecipeError):
+                tool.meals.plan("", *wrong)
+
+    def test_cooked_and_how_it_was(self):
+        tea = tool.meals.read(self.PAGE)[1]["key"]
+        text = tool.meals.change(self.PAGE, tea, "cooked")
+        self.assertEqual(text, self.PAGE.replace("TODO Cook [[Tea]]", "DONE Cook [[Tea]]"))
+        self.assertEqual(tool.meals.change(text, tea.replace("TODO", "DONE"), "cooked"), self.PAGE)
+        self.assertIn("- DONE Cook [[Tea]] ★★★★\n", tool.meals.change(self.PAGE, tea, "rate", 4))
+        goulash = tool.meals.read(self.PAGE)[0]["key"]
+        self.assertIn("- DONE Cook [[Goulash]] for dinner ★★★★★ less salt\n", tool.meals.change(self.PAGE, goulash, "rate", 9))
+
+    def test_only_a_bare_plan_can_go(self):
+        goulash, tea = (one["key"] for one in tool.meals.read(self.PAGE))
+        self.assertEqual(tool.meals.change(self.PAGE, tea, "unplan"), self.PAGE.replace("- TODO Cook [[Tea]]\n  SCHEDULED: <2027-01-05 Tue>\n", ""))
+        for text, key, why in ((self.PAGE, goulash, "history"), (self.PAGE, tea + "x", "changed meanwhile"),
+                               (self.PAGE.replace("Tue>\n", "Tue>\n\t- with lemon\n"), tea, "You wrote something"),
+                               (self.PAGE.replace("Tue>\n", "Tue>\n  with lemon\n"), tea, "You wrote something")):
+            with self.assertRaisesRegex(source.RecipeError, why):
+                tool.meals.change(text, key, "unplan")
+
+
 class Adding(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -194,6 +238,22 @@ class Adding(unittest.TestCase):
         self.assertEqual(soup["diagram"]["steps"], [0, 1, -1])
         for word in ("potatoes", "salty", "Kids", "Zupa", "Polish"):
             self.assertIn(word, soup["words"])
+
+    def test_a_meal_goes_to_the_page_meals(self):
+        def do(command, text, **more):
+            return tool.table(argparse.Namespace(**{"command": command, "source": text, "day": "", "meal": "", "amount": "", "left": False, "stars": 0} | more))["meals"]
+
+        (self.base / "graph/pages/Tea.md").write_text("type:: recipe\n\n- ## Steps\n\t- Boil it.\n")
+        one, = do("plan", "Tea", day="2027-01-04", meal="dinner")
+        self.assertEqual(tool.shelf_of(None)["meals"], [one])
+        self.assertEqual(one["page"], "Tea")
+        one, = do("rate", one["key"], stars=4)
+        self.assertEqual((self.base / "graph/pages/Meals.md").read_text(), "- DONE Cook [[Tea]] for dinner ★★★★\n  SCHEDULED: <2027-01-04 Mon>\n")
+        self.assertEqual((one["done"], one["stars"]), (True, 4))
+        # Logseq may have written the name its own way.
+        (self.base / "graph/pages/Meals.md").rename(self.base / "graph/pages/meals.md")
+        self.assertEqual(len(do("plan", "Tea", day="2027-01-05", meal="lunch")), 2)
+        self.assertFalse((self.base / "graph/pages/Meals.md").exists())
 
     def test_the_same_link_is_asked_for_once(self):
         self.add()

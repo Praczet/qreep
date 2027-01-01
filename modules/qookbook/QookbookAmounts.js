@@ -73,6 +73,16 @@ function label(recipe, factor) {
     return factor === 1 ? "for " + recipe.serves : "for " + number;
 }
 
+// What a planned meal says, "for 6" or "1½×", as a factor again.
+function factor(recipe, amount) {
+    const persons = /^for (\d+)$/.exec(amount);
+    const times = /^(\d*)(\D?)×$/.exec(amount);
+
+    if (persons)
+        return people(recipe) > 0 ? Number(persons[1]) / people(recipe) : 1;
+    return times ? Number(times[1]) + PARTS.find(part => part[1] === times[2])[0] || 1 : 1;
+}
+
 function safe(text) {
     return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

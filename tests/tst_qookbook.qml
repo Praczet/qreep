@@ -3,6 +3,7 @@ import QtTest
 import "../components"
 import "../modules/qookbook"
 import "../modules/qookbook/QookbookAmounts.js" as Amounts
+import "../modules/qookbook/QookbookMeals.js" as Meals
 
 // Qookbook's page, with made-up recipes and without the shell.
 TestCase {
@@ -25,6 +26,16 @@ TestCase {
         readonly property color successColor: "green"
         readonly property color error: "red"
         readonly property string iconFontFamily: "monospace"
+        // Cooking weeks start on Saturday, and the one from 2 January 2027 is ours.
+        readonly property QtObject config: QtObject {
+            function get(key, fallback) {
+                return key === "qookbook.myWeek" ? "2027-01-02" : fallback;
+            }
+
+            function choice(key, fallback, options) {
+                return key === "qookbook.weekStart" && options.includes("saturday") ? "saturday" : fallback;
+            }
+        }
         readonly property QtObject modules: QtObject {
             readonly property QtObject qyuiLook: QtObject {}
             readonly property QtObject platen: QtObject {
@@ -74,9 +85,16 @@ TestCase {
         id: kitchen
 
         property var recipes: []
+        property var meals: []
+        property var asked: []
         property string error: ""
+        property string complaint: ""
         property bool loading: false
         property bool adding: false
+
+        function change(words) {
+            asked = asked.concat([words.join(" ")]);
+        }
     }
 
     Component {
@@ -105,7 +123,14 @@ TestCase {
         return { key: key, text: key, shape: "step", time: "", colour: "", bare: false, strong: false, lane: -1, line: col, along: col, col: col, row: 0, span: 1 };
     }
 
+    function meal(title, day, which, more) {
+        return Object.assign({ key: title + " " + day, done: false, cook: true, title: title, page: title, day: day, meal: which, amount: "", stars: 0, note: "" }, more);
+    }
+
     function init() {
+        kitchen.meals = [];
+        kitchen.asked = [];
+        kitchen.complaint = "";
         kitchen.recipes = [
             recipe("Goulash", { meals: ["lunch", "dinner"], minutes: 180, time: "3 h", words: "Goulash Gulasz wołowy beef red pepper onion", ingredients: [{ count: 1, to: null, unit: "kg", said: "1 kg", name: "beef", note: "" }],
                 steps: [{ title: "Cut", text: "it." }, { title: "Boil", text: "it <long>." }],
@@ -119,6 +144,8 @@ TestCase {
         const made = createTemporaryObject(body, testCase);
 
         made.open("");
+        // A Friday, the last day of somebody else's week.
+        made.arrive(new Date(2027, 0, 1));
         return made;
     }
 
@@ -184,6 +211,10 @@ TestCase {
         for (let at = 0; at < 3; at++)
             keyClick(Qt.Key_Tab);
         compare(shelf.filters[shelf.filterAt].name, "up to 30 min");
+        compare(titles(shelf), "Pancakes");
+        keyClick(Qt.Key_Tab);
+        compare(titles(shelf), "Goulash Pancakes");
+        kitchen.meals = [meal("Goulash", "2026-12-12", "dinner", { done: true })];
         compare(titles(shelf), "Pancakes");
         keyClick(Qt.Key_Tab);
         keyClick(Qt.Key_Backtab);
@@ -302,6 +333,167 @@ TestCase {
         compare(spy.signalArguments[1][1].id, "platen");
     }
 
+    function test_weeks() {
+        const day = Meals.number("2027-01-01");
+        const week = (today, mine, first) => Meals.iso(Meals.opening(Meals.number(today), mine, first));
+
+        compare(Meals.iso(Meals.weekOf(day, 1)), "2026-12-28");
+        compare(Meals.iso(Meals.weekOf(day, 6)), "2026-12-26");
+        compare(Meals.iso(Meals.weekOf(Meals.number("2027-01-02"), 6)), "2027-01-02");
+        // Today is not ours, tomorrow starts ours, and it is ours until its last day.
+        compare(week("2027-01-01", "2027-01-02", 6), "2027-01-02");
+        compare(week("2027-01-08", "2027-01-02", 6), "2027-01-02");
+        compare(week("2027-01-09", "2027-01-02", 6), "2027-01-16");
+        // Any day of one of them will do, also a later one; and over the summer time.
+        compare(week("2027-01-01", "2027-01-20", 6), "2027-01-02");
+        compare(week("2027-06-30", "2027-01-02", 6), "2027-07-03");
+        compare(week("2027-01-01", "", 6), "2026-12-26");
+        compare(Meals.ofDate(new Date(2027, 0, 1, 23, 59)), day);
+        verify(isNaN(Meals.number("soon")));
+    }
+
+    function test_days_in_words() {
+        const today = Meals.number("2027-01-01");
+        const at = Meals.number;
+
+        compare(Meals.span(at("2027-01-02"), today), "2 to 8 January");
+        compare(Meals.span(at("2027-01-30"), today), "30 January to 5 February");
+        compare(Meals.span(at("2026-12-26"), today), "26 December 2026 to 1 January");
+        compare(Meals.away(at("2026-12-26"), today, 6), "this week");
+        compare(Meals.away(at("2027-01-02"), today, 6), "next week");
+        compare(Meals.away(at("2027-01-16"), today, 6), "in 3 weeks");
+        compare(Meals.spoken(at("2027-01-04"), today), "Monday 4 January");
+        compare(Meals.spoken(at("2027-01-02"), today), "tomorrow");
+        compare(Meals.short(at("2027-01-02")), "Sat 2");
+    }
+
+    function test_what_a_recipe_remembers() {
+        const today = Meals.number("2027-01-01");
+        const of = meals => Meals.history(meals, "Goulash", today);
+        const one = meal("Goulash", "2026-12-12", "dinner", { done: true, stars: 4, note: "less salt" });
+
+        compare(Meals.past(of([]), today), "");
+        compare(Meals.past(of([one]), today), "cooked once, on 12 December 2026");
+        // Eating what is left is not cooking, and it says nothing about how it was.
+        const story = of([one, meal("Goulash", "2026-12-13", "lunch", { done: true, cook: false }), meal("Goulash", "2026-12-31", "dinner", { done: true }),
+            meal("Tea", "2027-01-01", "lunch"), meal("Goulash", "2026-12-30", "dinner"), meal("Goulash", "2027-01-04", "dinner")]);
+
+        compare(Meals.past(story, today), "cooked twice, last yesterday");
+        compare(story.stars, 4);
+        compare(story.note, "less salt");
+        compare(story.next.day, "2027-01-04");
+    }
+
+    function test_a_plan_says_how_much() {
+        compare(Amounts.factor({ serves: "4" }, "for 6"), 1.5);
+        compare(Amounts.factor({ serves: "" }, "for 6"), 1);
+        compare(Amounts.factor({ serves: "" }, "1½×"), 1.5);
+        compare(Amounts.factor({ serves: "" }, "½×"), 0.5);
+        compare(Amounts.factor({ serves: "" }, "2×"), 2);
+        compare(Amounts.factor({ serves: "" }, ""), 1);
+    }
+
+    function test_plan_a_recipe() {
+        const shelf = page();
+
+        kitchen.meals = [meal("Tea", "2027-01-02", "dinner")];
+        keyClick("+");
+        keyClick("d", Qt.ControlModifier);
+        // Good for lunch and dinner, and Saturday's dinner is taken.
+        compare(Meals.iso(shelf.week + shelf.dayAt) + Meals.MEALS[shelf.mealAt], "2027-01-03dinner");
+        keyClick(Qt.Key_Right);
+        keyClick(Qt.Key_Return);
+        compare(kitchen.asked[0], "plan --day 2027-01-04 --meal dinner --amount 1½× -- Goulash");
+        verify(!shelf.walking);
+        // The next one, for what is left: no letter reaches the search.
+        keyClick("d", Qt.ControlModifier);
+        keyClick(Qt.Key_Up);
+        keyClick("x");
+        keyClick("l");
+        compare(kitchen.asked[1], "plan --day 2027-01-03 --meal lunch --left -- Goulash");
+        compare(shelf.query, "");
+        keyClick("x");
+        compare(shelf.query, "x");
+    }
+
+    function test_weeks_turn() {
+        const shelf = page();
+        const first = shelf.week;
+
+        keyClick(Qt.Key_Right, Qt.ControlModifier);
+        compare(shelf.week, first + 7);
+        keyClick(Qt.Key_Left, Qt.ControlModifier);
+        keyClick("w", Qt.ControlModifier);
+        shelf.dayAt = 0;
+        keyClick(Qt.Key_Left);
+        compare([shelf.week, shelf.dayAt], [first - 7, 6]);
+        keyClick(Qt.Key_Right);
+        compare([shelf.week, shelf.dayAt], [first, 0]);
+        spy.target = shelf;
+        spy.signalName = "closeRequested";
+        spy.clear();
+        keyClick(Qt.Key_Escape);
+        verify(!shelf.walking);
+        compare(spy.count, 0);
+    }
+
+    function test_walk_through_the_meals() {
+        const shelf = page();
+
+        kitchen.meals = [meal("Pancakes", "2027-01-02", "breakfast", { amount: "for 6" })];
+        compare(shelf.current.title, "Goulash");
+        keyClick("w", Qt.ControlModifier);
+        shelf.dayAt = 0;
+        keyClick(Qt.Key_Space);
+        compare(kitchen.asked.length, 0);
+        keyClick(Qt.Key_Up);
+        keyClick(Qt.Key_Up);
+        // The card shows what stands there, for as many as it is planned for.
+        compare(shelf.current.title, "Pancakes");
+        compare(shelf.factor, 1.5);
+        keyClick(Qt.Key_Space);
+        keyClick("4");
+        keyClick(Qt.Key_Delete);
+        compare(kitchen.asked, ["cooked -- Pancakes 2027-01-02", "rate --stars 4 -- Pancakes 2027-01-02", "unplan -- Pancakes 2027-01-02"]);
+        keyClick(Qt.Key_Return);
+        verify(shelf.large);
+        keyClick(Qt.Key_Escape);
+        verify(shelf.walking);
+        keyClick(Qt.Key_Escape);
+        compare(shelf.current.title, "Goulash");
+        compare(shelf.factor, 1);
+    }
+
+    function test_a_draft_cannot_be_planned() {
+        const shelf = page();
+
+        shelf.open("tea");
+        keyClick("d", Qt.ControlModifier);
+        verify(!shelf.walking);
+        verify(kitchen.complaint.includes("is a draft"));
+        compare(findChild(shelf, "told").text, kitchen.complaint);
+        keyClick(Qt.Key_Left);
+        compare(kitchen.complaint, "");
+    }
+
+    function test_the_mouse_plans_too() {
+        const shelf = page();
+        const week = findChild(shelf, "week");
+        const click = (day, which) => mouseClick(week, week.labelWidth + (day + 0.5) * week.dayWidth, week.rowsY + (which + 0.5) * week.rowHeight);
+
+        kitchen.meals = [meal("Pancakes", "2027-01-02", "breakfast")];
+        click(0, 0);
+        verify(shelf.walking);
+        compare(shelf.current.title, "Pancakes");
+        click(0, 0);
+        verify(shelf.large);
+        shelf.large = false;
+        shelf.leave();
+        keyClick("d", Qt.ControlModifier);
+        click(2, 1);
+        compare(kitchen.asked, ["plan --day 2027-01-04 --meal lunch -- Goulash"]);
+    }
+
     function test_nothing_there() {
         kitchen.recipes = [];
         const shelf = page();
@@ -311,6 +503,8 @@ TestCase {
         keyClick("+");
         keyClick(Qt.Key_Down);
         keyClick("o", Qt.ControlModifier);
+        keyClick("d", Qt.ControlModifier);
+        verify(!shelf.walking);
         verify(!shelf.large);
     }
 }
