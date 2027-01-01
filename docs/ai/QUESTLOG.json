@@ -1,18 +1,25 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T14:40:45Z",
+  "updatedAt": "2027-01-01T15:23:20Z",
   "updatedBy": "claude",
   "quests": [
     {
       "id": "diagrams",
-      "title": "Diagrams from text, and recipes on top",
+      "title": "By my soul: diagrams from text, recipes on top",
       "status": "active",
-      "actor": "adam",
-      "note": "Text first, a GUI later, left to right. No code before Adam says so.",
-      "updatedAt": "2027-01-01T14:40:45Z",
+      "actor": "claude",
+      "note": "Text first, a GUI later, left to right. Nothing is committed before Adam has seen it.",
+      "updatedAt": "2027-01-01T15:23:20Z",
       "steps": [
-        {"title": "Sketch one recipe", "summary": "A goulash as a throwaway picture, to judge the look.", "status": "active", "actor": "claude"},
-        {"title": "Talk it through", "summary": "The look, the language, and where a diagram lives.", "status": "todo", "actor": "adam"}
+        {"title": "Sketch one recipe", "summary": "A goulash as a throwaway picture, to judge the look.", "status": "done", "actor": "claude"},
+        {"title": "Test the automatic places", "summary": "Our own rows and columns, a grid in the text, no Graphviz.", "status": "done", "actor": "claude"},
+        {"title": "Talk it through", "summary": "Adam, 2027-01-01: start with the first version.", "status": "done", "actor": "adam"},
+        {"title": "Read the text and choose the places", "summary": "tools/bymysoul, with tests.", "status": "done", "actor": "claude"},
+        {"title": "Draw it", "summary": "components/QyDiagram*, shared with the other two pages later.", "status": "done", "actor": "claude"},
+        {"title": "The page", "summary": "modules/bymysoul and the bymysoul command.", "status": "done", "actor": "claude", "commit": "15a8d0d"},
+        {"title": "Adam: look and say commit", "summary": "Adam, 2027-01-01: commit, and go on with the icon.", "status": "done", "actor": "adam"},
+        {"title": "The icon in By my mind", "summary": "The code stays; a round icon beside it opens the diagram the way pictures open.", "status": "active", "actor": "claude"},
+        {"title": "Adam: look at the icon", "summary": "Then style, recipes, highlighting, export, the GUI.", "status": "todo", "actor": "adam"}
       ]
     },
     {

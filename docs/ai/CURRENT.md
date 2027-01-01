@@ -12,11 +12,15 @@ history.
 
 ## Now
 
-**TALKING, 2027-01-01: diagrams, and recipes on top of them** (QuestLog `diagrams`). No code before Adam says so.
-Agreed: a diagram is text first, a GUI comes later; it runs left to right. Proposed, not decided: a small language with Mermaid's
-basic shapes and lanes, Graphviz only for the positions, Qreep draws; the GUI writes places back into the text, so the text stays
-the only source. A recipe page (`type:: recipe`) is then a list of ingredients and one diagram for preparing and cooking. A throwaway
-sketch of a goulash is in `.ai/previews/diagrams/` (not in Git). After an interruption: show it and go on talking.
+**IN PROGRESS, 2027-01-01: the diagram icon in By my mind** (QuestLog `diagrams`). By my soul itself is committed (`cd13e7e`, `15a8d0d`).
+A `bymysoul` block on a map stays code, with a round icon where pictures have theirs; `i`, `Enter` or a click opens the diagram over the
+soft page, as a picture opens.
+- `tools/bymymind/bymymind` gives such a node its `diagram`, from `tools/bymysoul/soul_diagram.py`.
+- The eye, drag, wheel and walking move from `ByMySoulBody.qml` to `components/QyDiagramStage.qml`; `components/QyDiagramView.qml` is the
+  opened one. bymyheart can use the same later.
+- Verify: `scripts/check`, a test that opens and closes it, maps without a diagram drawn as before, and pictures.
+- Later, in this order: the `style` part, recipes, colours for `bymysoul` code in bymymind, bymyheart and nvim, picture export, the GUI.
+After an interruption: `git status`, then `scripts/check`.
 
 **DONE, 2027-01-01: By my mind** (QuestLog `bymymind-colours` `c2965f4`, `bymymind-beads` `8999c22`). `<!-- map: teal -->` colours a
 branch and all below it; with numbers on, a branch ends under the circle. Details are in the module README.
@@ -32,9 +36,7 @@ shows it.
 
 ## Waiting on Adam
 
-| What | Why it waits |
-| --- | --- |
-| Talk the diagrams through | The look of the sketch, the language, and where a diagram lives |
+Nothing.
 
 ## Next
 
