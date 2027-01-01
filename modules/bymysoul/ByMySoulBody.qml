@@ -44,13 +44,29 @@ Item {
             diagram: rootByMySoulBody.diagram
             startKey: rootByMySoulBody.service.currentKey
             coded: rootByMySoulBody.coded
-            covered: help.presence > 0
+            covered: help.presence > 0 || atlas.showing
+            unrolls: !atlas.showing
             headRoom: rootByMySoulBody.st.headRoom
             margin: rootByMySoulBody.st.margin
-            presence: rootByMySoulBody.entrance.shown(1)
+            presence: atlas.showing ? 0 : rootByMySoulBody.entrance.shown(1)
 
             onWent: key => rootByMySoulBody.service.currentKey = key
             onCodedPicked: coded => rootByMySoulBody.codedPicked(coded)
+        }
+
+        ByMySoulAtlas {
+            id: atlas
+
+            anchors.fill: parent
+            st: rootByMySoulBody.st
+            diagrams: rootByMySoulBody.diagrams
+            at: rootByMySoulBody.service.at
+            landing: ({ x: desk.stage.x + desk.stage.pictureMiddle.x, y: desk.stage.pictureMiddle.y, zoom: desk.stage.zoom })
+
+            onPicked: at => {
+                rootByMySoulBody.service.currentKey = "";
+                rootByMySoulBody.service.at = at;
+            }
         }
 
         Column {
@@ -62,7 +78,7 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 textFormat: Text.PlainText
-                text: rootByMySoulBody.diagram.title
+                text: atlas.opened ? rootByMySoulBody.service.file.title : rootByMySoulBody.diagram.title
                 color: rootByMySoulBody.st.textColor
                 font.pixelSize: rootByMySoulBody.st.titlePixelSize
                 font.weight: Font.ExtraLight
@@ -71,7 +87,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: rootByMySoulBody.diagrams.length > 1
                 textFormat: Text.PlainText
-                text: rootByMySoulBody.service.at + 1 + " of " + rootByMySoulBody.diagrams.length
+                text: atlas.opened ? rootByMySoulBody.diagrams.length + " diagrams" : rootByMySoulBody.service.at + 1 + " of " + rootByMySoulBody.diagrams.length
                 color: rootByMySoulBody.st.faintColor
                 font.pixelSize: rootByMySoulBody.st.hintPixelSize
             }
@@ -85,8 +101,8 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             textFormat: Text.PlainText
-            opacity: rootByMySoulBody.entrance.shown(2) * (rootByMySoulBody.complaint || rootByMySoulBody.current < 0 ? 1 : 0)
-            text: rootByMySoulBody.complaint || "arrows walk  ·  c code  ·  e edit" + (rootByMySoulBody.diagrams.length > 1 ? "  ·  tab next diagram" : "") + "  ·  f1 all keys  ·  esc"
+            opacity: rootByMySoulBody.entrance.shown(2) * (rootByMySoulBody.complaint || atlas.opened || rootByMySoulBody.current < 0 ? 1 : 0)
+            text: rootByMySoulBody.complaint || (atlas.opened ? "arrows walk  ·  enter  go there  ·  t or esc  back" : "arrows walk  ·  c code  ·  e edit" + (rootByMySoulBody.diagrams.length > 1 ? "  ·  tab next diagram  ·  t contents" : "") + "  ·  f1 all keys  ·  esc")
             color: rootByMySoulBody.complaint ? rootByMySoulBody.st.errorColor : rootByMySoulBody.st.faintColor
             font.pixelSize: rootByMySoulBody.st.hintPixelSize
         }
@@ -107,12 +123,21 @@ Item {
             closeRequested();
         else if (event.key === Qt.Key_E)
             editRequested();
+        else if (event.key === Qt.Key_T)
+            openContents();
         else if (event.key === Qt.Key_M)
             mapRequested();
         else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
             turn(event.key === Qt.Key_Tab ? 1 : -1);
         else
             event.accepted = desk.press(event);
+    }
+
+    function openContents() {
+        if (diagrams.length === 0)
+            return;
+        desk.stage.go(-1);
+        atlas.open();
     }
 
     function turn(step) {

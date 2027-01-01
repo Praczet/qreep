@@ -11,6 +11,7 @@ QyHelp {
                     [["←", "↑", "↓", "→"], "from element to element, or h j k l"],
                     [["f"], "the whole diagram"],
                     [["tab"], "the next diagram of the file; shift goes back"],
+                    [["t"], "all of them, as one diagram; enter goes there"],
                     [["drag"], "move it"],
                     [["wheel"], "nearer, or farther"]
                 ]

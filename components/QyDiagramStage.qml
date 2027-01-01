@@ -11,6 +11,8 @@ Item {
     required property var diagram
     // Where to begin: the key of an element, or "" for a diagram that draws itself.
     property string startKey: ""
+    // Off when it comes from somewhere it was drawn already.
+    property bool unrolls: true
     // Something lies over it.
     property bool covered: false
     // Kept free, above for a title, and round it.
@@ -155,6 +157,11 @@ Item {
         return true;
     }
 
+    // Where the middle of the diagram is now, on the stage.
+    readonly property point pictureMiddle: Qt.point(picture.x + picture.width * zoom / 2, picture.y + picture.height * zoom / 2)
+    // How near the eye is when it sees all of it.
+    readonly property real wholeZoom: picture.width > 0 ? Math.min(1.35, (width - margin * 1.4) / picture.width, (height - headRoom - margin * 1.2) / picture.height) : 1
+
     // The middle of an element, on the stage.
     function place(id) {
         const box = picture.plan.boxes[id];
@@ -171,8 +178,9 @@ Item {
         lively = false;
         settle.stop();
         current = diagram.nodes.findIndex(node => node.key === startKey);
-        if (current < 0) {
+        if (current < 0)
             went("");
+        if (current < 0 && unrolls) {
             unroll.restart();
         } else {
             unroll.stop();
@@ -196,7 +204,7 @@ Item {
             return;
         const roomX = width - margin * 1.4;
         const roomY = height - headRoom - margin * 1.2;
-        const all = Math.min(1.35, roomX / plan.width, roomY / plan.height);
+        const all = wholeZoom;
 
         // What you can read anyway stays in sight as a whole.
         if (current < 0 || all >= 0.75) {

@@ -10,6 +10,7 @@ Item {
     required property QtObject st
     required property var diagram
     property alias startKey: stage.startKey
+    property alias unrolls: stage.unrolls
     property alias covered: stage.covered
     property alias headRoom: stage.headRoom
     property alias margin: stage.margin

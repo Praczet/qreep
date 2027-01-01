@@ -13,6 +13,8 @@ QtObject {
     readonly property int glideDuration: 560
     readonly property int margin: 90
     readonly property int headRoom: 96
+    // Between two boxes of the contents.
+    readonly property int atlasGap: 74
 
     readonly property int titlePixelSize: 34
     readonly property int hintPixelSize: 13
