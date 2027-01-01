@@ -81,6 +81,7 @@ A task has the ring of bymymind in front of it, and what is done goes quiet: `TO
 A page from the journal folder is a day: its number stands beside the weekday, with the month, the week and how long ago it
 was below, and its top bullets are paragraphs. The folder is `bymyheart.journal` in `settings.json`; without it,
 `~/Notes/Logseq/journals`.
+A recipe (`type:: recipe`, see [Qookbook](../qookbook/README.md)) has its photo beside the title, and its times, portions and taste below it.
 A book (`type:: book` in Logseq) has its cover beside the title, and whose it is and how far you are
 in the place of the path; `i` gets to the cover after the pictures of the passage. The lector reads
 none of it (`tools/common/book.py`, shared with bymymind).

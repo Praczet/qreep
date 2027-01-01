@@ -41,6 +41,7 @@ import codecolour  # noqa: E402
 import colours  # noqa: E402
 import logseq  # noqa: E402
 import pictures  # noqa: E402
+import recipe  # noqa: E402
 import soul_diagram  # noqa: E402
 
 HINTS = ("open", "fold", "left", "right", "star", "hide")
@@ -52,8 +53,9 @@ CODE_LINES = 4
 
 
 def grow(source, path):
-    known = book.about(source.replace("\r\n", "\n"), Path(path))
-    source, title = logseq.prepare(pictures.prepare(source.replace("\r\n", "\n")))
+    source = source.replace("\r\n", "\n")
+    known = book.about(source, Path(path)) or recipe.about(source, Path(path))
+    source, title = logseq.prepare(pictures.prepare(recipe.readable(source)))
     tree = json.loads(pandoc(source))
     return Mapper(Path(path)).map(tree["blocks"], title, tree["pandoc-api-version"], known)
 

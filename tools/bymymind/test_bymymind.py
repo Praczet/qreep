@@ -242,6 +242,14 @@ class Books(unittest.TestCase):
         self.assertTrue(nodes[0]["note"].endswith("<br>to read"))
         self.assertEqual([node["plain"] for node in nodes], ["Paladin", "Loose.", "A"])
 
+    def test_a_recipe_has_its_facts_under_its_name(self):
+        found = grow("type:: recipe\ntitle:: Tea\ntime:: 5 min\nmakes:: 1 l\n\n- ## Steps\n\t- Boil it.\n- ## About\n  taste:: sweet\n  effort:: easy\n")["nodes"]
+        self.assertEqual((found[0]["plain"], found[0]["note"]), ("Tea", "5 min · makes 1 l · easy<br>sweet"))
+        self.assertEqual([node["plain"] for node in found[1:]], ["Steps", "Boil it."])
+        # A heading called About with something to read stays.
+        found = grow("type:: recipe\n\n- ## About\n  taste:: sweet\n\t- My grandmother made it.\n")["nodes"]
+        self.assertEqual([node["plain"] for node in found[1:]], ["About", "My grandmother made it."])
+
     def test_other_pages_stay_what_they_are(self):
         for source in ("type:: note\n\n- x\n", "# T\n\nabout\n\ntype:: book\n\n- x\n"):
             self.assertNotIn("book", grow(source)["nodes"][0])

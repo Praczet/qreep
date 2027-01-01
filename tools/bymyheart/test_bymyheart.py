@@ -213,6 +213,19 @@ class Files(unittest.TestCase):
         self.assertEqual(page["pictures"][0]["path"], str(graph / "assets/p.jpg"))
         self.assertEqual([step["text"] for step in page["passages"][0]], ["A", "• One."])
 
+    def test_a_recipe_has_its_photo_and_facts_and_no_data(self):
+        graph = Path(self.folder.name).resolve()
+        for name in ("pages", "assets/recipes"):
+            (graph / name).mkdir(parents=True)
+        (graph / "assets/recipes/t.jpg").touch()
+        path = graph / "pages/Tea.md"
+        path.write_text("type:: recipe\ntitle:: Tea\nmealtime:: breakfast\nserves:: 2\ntime:: 1 h\nhands-on:: 5 min\nauthor:: Ann\ncover:: ![c](../assets/recipes/t.jpg)\n\n"
+                        "- ## Steps\n\t- Boil it.\n- ## About\n  taste:: sweet\n  cuisine:: British\n  effort:: easy\n")
+        page = json.loads(self.call("page", str(path)).stdout)
+        self.assertEqual((page["title"], page["author"]), ("Tea", "1 h, 5 min of it you · serves 2 · breakfast · easy · sweet · British · Ann"))
+        self.assertEqual(page["pictures"][0]["path"], str(graph / "assets/recipes/t.jpg"))
+        self.assertEqual([step["text"] for passage in page["passages"] for step in passage], ["Steps", "• Boil it."])
+
     def test_tasks_of_logseq_and_of_markdown_are_the_same(self):
         path = Path(self.folder.name, "x.md")
         path.write_text("# T\n\n## TODO\n\n- TODO Call the house at home. And then write them a letter.\n  SCHEDULED: <2027-01-04 Mon>\n- [ ] d\n- [x] e\n- DOING f\n\t- CANCELED g\n- DONE\n- x\n")

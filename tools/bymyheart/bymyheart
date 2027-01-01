@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import markdown  # noqa: E402
 import book  # noqa: E402  (markdown knows where tools/common is)
 import logseq  # noqa: E402
+import recipe  # noqa: E402
 import meaning  # noqa: E402
 
 ROOT = Path(os.environ.get("QREEP_BYMYHEART_ROOT", Path.home() / "Data/qreep/bymyheart"))
@@ -239,8 +240,8 @@ def file_page(name, voice="", accent=""):
         raise Problem(f"{name} is larger than 2 MB; that is not something to read here")
     day = logseq.day(path, JOURNAL)
     try:
-        source = path.read_text(encoding="utf-8")
-        found = markdown.page(source, sentences, path.parent, path.name, day is not None)
+        source = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        found = markdown.page(recipe.readable(source), sentences, path.parent, path.name, day is not None)
     except UnicodeDecodeError:
         raise Problem(f"{name} is not a text file")
     except (RuntimeError, subprocess.TimeoutExpired) as error:
@@ -252,7 +253,9 @@ def file_page(name, voice="", accent=""):
         for step in steps_:
             audio = None if step.get("silent") else audio_path(text, spoken(text, step["text"]))
             step["audio"] = str(audio) if audio and audio.exists() else ""
-    known = {"title": day["title"], "lines": [day["line"]], "pictures": []} if day else book.about(source.replace("\r\n", "\n"), path) or {"title": "", "lines": [], "pictures": []}
+    known = book.about(source, path) or recipe.about(source, path) or {"title": "", "lines": [], "pictures": []}
+    if day:
+        known = {"title": day["title"], "lines": [day["line"]], "pictures": []}
     folder = str(path.parent)
     home = str(Path.home())
     return {
