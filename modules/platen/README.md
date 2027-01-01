@@ -61,6 +61,12 @@ title alone may find another book. Covers are not its job; the shelf fetches tho
 
 `platen.bookAi` gets only the title, author, series and year, and the library's public description.
 
+## A page that is only a draft
+
+[Qookbook](../qookbook/README.md) leaves a recipe here before its page exists: a note with `new`, which has the properties, the photo and
+what to check. `Ctrl+Enter` makes the page and puts the photo into the graph; when somebody made a page with that name
+meanwhile, nothing is written and the draft stays. Thrown away like any draft, it was never in Logseq.
+
 ## Interview about a book
 
 `Ctrl+T` on a book in the shelf, or "Interview me about this book" in `Ctrl+/` on its page. The machine

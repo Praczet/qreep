@@ -301,6 +301,33 @@ class PlatenTests(unittest.TestCase):
             self.save(note, note["text"])
             self.assertIn(path.read_text(), ("type:: book\n\n" + body, "type:: book\n\n- text only\n"))
 
+    def test_a_draft_of_a_page_that_is_not_there_yet(self):
+        (self.base / "graph/pages").mkdir()
+        (self.base / "data/notes").mkdir(parents=True)
+        picture, target, page = self.base / "data/tea.jpg", self.base / "graph/assets/recipes/tea.jpg", self.base / "graph/pages/Tea.md"
+        picture.write_bytes(b"x")
+        text = "- ## Steps\n\t- ```bymysoul\n\t  a -> b\n\n\t  c\n\t  ```\n- ## About\n  taste:: sweet"
+        draft = {**platen.new_note(platen.page_note_id("Tea"), "book", DAY), "page": "Tea", "text": text, "updated": "x",
+                 "new": {"top": "type:: recipe\ntitle:: Tea time\n", "picture": {"from": str(picture), "to": "assets/recipes/tea.jpg"}, "look": ["Look at the sugar."]}}
+        place = self.base / "data/notes" / f"{draft['id']}.json"
+        place.write_text(json.dumps(draft))
+        note = self.run_platen("open", "page", "--page", "Tea")
+        self.assertEqual((note["text"], note["dirty"], note["book"]["title"]), (text, True, "Tea time"))
+        self.assertTrue(note["message"].endswith("Ctrl+Enter makes it. Look at the sugar."))
+        self.assertEqual([one["page"] for one in self.run_platen("drafts")["drafts"]], ["Tea"])
+        self.assertFalse(page.exists() or target.exists())
+        # Somebody was faster: nothing is written over it, and the draft stays.
+        page.write_text("- mine\n")
+        self.assertIn("nothing was written", self.run_platen("save", note={**note, "text": text}, fails=True))
+        self.assertEqual(page.read_text(), "- mine\n")
+        page.unlink()
+        saved = self.save(note, text + "\n  kind:: drink")
+        self.assertEqual(page.read_text(), f"type:: recipe\ntitle:: Tea time\n\n{text}\n  kind:: drink\n")
+        self.assertEqual((saved["dirty"], target.read_bytes(), picture.exists()), (False, b"x", False))
+        # From now on it is a page like any other.
+        self.save(self.run_platen("open", "page", "--page", "Tea"), text)
+        self.assertEqual(page.read_text(), f"type:: recipe\ntitle:: Tea time\n\n{text}\n")
+
     def test_page_refusals(self):
         self.assertIn("no page", self.run_platen("open", "page", "--page", "Nothing", fails=True))
         self.assertIn("not the name", self.run_platen("open", "page", "--page", "../x", fails=True))

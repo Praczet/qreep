@@ -25,6 +25,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import uuid
@@ -260,8 +261,33 @@ def fill_facts(top, facts):
     return "\n".join(lines) + "\n" * max(1, blank)
 
 
+def save_new_page(note, text, path):
+    """The first save of a page that was only a draft. `new` is {"top": its properties, "picture":
+    {"from", "to" in the graph} or None, "look": [what to check]}; the text is the page as it is."""
+    page, picture = note["new"]["top"].rstrip("\n") + "\n\n" + text + "\n", note["new"].get("picture")
+    try:
+        handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    except FileExistsError:
+        raise PlatenError(f"A page {path} was made in the meantime, so nothing was written. Your text is kept as a draft in Platen. "
+                          "Rename that page in Logseq, then save again.") from None
+    with os.fdopen(handle, "w", encoding="utf-8", newline="") as file:
+        file.write(page)
+    del note["new"]
+    note["text"] = note["saved"] = paper_of(split_page(page)[1])[0]
+    store_note(note)
+    if picture and os.path.isfile(picture["from"]):
+        target = journals_dir().parent / picture["to"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists():
+            shutil.copyfile(picture["from"], target)
+        os.unlink(picture["from"])
+    return f"Made the page {note['page']}.", False
+
+
 def save_page(note, text):
     path = page_file(note["page"])
+    if note.get("new"):
+        return save_new_page(note, text, path)
     page = read_file(path)
     if not page:
         raise PlatenError(f"The page {path} is gone or empty. Your text is kept as a draft in Platen; nothing was written.")
@@ -286,9 +312,9 @@ def save_page(note, text):
     return message, attention
 
 
-def page_facts(name):
-    """What the head of a book's sheet shows."""
-    facts = dict(re.findall(r"^([A-Za-z][\w-]*):: ?(.*)$", split_page(read_file(page_file(name)))[0], re.M))
+def page_facts(name, new=None):
+    """What the head of a book's sheet shows. `new`: of a page that is only a draft."""
+    facts = dict(re.findall(r"^([A-Za-z][\w-]*):: ?(.*)$", new["top"] if new else split_page(read_file(page_file(name)))[0], re.M))
     facts = {key.lower(): re.sub(r"\[\[([^\]]*)\]\]", r"\1", value).strip() for key, value in facts.items()}
     cover = re.search(r"\((\.\./assets/[^)]+)\)", facts.get("cover", ""))
     cover = os.path.normpath(page_file(name).parent / cover[1]) if cover else ""
@@ -334,9 +360,9 @@ def open_interview(name):
 
 def open_page(name, template=None):
     path = page_file(name)
-    if not path.is_file():
-        raise PlatenError(f"There is no page {path}.")
     note = load_note(page_note_id(name))
+    if not path.is_file() and not (note and note.get("new")):
+        raise PlatenError(f"There is no page {path}.")
     if note is None:
         text = paper_of(split_page(read_file(path))[1])[0]
         note = {**new_note(page_note_id(name), template or "book", datetime.date.today().isoformat()), "page": name, "text": text, "saved": text}
@@ -393,7 +419,7 @@ def answer(note, message="", fresh=False, attention=False, moved=False):
     if note.get("page"):
         # An empty entry is ready to be typed into.
         text = re.sub(r"^( *)-$", r"\1- ", text, flags=re.M)
-    book = page_facts(note.get("page") or note["interview"]) if note.get("page") or note.get("interview") else None
+    book = page_facts(note.get("page") or note["interview"], note.get("new")) if note.get("page") or note.get("interview") else None
     for key, value in note.get("facts", {}).items():
         # The head of the sheet shows them before they are saved.
         if book and key in book and not book[key]:
@@ -408,6 +434,8 @@ def catch_up(note):
     """Logseq may have a newer version. It wins, unless there is an unsaved draft here."""
     if note.get("interview"):
         return note, ""
+    if note.get("new"):
+        return note, " ".join(["This page is not in Logseq yet. Ctrl+Enter makes it.", *note["new"].get("look", [])])
     if is_draft(note):
         return note, f"This is your unsaved draft. Ctrl+Enter files it {'on its page' if note.get('page') else 'in the journal'}." if note["text"].strip() else ""
     now = journal_text(note)
