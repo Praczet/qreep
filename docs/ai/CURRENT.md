@@ -12,11 +12,14 @@ history.
 
 ## Now
 
-**IN PROGRESS, 2027-01-01: Qookbook, recipes in Qreep** (QuestLog `qookbook`). Adam said GWS to the format and the mock-up (`.ai/previews/qookbook/goulash-idea.png`).
-- A recipe is a Logseq page with `type:: recipe`; `pages/Beef goulash.md` in his graph is the pattern. `mealtime` at the top, the data to search by under the last heading, About.
-- Now: the importer, `tools/qookbook/`. A link or a PDF in, a draft out; nothing is in Logseq before he saves it. And a recipe gets its photo and facts beside the title in By my heart, as a book does.
-- Verify: `tools/qookbook/test_qookbook.py` with made-up pages, `scripts/check`, then his goulash link once for real.
-- After an interruption: `git status`, then the newest file in `tools/qookbook/`.
+**DONE, 2027-01-01: books that are read again** (QuestLog `books-again`, `6b53dd9`). `history::` has every date with its medium, `finished::` the last one;
+`Ctrl+R` on the shelf starts a finished book again. Details are in the Platen README.
+
+**IN PROGRESS, 2027-01-01: Qookbook, recipes in Qreep** (QuestLog `qookbook`). The importer is committed (`f7f7f85`, `4eb33a7`, `3404cbc`). Adam: GWS, build the page.
+- Now: the page, as in `.ai/previews/qookbook/page-idea.png` without the week: `tools/qookbook/recipe_shelf.py` (`qookbook shelf`), `modules/qookbook/` (service, theme, body, page), `/recipes` in KIP.
+- Enter shows the recipe over the whole page (`goulash-idea.png`): walk the diagram, and the full step stands below it.
+- After the page: meals planned on one Logseq page, `Meals`, with `SCHEDULED:`; then the shopping list (`shopping-idea.png`).
+- Verify: `tools/qookbook/test_qookbook.py`, a QML test of the body, pictures drawn off-screen, `scripts/check`. After an interruption: `git status`, then the newest file in `modules/qookbook/`.
 
 **DONE, 2027-01-01: tasks in both, and a journal page** (QuestLog `bymy-tasks`; `db1562a`, `87de223`). `tools/common/logseq.py` reads tasks for both, `components/QyTask.qml`
 draws the ring, and By my heart shows a page from the journal folder (`bymyheart.journal`) as a day.
@@ -53,7 +56,7 @@ shows it.
 
 ## Waiting on Adam
 
-Nothing.
+Three overwritten book dates: Magus Reborn 3 and 4, The Burning White; were they real? Later, when he wants to talk: `bymysoul` code in the colours of its lanes.
 
 ## Next
 
