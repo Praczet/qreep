@@ -5,8 +5,9 @@
   qookbook shelf         {"recipes": every recipe page, and the drafts, "meals"}, see recipe_shelf.py and meals.py
   qookbook save PAGE     makes the page of a draft, as Ctrl+Enter in Platen does, and answers like shelf
   qookbook plan TITLE --day 2027-01-04 --meal dinner [--amount "2×"] [--left]
+  qookbook move KEY --day 2027-01-05 --meal lunch
   qookbook unplan KEY, cooked KEY, uncooked KEY, rate KEY --stars 4 [--note "less salt"]
-                         a planned meal; these five answer with {"meals"}
+                         a planned meal; these six answer with {"meals"}
 
 Options of add: --provider claude|codex|vibe|ollama, --model NAME.
 
@@ -87,6 +88,8 @@ def table(args):
     text = text_of(path)
     if args.command == "plan":
         text = meals.plan(text, args.source, args.day, args.meal, args.amount, args.left)
+    elif args.command == "move":
+        text = meals.move(text, args.source, args.day, args.meal)
     else:
         text = meals.change(text, args.source, args.command, args.stars, args.note)
     notes.write_whole(path, text)
@@ -140,7 +143,7 @@ def add(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["add", "shelf", "save", "plan", "unplan", "cooked", "uncooked", "rate"])
+    parser.add_argument("command", choices=["add", "shelf", "save", "plan", "move", "unplan", "cooked", "uncooked", "rate"])
     parser.add_argument("source", nargs="?", default="")
     parser.add_argument("--provider", default="claude")
     parser.add_argument("--model", default="")

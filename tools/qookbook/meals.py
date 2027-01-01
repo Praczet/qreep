@@ -59,41 +59,72 @@ def read(text, recipes=()):
     return sorted(meals, key=lambda one: (one["day"], MEALS.index(one["meal"])))
 
 
-def plan(text, title, day, meal, amount="", left=False):
-    """The page with one meal more, between the days before and after it."""
-    title = title.strip()
-    if not title or re.search(r"[\[\]\n]", title):
-        raise RecipeError(f"Logseq cannot link to a page with the name {title!r}, so the meal was not planned.")
+def checked(lines, title, verb, day, meal):
+    """The day as a date, when this dish can stand there."""
     if meal not in MEALS:
         raise RecipeError(f"{meal!r} is not a meal. It has to be breakfast, lunch or dinner.")
-    if amount and not re.fullmatch(AMOUNT, amount):
-        raise RecipeError(f"{amount!r} is not an amount. It has to be like 'for 6' or '2×'.")
     try:
         date = datetime.date.fromisoformat(day)
     except ValueError:
         raise RecipeError(f"{day!r} is not a day. It has to be like 2027-01-04.") from None
-    new = [f"- TODO {'Eat' if left else 'Cook'} [[{title}]] for {meal}{', ' + amount if amount else ''}", f"  SCHEDULED: <{date} {date:%a}>"]
-    lines = text.rstrip("\n").split("\n") if text.strip() not in ("", "-") else []
-    place = (day, MEALS.index(meal))
     for _at, _end, head, other in blocks(lines):
-        if (other, head["meal"] or "dinner", head["title"], head["verb"]) == (day, meal, title, "Eat" if left else "Cook"):
-            raise RecipeError(f"{title} is planned for that {meal} already, so nothing was added. For more people take it out with Delete and plan it again with +.")
+        if (other, head["meal"] or "dinner", head["title"], head["verb"]) == (day, meal, title, verb):
+            raise RecipeError(f"{title} is planned for that {meal} already, so nothing was changed. For more people take it out with Delete and plan it again with +.")
+    return date
+
+
+def inserted(lines, new, day, meal):
+    """The page with this block between the days before and after it."""
+    place = (day, MEALS.index(meal))
     at = next((first for first, _end, head, other in blocks(lines) if not head["in"] and (other, MEALS.index(head["meal"] or "dinner")) > place), None)
     if at is None:
         # Logseq leaves an empty bullet at the end.
         while lines and lines[-1].strip() in ("", "-"):
-            lines.pop()
+            lines = lines[:-1]
         at = len(lines)
-    return "\n".join(lines[:at] + new + lines[at:]) + "\n"
+    return "\n".join(lines[:at] + new + lines[at:]).rstrip("\n") + "\n"
+
+
+def plan(text, title, day, meal, amount="", left=False):
+    """The page with one meal more."""
+    title, verb = title.strip(), "Eat" if left else "Cook"
+    if not title or re.search(r"[\[\]\n]", title):
+        raise RecipeError(f"Logseq cannot link to a page with the name {title!r}, so the meal was not planned.")
+    if amount and not re.fullmatch(AMOUNT, amount):
+        raise RecipeError(f"{amount!r} is not an amount. It has to be like 'for 6' or '2×'.")
+    lines = text.rstrip("\n").split("\n")
+    date = checked(lines, title, verb, day, meal)
+    return inserted(lines, [f"- TODO {verb} [[{title}]] for {meal}{', ' + amount if amount else ''}", f"  SCHEDULED: <{date} {date:%a}>"], day, meal)
+
+
+def move(text, key, day, meal):
+    """The same meal on another day, with everything that is written at it."""
+    lines = text.rstrip("\n").split("\n")
+    at, end, head, _day = the(lines, key)
+    date = checked(lines, head["title"], head["verb"], day, meal)
+    # What hangs below it comes along.
+    while end < len(lines) and (not lines[end].strip() or len(re.match(r"\s*", lines[end])[0]) > len(head["in"])):
+        end += 1
+    amount = f", {head['amount']}" if head["amount"] else ""
+    own = [f"{head['in']}- {head['state']} {head['verb']} [[{head['title']}]] for {meal}{amount}{head['rest']}"]
+    own += [re.sub(r"<[^>]*>", f"<{date} {date:%a}>", line, count=1) if DAY.match(line) else line for line in lines[at + 1:end]]
+    if head["in"]:
+        # Somebody put it under something, so it stays there.
+        return "\n".join(lines[:at] + own + lines[end:]) + "\n"
+    return inserted(lines[:at] + lines[end:], own, day, meal)
+
+
+def the(lines, key):
+    found = next((one for one in blocks(lines) if key_of(one[2], one[3]) == key), None)
+    if not found:
+        raise RecipeError(f"The page {PAGE} was changed meanwhile, and this meal is not there any more. Nothing was done; look again.")
+    return found
 
 
 def change(text, key, action, stars=0, note=None):
     """`action` is unplan, cooked, uncooked, or rate, which is cooked too. Without a note, rate keeps the one that is there."""
     lines = text.split("\n")
-    found = next((one for one in blocks(lines) if key_of(one[2], one[3]) == key), None)
-    if not found:
-        raise RecipeError(f"The page {PAGE} was changed meanwhile, and this meal is not there any more. Nothing was done; look again.")
-    at, end, head, _day = found
+    at, end, head, _day = the(lines, key)
     if action == "unplan":
         if head["state"] == "DONE":
             raise RecipeError(f"{head['title']} is cooked, so it is history and stays. Space says that it was not cooked; then it can go.")

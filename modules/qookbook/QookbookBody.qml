@@ -1,13 +1,15 @@
 import QtQuick
 import "../../components"
 import "../kip"
+import "../places"
 import "../platen"
 import "../platen/PlatenWords.js" as Words
 import "QookbookAmounts.js" as Amounts
 import "QookbookMeals.js" as Meals
 
 // The recipes on their shelves with the week of meals below, and the chosen one beside them in full: half
-// and half. Type to search, Enter shows one over the whole page, Ctrl+D puts it on a day.
+// and half. Type to search, Enter shows one over the whole page, Ctrl+D puts it on a day; or stand on a
+// day and choose what to put there; or drag it. Hold Ctrl or Alt, and the keys show themselves, as in Places.
 //
 // No Quickshell in here, so qmltestrunner can load it: tests/tst_qookbook.qml. `service` has
 // { recipes, meals, error, complaint, loading, adding, change(words) }.
@@ -62,6 +64,19 @@ Item {
     // The keys walk through it, with a recipe to put down or only to look.
     property bool walking: false
     property var hand: null
+    // The planned meal in that hand, when it only goes to another day.
+    property var moving: null
+    // The other way round: the place is chosen, and now the shelf has the keys.
+    property bool choosing: false
+    // What the mouse carries: { title, cover, key of the planned meal or "" }, where it is, and over which day.
+    property var dragged: null
+    property point dragAt
+    property var dropAt: null
+    readonly property var guide: dragged ? dropAt : walking || choosing ? { day: dayAt, meal: mealAt } : null
+    // Ctrl or Alt, while it is held.
+    property int held: 0
+    readonly property bool showsKeys: held !== 0 && !large && !about && !palette.shown && !openWith.showing
+    readonly property bool isAwake: Window.active
     // The meal you say something about, or null.
     property var about: null
     property int dayAt: 0
@@ -106,6 +121,13 @@ Item {
             factor = meal && recipeOf(meal) ? Amounts.factor(recipeOf(meal), meal.amount) : 1;
     }
     onSelectedPageChanged: factor = 1
+    onWalkingChanged: home()
+    // The release goes to another window when this one loses the keyboard.
+    onIsAwakeChanged: held = 0
+    Keys.onReleased: event => {
+        if (event.key === held)
+            held = 0;
+    }
     onResultsChanged: {
         const at = results.findIndex(recipe => idOf(recipe) === (awaited || selectedPage));
 
@@ -154,7 +176,10 @@ Item {
         filterAt = 0;
         large = false;
         walking = false;
+        choosing = false;
         hand = null;
+        moving = null;
+        dragged = null;
         about = null;
         service.complaint = "";
         arrive(new Date());
@@ -177,10 +202,8 @@ Item {
 
     // Into the week, with a recipe to put on a day, or null to look around.
     function walk(recipe) {
-        if (recipe && recipe.draft) {
-            service.complaint = recipe.title + " is a draft, so Logseq has no page for it yet and it cannot be planned. Save it first: Ctrl+S.";
+        if (refuses(recipe))
             return;
-        }
         if (recipe) {
             const place = Meals.free(service.meals, week, today, recipe.meals);
 
@@ -190,23 +213,123 @@ Item {
             dayAt = today - week;
         }
         large = false;
+        choosing = false;
         hand = recipe;
         walking = true;
     }
 
+    function refuses(recipe): bool {
+        if (!recipe || !recipe.draft)
+            return false;
+        service.complaint = recipe.title + " is a draft, so Logseq has no page for it yet and it cannot be planned. Save it first: Ctrl+S.";
+        return true;
+    }
+
+    // To the shelf; or, when a meal was only to go to another day, back to looking around.
     function leave() {
         if (!hand)
             factor = 1;
-        walking = false;
+        walking = moving !== null;
         hand = null;
+        moving = null;
+    }
+
+    // The keyboard goes to the search, or to the week.
+    function home() {
+        (walking ? hands : input).forceActiveFocus();
+    }
+
+    // For the place you are at, something from the shelf.
+    function choose() {
+        large = false;
+        hand = null;
+        moving = null;
+        walking = false;
+        input.text = "";
+        choosing = true;
+    }
+
+    // Back to that place.
+    function chosen() {
+        choosing = false;
+        input.text = "";
+        walking = true;
+    }
+
+    // To a place in this week, from anywhere.
+    function go(day, which) {
+        large = false;
+        dayAt = day;
+        mealAt = which;
+        if (!choosing)
+            walking = true;
+    }
+
+    function pickUp() {
+        const recipe = recipeOf(meal);
+
+        if (recipe) {
+            moving = meal;
+            hand = recipe;
+        } else {
+            service.complaint = "Logseq has no page " + meal.title + " any more, so the keys cannot move it. Drag it with the mouse.";
+        }
     }
 
     // `left`: nobody cooks then, you eat what there is.
     function put(left) {
-        const amount = left || factor === 1 ? [] : ["--amount", Amounts.label(hand, factor)];
+        const recipe = hand || onShelf;
 
-        service.change(["plan", "--day", Meals.iso(week + dayAt), "--meal", Meals.MEALS[mealAt]].concat(amount, left ? ["--left"] : [], ["--", hand.title]));
-        leave();
+        if (!recipe || refuses(recipe))
+            return;
+        if (moving)
+            bring(moving.key, dayAt, mealAt);
+        else
+            plan(recipe, dayAt, mealAt, left);
+        if (choosing)
+            chosen();
+        else
+            leave();
+    }
+
+    function plan(recipe, day, which, left) {
+        const amount = left || factor === 1 ? [] : ["--amount", Amounts.label(recipe, factor)];
+
+        service.change(["plan", "--day", Meals.iso(week + day), "--meal", Meals.MEALS[which]].concat(amount, left ? ["--left"] : [], ["--", recipe.title]));
+    }
+
+    // A planned meal to another place.
+    function bring(key, day, which) {
+        if (!Meals.at(service.meals, week + day, which).some(one => one.key === key))
+            service.change(["move", "--day", Meals.iso(week + day), "--meal", Meals.MEALS[which], "--", key]);
+    }
+
+    function lift(what) {
+        service.complaint = "";
+        dropAt = null;
+        dragged = what;
+    }
+
+    function drag(from, x, y) {
+        const there = planner.mapFromItem(from, x, y);
+
+        dragAt = mapFromItem(from, x, y);
+        dropAt = dragged ? planner.hit(there.x, there.y) : null;
+    }
+
+    // Beside the days nothing happens.
+    function drop(done) {
+        const what = dragged;
+        const place = dropAt;
+
+        dragged = null;
+        dropAt = null;
+        if (!done || !what || !place)
+            return;
+        if (what.key)
+            bring(what.key, place.day, place.meal);
+        else if (!refuses(what.recipe))
+            plan(what.recipe, place.day, place.meal, false);
     }
 
     // `stars` is 0 when you did not say.
@@ -222,7 +345,7 @@ Item {
 
     function hush() {
         about = null;
-        input.forceActiveFocus();
+        home();
     }
 
     // Past the end is the next week.
@@ -233,19 +356,20 @@ Item {
         dayAt = to - week;
     }
 
-    function pick(day, which) {
+    function pick(day, which, dish) {
         const again = walking && dayAt === day && mealAt === which;
 
         if (about)
             hush();
-        dayAt = day;
-        mealAt = which;
+        go(day, which);
         if (hand)
             put(false);
-        else if (again && recipeOf(meal))
-            large = true;
+        else if (!choosing && again && !meal)
+            choose();
+        else if (!choosing && again && dish === dishAt)
+            large = recipeOf(meal) !== null;
         else
-            walking = true;
+            dishAt = dish;
     }
 
     function take() {
@@ -253,6 +377,8 @@ Item {
             addRequested(input.text.trim());
             input.text = "";
             isIdle = true;
+        } else if (choosing) {
+            put(false);
         } else if (current) {
             large = true;
         }
@@ -272,7 +398,9 @@ Item {
 
     // Takes the recipe into the week, or puts it back.
     function carry() {
-        if (hand)
+        if (choosing)
+            put(false);
+        else if (hand)
             leave();
         else if (current)
             walk(current);
@@ -316,6 +444,9 @@ Item {
     component Card: Rectangle {
         property int slot: 1
         property int offset: 0
+        // The key that leads here, while Ctrl is held.
+        property string cap: ""
+        property bool isHere: false
 
         y: rootQookbookBody.cardsY + offset + rootQookbookBody.entrance.rise(slot)
         width: rootQookbookBody.half
@@ -323,7 +454,16 @@ Item {
         opacity: rootQookbookBody.entrance.shown(slot)
         radius: 28
         color: rootQookbookBody.st.cardColor
-        border.color: rootQookbookBody.st.lineColor
+        border.color: isHere ? Qt.alpha(rootQookbookBody.st.accentColor, 0.6) : rootQookbookBody.st.lineColor
+
+        PlacesKeyCap {
+            x: 28
+            y: -height / 2
+            z: 2
+            pt: rootQookbookBody.st.keyCap
+            shown: rootQookbookBody.showsKeys && rootQookbookBody.held === Qt.Key_Control
+            text: parent.cap
+        }
     }
 
     Item {
@@ -414,6 +554,8 @@ Item {
             Card {
                 id: shelves
 
+                cap: "^F"
+                isHere: !rootQookbookBody.walking
                 height: rootQookbookBody.cardsHeight - rootQookbookBody.st.weekHeight - 16
 
                 Rectangle {
@@ -423,7 +565,7 @@ Item {
                     height: 38
                     radius: 19
                     color: rootQookbookBody.st.fieldColor
-                    border.color: rootQookbookBody.st.accentColor
+                    border.color: rootQookbookBody.walking ? rootQookbookBody.st.lineColor : rootQookbookBody.st.accentColor
 
                     TextInput {
                         id: input
@@ -441,9 +583,9 @@ Item {
 
                         Text {
                             visible: input.text.length === 0
-                            color: rootQookbookBody.st.faintColor
+                            color: rootQookbookBody.choosing ? rootQookbookBody.st.accentColor : rootQookbookBody.st.faintColor
                             font: input.font
-                            text: "Your recipes, or what is in the fridge"
+                            text: rootQookbookBody.choosing ? "What for " + Meals.short(rootQookbookBody.week + rootQookbookBody.dayAt) + ", " + Meals.MEALS[rootQookbookBody.mealAt] + "?" : "Your recipes, or what is in the fridge"
                         }
                     }
                 }
@@ -517,6 +659,7 @@ Item {
                                     width: parent.width - 24
                                     height: 3
                                     visible: cell.isSelected
+                                    opacity: rootQookbookBody.walking ? 0.35 : 1
                                     color: rootQookbookBody.st.accentColor
                                 }
                                 Rectangle {
@@ -546,17 +689,49 @@ Item {
                                     font.pixelSize: 18
                                     text: cell.modelData.title.toUpperCase()
                                 }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    onClicked: {
-                                        if (cell.isSelected)
-                                            rootQookbookBody.take();
-                                        else
-                                            rootQookbookBody.select(cell.place);
-                                    }
+                                PlacesKeyCap {
+                                    x: 18
+                                    y: 16
+                                    pt: rootQookbookBody.st.keyCap
+                                    shown: rootQookbookBody.showsKeys && rootQookbookBody.held === Qt.Key_Control && cell.place < 9
+                                    text: "^" + (cell.place + 1)
                                 }
                             }
                         }
+                    }
+                }
+
+                // One for all of them: a photo may go while it is dragged.
+                QookbookDrag {
+                    objectName: "shelf"
+
+                    function placeOf(x, y): int {
+                        const column = Math.floor(x / rootQookbookBody.cellWidth);
+                        const place = Math.floor((y + list.contentY - list.originY) / (rootQookbookBody.photoHeight + 102)) * rootQookbookBody.perRow + column;
+
+                        return column < rootQookbookBody.perRow && place < rootQookbookBody.results.length ? place : -1;
+                    }
+
+                    anchors.fill: list
+                    onTaken: (x, y) => {
+                        const place = placeOf(x, y);
+
+                        if (place < 0)
+                            return;
+                        rootQookbookBody.reach(place);
+                        rootQookbookBody.lift({ title: rootQookbookBody.onShelf.title, cover: rootQookbookBody.onShelf.cover, key: "", recipe: rootQookbookBody.onShelf });
+                    }
+                    onMovedTo: (x, y) => rootQookbookBody.drag(this, x, y)
+                    onLetGo: done => rootQookbookBody.drop(done)
+                    onTapped: (x, y) => {
+                        const place = placeOf(x, y);
+
+                        if (place < 0)
+                            return;
+                        if (place === rootQookbookBody.selected && !rootQookbookBody.walking)
+                            rootQookbookBody.take();
+                        else
+                            rootQookbookBody.reach(place);
                     }
                 }
 
@@ -583,8 +758,12 @@ Item {
             Card {
                 offset: shelves.height + 16
                 height: rootQookbookBody.st.weekHeight
+                cap: "^W"
+                isHere: rootQookbookBody.walking
 
                 QookbookWeek {
+                    id: planner
+
                     objectName: "week"
                     x: 30
                     y: 18
@@ -595,14 +774,17 @@ Item {
                     recipes: rootQookbookBody.service.recipes
                     start: rootQookbookBody.week
                     today: rootQookbookBody.today
-                    walking: rootQookbookBody.walking
-                    dayAt: rootQookbookBody.dayAt
-                    mealAt: rootQookbookBody.mealAt
+                    guide: rootQookbookBody.guide
                     dishAt: rootQookbookBody.dishAt
-                    hand: rootQookbookBody.hand
+                    hand: rootQookbookBody.dragged || rootQookbookBody.hand || (rootQookbookBody.choosing ? rootQookbookBody.onShelf : null)
+                    leaving: rootQookbookBody.dragged ? rootQookbookBody.dragged.key : rootQookbookBody.moving ? rootQookbookBody.moving.key : ""
+                    showKeys: rootQookbookBody.showsKeys && rootQookbookBody.held === Qt.Key_Alt
                     about: rootQookbookBody.about
                     complaint: rootQookbookBody.service.complaint
-                    onPicked: (day, meal) => rootQookbookBody.pick(day, meal)
+                    onPicked: (day, meal, dish) => rootQookbookBody.pick(day, meal, dish)
+                    onLifted: meal => rootQookbookBody.lift({ title: meal.title, cover: coverOf(meal.title), key: meal.key })
+                    onDragged: (x, y) => rootQookbookBody.drag(this, x, y)
+                    onDropped: done => rootQookbookBody.drop(done)
                     onAnswered: (stars, note) => rootQookbookBody.answer(stars, note)
                     onDismissed: rootQookbookBody.hush()
                 }
@@ -612,6 +794,7 @@ Item {
                 id: side
 
                 slot: 2
+                cap: "^R"
                 x: rootQookbookBody.half + 28
 
                 Item {
@@ -632,6 +815,25 @@ Item {
                         st: rootQookbookBody.st
                         recipe: inner.recipe
                         capsPixelSize: 38
+
+                        Column {
+                            x: 10
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 10
+                            spacing: 6
+
+                            Repeater {
+                                model: (inner.recipe && inner.recipe.draft ? ["^S  save it in Logseq"] : ["^D  put it on a day"]).concat(["^O  open the page with…"])
+
+                                PlacesKeyCap {
+                                    required property string modelData
+
+                                    pt: rootQookbookBody.st.keyCap
+                                    shown: rootQookbookBody.showsKeys && rootQookbookBody.held === Qt.Key_Control
+                                    text: modelData
+                                }
+                            }
+                        }
                     }
 
                     Column {
@@ -808,9 +1010,12 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 opacity: rootQookbookBody.entrance.shown(3)
                 text: (rootQookbookBody.service.adding ? "Reading a recipe…  ·  " : "") + (rootQookbookBody.about ? "↑ ↓: how many stars  ·  Enter: keep it, and the recipe says it the next time  ·  Esc: say nothing"
+                    : rootQookbookBody.moving ? "Enter: move it here  ·  arrows: which day and meal  ·  Ctrl+← →: another week  ·  Esc: it stays where it was"
                     : rootQookbookBody.hand ? "Enter: cook it then  ·  L: eat what is left of it then  ·  arrows: which day and meal  ·  Ctrl+← →: another week  ·  + −: for more or fewer  ·  Esc"
-                    : rootQookbookBody.walking ? "Enter: the recipe, large  ·  Space: cooked, or not  ·  1 to 5, N: how it was  ·  Delete: take it out  ·  Ctrl+D: plan it again  ·  Ctrl+← →: another week  ·  Esc"
-                    : "Enter: large, with a diagram  ·  " + (rootQookbookBody.current && rootQookbookBody.current.draft ? "Ctrl+S: save it in Logseq" : "Ctrl+D: on which day") + "  ·  Ctrl+W: the week  ·  + −: for more or fewer  ·  Tab: which recipes  ·  :  all commands  ·  Esc")
+                    : rootQookbookBody.choosing ? "Enter: put it there  ·  Shift+Enter: eat what is left of it then  ·  type, or arrows: which recipe  ·  + −: for more or fewer  ·  Esc: back to the week"
+                    : rootQookbookBody.walking && !rootQookbookBody.meal ? "Enter: choose a recipe for this meal  ·  arrows: which day and meal  ·  Ctrl+← →: another week  ·  hold Ctrl or Alt to see the keys  ·  Esc"
+                    : rootQookbookBody.walking ? "Enter: large  ·  A: another dish for this meal  ·  M: move it  ·  Space: cooked, or not  ·  1 to 5, N: how it was  ·  Delete: take it out  ·  hold Ctrl or Alt to see the keys  ·  Esc"
+                    : "Enter: large, with a diagram  ·  " + (rootQookbookBody.current && rootQookbookBody.current.draft ? "Ctrl+S: save it in Logseq" : "Ctrl+D, or drag it: on which day") + "  ·  + −: for more or fewer  ·  Tab: which recipes  ·  hold Ctrl or Alt to see the keys  ·  :  all commands  ·  Esc")
             }
         }
 
@@ -836,11 +1041,25 @@ Item {
         const isCtrl = (event.modifiers & Qt.ControlModifier) !== 0;
         const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
 
+        const isAlt = (event.modifiers & Qt.AltModifier) !== 0;
+
+        if (event.key === Qt.Key_Control || event.key === Qt.Key_Alt)
+            held = event.key;
         event.accepted = true;
         service.complaint = "";
         awaited = "";
         isIdle = false;
-        if (event.key === Qt.Key_O && isCtrl)
+        if (event.key === Qt.Key_Escape && dragged)
+            dragged = null;
+        else if (isAlt)
+            jump(event);
+        else if (isCtrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9)
+            reach(event.key - Qt.Key_1);
+        else if (isCtrl && event.key === Qt.Key_F)
+            search();
+        else if (isCtrl && event.key === Qt.Key_R)
+            large = !large && current !== null;
+        else if (event.key === Qt.Key_O && isCtrl)
             chooseOpener();
         else if (event.key === Qt.Key_S && isCtrl)
             save();
@@ -853,7 +1072,9 @@ Item {
         else if (event.key === Qt.Key_D && isCtrl)
             carry();
         else if (event.key === Qt.Key_W && isCtrl) {
-            if (walking)
+            if (choosing)
+                chosen();
+            else if (walking)
                 leave();
             else
                 walk(null);
@@ -866,8 +1087,12 @@ Item {
             week += event.key === Qt.Key_Left ? -7 : 7;
         else if (walking)
             pressInWeek(event, isEnter);
+        else if (event.key === Qt.Key_Escape && choosing)
+            chosen();
         else if (event.key === Qt.Key_Escape)
             closeRequested();
+        else if (isEnter && choosing && event.modifiers & Qt.ShiftModifier)
+            put(true);
         else if (isEnter)
             take();
         else if (event.key === Qt.Key_Right)
@@ -890,6 +1115,32 @@ Item {
             event.accepted = false;
     }
 
+    // Alt leads to a place in the week: 1 to 7 are its days, B, L and D the meals.
+    function jump(event) {
+        const which = [Qt.Key_B, Qt.Key_L, Qt.Key_D].indexOf(event.key);
+
+        if (event.key >= Qt.Key_1 && event.key <= Qt.Key_7)
+            go(event.key - Qt.Key_1, mealAt);
+        else if (which >= 0)
+            go(dayAt, which);
+    }
+
+    // To a recipe on the shelf, from anywhere.
+    function reach(place) {
+        if (place >= results.length)
+            return;
+        large = false;
+        // Twice when a meal was on its way to another day.
+        while (walking)
+            leave();
+        select(place);
+    }
+
+    function search() {
+        reach(selected);
+        input.selectAll();
+    }
+
     // Nothing goes to the search from here.
     function pressInWeek(event, isEnter) {
         if (event.key === Qt.Key_Escape)
@@ -899,10 +1150,14 @@ Item {
         else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down)
             mealAt = Math.max(0, Math.min(2, mealAt + (event.key === Qt.Key_Up ? -1 : 1)));
         else if (hand) {
-            if (isEnter || event.key === Qt.Key_L)
+            if (isEnter || (event.key === Qt.Key_L && !moving))
                 put(!isEnter);
-        } else if (!meal)
+        } else if (event.key === Qt.Key_A || (isEnter && !meal))
+            choose();
+        else if (!meal)
             return;
+        else if (event.key === Qt.Key_M)
+            pickUp();
         else if (event.key === Qt.Key_Tab)
             dishAt = (dishAt + 1) % dishes.length;
         else if (isEnter)
@@ -931,6 +1186,25 @@ Item {
             select(selected % perRow);
     }
 
+    // The week has the keyboard, and the search does not blink.
+    Item {
+        id: hands
+
+        Keys.onPressed: event => rootQookbookBody.press(event)
+    }
+
+    // What the mouse carries.
+    QookbookPlate {
+        x: rootQookbookBody.dragAt.x - width / 2
+        y: rootQookbookBody.dragAt.y - height / 2
+        width: 62
+        visible: rootQookbookBody.dragged !== null
+        opacity: rootQookbookBody.dropAt ? 1 : 0.7
+        st: rootQookbookBody.st
+        title: rootQookbookBody.dragged ? rootQookbookBody.dragged.title : ""
+        cover: rootQookbookBody.dragged ? rootQookbookBody.dragged.cover : ""
+    }
+
     PlatenPalette {
         id: palette
 
@@ -948,7 +1222,7 @@ Item {
             close();
             command.run();
         }
-        onClosed: input.forceActiveFocus()
+        onClosed: rootQookbookBody.home()
     }
 
     KipOpenWith {

@@ -1,5 +1,5 @@
 import QtQuick
-import "../../components"
+import "../places"
 import "QookbookMeals.js" as Meals
 
 // One week of meals: seven days, and breakfast, lunch and dinner for each. It only draws; QookbookBody has the keys.
@@ -12,13 +12,16 @@ Item {
     // Days as numbers, see QookbookMeals.js.
     property int start: 0
     property int today: 0
-    // You are in it: this day, this meal, and the recipe you carry or null.
-    property bool walking: false
-    property int dayAt: 0
-    property int mealAt: 0
+    // The place you are at, { day, meal }, or null. Two lines lead to it.
+    property var guide: null
     // Which one, when there are more dishes for that meal.
     property int dishAt: 0
+    // What would stand there next, { title }, or null.
     property var hand: null
+    // The planned meal that is on its way to another place, by its key.
+    property string leaving: ""
+    // The keys that lead here, while Alt is held.
+    property bool showKeys: false
     // The meal you are asked about, "How was it?", or null. Then the keyboard is in the line for the answer.
     property var about: null
     property int stars: 0
@@ -33,7 +36,11 @@ Item {
     readonly property int rowHeight: Math.floor((height - rowsY) / 3)
     readonly property int discSize: rowHeight - 10
 
-    signal picked(int day, int meal)
+    signal picked(int day, int meal, int dish)
+    // The mouse takes a planned meal along; x and y are in here.
+    signal lifted(var meal)
+    signal dragged(real x, real y)
+    signal dropped(bool done)
     signal answered(int stars, string note)
     signal dismissed
 
@@ -52,32 +59,23 @@ Item {
         font.pixelSize: 15
     }
 
-    // A dish on its round plate: its photo, or its first letter on the cloth it has on the shelf.
-    component Disc: Rectangle {
-        id: disc
+    // Under the mouse: { day, meal, dish }, or null beside the days.
+    function hit(x, y): var {
+        const day = Math.floor((x - labelWidth) / dayWidth);
+        const meal = Math.floor((y - rowsY) / rowHeight);
 
-        property string title: ""
-        readonly property var recipe: rootQookbookWeek.recipes.find(one => !one.draft && one.title === title) || null
+        if (day < 0 || day > 6 || meal < 0 || meal > 2)
+            return null;
+        const many = Math.min(3, Meals.at(meals, start + day, meal).length);
+        const beside = x - labelWidth - day * dayWidth - (dayWidth - 4) / 2;
 
-        height: width
-        radius: width / 2
-        color: rootQookbookWeek.st.cloth(title)
+        return { day: day, meal: meal, dish: Math.max(0, Math.min(many - 1, Math.round(beside / 20 + (many - 1) / 2))) };
+    }
 
-        Text {
-            anchors.centerIn: parent
-            color: rootQookbookWeek.st.gildingColor
-            font.family: rootQookbookWeek.st.capsFamily
-            font.pixelSize: disc.width * 0.46
-            textFormat: Text.PlainText
-            text: disc.title.slice(0, 1).toUpperCase()
-        }
-        QyPicture {
-            enabled: false
-            size: disc.width
-            tone: rootQookbookWeek.st.textColor
-            iconFontFamily: rootQookbookWeek.st.iconFontFamily
-            pictures: disc.recipe && disc.recipe.cover ? [{ url: "file://" + disc.recipe.cover.split("/").map(encodeURIComponent).join("/") }] : []
-        }
+    function coverOf(title): string {
+        const recipe = recipes.find(one => !one.draft && one.title === title);
+
+        return recipe ? recipe.cover : "";
     }
 
     Row {
@@ -193,18 +191,53 @@ Item {
         horizontalAlignment: rootQookbookWeek.complaint ? Text.AlignLeft : Text.AlignRight
         wrapMode: rootQookbookWeek.complaint ? Text.Wrap : Text.NoWrap
         maximumLineCount: 2
-        color: rootQookbookWeek.complaint ? rootQookbookWeek.st.errorColor : rootQookbookWeek.walking ? rootQookbookWeek.st.accentColor : rootQookbookWeek.st.faintColor
+        color: rootQookbookWeek.complaint ? rootQookbookWeek.st.errorColor : rootQookbookWeek.guide || rootQookbookWeek.hand ? rootQookbookWeek.st.accentColor : rootQookbookWeek.st.faintColor
         text: {
             if (rootQookbookWeek.complaint)
                 return rootQookbookWeek.complaint;
-            if (!rootQookbookWeek.walking)
-                return "Ctrl+← →  another week";
-            const day = rootQookbookWeek.start + rootQookbookWeek.dayAt;
-            const there = Meals.at(rootQookbookWeek.meals, day, rootQookbookWeek.mealAt);
+            if (!rootQookbookWeek.guide)
+                return rootQookbookWeek.hand ? "Drop it on a day" : "Ctrl+← →  another week";
+            const day = rootQookbookWeek.start + rootQookbookWeek.guide.day;
+            const there = Meals.at(rootQookbookWeek.meals, day, rootQookbookWeek.guide.meal);
 
-            return Meals.short(day) + ", " + Meals.MEALS[rootQookbookWeek.mealAt] + ": " + (there.length === 0 ? "nothing yet"
-                : rootQookbookWeek.hand ? there.map(meal => meal.title).join(", ") + ", and this one beside it"
+            return Meals.short(day) + ", " + Meals.MEALS[rootQookbookWeek.guide.meal] + ": " + (there.length === 0 ? rootQookbookWeek.hand ? rootQookbookWeek.hand.title : "nothing yet"
+                : rootQookbookWeek.hand && there.some(meal => meal.cook && meal.title === rootQookbookWeek.hand.title) ? rootQookbookWeek.hand.title + " is there already"
+                : rootQookbookWeek.hand ? there.map(meal => meal.title).concat([rootQookbookWeek.hand.title]).join(" + ")
                 : (there.length > 1 ? (rootQookbookWeek.dishAt + 1) + " of " + there.length + ", Tab: the next  ·  " : "") + Meals.said(there[rootQookbookWeek.dishAt] || there[0]));
+        }
+    }
+
+    // The line from the left. The one from above is in its day.
+    Rectangle {
+        visible: rootQookbookWeek.guide !== null
+        x: -10
+        y: rootQookbookWeek.rowsY + (rootQookbookWeek.guide ? rootQookbookWeek.guide.meal : 0) * rootQookbookWeek.rowHeight
+        width: parent.width + 14
+        height: rootQookbookWeek.rowHeight
+        radius: 14
+        color: rootQookbookWeek.st.guideColor
+
+        Behavior on y {
+            NumberAnimation {
+                duration: 110
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+    Rectangle {
+        visible: rootQookbookWeek.guide !== null
+        x: rootQookbookWeek.labelWidth + (rootQookbookWeek.guide ? rootQookbookWeek.guide.day : 0) * rootQookbookWeek.dayWidth
+        y: 34
+        width: rootQookbookWeek.dayWidth - 4
+        height: parent.height - y
+        radius: 14
+        color: rootQookbookWeek.st.guideColor
+
+        Behavior on x {
+            NumberAnimation {
+                duration: 110
+                easing.type: Easing.OutCubic
+            }
         }
     }
 
@@ -212,12 +245,24 @@ Item {
         model: Meals.MEALS
 
         Small {
+            id: label
+
             required property string modelData
             required property int index
+            readonly property bool isHere: rootQookbookWeek.guide !== null && rootQookbookWeek.guide.meal === index
 
             y: rootQookbookWeek.rowsY + (index + 0.5) * rootQookbookWeek.rowHeight - height / 2
+            color: isHere ? rootQookbookWeek.st.accentColor : rootQookbookWeek.st.dimColor
             font.pixelSize: 14
+            font.bold: isHere
             text: modelData
+
+            PlacesKeyCap {
+                y: parent.height + 2
+                pt: rootQookbookWeek.st.keyCap
+                shown: rootQookbookWeek.showKeys
+                text: "Alt+" + label.modelData[0].toUpperCase()
+            }
         }
     }
 
@@ -230,24 +275,28 @@ Item {
             required property int index
             readonly property int day: rootQookbookWeek.start + index
             readonly property bool isToday: day === rootQookbookWeek.today
+            readonly property bool isHere: rootQookbookWeek.guide !== null && rootQookbookWeek.guide.day === index
 
             x: rootQookbookWeek.labelWidth + index * rootQookbookWeek.dayWidth
             y: 34
             width: rootQookbookWeek.dayWidth - 4
             height: rootQookbookWeek.height - y
 
-            Rectangle {
-                anchors.fill: parent
-                visible: column.isToday
-                radius: 14
-                color: Qt.alpha(rootQookbookWeek.st.accentColor, 0.08)
-            }
             Small {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 6
                 font.pixelSize: 14
-                color: column.isToday ? rootQookbookWeek.st.accentColor : rootQookbookWeek.isMine ? rootQookbookWeek.st.dimColor : rootQookbookWeek.st.faintColor
-                text: Meals.short(column.day)
+                font.bold: column.isHere
+                color: column.isHere ? rootQookbookWeek.st.accentColor : column.isToday ? rootQookbookWeek.st.textColor : rootQookbookWeek.isMine ? rootQookbookWeek.st.dimColor : rootQookbookWeek.st.faintColor
+                text: Meals.short(column.day) + (column.isToday ? " · today" : "")
+            }
+            PlacesKeyCap {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 26
+                z: 1
+                pt: rootQookbookWeek.st.keyCap
+                shown: rootQookbookWeek.showKeys
+                text: "Alt+" + (column.index + 1)
             }
 
             Repeater {
@@ -258,7 +307,7 @@ Item {
 
                     required property int index
                     readonly property var there: Meals.at(rootQookbookWeek.meals, column.day, index)
-                    readonly property bool isHere: rootQookbookWeek.walking && rootQookbookWeek.dayAt === column.index && rootQookbookWeek.mealAt === index
+                    readonly property bool isHere: column.isHere && rootQookbookWeek.guide.meal === index
                     // Two dishes stand one behind the other.
                     readonly property int plate: rootQookbookWeek.discSize - (there.length > 1 ? 12 : 0)
 
@@ -274,12 +323,14 @@ Item {
                         radius: 3.5
                         color: rootQookbookWeek.isMine ? rootQookbookWeek.st.faintColor : rootQookbookWeek.st.lineColor
                     }
-                    Disc {
+                    QookbookPlate {
                         anchors.centerIn: parent
                         visible: cell.isHere && rootQookbookWeek.hand !== null && cell.there.length === 0
                         width: rootQookbookWeek.discSize
                         opacity: 0.6
+                        st: rootQookbookWeek.st
                         title: visible ? rootQookbookWeek.hand.title : ""
+                        cover: rootQookbookWeek.coverOf(title)
                     }
                     Repeater {
                         model: cell.there.slice(0, 3)
@@ -299,11 +350,13 @@ Item {
                             width: cell.plate
                             height: cell.plate
 
-                            Disc {
+                            QookbookPlate {
                                 width: parent.width
                                 // What is left is not cooked again.
-                                opacity: dish.modelData.cook ? 1 : 0.45
+                                opacity: dish.modelData.key === rootQookbookWeek.leaving ? 0.2 : dish.modelData.cook ? 1 : 0.45
+                                st: rootQookbookWeek.st
                                 title: dish.modelData.title
+                                cover: rootQookbookWeek.coverOf(title)
                             }
                             Rectangle {
                                 anchors.right: parent.right
@@ -334,12 +387,30 @@ Item {
                         border.width: 2
                         border.color: rootQookbookWeek.st.accentColor
                     }
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: rootQookbookWeek.picked(column.index, cell.index)
-                    }
                 }
             }
+        }
+    }
+
+    // One for all the days: theirs may go while a meal is carried to another week.
+    QookbookDrag {
+        y: 34
+        width: parent.width
+        height: parent.height - y
+        onTaken: (x, y) => {
+            const at = rootQookbookWeek.hit(x, y + this.y);
+            const meal = at ? Meals.at(rootQookbookWeek.meals, rootQookbookWeek.start + at.day, at.meal)[at.dish] : null;
+
+            if (meal)
+                rootQookbookWeek.lifted(meal);
+        }
+        onMovedTo: (x, y) => rootQookbookWeek.dragged(x, y + this.y)
+        onLetGo: done => rootQookbookWeek.dropped(done)
+        onTapped: (x, y) => {
+            const at = rootQookbookWeek.hit(x, y + this.y);
+
+            if (at)
+                rootQookbookWeek.picked(at.day, at.meal, at.dish);
         }
     }
 }

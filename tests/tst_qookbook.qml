@@ -491,12 +491,185 @@ TestCase {
         compare(shelf.current.title, "Goulash");
         // One more, on a day that is taken.
         keyClick(Qt.Key_Escape);
+        kitchen.meals = [kitchen.meals[0]];
         keyClick("d", Qt.ControlModifier);
         shelf.dayAt = 0;
         shelf.mealAt = 2;
-        verify(findChild(shelf, "told").text.endsWith("Goulash, Pancakes, and this one beside it"));
+        verify(findChild(shelf, "told").text.endsWith("Goulash is there already"));
+        keyClick(Qt.Key_Escape);
+        shelf.select(1);
+        keyClick("d", Qt.ControlModifier);
+        shelf.dayAt = 0;
+        shelf.mealAt = 2;
+        verify(findChild(shelf, "told").text.endsWith("Goulash + Pancakes"));
         keyClick(Qt.Key_Return);
-        compare(kitchen.asked[1], "plan --day 2027-01-02 --meal dinner -- Goulash");
+        compare(kitchen.asked[1], "plan --day 2027-01-02 --meal dinner -- Pancakes");
+    }
+
+    // The other way round: the place first, and then what to put there.
+    function test_a_dish_from_the_place() {
+        const shelf = page();
+        const week = findChild(shelf, "week");
+
+        kitchen.meals = [meal("Goulash", "2027-01-02", "dinner")];
+        compare(week.guide, null);
+        keyClick("w", Qt.ControlModifier);
+        shelf.dayAt = 0;
+        shelf.mealAt = 2;
+        compare(week.guide, { day: 0, meal: 2 });
+        keyClick("a");
+        verify(shelf.choosing);
+        // The lines stay, and the shelf has the keys.
+        compare(week.guide, { day: 0, meal: 2 });
+        for (const letter of "panc")
+            keyClick(letter);
+        compare(shelf.onShelf.title, "Pancakes");
+        verify(findChild(shelf, "told").text.endsWith("Goulash + Pancakes"));
+        keyClick(Qt.Key_Return);
+        compare(kitchen.asked, ["plan --day 2027-01-02 --meal dinner -- Pancakes"]);
+        verify(shelf.walking && !shelf.choosing);
+        // An empty place asks with Enter, and Esc goes back to it.
+        keyClick(Qt.Key_Right);
+        keyClick(Qt.Key_Return);
+        verify(shelf.choosing);
+        keyClick(Qt.Key_Escape);
+        verify(shelf.walking && !shelf.choosing);
+        compare(shelf.dayAt, 1);
+        // What is left of it is eaten, not cooked.
+        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_Return, Qt.ShiftModifier);
+        compare(kitchen.asked[1], "plan --day 2027-01-03 --meal dinner --left -- Pancakes");
+        // A draft cannot stand there, and you are still asked.
+        keyClick("a");
+        shelf.select(shelf.results.findIndex(recipe => recipe.draft));
+        keyClick(Qt.Key_Return);
+        compare(kitchen.asked.length, 2);
+        verify(kitchen.complaint.includes("Ctrl+S"));
+        verify(shelf.choosing);
+    }
+
+    function test_move_a_meal() {
+        const shelf = page();
+
+        kitchen.meals = [meal("Goulash", "2027-01-02", "dinner")];
+        keyClick("w", Qt.ControlModifier);
+        shelf.dayAt = 0;
+        keyClick("m");
+        keyClick(Qt.Key_Right);
+        keyClick(Qt.Key_Up);
+        keyClick(Qt.Key_Return);
+        compare(kitchen.asked, ["move --day 2027-01-03 --meal lunch -- Goulash 2027-01-02"]);
+        verify(shelf.walking);
+        compare(shelf.moving, null);
+        // Put down where it was, or Esc: nothing is asked.
+        shelf.mealAt = 2;
+        shelf.dayAt = 0;
+        keyClick("m");
+        keyClick(Qt.Key_Return);
+        keyClick("m");
+        keyClick(Qt.Key_Right);
+        keyClick(Qt.Key_Escape);
+        compare(kitchen.asked.length, 1);
+        verify(shelf.walking);
+    }
+
+    function test_keys_that_lead_there() {
+        const shelf = page();
+        const week = findChild(shelf, "week");
+
+        keyPress(Qt.Key_Alt);
+        verify(week.showKeys);
+        keyClick("3", Qt.AltModifier);
+        keyClick("b", Qt.AltModifier);
+        compare(week.guide, { day: 2, meal: 0 });
+        keyRelease(Qt.Key_Alt);
+        verify(!week.showKeys);
+        keyPress(Qt.Key_Control);
+        compare(shelf.held, Qt.Key_Control);
+        verify(shelf.showsKeys && !week.showKeys);
+        keyClick("2", Qt.ControlModifier);
+        keyRelease(Qt.Key_Control);
+        compare(shelf.held, 0);
+        verify(!shelf.walking);
+        compare(shelf.current.title, "Pancakes");
+        keyClick("9", Qt.ControlModifier);
+        compare(shelf.current.title, "Pancakes");
+        keyClick("r", Qt.ControlModifier);
+        verify(shelf.large);
+        keyClick("r", Qt.ControlModifier);
+        verify(!shelf.large);
+        // From the week to the search, and what you type is a search again.
+        keyClick("w", Qt.ControlModifier);
+        keyClick("f", Qt.ControlModifier);
+        keyClick("g");
+        compare(shelf.current.title, "Goulash");
+        // The release goes to the palette, and nothing may stay on show.
+        keyPress(Qt.Key_Control);
+        keyClick("/", Qt.ControlModifier);
+        keyRelease(Qt.Key_Control);
+        keyClick(Qt.Key_Escape);
+        compare(shelf.held, 0);
+    }
+
+    function test_drag() {
+        const shelf = page();
+        const week = findChild(shelf, "week");
+        const books = findChild(shelf, "shelf");
+        const at = (day, which) => ({ x: week.labelWidth + (day + 0.5) * week.dayWidth, y: week.rowsY + (which + 0.5) * week.rowHeight });
+        const drag = (from, x, y, to) => {
+            const end = from.mapFromItem(week, to.x, to.y);
+
+            mousePress(from, x, y);
+            mouseMove(from, x + 12, y + 4);
+            mouseMove(from, end.x, end.y);
+        };
+
+        kitchen.meals = [meal("Goulash", "2027-01-02", "dinner")];
+        // From the shelf onto a day.
+        drag(books, 60, 60, at(3, 1));
+        compare(shelf.dragged.title, "Goulash");
+        compare([week.guide.day, week.guide.meal], [3, 1]);
+        mouseRelease(books, 0, 0);
+        compare(kitchen.asked, ["plan --day 2027-01-05 --meal lunch -- Goulash"]);
+        compare(shelf.dragged, null);
+        // Beside the days nothing happens, and neither does it after Esc.
+        drag(books, 60, 60, { x: 5, y: 5 });
+        compare(week.guide, null);
+        mouseRelease(books, 0, 0);
+        drag(books, 60, 60, at(3, 1));
+        keyClick(Qt.Key_Escape);
+        mouseRelease(books, 0, 0);
+        compare(kitchen.asked.length, 1);
+        // The system broke it off.
+        drag(books, 60, 60, at(3, 1));
+        books.canceled();
+        mouseRelease(books, 0, 0);
+        compare(shelf.dragged, null);
+        compare(kitchen.asked.length, 1);
+        // Inside the week, also to another one on the way.
+        const from = at(0, 2);
+
+        drag(week, from.x, from.y, at(4, 0));
+        mouseRelease(week, at(4, 0).x, at(4, 0).y);
+        compare(kitchen.asked[1], "move --day 2027-01-06 --meal breakfast -- Goulash 2027-01-02");
+        drag(week, from.x, from.y, at(4, 0));
+        keyClick(Qt.Key_Right, Qt.ControlModifier);
+        mouseRelease(week, at(4, 0).x, at(4, 0).y);
+        compare(kitchen.asked[2], "move --day 2027-01-13 --meal breakfast -- Goulash 2027-01-02");
+        keyClick(Qt.Key_Left, Qt.ControlModifier);
+        // Back onto itself: nothing. An empty place has nothing to take.
+        drag(week, from.x, from.y, from);
+        mouseRelease(week, from.x, from.y);
+        drag(week, at(1, 1).x, at(1, 1).y, at(4, 0));
+        compare(shelf.dragged, null);
+        mouseRelease(week, at(4, 0).x, at(4, 0).y);
+        compare(kitchen.asked.length, 3);
+        // A click is still a click: here, and again for something to put there.
+        mouseClick(week, at(1, 1).x, at(1, 1).y);
+        compare(week.guide, { day: 1, meal: 1 });
+        verify(shelf.walking);
+        mouseClick(week, at(1, 1).x, at(1, 1).y);
+        verify(shelf.choosing);
     }
 
     function test_how_was_it() {

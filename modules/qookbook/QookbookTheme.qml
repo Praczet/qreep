@@ -15,6 +15,18 @@ ByMySoulTheme {
     // Up to half an hour.
     readonly property color quickColor: qreep.successColor
     readonly property color gildingColor: "#f0dfb8"
+    readonly property color guideColor: Qt.alpha(accentColor, 0.13)
+    // What PlacesKeyCap asks for.
+    readonly property QtObject keyCap: QtObject {
+        readonly property color keyCapColor: rootQookbookTheme.qreep.surfaceContainerHighest
+        readonly property color primaryTextColor: rootQookbookTheme.textColor
+        readonly property string monoFontFamily: rootQookbookTheme.iconFontFamily
+        readonly property int metaPixelSize: 13
+
+        function withAlpha(color, alpha) {
+            return Qt.alpha(color, alpha);
+        }
+    }
     readonly property string iconFontFamily: qreep.iconFontFamily
 
     // The planner's week, not the calendars: the day it starts on (0 is Sunday), and any day of a week in

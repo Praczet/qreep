@@ -27,6 +27,10 @@ Type a dish, or what is in the fridge: every word has to be in the recipe, in it
 | `Ctrl+V`, `Enter` | makes a draft of a new recipe from what you copied |
 | `Ctrl+S`, or `:w` | saves a draft: now it is a page in Logseq, and it can be planned |
 | `:`, or `Ctrl+/` | all commands, as in vim: `:plan`, `:week`, `:e`, `:q` |
+| hold `Ctrl` or `Alt` | every place shows the key that leads to it, as in Places |
+| `Ctrl+1` to `Ctrl+9` | a recipe on the shelf |
+| `Ctrl+F`, `Ctrl+W`, `Ctrl+R` | the search, the week, the recipe over the whole page |
+| `Alt+1` to `Alt+7`, `Alt+B`, `Alt+L`, `Alt+D` | a day of the week; its breakfast, lunch or dinner |
 
 In the large view the arrows walk from box to box, and the step stands below in full. Which step belongs to a box is found by its words
 (`belongs` in `recipe_shelf.py`); a box without one, such as Serve, says nothing.
@@ -40,20 +44,24 @@ What the importer made and nobody has saved yet stands there too, as DRAFT, and 
 
 `Ctrl+D` takes the recipe into the week, to the first free day for a meal it is good for. The arrows move it, past the end is the next
 week, `Enter` cooks it then, and `L` only eats what is left of it. `+` and `-` still count, and the plan remembers for how many.
-A click on a day does it too. Soup and a main dish can be one meal: put the second one on the same spot, and it stands beside the first.
+A click on a day does it too, and so does the mouse: drag a recipe from the shelf onto a day.
 
-`Ctrl+W` goes there with empty hands, and the card shows what stands where you are:
+Or the other way round. `Ctrl+W` goes to the week with empty hands, two lines lead to the day and the meal you are at, and `A` asks what to
+put there: the shelf has the keys then, type or walk to a recipe, and `Enter` puts it on that spot. Goulash and beetroot can be one meal;
+they stand side by side. The card shows what stands where you are:
 
 | Key | |
 | --- | --- |
-| `Enter` | that recipe over the whole page |
+| `Enter` | that recipe over the whole page; where nothing stands, it asks as `A` does |
+| `A` | another dish for this meal. `Shift+Enter` on the shelf only eats what is left of it |
+| `M` | moves the meal: arrows, then `Enter`. Or drag it. Its amount, its stars and what you wrote go along |
 | `Tab` | the next dish, when there are more for that meal |
 | `Space` | it is cooked; again, and it is not |
 | `1` to `5` | how good it was, which means it is cooked |
 | `N` | what to remember about it |
 | `Delete` | takes it out. Not what is cooked, and not where you wrote something |
 | `Ctrl+D` | the same recipe on another day |
-| `Ctrl+←`, `Ctrl+→` | another week; this works outside the week as well |
+| `Ctrl+←`, `Ctrl+→` | another week; this works outside the week as well, and while you drag |
 
 After `Space`, `1` to `5` and `N` a line asks how it was. Type what to do better the next time (`↑` and `↓` are the stars), `Enter` keeps it.
 `Esc` says nothing, and it is cooked all the same.
@@ -136,6 +144,7 @@ Settings in `settings.json`: `qookbook.ai` (`claude`, `codex`, `vibe`, `ollama`)
 - `QookbookAmounts.js` counts the amounts, `QookbookMeals.js` the days
 - `QookbookCommands.qml` are the commands; the pane they stand in is Platen's `PlatenPalette.qml`
 - `QookbookWeek.qml` draws the week; `QookbookBody.qml` has its keys
+- `QookbookDrag.qml` tells a click from a drag, `QookbookPlate.qml` is a dish as a round photo; the key caps are `PlacesKeyCap.qml` from Places
 - `tools/qookbook/qookbook` does the work: `recipe_source.py` reads the page, `recipe_ai.py` asks and compares, `recipe_page.py` writes, `recipe_shelf.py` reads, `meals.py` keeps the page `Meals`
 - Platen keeps the draft: a note with `new` is a page that does not exist yet ([platen](../platen/README.md))
 - `tools/qookbook/test_qookbook.py` has made-up pages, no web and no AI

@@ -176,6 +176,23 @@ class Meals(unittest.TestCase):
             with self.assertRaises(source.RecipeError):
                 tool.meals.plan("", *wrong)
 
+    def test_moving_takes_everything_along(self):
+        text = self.PAGE.replace("Cook [[Tea]]\n  SCHEDULED: <2027-01-05 Tue>\n", "Cook [[Tea]], 2× so far\n  SCHEDULED: <2027-01-05 Tue 18:00>\n\t- with lemon\n\t\t- a lot\n")
+        tea = tool.meals.read(text)[1]["key"]
+        moved = tool.meals.move(text, tea, "2026-12-01", "lunch")
+        self.assertEqual(moved, "- Ideas\n\t- soup\n- TODO Cook [[Tea]] for lunch, 2× so far\n  SCHEDULED: <2026-12-01 Tue>\n\t- with lemon\n\t\t- a lot\n"
+                         + self.PAGE[len("- Ideas\n\t- soup\n"):].replace("- TODO Cook [[Tea]]\n  SCHEDULED: <2027-01-05 Tue>\n", ""))
+        # There and back again, only now it says which meal it is.
+        tea = tool.meals.read(moved)[0]["key"]
+        back = tool.meals.move(moved, tea, "2027-01-05", "dinner")
+        self.assertEqual([(one["title"], one["day"]) for one in tool.meals.read(back)], [("Goulash", "2026-12-12"), ("Tea", "2027-01-05")])
+        self.assertTrue(back.endswith("for dinner, 2× so far\n  SCHEDULED: <2027-01-05 Tue>\n\t- with lemon\n\t\t- a lot\n"))
+        with self.assertRaisesRegex(source.RecipeError, "planned for that dinner already"):
+            tool.meals.move(tool.meals.plan(back, "Tea", "2027-01-07", "dinner"), tool.meals.read(back)[1]["key"], "2027-01-07", "dinner")
+        nested = "- This week\n\t- TODO Cook [[Tea]] for lunch\n\t  SCHEDULED: <2027-01-05 Tue>\n\t- x\n"
+        self.assertEqual(tool.meals.move(nested, "Cook [[Tea]] for lunch 2027-01-05", "2027-01-06", "dinner"),
+                         "- This week\n\t- TODO Cook [[Tea]] for dinner\n\t  SCHEDULED: <2027-01-06 Wed>\n\t- x\n")
+
     def test_cooked_and_how_it_was(self):
         tea = tool.meals.read(self.PAGE)[1]["key"]
         text = tool.meals.change(self.PAGE, tea, "cooked")
