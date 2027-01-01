@@ -28,6 +28,7 @@ Type a dish, or what is in the fridge: every word has to be in the recipe, in it
 | `Ctrl+S`, or `:w` | saves a draft: now it is a page in Logseq, and it can be planned |
 | `:`, or `Ctrl+/` | all commands, as in vim: `:plan`, `:week`, `:e`, `:q` |
 | `Ctrl+L` | the shopping list for the week on show |
+| `Ctrl+T` | asks you for a recipe that is written down nowhere |
 | hold `Ctrl` or `Alt` | every place shows the key that leads to it, as in Places |
 | `Ctrl+1` to `Ctrl+9` | a recipe on the shelf |
 | `Ctrl+F`, `Ctrl+W`, `Ctrl+R` | the search, the week, the recipe over the whole page |
@@ -137,6 +138,27 @@ Go on with what you were doing: a notification says when it is ready, and "Show 
 there by itself. `Ctrl+S` makes the page. To change something first, `Ctrl+O` opens the draft in Platen, where `Ctrl+Enter` saves it.
 Before that, nothing is in Logseq, not even the photo, and the draft waits on the shelf and in Platen's list of drafts.
 
+## A recipe from memory
+
+Grandmother never wrote it down, and she was right: nobody could have read it. `Ctrl+T` asks you for it, one question at a time. Say all
+you remember in the first answer, in any order and any language. What it has of the recipe so far stands beside it. Looked for a dish
+you do not have? `Ctrl+T` starts with that name.
+
+| Key | |
+| --- | --- |
+| `Enter` | your answer. With nothing in it: you do not know, and it does not ask again |
+| `Shift+Enter` | a new line |
+| `↑` on an empty line | back to the answer before, to change it |
+| `Ctrl+Enter` | writes the recipe down, as a draft like any other. It says when it has enough, but you may stop earlier |
+| `Ctrl+N` | another recipe; this one waits until that one is done |
+| `Esc`, `Ctrl+T` | later. `Ctrl+T` goes on where you were, also tomorrow |
+| `:forget` in `Ctrl+/` | throws it away |
+
+It never proposes an amount, a time or an ingredient, because you would say yes to it. What you do not know is a `?` in the draft, and the
+draft says what is open: what has no amount, what you named and is not there, and what no step does anything with.
+
+Every talk is a file in `~/Data/qreep/platen/recipes`, and stays there when it is over or thrown away.
+
 ## A recipe page
 
 `pages/<Title>.md` with `type:: recipe`. What you see first is at the top; what is only for searching is under the last heading.
@@ -167,7 +189,7 @@ Then the tool compares, and what does not fit is told in the notification and ea
 - an ingredient without an amount: it is a `?`, never a guess
 - a number that is not on the page: converted, or wrong
 
-The AI gets the text of that page and the tags of your recipe pages, nothing else from your notes, and it has no tools.
+The AI gets the text of that page, or your answers, and the tags of your recipe pages, nothing else from your notes, and it has no tools.
 With `ollama` nothing leaves this machine, but a small model makes a worse cook.
 
 Settings in `settings.json`: `qookbook.ai` (`claude`, `codex`, `vibe`, `ollama`) and `qookbook.model`.
@@ -181,12 +203,13 @@ Settings in `settings.json`: `qookbook.ai` (`claude`, `codex`, `vibe`, `ollama`)
 
 ## Files
 
-- `Qookbook.qml` opens the page, takes the links, one at a time, and sends the notification
+- `Qookbook.qml` opens the page, takes the links and what you told, one at a time, and sends the notification
 - `QookbookPage.qml` is the window, `QookbookBody.qml` everything in it, `QookbookSheet.qml` the large recipe. The last two have no Quickshell: `tests/tst_qookbook.qml`
 - `QookbookAmounts.js` counts the amounts, `QookbookMeals.js` the days
 - `QookbookCommands.qml` are the commands; the pane they stand in is Platen's `PlatenPalette.qml`
 - `QookbookWeek.qml` draws the week; `QookbookBody.qml` has its keys
 - `QookbookShopping.js` adds up and sorts the list, `QookbookList.qml` draws it; `shopping.py` keeps the page `Shopping`, `shopping_paper.py` makes the sheet (Pango and Cairo) and the code (`qrencode`)
+- `QookbookInterview.qml` is the talk you are in, and lives on when the page closes; `QookbookTalk.qml` draws it; `recipe_talk.py` asks the questions
 - `QookbookDrag.qml` tells a click from a drag, `QookbookPlate.qml` is a dish as a round photo; the key caps are `PlacesKeyCap.qml` from Places
 - `tools/qookbook/qookbook` does the work: `recipe_source.py` reads the page, `recipe_ai.py` asks and compares, `recipe_page.py` writes, `recipe_shelf.py` reads, `meals.py` keeps the page `Meals`
 - Platen keeps the draft: a note with `new` is a page that does not exist yet ([platen](../platen/README.md))

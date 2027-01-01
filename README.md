@@ -403,7 +403,7 @@ modules/bloom/             Bloom progress surface
 modules/bymyheart/         learning a text by heart, and reading Markdown
 modules/bymymind/          a Markdown file as a mind map
 modules/bymysoul/          diagrams, written as text
-modules/qookbook/          your recipes on shelves, a week of meals, its shopping list, and new recipes from a link or a pasted text
+modules/qookbook/          your recipes on shelves, a week of meals, its shopping list, and new recipes from a link, a pasted text or your memory
 modules/city/              the city on the wallpaper, and why it looks like that
 modules/clipboard/         clipboard picker
 modules/dashboard/         dashboard engine and surface

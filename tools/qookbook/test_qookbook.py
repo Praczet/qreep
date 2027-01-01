@@ -325,6 +325,58 @@ class Adding(unittest.TestCase):
         with self.assertRaisesRegex(source.RecipeError, "There is a page Potato soup, pasted already"):
             self.add(STORY)
 
+    def talk(self, command, talk):
+        return tool.talk_of(argparse.Namespace(command=command, source=talk, provider="claude", model=""))
+
+    def test_a_recipe_is_told(self):
+        talk = {"id": "1700000000000", "title": "", "turns": [{"question": "Which dish?", "answer": "potato soup, 2 onions, some milk"}], "have": [], "enough": False}
+        question = {"title": "Potato soup", "have": [{"amount": "2", "name": "onions"}, {"amount": "?", "name": "milk"}], "question": "How much\nmilk?", "enough": False}
+        self.asked.side_effect = [question]
+        talk = self.talk("ask", json.dumps(talk))["talk"]
+        self.assertEqual((talk["title"], talk["turns"][1], len(talk["have"])), ("Potato soup", {"question": "How much milk?", "answer": ""}, 2))
+        self.assertIn("2 onions, some milk", self.asked.call_args.args[0])
+        self.assertEqual(tool.shelf_of(None)["talk"], talk)
+
+        # No AI: what you said is there all the same.
+        talk["turns"][1]["answer"] = "I never measure"
+        self.asked.side_effect = tool.BookError("no answer")
+        with self.assertRaisesRegex(tool.BookError, "no answer"):
+            self.talk("ask", json.dumps(talk))
+        self.assertEqual(tool.shelf_of(None)["talk"]["turns"][1]["answer"], "I never measure")
+
+        told = ANSWER | {"original_title": "", "serves": "", "total": "", "hands_on": "", "author": "grandma Ann",
+                         "ingredients": [{"amount": "2", "name": "onions", "note": "", "line": "2 onions"}, {"amount": "300 g", "name": "potatoes", "note": "", "line": "potato soup"}]}
+        self.asked.side_effect = [told]
+        made = self.talk("tell", json.dumps(talk))
+        self.assertTrue(made["created"])
+        self.assertEqual(made["notes"], ["No step says what to do with: onions.", "You named it, but it is not in this list: milk.", "These numbers are not in your answers, so they are converted or wrong: 300, 20."])
+        top = self.draft(made["page"])["new"]["top"]
+        self.assertIn("author:: grandma Ann", top)
+        self.assertNotIn("source::", top)
+        self.assertNotIn("\ntime::", top)
+        self.assertIn("cook from memory", self.asked.call_args.args[0])
+        self.assertNotIn("from a web page", self.asked.call_args.args[0])
+        self.assertIsNone(tool.shelf_of(None)["talk"])
+        self.assertEqual(json.loads((self.base / "data/recipes/talk-1700000000000.json").read_text())["done"], made["page"])
+
+    def test_talks_wait_for_each_other(self):
+        def words(number, answer):
+            return json.dumps({"id": number, "title": "", "turns": [{"question": "?", "answer": answer}], "have": [], "enough": False})
+
+        self.assertEqual(self.talk("hold", words("9", "soup")), {})
+        self.talk("hold", words("10", "cake"))
+        self.talk("hold", words("11", " "))
+        self.assertEqual(tool.shelf_of(None)["talk"]["id"], "10")
+        self.assertEqual(self.talk("forget", words("10", "cake"))["talk"]["id"], "9")
+        self.assertEqual(len(list((self.base / "data/recipes").iterdir())), 3)
+        with self.assertRaisesRegex((tool.BookError, source.RecipeError), "no number"):
+            self.talk("hold", words("../x", "soup"))
+        # Nothing to cook: the talk waits on.
+        self.asked.side_effect = [ANSWER | {"is_recipe": False, "author": ""}]
+        with self.assertRaisesRegex((tool.BookError, source.RecipeError), "not enough for a recipe yet"):
+            self.talk("tell", words("9", "soup"))
+        self.assertEqual(tool.shelf_of(None)["talk"]["id"], "9")
+
     def test_another_recipe_with_the_same_name(self):
         (self.base / "graph/pages/potato soup.md").write_text("- my own\n")
         self.assertEqual(self.add()["page"], "Potato soup, Ann")

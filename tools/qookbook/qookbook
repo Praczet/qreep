@@ -2,7 +2,8 @@
 """Qookbook's recipes.
 
   qookbook add SOURCE    a link to a recipe, the path of a PDF, or the text of a recipe becomes a draft of a Logseq page
-  qookbook shelf         {"recipes": every recipe page, and the drafts, "meals", "shopping"}, see recipe_shelf.py, meals.py and shopping.py
+  qookbook shelf         {"recipes": every recipe page, and the drafts, "meals", "shopping", "talk": the one that waits, or null},
+                         see recipe_shelf.py, meals.py, shopping.py and recipe_talk.py
   qookbook save PAGE     makes the page of a draft, as Ctrl+Enter in Platen does, and answers like shelf
   qookbook plan TITLE --day 2027-01-04 --meal dinner [--amount "2×"] [--left]
   qookbook move KEY --day 2027-01-05 --meal lunch
@@ -13,11 +14,13 @@
                          one thing on it, and what is always at home; these seven answer with {"shopping"}
   qookbook print JSON --printer NAME        the list on paper, see shopping_paper.py: {"said"}; without a name {"printers"}
   qookbook code TEXT     {"code": a QR code as SVG, or ""}
+  qookbook ask TALK      the next question about a recipe you tell, {"talk"}; hold TALK keeps what you typed, forget TALK throws it away
+  qookbook tell TALK     a draft from your answers, like add. TALK is JSON, see recipe_talk.py
 
-Options of add: --provider claude|codex|vibe|ollama, --model NAME.
+Options of add, ask and tell: --provider claude|codex|vibe|ollama, --model NAME.
 
 The draft lies in Platen; nothing is in Logseq before it is saved there. The AI gets the text of that
-recipe and the tags of your recipe pages, nothing else from your notes. Its answer is
+recipe, or your answers, and the tags of your recipe pages, nothing else from your notes. Its answer is
 {"page", "created", "message", "notes": what to look at}; a failure goes to stderr, exit 1.
 """
 import argparse
@@ -38,6 +41,7 @@ import recipe_ai  # noqa: E402
 import recipe_page  # noqa: E402
 import recipe_shelf  # noqa: E402
 import recipe_source  # noqa: E402
+import recipe_talk  # noqa: E402
 import shopping  # noqa: E402
 import shopping_paper  # noqa: E402
 from platen_books import BookError, covers, shelf  # noqa: E402
@@ -63,7 +67,12 @@ def shelf_of(_args):
     notes = platen()
     graph = graph_of(notes)
     recipes = sorted(recipe_shelf.recipes(graph) + recipe_shelf.drafts(notes.all_notes(), graph), key=lambda one: one["title"].lower())
-    return {"recipes": recipes, "meals": meals.read(text_of(page_of(graph, meals.PAGE)), recipes), "shopping": shopping_of(page_of(graph, shopping.PAGE))}
+    return {"recipes": recipes, "meals": meals.read(text_of(page_of(graph, meals.PAGE)), recipes), "shopping": shopping_of(page_of(graph, shopping.PAGE)),
+            "talk": recipe_talk.waiting(talks_of(notes))}
+
+
+def talks_of(notes):
+    return notes.notes_dir().parent / "recipes"
 
 
 def shopping_of(path):
@@ -152,14 +161,49 @@ def add(args):
     if have:
         return {"page": have, "created": False, "message": "This recipe waits as a draft already. Nothing was changed.", "notes": []}
 
+    return draft(notes, graph, recipes, found, args)
+
+
+def keep(notes, talk):
+    path = recipe_talk.file_of(talks_of(notes), talk)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    notes.write_whole(path, json.dumps(talk, ensure_ascii=False, indent=2) + "\n")
+
+
+def talk_of(args):
+    """Keeps it first, so that no answer is lost when the AI does not answer."""
+    notes, talk = platen(), json.loads(args.source)
+    keep(notes, talk)
+    if args.command == "hold":
+        return {}
+    if args.command == "forget":
+        keep(notes, talk | {"done": "thrown away"})
+        return {"talk": recipe_talk.waiting(talks_of(notes))}
+    if args.command == "ask":
+        talk = recipe_talk.next_question(talk, args.provider, args.model)
+        keep(notes, talk)
+        return {"talk": talk}
+    graph = graph_of(notes)
+    made = draft(notes, graph, recipe_page.library(graph), recipe_talk.material(talk), args)
+    keep(notes, talk | {"done": made["page"]})
+    return made
+
+
+def draft(notes, graph, recipes, found, args):
+    """Makes one in Platen from what recipe_source or recipe_talk found."""
     tags = sorted({tag for recipe in recipes for tag in recipe["tags"]} - {"Recipes"})
     with ThreadPoolExecutor(1) as pool:
         picture = pool.submit(covers.download, found["facts"].get("image", ""))
         recipe, look = recipe_ai.write(found, tags, args.provider, args.model)
         picture = picture.result()
+    told = "said" in found
+    if recipe is None and told:
+        raise RecipeError("This is not enough for a recipe yet: it needs what goes in, and what to do with it. All you said is kept; Ctrl+T in Qookbook goes on with it.")
     if recipe is None:
         raise RecipeError(f"{found['host']} does not look like one recipe, so no draft was made.")
 
+    if told:
+        found["facts"]["author"] = recipe_page.value(recipe["author"])
     names = {path.stem.lower() for path in (graph / "pages").glob("*.md")}
 
     def taken(title):
@@ -169,7 +213,7 @@ def add(args):
     title = recipe_page.value(recipe["title"]).strip(" .")
     if taken(title):
         # Another goulash.
-        title = f"{title}, {found['facts'].get('author') or (found['host'] if found['source'] else 'pasted')}"
+        title = f"{title}, {found['facts'].get('author') or (found['host'] if found['source'] else 'my own' if told else 'pasted')}"
     if taken(title):
         raise RecipeError(f"There is a page {title} already, so no draft was made.")
     name = file_name(title)[:-3]
@@ -185,13 +229,13 @@ def add(args):
     return {"page": name, "created": True, "message": "A draft. Check it, then save it with Ctrl+S in Qookbook: before that it is not in Logseq.", "notes": look}
 
 
-COMMANDS = {"add": add, "shelf": shelf_of, "save": save, "print": paper, "code": code} | dict.fromkeys(("list", "tick", "untick", "also", "drop", "home", "buy"), basket)
+COMMANDS = {"add": add, "shelf": shelf_of, "save": save, "print": paper, "code": code} | dict.fromkeys(("ask", "hold", "forget", "tell"), talk_of) | dict.fromkeys(("list", "tick", "untick", "also", "drop", "home", "buy"), basket)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["add", "shelf", "save", "plan", "move", "unplan", "cooked", "uncooked", "rate",
-                                            "list", "tick", "untick", "also", "drop", "home", "buy", "print", "code"])
+                                            "list", "tick", "untick", "also", "drop", "home", "buy", "print", "code", "ask", "hold", "forget", "tell"])
     parser.add_argument("source", nargs="?", default="")
     parser.add_argument("--provider", default="claude")
     parser.add_argument("--model", default="")

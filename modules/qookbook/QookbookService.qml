@@ -2,11 +2,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Your recipe pages, the drafts that wait in Platen, the planned meals and the shopping lists, read and written by tools/qookbook.
+// Your recipe pages, the drafts that wait in Platen, the planned meals, the shopping lists and the recipe you are telling,
+// read and written by tools/qookbook.
 Scope {
     id: rootQookbookService
 
     required property string tool
+    // Who asks, when you tell a recipe.
+    property string ai: "claude"
+    property string model: ""
     property var recipes: []
     property var meals: []
     // See QookbookShopping.js.
@@ -24,6 +28,21 @@ Scope {
     // A new recipe is on its way.
     property bool adding: false
     readonly property bool loading: reader.running
+    readonly property QookbookInterview interview: QookbookInterview {
+        onWanted: (what, talk) => {
+            if (what !== "ask") {
+                rootQookbookService.change([what, "--", JSON.stringify(talk)]);
+                return;
+            }
+            asker.command = [rootQookbookService.tool, "ask", "--provider", rootQookbookService.ai, "--model", rootQookbookService.model, "--", JSON.stringify(talk)];
+            asker.talk = talk.id;
+            asker.running = true;
+        }
+        onAskingChanged: {
+            if (!asking)
+                asker.running = false;
+        }
+    }
 
     function load() {
         if (!reader.running)
@@ -79,6 +98,7 @@ Scope {
                     if (answer[part])
                         rootQookbookService[part] = answer[part];
                 }
+                rootQookbookService.interview.take(answer.talk);
                 rootQookbookService.complaint = "";
             } catch (failure) {
                 rootQookbookService.complaint = failure.message;
@@ -86,6 +106,30 @@ Scope {
                 rootQookbookService.load();
             }
             rootQookbookService.next();
+        })
+    }
+
+    Process {
+        id: asker
+
+        // Whose question it is.
+        property string talk: ""
+
+        stdout: StdioCollector {
+            id: question
+        }
+        stderr: StdioCollector {
+            id: silence
+        }
+
+        onExited: exitCode => Qt.callLater(() => {
+            const interview = rootQookbookService.interview;
+
+            if (running || !interview.talk || interview.talk.id !== talk)
+                return;
+            interview.arrive(exitCode === 0 ? JSON.parse(question.text).talk : null);
+            if (exitCode !== 0)
+                rootQookbookService.complaint = (silence.text.trim() || rootQookbookService.tool + " stopped with exit status " + exitCode + ".") + " Your answer is kept; Enter asks again.";
         })
     }
 
@@ -154,6 +198,9 @@ Scope {
                     rootQookbookService.recipes = shelf.recipes;
                     rootQookbookService.meals = shelf.meals;
                     rootQookbookService.shopping = shelf.shopping;
+                    // While one is written down it still looks as if it waits.
+                    if (!rootQookbookService.adding)
+                        rootQookbookService.interview.take(shelf.talk);
                 }
                 rootQookbookService.error = "";
             } catch (failure) {

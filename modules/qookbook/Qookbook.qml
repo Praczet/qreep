@@ -2,8 +2,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Recipes: the page to look at them, and the way in. A link, a PDF or a pasted text becomes a draft in Platen while you
-// do something else. tools/qookbook/qookbook does the work.
+// Recipes: the page to look at them, and the way in. A link, a PDF, a pasted text or what you told becomes a draft in Platen
+// while you do something else. tools/qookbook/qookbook does the work.
 Scope {
     id: rootQookbook
 
@@ -28,7 +28,7 @@ Scope {
     readonly property string tool: Quickshell.shellDir + "/tools/qookbook/qookbook"
     readonly property string ai: theme.config.choice("qookbook.ai", "claude", ["claude", "codex", "vibe", "ollama"])
     readonly property string model: String(theme.config.get("qookbook.model", ""))
-    // One recipe at a time; the others wait here.
+    // One recipe at a time; the others wait here, as { words for the tool, source: what you gave it }.
     property var waiting: []
 
     readonly property IpcHandler ipc: IpcHandler {
@@ -70,7 +70,9 @@ Scope {
         id: recipeService
 
         tool: rootQookbook.tool
-        adding: reader.running
+        ai: rootQookbook.ai
+        model: rootQookbook.model
+        adding: reader.running || rootQookbook.waiting.length > 0
     }
 
     LazyLoader {
@@ -104,6 +106,10 @@ Scope {
 
         function onAddRequested(source) {
             Qt.callLater(rootQookbook.add, source);
+        }
+
+        function onTellRequested(talk) {
+            Qt.callLater(rootQookbook.read, ["tell", JSON.stringify(talk)], "");
         }
 
         function onOpenRequested(recipe, option) {
@@ -190,11 +196,16 @@ Scope {
 
         if (wanted.length === 0)
             return "There is nothing to read. Give a link to a recipe, the path of a PDF, or its text.";
-        waiting = waiting.concat([wanted]);
+        return read(["add", wanted], wanted);
+    }
+
+    // `what` is the command of the tool and what it reads.
+    function read(what, source): string {
         const message = reader.running ? "The recipe waits for the one before it." : "Reading the recipe. This takes about 15 seconds.";
 
         if (osd)
             osd.showMessage(message, 2600, "top", "Qookbook", "accessories-text-editor-symbolic");
+        waiting = waiting.concat([{ words: [what[0], "--provider", ai, "--model", model, "--", what[1]], source: source }]);
         next();
         return message + " A notification says when the draft is ready.";
     }
@@ -202,10 +213,12 @@ Scope {
     function next() {
         if (reader.running || waiting.length === 0)
             return;
-        reader.source = waiting[0];
-        waiting = waiting.slice(1);
-        reader.command = [tool, "add", "--provider", ai, "--model", model, "--", reader.source];
+        const one = waiting[0];
+
+        reader.source = one.source;
+        reader.command = [tool].concat(one.words);
         reader.running = true;
+        waiting = waiting.slice(1);
     }
 
     function finish(source, exitCode, output, complaint) {
@@ -223,7 +236,7 @@ Scope {
         if (answer)
             notice.createObject(rootQookbook, { page: (answer.created ? "draft " : "") + answer.page }).say(answer.page, [answer.message].concat(answer.notes).join("\n"));
         else
-            notice.createObject(rootQookbook).say("No recipe", (complaint.trim() || tool + " stopped with exit status " + exitCode + " and no explanation.") + "\n" + (source.length > 200 ? source.slice(0, 80) + "…" : source));
+            notice.createObject(rootQookbook).say("No recipe", (complaint.trim() || tool + " stopped with exit status " + exitCode + " and no explanation.") + (source ? "\n" + (source.length > 200 ? source.slice(0, 80) + "…" : source) : ""));
         next();
     }
 

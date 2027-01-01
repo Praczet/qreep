@@ -74,9 +74,14 @@ Item {
     property point dragAt
     property var dropAt: null
     readonly property var guide: dragged ? dropAt : walking || choosing ? { day: dayAt, meal: mealAt } : null
-    // The shopping list stands where the recipe does. It is for the days from today, or the first of the
+    // What stands where the recipe does: "", "list" or "talk".
+    property string aside: ""
+    // A recipe you tell from memory, see QookbookInterview.qml.
+    readonly property bool talking: aside === "talk"
+    readonly property QtObject interview: service.interview
+    // The shopping list. It is for the days from today, or the first of the
     // week, to lastDay, which counts from 0 as dayAt does.
-    property bool listing: false
+    readonly property bool listing: aside === "list"
     property int lastDay: 6
     property int rowAt: 0
     // You are typing something that no recipe needs.
@@ -120,6 +125,8 @@ Item {
     signal closeRequested
     // The link of a recipe, the path of a file, or the recipe itself.
     signal addRequested(string source)
+    // A draft from your answers.
+    signal tellRequested(var talk)
     // Its page with one of KIP's openers, or with Platen.
     signal openRequested(var recipe, var option)
 
@@ -142,14 +149,14 @@ Item {
     onSelectedPageChanged: factor = 1
     onWalkingChanged: {
         if (walking)
-            listing = false;
+            aside = "";
         home();
     }
-    onListingChanged: {
+    onAsideChanged: {
         rowAt = 0;
         adding = false;
         printerAt = -1;
-        if (listing)
+        if (aside === "list")
             service.findPrinters();
         home();
     }
@@ -214,7 +221,7 @@ Item {
         large = false;
         walking = false;
         choosing = false;
-        listing = false;
+        aside = "";
         hand = null;
         moving = null;
         dragged = null;
@@ -274,7 +281,11 @@ Item {
 
     // The keyboard goes to the search, or to the week.
     function home() {
-        (walking || listing ? hands : input).forceActiveFocus();
+        // `listing` and `talking` are behind while this comes from a change of `aside`.
+        if (aside === "talk")
+            told.takeFocus();
+        else
+            (walking || aside ? hands : input).forceActiveFocus();
     }
 
     // For the place you are at, something from the shelf.
@@ -283,7 +294,7 @@ Item {
         hand = null;
         moving = null;
         walking = false;
-        listing = false;
+        aside = "";
         input.text = "";
         choosing = true;
     }
@@ -455,7 +466,43 @@ Item {
         while (walking)
             leave();
         choosing = false;
-        listing = true;
+        aside = "list";
+    }
+
+    // What you were looking for and do not have is the first thing you say.
+    function toTalk() {
+        if (!interview.talk) {
+            interview.begin(isSource ? "" : input.text.trim());
+            if (!isSource)
+                input.text = "";
+        }
+        large = false;
+        while (walking)
+            leave();
+        choosing = false;
+        aside = "talk";
+    }
+
+    function newTalk() {
+        if (interview.talk && !interview.hasAnswer)
+            return;
+        interview.begin("");
+        toTalk();
+    }
+
+    function forgetTalk() {
+        interview.forget();
+        aside = "";
+    }
+
+    function finishTalk() {
+        if (!interview.hasAnswer) {
+            service.complaint = "You have told nothing yet, so there is nothing to write down. Type the name of the dish and what goes in, then Ctrl+Enter.";
+            return;
+        }
+        tellRequested(interview.leave());
+        aside = "";
+        isIdle = true;
     }
 
     function saveList() {
@@ -693,7 +740,7 @@ Item {
                 id: shelves
 
                 cap: "^F"
-                isHere: !rootQookbookBody.walking && !rootQookbookBody.listing
+                isHere: !rootQookbookBody.walking && !rootQookbookBody.aside
                 height: rootQookbookBody.cardsHeight - rootQookbookBody.st.weekHeight - 16
 
                 Rectangle {
@@ -887,8 +934,8 @@ Item {
                         : rootQookbookBody.results.length > 0 ? ""
                         : rootQookbookBody.isSource ? "Enter makes a draft of " + (rootQookbookBody.isText ? "the recipe in this text" : "this recipe") + ". Nothing is in Logseq before you save it."
                         : rootQookbookBody.service.loading && rootQookbookBody.service.recipes.length === 0 ? "Fetching the recipes…"
-                        : rootQookbookBody.service.recipes.length === 0 ? "No recipes yet. Paste one and press Enter: its link, the path of a PDF, or all of its text."
-                        : rootQookbookBody.typed.length > 0 ? "No recipe has all of that. For a new one paste its link, the path of a PDF or its text, and press Enter."
+                        : rootQookbookBody.service.recipes.length === 0 ? "No recipes yet. Paste one and press Enter: its link, the path of a PDF, or all of its text. Or Ctrl+T: tell one from memory."
+                        : rootQookbookBody.typed.length > 0 ? "No recipe has all of that. For a new one paste its link, the path of a PDF or its text, and press Enter. Is it only in your head? Ctrl+T asks you for it."
                         : "No recipes here. Tab shows the others."
                 }
             }
@@ -919,11 +966,11 @@ Item {
                     leaving: rootQookbookBody.dragged ? rootQookbookBody.dragged.key : rootQookbookBody.moving ? rootQookbookBody.moving.key : ""
                     showKeys: rootQookbookBody.showsKeys && rootQookbookBody.held === Qt.Key_Alt
                     about: rootQookbookBody.about
-                    complaint: rootQookbookBody.listing ? "" : rootQookbookBody.service.complaint
+                    complaint: rootQookbookBody.aside ? "" : rootQookbookBody.service.complaint
                     onPicked: (day, meal, dish) => rootQookbookBody.pick(day, meal, dish)
                     onListRequested: {
                         if (rootQookbookBody.listing)
-                            rootQookbookBody.listing = false;
+                            rootQookbookBody.aside = "";
                         else
                             rootQookbookBody.toList();
                     }
@@ -940,10 +987,20 @@ Item {
 
                 slot: 2
                 cap: "^R"
-                isHere: rootQookbookBody.listing
+                isHere: rootQookbookBody.aside !== ""
                 x: rootQookbookBody.half + 28
 
                 PlacesKeyCap {
+                    x: listCap.x - width - 8
+                    y: -height / 2
+                    z: 2
+                    pt: rootQookbookBody.st.keyCap
+                    shown: listCap.shown
+                    text: "^T  " + (rootQookbookBody.talking ? "back to the recipe" : rootQookbookBody.interview.title ? "go on with " + rootQookbookBody.interview.title : "tell a recipe")
+                }
+                PlacesKeyCap {
+                    id: listCap
+
                     x: parent.width - width - 28
                     y: -height / 2
                     z: 2
@@ -980,6 +1037,21 @@ Item {
                     }
                 }
 
+                QookbookTalk {
+                    id: told
+
+                    objectName: "talk"
+                    anchors.fill: parent
+                    anchors.margins: 30
+                    visible: rootQookbookBody.talking
+                    st: rootQookbookBody.st
+                    interview: rootQookbookBody.interview
+                    ai: rootQookbookBody.service.ai
+                    complaint: rootQookbookBody.service.complaint
+                    showKeys: rootQookbookBody.showsKeys && rootQookbookBody.held === Qt.Key_Control
+                    onKeyed: event => rootQookbookBody.press(event)
+                }
+
                 Item {
                     id: inner
 
@@ -987,7 +1059,7 @@ Item {
 
                     anchors.fill: parent
                     anchors.margins: 30
-                    visible: recipe !== null && !rootQookbookBody.listing
+                    visible: recipe !== null && !rootQookbookBody.aside
                     clip: true
 
                     QookbookPhoto {
@@ -1197,12 +1269,13 @@ Item {
                     : rootQookbookBody.adding ? "Enter: put it on the list, and then the next one  ·  Esc: that was all"
                     : rootQookbookBody.printerAt >= 0 ? "Enter: print it  ·  ← →: another printer  ·  Esc: do not print"
                     : rootQookbookBody.listing ? (rootQookbookBody.row && rootQookbookBody.row.home ? "Space: I need it this time  ·  H: not always at home" : rootQookbookBody.row && rootQookbookBody.row.own ? "Space: I have it  ·  Delete: take it off" : "Space: I have it  ·  H: always at home") + "  ·  A: something else  ·  ← →: for fewer or more days  ·  Ctrl+S: into Logseq  ·  Ctrl+C: copy  ·  Ctrl+P: print  ·  Esc"
+                    : rootQookbookBody.talking ? "Enter: answer" + (rootQookbookBody.interview.talk && rootQookbookBody.interview.talk.turns.length > 1 ? ", with nothing: I do not know  ·  ↑: change the answer before" : "") + "  ·  Shift+Enter: new line  ·  Ctrl+Enter: write the recipe down  ·  Ctrl+N: another recipe  ·  Esc: later"
                     : rootQookbookBody.moving ? "Enter: move it here  ·  arrows: which day and meal  ·  Ctrl+← →: another week  ·  Esc: it stays where it was"
                     : rootQookbookBody.hand ? "Enter: cook it then  ·  L: eat what is left of it then  ·  arrows: which day and meal  ·  Ctrl+← →: another week  ·  + −: for more or fewer  ·  Esc"
                     : rootQookbookBody.choosing ? "Enter: put it there  ·  Shift+Enter: eat what is left of it then  ·  type, or arrows: which recipe  ·  + −: for more or fewer  ·  Esc: back to the week"
                     : rootQookbookBody.walking && !rootQookbookBody.meal ? "Enter: choose a recipe for this meal  ·  arrows: which day and meal  ·  Ctrl+← →: another week  ·  hold Ctrl or Alt to see the keys  ·  Esc"
                     : rootQookbookBody.walking ? "Enter: large  ·  A: another dish for this meal  ·  M: move it  ·  Space: cooked, or not  ·  1 to 5, N: how it was  ·  Delete: take it out  ·  hold Ctrl or Alt to see the keys  ·  Esc"
-                    : "Enter: large, with a diagram  ·  " + (rootQookbookBody.current && rootQookbookBody.current.draft ? "Ctrl+S: save it in Logseq" : "Ctrl+D, or drag it: on which day") + "  ·  Ctrl+L: shopping list  ·  Tab: which recipes  ·  hold Ctrl or Alt to see the keys  ·  :  all commands  ·  Esc")
+                    : "Enter: large, with a diagram  ·  " + (rootQookbookBody.current && rootQookbookBody.current.draft ? "Ctrl+S: save it in Logseq" : "Ctrl+D, or drag it: on which day") + "  ·  Ctrl+L: shopping list  ·  Ctrl+T: " + (rootQookbookBody.interview.title ? "go on with " + rootQookbookBody.interview.title : "tell a recipe") + "  ·  Tab: which recipes  ·  hold Ctrl or Alt to see the keys  ·  :  all commands  ·  Esc")
             }
         }
 
@@ -1243,10 +1316,17 @@ Item {
             jump(event);
         else if (isCtrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9)
             reach(event.key - Qt.Key_1);
+        else if (isCtrl && event.key === Qt.Key_T) {
+            if (talking)
+                aside = "";
+            else
+                toTalk();
+        } else if (talking && !(isCtrl && [Qt.Key_F, Qt.Key_R, Qt.Key_W, Qt.Key_L, Qt.Key_Slash].includes(event.key)))
+            pressInTalk(event, isCtrl, isEnter);
         else if (isCtrl && event.key === Qt.Key_F)
             search();
         else if (isCtrl && event.key === Qt.Key_R) {
-            listing = false;
+            aside = "";
             large = !large && current !== null;
         }
         else if (event.key === Qt.Key_O && isCtrl)
@@ -1258,7 +1338,7 @@ Item {
             palette.open();
         else if (event.key === Qt.Key_L && isCtrl) {
             if (listing)
-                listing = false;
+                aside = "";
             else
                 toList();
         } else if (event.key === Qt.Key_P && isCtrl)
@@ -1329,7 +1409,7 @@ Item {
         if (place >= results.length)
             return;
         large = false;
-        listing = false;
+        aside = "";
         // Twice when a meal was on its way to another day.
         while (walking)
             leave();
@@ -1337,9 +1417,30 @@ Item {
     }
 
     function search() {
-        listing = false;
+        aside = "";
         reach(selected);
         input.selectAll();
+    }
+
+    // Everything else is for the line you type in.
+    function pressInTalk(event, isCtrl, isEnter) {
+        if (event.key === Qt.Key_Escape)
+            aside = "";
+        else if (isEnter && isCtrl)
+            finishTalk();
+        else if (isEnter && !(event.modifiers & Qt.ShiftModifier)) {
+            if (interview.hasAnswer)
+                interview.answer();
+            else
+                service.complaint = "Type the name of the dish, or all you remember, then press Enter.";
+        } else if (isCtrl && event.key === Qt.Key_N)
+            newTalk();
+        else if (isCtrl && event.key === Qt.Key_S)
+            service.complaint = "What you said is kept already. Ctrl+Enter writes the recipe down, and then Ctrl+S saves that in Logseq.";
+        else if (event.key === Qt.Key_Up && interview.typed.length === 0)
+            interview.back();
+        else if (event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab)
+            event.accepted = false;
     }
 
     // Neither from the shopping list.
@@ -1355,7 +1456,7 @@ Item {
             else if (event.key === Qt.Key_Escape)
                 printerAt = -1;
         } else if (event.key === Qt.Key_Escape)
-            listing = false;
+            aside = "";
         else if (isCtrl && event.key === Qt.Key_C)
             copyList();
         else if (isCtrl)

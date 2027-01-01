@@ -109,6 +109,11 @@ TestCase {
         property string encoded: ""
         property string said: ""
         property string copied: ""
+        property string ai: "claude"
+        property var wanted: []
+        readonly property QookbookInterview interview: QookbookInterview {
+            onWanted: (what, talk) => kitchen.wanted = kitchen.wanted.concat([[what, talk.id].concat(talk.turns.map(turn => turn.answer))])
+        }
 
         function copy(text) {
             copied = text;
@@ -159,6 +164,9 @@ TestCase {
         kitchen.complaint = "";
         kitchen.said = "";
         kitchen.copied = "";
+        if (kitchen.interview.talk)
+            kitchen.interview.leave();
+        kitchen.wanted = [];
         kitchen.shopping = { home: ["salt"], lists: {}, path: "/notes/pages/Shopping.md" };
         desktop.config.kept = {};
         kitchen.recipes = [
@@ -886,6 +894,124 @@ TestCase {
         verify(shelf.large && !shelf.listing);
         keyClick("l", Qt.ControlModifier);
         verify(!shelf.large && shelf.listing);
+    }
+
+    // The next question, as the tool sends it.
+    function question(text, more) {
+        const was = kitchen.interview.now();
+
+        kitchen.interview.arrive(Object.assign({}, was, { title: "Waffles", have: [{ amount: "2", name: "eggs" }, { amount: "?", name: "milk" }], turns: was.turns.concat([{ question: text, answer: "" }]) }, more));
+    }
+
+    function test_tell_a_recipe() {
+        const shelf = page();
+        const talk = findChild(shelf, "talk");
+        const line = findChild(shelf, "answer");
+
+        // What you looked for and do not have is the first thing you said.
+        shelf.open("waffles", "");
+        keyClick("t", Qt.ControlModifier);
+        verify(shelf.talking && talk.visible && line.activeFocus);
+        compare([line.text, shelf.query], ["waffles", ""]);
+        verify(findChild(talk, "state").text.includes("Your answers go to claude."));
+        keyClick(":");
+        keyClick("+");
+        keyClick(Qt.Key_Return, Qt.ShiftModifier);
+        keyClick("2");
+        compare(line.text, "waffles:+\n2");
+        verify(!findChild(shelf, "palette").shown);
+        keyClick(Qt.Key_Return);
+        compare(kitchen.wanted.length, 1);
+        compare([kitchen.wanted[0][0], kitchen.wanted[0][2]], ["ask", "waffles:+\n2"]);
+
+        // One question at a time, and no typing before it is there.
+        verify(kitchen.interview.asking && findChild(talk, "thinking").visible);
+        keyClick("x");
+        keyClick(Qt.Key_Return);
+        compare([kitchen.wanted.length, line.text], [1, "waffles:+\n2"]);
+        question("How much milk?");
+        compare([line.text, findChild(talk, "question").text, kitchen.interview.title], ["", "How much milk?", "Waffles"]);
+
+        // Nothing is an answer as well. Without the AI it stays as it was.
+        keyClick(Qt.Key_Return);
+        compare(kitchen.wanted[1].slice(2), ["waffles:+\n2", ""]);
+        kitchen.interview.arrive(null);
+        compare(findChild(talk, "question").text, "How much milk?");
+        verify(!kitchen.interview.asking);
+
+        keyClick(Qt.Key_Up);
+        compare([line.text, kitchen.interview.talk.turns.length], ["waffles:+\n2", 1]);
+        keyClick(Qt.Key_Return);
+        question("How hot?", { enough: true });
+        verify(findChild(talk, "state").text.startsWith("This is enough"));
+
+        // Later, from where you were.
+        keyClick("h");
+        keyClick(Qt.Key_Escape);
+        verify(!shelf.talking && !talk.visible);
+        keyClick("t", Qt.ControlModifier);
+        compare(line.text, "h");
+        spy.target = shelf;
+        spy.signalName = "tellRequested";
+        spy.clear();
+        keyClick(Qt.Key_Return, Qt.ControlModifier);
+        compare(spy.count, 1);
+        compare(spy.signalArguments[0][0].turns.map(turn => turn.answer), ["waffles:+\n2", "h"]);
+        verify(!shelf.talking && shelf.isIdle && kitchen.interview.talk === null);
+    }
+
+    function test_a_talk_waits() {
+        const shelf = page();
+        const talk = findChild(shelf, "talk");
+        const line = findChild(shelf, "answer");
+        const interview = kitchen.interview;
+
+        keyClick("t", Qt.ControlModifier);
+        keyClick(Qt.Key_Return);
+        verify(findChild(talk, "state").text.startsWith("Type the name of the dish"));
+        keyClick(Qt.Key_Return, Qt.ControlModifier);
+        verify(shelf.talking && findChild(talk, "state").text.startsWith("You have told nothing yet"));
+        keyClick(Qt.Key_Up);
+        keyClick("n", Qt.ControlModifier);
+        compare(kitchen.wanted, []);
+
+        // Kept when you pause, and before another one begins.
+        keyClick("a");
+        tryCompare(kitchen, "wanted", [["hold", interview.talk.id, "a"]], 2000);
+        keyClick("b");
+        const old = interview.talk.id;
+
+        wait(2);
+        keyClick("n", Qt.ControlModifier);
+        compare(kitchen.wanted[1], ["hold", old, "ab"]);
+        verify(interview.talk.id !== old && line.text === "" && shelf.talking);
+
+        // The question for the old one comes too late.
+        interview.arrive({ id: old, title: "Old", turns: [{ question: "?", answer: "" }], have: [], enough: false });
+        compare(interview.title, "");
+
+        keyClick("c");
+        shelf.forgetTalk();
+        compare(kitchen.wanted[2].slice(0, 1).concat(kitchen.wanted[2].slice(2)), ["forget", "c"]);
+        verify(!shelf.talking && interview.talk === null);
+
+        // One from the disk, and what is here is newer.
+        interview.take({ id: "1", title: "Soup", turns: [{ question: "?", answer: "leeks" }], have: [], enough: false });
+        interview.take({ id: "2", title: "Cake", turns: [{ question: "?", answer: "" }], have: [], enough: false });
+        keyClick("t", Qt.ControlModifier);
+        compare([interview.title, line.text], ["Soup", "leeks"]);
+        // The other places, from here.
+        keyClick("l", Qt.ControlModifier);
+        verify(shelf.listing && !shelf.talking);
+        keyClick("t", Qt.ControlModifier);
+        keyClick("w", Qt.ControlModifier);
+        verify(shelf.walking && !shelf.talking);
+        keyClick("t", Qt.ControlModifier);
+        verify(!shelf.walking && shelf.talking && line.activeFocus);
+        keyClick("/", Qt.ControlModifier);
+        verify(findChild(shelf, "palette").shown);
+        keyClick(Qt.Key_Escape);
+        verify(line.activeFocus);
     }
 
     function test_how_was_it() {
