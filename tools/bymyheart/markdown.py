@@ -2,15 +2,21 @@
 
 A passage is what fits in front of you at once, about a dozen rows. It is made of steps, as
 in a learned text, and a step can also say:
-  kind    "heading", "item" or "code" (one line of code or of a table, kept as it is)
+  kind    "heading", "item", "code" (one line, kept as it is) or "table" (one row)
   level   of a heading, or how deep a list item sits
   start   it begins a new block
   styles  one mark for each word: b(old), i(talic), c(ode), l(ink) or nothing
   silent  nothing the lector should read
   pictures  the ones that stand after this block, see tools/common/pictures.py
   html    the line in quiet colours, when the code block names its language
+  cells   of a table row: small HTML, escaped, with <b> <i> <c> code and <l> link
+  columns of the whole table, on every row: [{"letters", "word", "align"}], the longest cell, the
+          longest word, and "", "right" or "center"
+  head    the row that names the columns
 """
 
+import html
+import itertools
 import json
 import re
 import shutil
@@ -27,6 +33,7 @@ ROWS = 12
 CODE_ROWS = 18
 CODE_ROW = 0.6
 CODE_LEAST = 4
+TABLE_LETTERS = 90
 ROW_LETTERS = 88
 CODE_LETTERS = 108
 DOTS = 24
@@ -68,8 +75,8 @@ def pandoc(options, source):
 
 
 def collect(nodes, blocks, tree, depth):
-    """The tree flattened to {"kind", "level", "words"} and {"kind": "code", "lines"}, both
-    with their "pictures"."""
+    """The tree flattened to {"kind", "level", "words"}, {"kind": "code", "lines"} and {"kind":
+    "table", "rows", "columns"}, all with their "pictures"."""
     for node in nodes:
         kind, body = node["t"], node.get("c")
         if kind in ("Para", "Plain"):
@@ -93,7 +100,7 @@ def collect(nodes, blocks, tree, depth):
         elif kind in ("Div", "Figure"):
             collect(body[-1], blocks, tree, depth)
         elif kind == "Table":
-            code(blocks, pandoc(["-f", "json", "-t", "plain", f"--columns={CODE_LETTERS}"], json.dumps({key: tree[key] for key in ("pandoc-api-version", "meta")} | {"blocks": [node]})))
+            table(blocks, body)
 
 
 def prose(blocks, kind, level, inlines, folder):
@@ -111,6 +118,59 @@ def prose(blocks, kind, level, inlines, folder):
 
 def code(blocks, text, language=""):
     blocks.append({"kind": "code", "level": 0, "code": (language, text.expandtabs(4).strip("\n")), "pictures": []})
+
+
+def table(blocks, body):
+    """A row is its cells; the page finds out how wide the columns are."""
+    rows = []
+    for head, part in [(True, body[3][1])] + [(False, lines) for group in body[4] for lines in group[2:]] + [(False, body[5][1])]:
+        for row in part:
+            cells = [[word for block in cell[4] if block["t"] in ("Para", "Plain") for word in words(block["c"])] for cell in row[1]]
+            if any(cells):
+                rows.append((head, cells))
+    if not rows:
+        return
+    aligns = {"AlignRight": "right", "AlignCenter": "center"}
+    columns = []
+    for at, (align, _) in enumerate(body[2]):
+        column = [cells[at] for _, cells in rows if at < len(cells)]
+        columns.append({"letters": max((len(plain(cell)) for cell in column), default=0),
+                        "word": max((len(word) for cell in column for word, _ in cell), default=0),
+                        "align": aligns.get(align["t"], "")})
+    blocks.append({"kind": "table", "level": 0, "rows": rows, "columns": columns, "pictures": []})
+
+
+def plain(cell):
+    return " ".join(word for word, _ in cell)
+
+
+def small(cell):
+    runs = [(style, html.escape(" ".join(word for word, _ in run))) for style, run in itertools.groupby(cell, key=lambda one: one[1])]
+    return " ".join(f"<{style}>{said}</{style}>" if style else said for style, said in runs)
+
+
+def solid(block):
+    """[(step, how many rows it takes)] for what stays as it is: code, and a table."""
+    found = []
+    if block["kind"] == "code":
+        for line, coloured in block["lines"]:
+            step = {"text": line, "kind": "code"}
+            if re.search("<[kqnr]>", coloured):
+                step["html"] = coloured
+            found.append((step, CODE_ROW))
+    else:
+        for head, cells in block["rows"]:
+            said = [plain(cell) for cell in cells]
+            # The same words as on bymymind's map, so `m` finds the row again.
+            step = {"text": said[0] + "  " + " · ".join(said[1:]), "kind": "table", "cells": [small(cell) for cell in cells], "columns": block["columns"]}
+            if head:
+                step["head"] = True
+            found.append((step, 0.3 + 0.7 * max(1, -(-len(step["text"]) // TABLE_LETTERS))))
+    for number, (step, _) in enumerate(found):
+        step |= {"start": number == 0, "silent": True}
+    if block["pictures"]:
+        found[0][0]["pictures"] = block["pictures"]
+    return found
 
 
 def words(inlines):
@@ -176,18 +236,14 @@ def cut(blocks, sentences):
         rows += cost
 
     for block in blocks:
-        if block["kind"] == "code":
-            size = len(block["lines"]) * CODE_ROW
+        if block["kind"] in ("code", "table"):
+            parts = solid(block)
+            size = sum(cost for _, cost in parts)
             if rows + size > ROWS + 2 and size + 2 <= CODE_ROWS:
                 close()
             whole = rows + size <= CODE_ROWS
-            for number, (line, coloured) in enumerate(block["lines"]):
-                step = {"text": line, "kind": "code", "start": number == 0, "silent": True}
-                if re.search("<[kqnr]>", coloured):
-                    step["html"] = coloured
-                if number == 0 and block["pictures"]:
-                    step["pictures"] = block["pictures"]
-                put(step, CODE_ROW, whole and number > 0 or number > len(block["lines"]) - CODE_LEAST)
+            for number, (step, cost) in enumerate(parts):
+                put(step, cost, whole and number > 0 or number > len(parts) - CODE_LEAST)
             continue
         if block["kind"] == "heading" and (block["level"] <= 2 or rows > ROWS / 2):
             if any(step.get("kind") != "heading" for step in steps):

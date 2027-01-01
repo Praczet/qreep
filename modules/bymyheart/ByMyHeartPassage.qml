@@ -61,7 +61,7 @@ Item {
         const open = (colour, more) => "<span style=\"color:" + Qt.color(colour).toString() + more + "\">";
 
         // The tool escapes everything the file says, so these tags are only its own.
-        return html.replace(/<k>/g, open(st.keywordColor, "")).replace(/<[qn]>/g, open(st.valueColor, "")).replace(/<r>/g, open(st.commentColor, ";font-style:italic")).replace(/<\/[kqnr]>/g, "</span>");
+        return html.replace(/<k>/g, open(st.keywordColor, "")).replace(/<[qn]>/g, open(st.valueColor, "")).replace(/<r>/g, open(st.commentColor, ";font-style:italic")).replace(/<\/[kqnrcl]>/g, "</span>").replace(/<c>/g, "<span style=\"font-family:'" + st.codeFamily + "';font-size:" + Math.round(st.tablePixelSize * 0.86) + "px;color:" + Qt.color(st.codeColor).toString() + "\">").replace(/<l>/g, "<span style=\"text-decoration:underline\">");
     }
 
     // Where a height of the flat passage is on the drum.
@@ -107,7 +107,7 @@ Item {
                 })).filter(one => one.word !== null);
     }
 
-    // One pane per code block. The lines bend one by one; the pane follows its two ends.
+    // One pane per code block or table. The lines bend one by one; the pane follows its two ends.
     Repeater {
         model: rootByMyHeartPassage.panes
 
@@ -208,8 +208,9 @@ Item {
                 required property var modelData
                 readonly property int index: modelData.number
                 readonly property var word: modelData.word
-                readonly property real textWidth: whole.implicitWidth
+                readonly property real textWidth: isTable ? row.width : whole.implicitWidth
                 readonly property bool isCode: word.kind === "code"
+                readonly property bool isTable: word.kind === "table"
                 readonly property bool isHeading: word.kind === "heading"
                 readonly property int size: isCode ? rootByMyHeartPassage.st.codePixelSize : isHeading ? rootByMyHeartPassage.st.headingPixelSizes[Math.min(2, word.level - 1)] : word.style === "c" ? Math.round(rootByMyHeartPassage.pixelSize * 0.84) : rootByMyHeartPassage.pixelSize
 
@@ -238,9 +239,9 @@ Item {
                 Item {
                     id: place
 
-                    width: cell.word.indent ? cell.word.indent : cell.index < 0 || cell.isCode ? flow.width : whole.implicitWidth + (space.advanceWidth - noSpace.advanceWidth)
+                    width: cell.word.indent ? cell.word.indent : cell.index < 0 || cell.isCode || cell.isTable ? flow.width : whole.implicitWidth + (space.advanceWidth - noSpace.advanceWidth)
                     // One pixel: a Flow skips an item without a height.
-                    height: cell.index < 0 ? cell.word.gap || 1 : Math.round(cell.isCode ? cell.size * 1.45 : (cell.isHeading ? cell.size : rootByMyHeartPassage.pixelSize) * rootByMyHeartPassage.st.lineHeight)
+                    height: cell.index < 0 ? cell.word.gap || 1 : cell.isTable ? Math.max(1, row.height) : Math.round(cell.isCode ? cell.size * 1.45 : (cell.isHeading ? cell.size : rootByMyHeartPassage.pixelSize) * rootByMyHeartPassage.st.lineHeight)
                     opacity: rootByMyHeartPassage.spokenStep < 0 || rootByMyHeartPassage.spokenStep === cell.word.step ? 1 : 0.32
 
                     Behavior on opacity {
@@ -256,7 +257,7 @@ Item {
 
                         x: cell.isCode ? rootByMyHeartPassage.st.panePaddingX : 0
                         anchors.verticalCenter: parent.verticalCenter
-                        text: colours ? rootByMyHeartPassage.coloured(cell.word.html) : cell.word.text
+                        text: colours ? rootByMyHeartPassage.coloured(cell.word.html) : cell.isTable ? "" : cell.word.text
                         textFormat: colours ? Text.RichText : Text.PlainText
                         color: cell.peeked ? rootByMyHeartPassage.st.peekColor : rootByMyHeartPassage.front && wordMouse.containsMouse && cell.look === "full" && cell.word.spoken ? rootByMyHeartPassage.st.accentColor : cell.isCode || cell.word.style === "c" ? rootByMyHeartPassage.st.codeColor : rootByMyHeartPassage.st.textColor
                         font.family: cell.isCode || cell.word.style === "c" ? rootByMyHeartPassage.st.codeFamily : Qt.application.font.family
@@ -278,6 +279,66 @@ Item {
                                     duration: cell.look === "full" ? 180 : rootByMyHeartPassage.st.dissolveDuration
                                     easing.type: Easing.OutCubic
                                 }
+                            }
+                        }
+                    }
+
+                    // One row of a table. Its cells wrap; the columns are the same in every row.
+                    Loader {
+                        id: row
+
+                        active: cell.isTable
+                        x: rootByMyHeartPassage.st.panePaddingX || 0
+
+                        sourceComponent: Item {
+                            readonly property int gap: rootByMyHeartPassage.st.columnGap
+                            readonly property var widths: rootByMyHeartPassage.cues.widths(cell.word.columns, flow.width - rootByMyHeartPassage.st.panePaddingX * 2 - gap * (cell.word.columns.length - 1), letter.advanceWidth / 10)
+
+                            width: widths.reduce((all, one) => all + one + gap, -gap)
+                            height: line.height + (cell.word.head ? 18 : 12)
+
+                            TextMetrics {
+                                id: letter
+
+                                text: "nnnnnnnnnn"
+                                font.pixelSize: rootByMyHeartPassage.st.tablePixelSize
+                                font.weight: Font.Light
+                            }
+
+                            Row {
+                                id: line
+
+                                y: 6
+                                spacing: parent.gap
+
+                                Repeater {
+                                    model: cell.word.cells
+
+                                    Text {
+                                        required property string modelData
+                                        required property int index
+                                        readonly property string align: cell.word.columns[index]?.align ?? ""
+
+                                        width: line.parent.widths[index] || 0
+                                        text: rootByMyHeartPassage.coloured(modelData)
+                                        textFormat: Text.RichText
+                                        wrapMode: Text.Wrap
+                                        horizontalAlignment: align === "right" ? Text.AlignRight : align === "center" ? Text.AlignHCenter : Text.AlignLeft
+                                        color: cell.word.head ? rootByMyHeartPassage.st.accentColor : rootByMyHeartPassage.st.textColor
+                                        font.pixelSize: rootByMyHeartPassage.st.tablePixelSize
+                                        font.weight: cell.word.head ? Font.Normal : Font.Light
+                                        // No ligatures: "->" must look like what you have to type.
+                                        font.features: ({ calt: 0, liga: 0 })
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                visible: cell.word.head
+                                y: parent.height - 4
+                                width: parent.width
+                                height: 1
+                                color: rootByMyHeartPassage.st.paneRimColor
                             }
                         }
                     }

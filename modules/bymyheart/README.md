@@ -58,9 +58,10 @@ quickshell -c qreep ipc call qreep-bymyheart read /absolute/path/README.md
 ```
 
 The same drum, only to read: no stages, no plant, nothing to learn. `pandoc` reads the
-file and `markdown.py` cuts it into passages of about a dozen rows. Code and tables stay
-as they are, line by line, on a pane; code that names its language gets quiet colours
-(`tools/common/codecolour.py`, shared with bymymind). The wave has a dot for each section, not each passage. A clicked
+file and `markdown.py` cuts it into passages of about a dozen rows. Code stays as it is, line by
+line, on a pane, and in one piece unless it is very long; code that names its language gets quiet
+colours (`tools/common/codecolour.py`, shared with bymymind). A table lies on a pane too, with real
+columns; what is too wide wraps inside its cell. The wave has a dot for each section, not each passage. A clicked
 word shows its pronunciation and meaning, without sound. `Space` makes the audio of the
 passage in front and plays it; nothing is made before you ask. That audio lives in
 `$XDG_RUNTIME_DIR` until you log out, and nothing about the file is kept. `m`, or the brain at the top,

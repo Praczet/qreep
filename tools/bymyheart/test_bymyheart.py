@@ -195,7 +195,7 @@ class Files(unittest.TestCase):
         self.assertEqual([step["text"] for step in second[:4]], ["Pots", "boil  2", "", "pour"])
         self.assertTrue(all(step["silent"] for step in second[1:]))
         self.assertIn("<k>boil</k>", second[1]["html"])
-        self.assertNotIn("html", second[4])
+        self.assertEqual([(step["text"], step["cells"], step.get("head", False)) for step in second[4:]], [("a  b", ["a", "b"], True), ("1  2", ["1", "2"], False)])
         self.assertFalse(Path(self.folder.name, "progress.json").exists())
         self.assertIn("no file", self.call("page", "/nowhere/x.md", code=1).stderr)
 
@@ -251,6 +251,16 @@ class Files(unittest.TestCase):
             self.assertGreaterEqual(len(found), 2)
             self.assertGreaterEqual(min(found), 4)
             self.assertLessEqual(max(found), 30)
+
+    def test_a_table_has_its_cells(self):
+        path = Path(self.folder.name, "table.md")
+        path.write_text("| You write | It costs |\n|---|--:|\n| `a -> b` or **[x]** | 2 < 3 |\n| longest word | |\n\n| | |\n|---|---|\n| no | head |\n")
+        rows = json.loads(self.call("page", str(path)).stdout)["passages"][0]
+        self.assertEqual(rows[1]["cells"], ["<c>a -&gt; b</c> or <b>[x]</b>", "2 &lt; 3"])
+        self.assertEqual(rows[1]["text"], "a -> b or [x]  2 < 3")
+        self.assertEqual(rows[0]["columns"], [{"letters": 13, "word": 7, "align": ""}, {"letters": 8, "word": 5, "align": "right"}])
+        self.assertEqual([step["start"] for step in rows], [True, False, False, True])
+        self.assertNotIn("head", rows[3])
 
     def test_the_command_sends_the_whole_path(self):
         script = TOOL.parents[2] / "scripts" / "bymyheart_v0.0.1"

@@ -24,6 +24,8 @@ QtObject {
     // A file to read: headings by level, and code.
     readonly property var headingPixelSizes: [36, 32, 27]
     readonly property int codePixelSize: 17
+    readonly property int tablePixelSize: 20
+    readonly property int columnGap: 34
     // The drum: paper between two passages, what stays round for a tall one, and a turn.
     readonly property int passageGap: 34
     readonly property int drumEdge: 120
@@ -46,7 +48,7 @@ QtObject {
     readonly property color codeColor: Qt.alpha(qreep.on_surface, 0.78)
     // bymymind, as KIP draws it.
     readonly property string mapIcon: "󰧑"
-    // Code lies on a pane, in the quiet colours of bymymind.
+    // Code and tables lie on a pane, in the quiet colours of bymymind.
     readonly property string codeFamily: qreep.iconFontFamily
     readonly property int panePaddingX: 18
     readonly property int panePaddingY: 12

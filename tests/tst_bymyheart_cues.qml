@@ -71,6 +71,18 @@ TestCase {
         compare(panes([line(false), line(false), text, line(true), line(false), line(true)]), [{ first: 0, last: 1 }, { first: 5, last: 6 }, { first: 8, last: 8 }]);
     }
 
+    function test_columns_fit_the_page() {
+        const column = (letters, word) => ({ letters: letters, word: word, align: "" });
+
+        // Room for all: as wide as they want to be.
+        compare(cues.widths([column(10, 5), column(20, 5)], 1000, 10), [100, 200]);
+        // The narrow one keeps its width, and the others share the rest.
+        compare(cues.widths([column(10, 5), column(200, 5), column(300, 5)], 1000, 10), [100, 450, 450]);
+        // A long word is not broken when that can be helped.
+        compare(cues.widths([column(90, 20), column(900, 5), column(900, 5)], 400, 10), [200, 100, 100]);
+        compare(cues.widths([], 400, 10), []);
+    }
+
     function test_a_file_brings_code_lists_and_styles() {
         const words = cues.words([
             { text: "Use the - pot.", kind: "", level: 0, start: true, styles: ["", "", "", "b"] },
