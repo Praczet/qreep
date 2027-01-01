@@ -16,9 +16,12 @@ history.
 `Ctrl+R` on the shelf starts a finished book again. Details are in the Platen README.
 
 **IN PROGRESS, 2027-01-01: Qookbook, recipes in Qreep** (QuestLog `qookbook`). The importer is committed (`f7f7f85`, `4eb33a7`, `3404cbc`). Adam: GWS, build the page.
-- Now: the page, as in `.ai/previews/qookbook/page-idea.png` without the week: `tools/qookbook/recipe_shelf.py` (`qookbook shelf`), `modules/qookbook/` (service, theme, body, page), `/recipes` in KIP.
-- Enter shows the recipe over the whole page (`goulash-idea.png`): walk the diagram, and the full step stands below it.
-- After the page: meals planned on one Logseq page, `Meals`, with `SCHEDULED:`; then the shopping list (`shopping-idea.png`).
+- The page is committed (`67ed6cd`).
+- Now: the planner. Planned meals are blocks on one Logseq page, `Meals`: `TODO Cook [[Beef goulash]] for dinner` with `SCHEDULED: <2027-01-04 Mon>`; done is the history.
+  `tools/qookbook/meals.py` reads and writes them, `QookbookWeek.qml` is the week under the shelves, `Ctrl+D` plans the chosen recipe.
+- Adam, 2027-01-01: a cooking week starts on a day of his choice, Saturday for now, and every second week is his (the next one from 2 January 2027), the other is his partner's.
+  Settings `qookbook.weekStart` and `qookbook.myWeek`. All other calendars stay on Monday.
+- After the planner: the shopping list (`shopping-idea.png`).
 - Verify: `tools/qookbook/test_qookbook.py`, a QML test of the body, pictures drawn off-screen, `scripts/check`. After an interruption: `git status`, then the newest file in `modules/qookbook/`.
 
 **DONE, 2027-01-01: tasks in both, and a journal page** (QuestLog `bymy-tasks`; `db1562a`, `87de223`). `tools/common/logseq.py` reads tasks for both, `components/QyTask.qml`

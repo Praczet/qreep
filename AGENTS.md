@@ -200,12 +200,12 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/bar/features/wayvibes/README.md` | `1b3c89f` | `2026-11-23` |
 | `modules/bar/features/workspaces/README.md` | `f34d446` | `2026-12-21` |
 | `modules/bloom/README.md` | `865c8af` | `2026-10-23` |
-| `modules/bymyheart/README.md` | `87de223` | `2027-01-01` |
+| `modules/bymyheart/README.md` | `4eb33a7` | `2027-01-01` |
 | `modules/bymymind/README.md` | `db1562a` | `2027-01-01` |
 | `modules/bymysoul/README.md` | `4ee7fb1` | `2027-01-01` |
 | `modules/city/README.md` | `f21f01d` | `2026-12-29` |
 | `modules/clipboard/README.md` | `865c8af` | `2026-10-23` |
-| `modules/dashboard/README.md` | `16e4636` | `2026-12-16` |
+| `modules/dashboard/README.md` | `6b53dd9` | `2027-01-01` |
 | `modules/dashboard/features/clock/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/dashboard/features/image/README.md` | `1a769ca` | `2026-07-08` |
 | `modules/dashboard/features/weather/README.md` | `30f81dd` | `2026-12-21` |
@@ -214,7 +214,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/expose/README.md` | `a627541` | `2026-12-21` |
 | `modules/fastpassword/README.md` | `ebceb11` | `2026-12-29` |
 | `modules/focus/README.md` | `0c55a71` | `2026-12-21` |
-| `modules/kip/README.md` | `ec62c22` | `2026-12-31` |
+| `modules/kip/README.md` | `67ed6cd` | `2027-01-01` |
 | `modules/nightlight/README.md` | `7a3d9b3` | `2026-11-06` |
 | `modules/notification/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/orbit/README.md` | `7765957` | `2026-11-06` |
@@ -222,7 +222,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/places/README.md` | `ec62c22` | `2026-12-31` |
 | `modules/polkit/README.md` | `63f3bf5` | `2026-07-15` |
 | `modules/prism/README.md` | `fcd38ff` | `2026-10-19` |
-| `modules/qookbook/README.md` | `87de223` | `2027-01-01` |
+| `modules/qookbook/README.md` | `67ed6cd` | `2027-01-01` |
 | `modules/qyui/README.md` | `52fcacb` | `2026-11-04` |
 | `modules/questlog/README.md` | `d1eb7fa` | `2026-12-21` |
 | `modules/resume/README.md` | `ec62c22` | `2026-12-31` |
