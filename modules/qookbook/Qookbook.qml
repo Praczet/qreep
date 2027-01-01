@@ -2,14 +2,29 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Recipes. So far it takes one in: a link or a PDF becomes a draft in Platen, while you do something
-// else. tools/qookbook/qookbook does the work.
+// Recipes: the page to look at them, and the way in. A link or a PDF becomes a draft in Platen while you
+// do something else. tools/qookbook/qookbook does the work.
 Scope {
     id: rootQookbook
 
     required property QtObject theme
     property QtObject osd: null
     property QtObject platenController: null
+    // By my heart and By my mind. The page stays under them, so closing them is being back on it.
+    property var readers: []
+    property bool open: false
+    readonly property bool reading: readers.some(reader => reader.open)
+    // It let one of them over itself. Not so when that was called up over it.
+    property bool under: false
+    readonly property bool covered: open && under && reading
+    // Gone for the editor: where you were, { words, page }. It is back when the reader that went there closes.
+    property var kept: null
+    property bool editing: false
+    readonly property var body: loader.item ? loader.item.body : null
+    // What the page is to show, once it is there: { words, page }
+    property var pending: null
+
+    onBodyChanged: settle()
     readonly property string tool: Quickshell.shellDir + "/tools/qookbook/qookbook"
     readonly property string ai: theme.config.choice("qookbook.ai", "claude", ["claude", "codex", "vibe", "ollama"])
     readonly property string model: String(theme.config.get("qookbook.model", ""))
@@ -19,10 +34,154 @@ Scope {
     readonly property IpcHandler ipc: IpcHandler {
         target: "qreep-qookbook"
 
+        function toggle() {
+            if (rootQookbook.open)
+                rootQookbook.hide();
+            else
+                rootQookbook.show("");
+        }
+
+        function showMe() {
+            rootQookbook.show("");
+        }
+
+        function hideMe() {
+            rootQookbook.hide();
+        }
+
+        // The page, searched for some words.
+        function search(words: string) {
+            rootQookbook.show(words);
+        }
+
         // `source` is a link, or the absolute path of a PDF.
         function add(source: string): string {
             return rootQookbook.add(source);
         }
+    }
+
+    QookbookTheme {
+        id: qookbookTheme
+
+        qreep: rootQookbook.theme
+    }
+
+    QookbookService {
+        id: recipeService
+
+        tool: rootQookbook.tool
+        adding: reader.running
+    }
+
+    LazyLoader {
+        id: loader
+
+        active: rootQookbook.open || closeTimer.running
+
+        QookbookPage {
+            st: qookbookTheme
+            service: recipeService
+            wallpaperPath: rootQookbook.theme.modules.wallpaper.currentWallpaperFile
+            panelOpen: rootQookbook.open
+            covered: rootQookbook.covered
+        }
+    }
+
+    // Keeps the page alive while it leaves.
+    Timer {
+        id: closeTimer
+
+        interval: qookbookTheme.exitDuration + 40
+    }
+
+    Connections {
+        target: rootQookbook.body
+
+        // Later, all of these: they may destroy the window whose key press this still is.
+        function onCloseRequested() {
+            Qt.callLater(rootQookbook.hide);
+        }
+
+        function onAddRequested(source) {
+            Qt.callLater(rootQookbook.add, source);
+        }
+
+        function onOpenRequested(recipe, option) {
+            Qt.callLater(rootQookbook.leaveFor, recipe, option);
+        }
+    }
+
+    Instantiator {
+        model: rootQookbook.readers
+
+        Connections {
+            required property var modelData
+
+            target: modelData
+
+            // The page over it goes on to another program, which needs the screen.
+            function onLeft(comesBack) {
+                rootQookbook.editing = comesBack;
+                if (rootQookbook.covered) {
+                    rootQookbook.kept = comesBack ? { words: rootQookbook.body.query, page: rootQookbook.body.selectedPage } : null;
+                    rootQookbook.open = false;
+                } else if (!comesBack) {
+                    rootQookbook.kept = null;
+                }
+            }
+        }
+    }
+
+    onReadingChanged: {
+        if (reading) {
+            editing = false;
+        } else if (kept && !editing) {
+            appear(kept);
+        } else if (open) {
+            // It may have been changed there.
+            recipeService.load();
+        }
+    }
+
+    function show(words) {
+        appear({ words: words, page: "" });
+    }
+
+    function appear(place) {
+        under = false;
+        kept = null;
+        closeTimer.stop();
+        open = true;
+        recipeService.load();
+        pending = place;
+        settle();
+    }
+
+    function settle() {
+        if (!body || pending === null)
+            return;
+        body.open(pending.words, pending.page);
+        pending = null;
+    }
+
+    function hide() {
+        if (!open)
+            return;
+        closeTimer.restart();
+        open = false;
+    }
+
+    function leaveFor(recipe, option) {
+        if (!platenController)
+            return;
+        if (!reading && readers.some(reader => reader.openerId === option.id))
+            under = true;
+        else
+            hide();
+        if (option.id === "platen")
+            platenController.openPage(recipe.page, "");
+        else
+            platenController.openWith(option, recipe.path);
     }
 
     function add(source) {
@@ -56,6 +215,8 @@ Scope {
         } catch (problem) {
             console.warn("qookbook: not an answer:", problem);
         }
+        if (open)
+            recipeService.load();
         if (answer)
             notice.createObject(rootQookbook, { page: answer.page }).say(answer.page, [answer.message].concat(answer.notes).join("\n"));
         else

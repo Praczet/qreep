@@ -18,6 +18,8 @@ Item {
     // Kept free, above for a title, and round it.
     property real headRoom: 96
     property real margin: 90
+    // How near the eye comes to read one element, at least.
+    property real reading: 1
     // While its page arrives.
     property real presence: 1
 
@@ -217,7 +219,7 @@ Item {
                 return;
         }
         const box = plan.boxes[current];
-        const goal = Math.max(zoom, Math.min(1, roomX / (box.width + 200)), 0.75);
+        const goal = Math.max(zoom, Math.min(reading, roomX / (box.width + 200)), 0.75);
         const inside = Math.abs(goal - zoom) < 0.01 && Math.abs(box.x + box.width / 2 - eyeX) + box.width / 2 < roomX / 2 / goal - 60 && Math.abs(box.y + box.height / 2 - eyeY) + box.height / 2 < roomY / 2 / goal - 20;
 
         if (inside && !always)

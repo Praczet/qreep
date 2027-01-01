@@ -22,7 +22,7 @@ Scope {
     property QtObject placesController: null
     // Platen, for /book. Null when Platen is not hosted.
     property QtObject platenController: null
-    // For /recipe.
+    // For /recipe and /recipes.
     property QtObject qookbookController: null
     // "jarvis" or "mock"; starts from the theme, switchable over IPC for testing.
     property string backend: theme.modules.kip.backend
@@ -320,6 +320,7 @@ Scope {
             onBookRequested: title => rootKip.findBook(title)
             onBooksRequested: query => rootKip.showBooks(query)
             onRecipeRequested: source => rootKip.addRecipe(source)
+            onRecipesRequested: query => rootKip.showRecipes(query)
             onAskProviderRequested: provider => rootKip.setAskProvider(provider)
             onCloseFinished: {
                 if (!rootKip.open)
@@ -456,6 +457,12 @@ Scope {
         hide();
         if (platenController)
             platenController.showBooks(query);
+    }
+
+    function showRecipes(query) {
+        hide();
+        if (qookbookController)
+            qookbookController.show(query);
     }
 
     function addRecipe(source) {
@@ -603,6 +610,8 @@ Scope {
             findBook(parsed.argument);
         else if (parsed.mode === "ready" && parsed.command.kind === "books")
             showBooks(parsed.argument);
+        else if (parsed.mode === "ready" && parsed.command.kind === "recipes")
+            showRecipes(parsed.argument);
         else if (parsed.mode === "ready" && parsed.command.kind === "recipe" && parsed.argument.length > 0)
             addRecipe(parsed.argument);
         else if (parsed.mode === "ready" && parsed.command.kind === "files" && parsed.argument.length > 0)

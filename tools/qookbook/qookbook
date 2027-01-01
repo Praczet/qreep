@@ -2,11 +2,12 @@
 """Qookbook's recipes.
 
   qookbook add SOURCE    a link to a recipe, or the path of a PDF, becomes a draft of a Logseq page
+  qookbook shelf         {"recipes": every recipe page, and the drafts}, see recipe_shelf.py
 
-Options: --provider claude|codex|vibe|ollama, --model NAME.
+Options of add: --provider claude|codex|vibe|ollama, --model NAME.
 
 The draft lies in Platen; nothing is in Logseq before it is saved there. The AI gets the text of that
-recipe and the tags of your recipe pages, nothing else from your notes. Every answer is one JSON object
+recipe and the tags of your recipe pages, nothing else from your notes. Its answer is
 {"page", "created", "message", "notes": what to look at}; a failure goes to stderr, exit 1.
 """
 import argparse
@@ -23,6 +24,7 @@ TOOLS = Path(__file__).resolve().parents[1]
 sys.path += [str(TOOLS / folder) for folder in ("platen", "bymysoul", "common")]
 import recipe_ai  # noqa: E402
 import recipe_page  # noqa: E402
+import recipe_shelf  # noqa: E402
 import recipe_source  # noqa: E402
 from platen_books import BookError, covers, shelf  # noqa: E402
 from platen_books.page import file_name  # noqa: E402
@@ -36,11 +38,22 @@ def platen():
     return module
 
 
-def add(args):
-    notes = platen()
+def graph_of(notes):
     graph = notes.journals_dir().parent
     if not (graph / "pages").is_dir():
         raise RecipeError(f"The Logseq graph {graph} has no pages folder.")
+    return graph
+
+
+def shelf_of(_args):
+    notes = platen()
+    graph = graph_of(notes)
+    return {"recipes": sorted(recipe_shelf.recipes(graph) + recipe_shelf.drafts(notes.all_notes(), graph), key=lambda one: one["title"].lower())}
+
+
+def add(args):
+    notes = platen()
+    graph = graph_of(notes)
     found = recipe_source.read(args.source)
     recipes = recipe_page.library(graph)
     have = next((recipe["page"] for recipe in recipes if recipe["source"] == found["source"]), "")
@@ -85,13 +98,13 @@ def add(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["add"])
-    parser.add_argument("source")
+    parser.add_argument("command", choices=["add", "shelf"])
+    parser.add_argument("source", nargs="?", default="")
     parser.add_argument("--provider", default="claude")
     parser.add_argument("--model", default="")
     args = parser.parse_args()
     try:
-        print(json.dumps(add(args), ensure_ascii=False))
+        print(json.dumps((add if args.command == "add" else shelf_of)(args), ensure_ascii=False))
     except (RecipeError, BookError, OSError) as problem:
         sys.exit(f"{problem}")
 

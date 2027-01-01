@@ -127,6 +127,23 @@ QtObject {
             actions: "KIP closes and the shelf opens in its own window or page. Enter on a cover asks what opens the page: Platen, Logseq, nvim or a viewer."
         },
         {
+            name: "recipes",
+            aliases: ["qookbook"],
+            label: "Your recipes",
+            description: "Browse the recipe pages in Logseq, on shelves.",
+            helper: "Enter opens Qookbook. Words narrow it down: a dish, or what is in the fridge.",
+            eventKey: "recipes.ready",
+            placeholder: "dish, ingredient or tag",
+            icon: "󰩰",
+            sourceHint: "Logseq recipe pages",
+            kind: "recipes",
+            takesArgument: true,
+            argumentOptional: true,
+            syntax: "/recipes [words]",
+            examples: ["/recipes", "/recipes onion garlic"],
+            actions: "KIP closes and Qookbook opens. Enter on a recipe shows it over the whole page, with the cooking as a diagram; + and - count it for more or fewer people."
+        },
+        {
             name: "recipe",
             aliases: ["cook"],
             label: "Recipe",

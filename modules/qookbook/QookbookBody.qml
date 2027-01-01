@@ -1,0 +1,663 @@
+import QtQuick
+import "../../components"
+import "../kip"
+import "../platen/PlatenWords.js" as Words
+import "QookbookAmounts.js" as Amounts
+
+// The recipes on their shelves, and the chosen one beside them in full: half and half. Type to
+// search, Enter shows one over the whole page.
+//
+// No Quickshell in here, so qmltestrunner can load it: tests/tst_qookbook.qml. `service` has
+// { recipes, error, loading, adding }.
+Item {
+    id: rootQookbookBody
+
+    required property QtObject st
+    required property QtObject service
+    required property QreepEntrance entrance
+
+    property int selected: 0
+    // Kept while the list changes under it.
+    property string selectedPage: ""
+    property int filterAt: 0
+    property int orderAt: 0
+    // For more or fewer people, until you go to another recipe.
+    property real factor: 1
+    // One recipe over the whole page.
+    property bool large: false
+    property real grown: large ? 1 : 0
+
+    readonly property var filters: [
+        { name: "all", test: () => true },
+        { name: "breakfast", test: recipe => recipe.meals.includes("breakfast") },
+        { name: "lunch", test: recipe => recipe.meals.includes("lunch") },
+        { name: "dinner", test: recipe => recipe.meals.includes("dinner") },
+        { name: "up to 30 min", test: recipe => isQuick(recipe) }
+    ]
+    readonly property var orders: [
+        { name: "title", compare: (a, b) => a.title.localeCompare(b.title) },
+        // Without a time goes last.
+        { name: "quickest", compare: (a, b) => (a.minutes || 1e6) - (b.minutes || 1e6) || a.title.localeCompare(b.title) }
+    ]
+    readonly property var folded: service.recipes.reduce((all, recipe) => Object.assign(all, { [idOf(recipe)]: Words.fold(recipe.words) }), {})
+    readonly property alias query: input.text
+    readonly property var typed: Words.fold(input.text).trim().split(" ").filter(word => word.length > 0)
+    readonly property bool isSource: /^(https?:\/\/\S+|[~\/].*\.(pdf|html?|txt|md))$/i.test(input.text.trim())
+    readonly property var matching: service.recipes.filter(recipe => typed.every(word => (folded[idOf(recipe)] || "").includes(" " + word)))
+    readonly property var results: matching.filter(filters[filterAt].test).sort(orders[orderAt].compare)
+    readonly property var current: results[selected] || null
+
+    readonly property int cardsY: 150
+    readonly property int cardsHeight: frame.height - cardsY - 62
+    readonly property int half: Math.floor((frame.width - 28) / 2)
+    readonly property int perRow: Math.max(1, Math.floor((half - 60) / 196))
+    readonly property int cellWidth: Math.floor((half - 60) / perRow)
+    readonly property int photoHeight: Math.round((cellWidth - 24) * 0.82)
+
+    signal closeRequested
+    // The link of a recipe, or the path of a file.
+    signal addRequested(string source)
+    // Its page with one of KIP's openers, or with Platen.
+    signal openRequested(var recipe, var option)
+
+    clip: true
+
+    onCurrentChanged: {
+        if (!current)
+            large = false;
+        else if (idOf(current) !== selectedPage)
+            selectedPage = idOf(current);
+    }
+    onSelectedPageChanged: factor = 1
+    onResultsChanged: {
+        const at = results.findIndex(recipe => idOf(recipe) === selectedPage);
+
+        select(at >= 0 ? at : 0);
+    }
+
+    Behavior on grown {
+        NumberAnimation {
+            duration: 420
+            easing.type: Easing.InOutCubic
+        }
+    }
+
+    // A draft may have the name of a page.
+    function idOf(recipe): string {
+        return (recipe.draft ? "draft " : "") + recipe.page;
+    }
+
+    function isQuick(recipe): bool {
+        return recipe.minutes > 0 && recipe.minutes <= 30;
+    }
+
+    function select(index) {
+        selected = Math.max(0, Math.min(index, results.length - 1));
+        selectedPage = results[selected] ? idOf(results[selected]) : "";
+        list.positionViewAtIndex(Math.floor(selected / perRow), ListView.Contain);
+    }
+
+    // `page` is where you were, as selectedPage had it, or empty.
+    function open(query, page) {
+        input.text = query;
+        filterAt = 0;
+        large = false;
+        select(Math.max(0, results.findIndex(recipe => idOf(recipe) === page)));
+        input.forceActiveFocus();
+    }
+
+    function take() {
+        if (isSource) {
+            addRequested(input.text.trim());
+            input.text = "";
+        } else if (current) {
+            large = true;
+        }
+    }
+
+    function more(by) {
+        if (current)
+            factor = Amounts.step(current, factor, by);
+    }
+
+    function chooseOpener() {
+        if (!current)
+            return;
+        if (current.draft) {
+            openRequested(current, { id: "platen" });
+            return;
+        }
+        openWith.recipe = current;
+        openWith.path = current.path;
+        openWith.open();
+    }
+
+    component Small: Text {
+        color: rootQookbookBody.st.dimColor
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        font.pixelSize: 15
+    }
+
+    component Caps: Text {
+        color: rootQookbookBody.st.textColor
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
+        font.family: rootQookbookBody.st.capsFamily
+        font.letterSpacing: 1
+    }
+
+    component Card: Rectangle {
+        property int slot: 1
+
+        y: rootQookbookBody.cardsY + rootQookbookBody.entrance.rise(slot)
+        width: rootQookbookBody.half
+        height: rootQookbookBody.cardsHeight
+        opacity: rootQookbookBody.entrance.shown(slot)
+        radius: 28
+        color: rootQookbookBody.st.cardColor
+        border.color: rootQookbookBody.st.lineColor
+    }
+
+    Item {
+        id: page
+
+        anchors.fill: parent
+        layer.enabled: openWith.showing
+        layer.effect: QySoften {
+            amount: openWith.presence
+        }
+
+        // A click beside the cards closes the page.
+        MouseArea {
+            anchors.fill: parent
+            enabled: !rootQookbookBody.large
+            onClicked: rootQookbookBody.closeRequested()
+        }
+
+        Item {
+            id: frame
+
+            anchors.centerIn: parent
+            width: Math.min(parent.width - rootQookbookBody.st.pageMargin * 2, rootQookbookBody.st.pageWidth)
+            height: Math.min(parent.height - rootQookbookBody.st.pageMargin * 2, rootQookbookBody.st.pageHeight)
+            opacity: 1 - rootQookbookBody.grown
+            visible: opacity > 0
+
+            MouseArea {
+                anchors.fill: parent
+            }
+
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: rootQookbookBody.entrance.rise(0)
+                spacing: 80
+                opacity: rootQookbookBody.entrance.shown(0)
+
+                Repeater {
+                    model: rootQookbookBody.filters
+
+                    Item {
+                        id: headline
+
+                        required property var modelData
+                        required property int index
+                        readonly property bool isChosen: index === rootQookbookBody.filterAt
+                        readonly property int count: rootQookbookBody.matching.filter(modelData.test).length
+
+                        width: Math.max(number.implicitWidth, caption.implicitWidth)
+                        height: 116
+                        opacity: isChosen ? 1 : 0.66
+
+                        Text {
+                            id: number
+
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            color: rootQookbookBody.st.textColor
+                            font.pixelSize: 64
+                            font.weight: Font.Light
+                            text: rootQookbookBody.entrance.count(headline.count, 0)
+                        }
+                        Text {
+                            id: caption
+
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 80
+                            color: rootQookbookBody.st.textColor
+                            font.pixelSize: 16
+                            text: headline.modelData.name
+                        }
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 104
+                            width: 22
+                            height: 3
+                            radius: 1.5
+                            visible: headline.isChosen
+                            color: rootQookbookBody.st.accentColor
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: rootQookbookBody.filterAt = headline.index
+                        }
+                    }
+                }
+            }
+
+            Card {
+                id: shelves
+
+                Rectangle {
+                    x: 30
+                    y: 22
+                    width: parent.width - 60
+                    height: 38
+                    radius: 19
+                    color: rootQookbookBody.st.fieldColor
+                    border.color: rootQookbookBody.st.accentColor
+
+                    TextInput {
+                        id: input
+
+                        x: 22
+                        width: parent.width - 44
+                        anchors.verticalCenter: parent.verticalCenter
+                        clip: true
+                        color: rootQookbookBody.st.textColor
+                        selectionColor: Qt.alpha(rootQookbookBody.st.accentColor, 0.3)
+                        font.family: rootQookbookBody.st.machineFamily
+                        font.pixelSize: 21
+
+                        Keys.onPressed: event => rootQookbookBody.press(event)
+
+                        Text {
+                            visible: input.text.length === 0
+                            color: rootQookbookBody.st.faintColor
+                            font: input.font
+                            text: "Your recipes, or what is in the fridge"
+                        }
+                    }
+                }
+
+                ListView {
+                    id: list
+
+                    x: 30
+                    y: 84
+                    width: rootQookbookBody.perRow * rootQookbookBody.cellWidth
+                    height: parent.height - y - 20
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: Math.ceil(rootQookbookBody.results.length / rootQookbookBody.perRow)
+                    cacheBuffer: 4000
+
+                    delegate: Item {
+                        id: board
+
+                        required property int index
+                        readonly property int first: index * rootQookbookBody.perRow
+                        readonly property var recipes: rootQookbookBody.results.slice(first, first + rootQookbookBody.perRow)
+
+                        width: list.width
+                        height: rootQookbookBody.photoHeight + 102
+
+                        Rectangle {
+                            y: rootQookbookBody.photoHeight + 10
+                            width: board.recipes.length * rootQookbookBody.cellWidth
+                            height: 7
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: "#6b5138" }
+                                GradientStop { position: 1; color: "#2e2218" }
+                            }
+                        }
+
+                        Repeater {
+                            model: board.recipes
+
+                            Item {
+                                id: cell
+
+                                required property var modelData
+                                required property int index
+                                readonly property int place: board.first + index
+                                readonly property bool isSelected: place === rootQookbookBody.selected
+
+                                x: index * width
+                                width: rootQookbookBody.cellWidth
+                                height: board.height
+
+                                QookbookPhoto {
+                                    x: 12
+                                    y: cell.isSelected ? 0 : 10
+                                    width: parent.width - 24
+                                    height: rootQookbookBody.photoHeight
+                                    opacity: cell.isSelected ? 1 : 0.86
+                                    st: rootQookbookBody.st
+                                    recipe: cell.modelData
+
+                                    Behavior on y {
+                                        NumberAnimation {
+                                            duration: 110
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+                                }
+                                Rectangle {
+                                    x: 12
+                                    y: rootQookbookBody.photoHeight + 10
+                                    width: parent.width - 24
+                                    height: 3
+                                    visible: cell.isSelected
+                                    color: rootQookbookBody.st.accentColor
+                                }
+                                Rectangle {
+                                    id: tag
+
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    y: rootQookbookBody.photoHeight + 24
+                                    width: time.implicitWidth + 16
+                                    height: 24
+                                    radius: 3
+                                    visible: time.text.length > 0
+                                    color: cell.modelData.draft ? rootQookbookBody.st.textColor : rootQookbookBody.isQuick(cell.modelData) ? rootQookbookBody.st.quickColor : rootQookbookBody.st.accentColor
+
+                                    Caps {
+                                        id: time
+
+                                        anchors.centerIn: parent
+                                        color: rootQookbookBody.st.onAccentColor
+                                        font.pixelSize: 17
+                                        text: cell.modelData.draft ? "DRAFT" : cell.modelData.time.toUpperCase()
+                                    }
+                                }
+                                Caps {
+                                    y: rootQookbookBody.photoHeight + 56
+                                    width: parent.width - 8
+                                    horizontalAlignment: Text.AlignHCenter
+                                    font.pixelSize: 18
+                                    text: cell.modelData.title.toUpperCase()
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: {
+                                        if (cell.isSelected)
+                                            rootQookbookBody.take();
+                                        else
+                                            rootQookbookBody.select(cell.place);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Small {
+                    x: 32
+                    y: 100
+                    width: parent.width - 64
+                    visible: text.length > 0
+                    wrapMode: Text.Wrap
+                    elide: Text.ElideNone
+                    font.pixelSize: 18
+                    lineHeight: 1.2
+                    color: rootQookbookBody.service.error ? rootQookbookBody.st.errorColor : rootQookbookBody.st.textColor
+                    text: rootQookbookBody.service.error ? rootQookbookBody.service.error + "\nClose and open Qookbook to try again."
+                        : rootQookbookBody.results.length > 0 ? ""
+                        : rootQookbookBody.isSource ? "Enter makes a draft of this recipe. Nothing is in Logseq before you save it."
+                        : rootQookbookBody.service.loading && rootQookbookBody.service.recipes.length === 0 ? "Fetching the recipes…"
+                        : rootQookbookBody.service.recipes.length === 0 ? "No recipes yet. Paste the link of one, or the path of a PDF, and press Enter."
+                        : rootQookbookBody.typed.length > 0 ? "No recipe has all of that. Paste the link of a new one, and Enter makes a draft of it."
+                        : "No recipes here. Tab shows the others."
+                }
+            }
+
+            Card {
+                id: side
+
+                slot: 2
+                x: rootQookbookBody.half + 28
+
+                Item {
+                    id: inner
+
+                    readonly property var recipe: rootQookbookBody.current
+
+                    anchors.fill: parent
+                    anchors.margins: 30
+                    visible: recipe !== null
+                    clip: true
+
+                    QookbookPhoto {
+                        id: photo
+
+                        width: Math.round(parent.width * 0.36)
+                        height: Math.round(width * 0.68)
+                        st: rootQookbookBody.st
+                        recipe: inner.recipe
+                        capsPixelSize: 38
+                    }
+
+                    Column {
+                        id: facts
+
+                        x: photo.width + 28
+                        width: parent.width - x
+                        height: photo.height
+                        clip: true
+                        spacing: 8
+
+                        Caps {
+                            width: parent.width
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            lineHeight: 0.92
+                            font.pixelSize: 40
+                            text: inner.recipe ? inner.recipe.title.toUpperCase() : ""
+                        }
+                        Repeater {
+                            model: inner.recipe ? inner.recipe.lines : []
+
+                            Small {
+                                required property string modelData
+
+                                width: facts.width
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                font.pixelSize: 16
+                                text: modelData
+                            }
+                        }
+                        Small {
+                            width: parent.width
+                            visible: inner.recipe !== null && inner.recipe.draft
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 3
+                            color: rootQookbookBody.st.accentColor
+                            text: "A draft, so it is not in Logseq yet. Ctrl+O opens it in Platen, and Ctrl+Enter there saves it."
+                        }
+                        Small {
+                            width: parent.width
+                            visible: text.length > 0
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 4
+                            color: rootQookbookBody.st.textColor
+                            font.family: rootQookbookBody.st.machineFamily
+                            font.pixelSize: 17
+                            text: inner.recipe ? inner.recipe.mine.join("  ") : ""
+                        }
+                    }
+
+                    Row {
+                        id: aboveIngredients
+
+                        y: photo.height + 24
+                        spacing: 14
+
+                        Caps {
+                            font.pixelSize: 22
+                            text: "INGREDIENTS"
+                        }
+                        Small {
+                            y: 4
+                            color: rootQookbookBody.st.accentColor
+                            text: inner.recipe ? "−  " + Amounts.label(inner.recipe, rootQookbookBody.factor) + "  +" : ""
+                        }
+                    }
+                    QookbookIngredients {
+                        id: ingredients
+
+                        y: aboveIngredients.y + 36
+                        width: photo.width
+                        columnWidth: photo.width
+                        st: rootQookbookBody.st
+                        recipe: inner.recipe
+                        factor: rootQookbookBody.factor
+                    }
+
+                    Row {
+                        x: facts.x
+                        y: aboveIngredients.y
+                        spacing: 14
+
+                        Caps {
+                            font.pixelSize: 22
+                            text: "STEPS"
+                        }
+                        Small {
+                            y: 4
+                            visible: rootQookbookBody.factor !== 1
+                            color: rootQookbookBody.st.accentColor
+                            text: "still say the amounts of the page"
+                        }
+                    }
+                    QookbookSteps {
+                        id: steps
+
+                        x: facts.x
+                        y: ingredients.y
+                        width: facts.width
+                        st: rootQookbookBody.st
+                        recipe: inner.recipe
+                        tipsToo: small.diagram === null
+                    }
+
+                    // Only to recognise it: Enter shows it to read.
+                    Item {
+                        id: small
+
+                        readonly property var diagram: inner.recipe ? inner.recipe.diagram : null
+
+                        y: ingredients.y + Math.max(ingredients.height, steps.height) + 22
+                        width: parent.width
+                        height: parent.height - y
+                        visible: diagram !== null && height > 110
+
+                        Rectangle {
+                            width: parent.width
+                            height: 1
+                            color: rootQookbookBody.st.lineColor
+                        }
+                        QyDiagram {
+                            x: (parent.width - width * scale) / 2
+                            y: 16 + (parent.height - 16 - height * scale) / 2
+                            transformOrigin: Item.TopLeft
+                            scale: width > 0 ? Math.max(0.01, Math.min(1, parent.width / width, (parent.height - 16) / height)) : 1
+                            st: rootQookbookBody.st
+                            diagram: small.diagram || ({ title: "", nodes: [], edges: [], lanes: [] })
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: rootQookbookBody.take()
+                        }
+                    }
+                }
+            }
+
+            Small {
+                y: parent.height - 26
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                opacity: rootQookbookBody.entrance.shown(3)
+                text: (rootQookbookBody.service.adding ? "Reading a recipe…  ·  " : "") + "Enter: large, with the cooking as a diagram  ·  + −: for more or fewer  ·  Ctrl+O: open the page with…  ·  Tab: which recipes  ·  Shift+Tab: order (" + rootQookbookBody.orders[rootQookbookBody.orderAt].name + ")  ·  Esc"
+            }
+        }
+
+        Loader {
+            id: sheet
+
+            anchors.fill: parent
+            active: rootQookbookBody.grown > 0 && rootQookbookBody.current !== null
+            opacity: rootQookbookBody.grown
+            sourceComponent: QookbookSheet {
+                objectName: "sheet"
+                st: rootQookbookBody.st
+                recipe: rootQookbookBody.current
+                factor: rootQookbookBody.factor
+                presence: rootQookbookBody.grown
+                covered: !rootQookbookBody.large || openWith.opened
+            }
+        }
+    }
+
+    // All keys come here, also when the recipe lies over the shelf.
+    function press(event) {
+        const isCtrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        const isEnter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+
+        event.accepted = true;
+        if (event.key === Qt.Key_O && isCtrl)
+            chooseOpener();
+        // A link has its own dashes.
+        else if ((event.text === "+" || event.text === "-") && !isSource)
+            more(event.text === "+" ? 1 : -1);
+        else if (large) {
+            if (event.key === Qt.Key_Escape || isEnter)
+                large = false;
+            else if (sheet.item)
+                sheet.item.press(event);
+        } else if (event.key === Qt.Key_Escape)
+            closeRequested();
+        else if (isEnter)
+            take();
+        else if (event.key === Qt.Key_Right && !isCtrl)
+            select(selected + 1);
+        else if (event.key === Qt.Key_Left && !isCtrl)
+            select(selected - 1);
+        else if (event.key === Qt.Key_Down)
+            climb(1);
+        else if (event.key === Qt.Key_Up)
+            climb(-1);
+        else if (event.key === Qt.Key_PageDown)
+            climb(3);
+        else if (event.key === Qt.Key_PageUp)
+            climb(-3);
+        else if (event.key === Qt.Key_Tab)
+            filterAt = (filterAt + 1) % filters.length;
+        else if (event.key === Qt.Key_Backtab)
+            orderAt = (orderAt + 1) % orders.length;
+        else
+            event.accepted = false;
+    }
+
+    // Up and down keep the column; past the end is the last recipe.
+    function climb(rows) {
+        const to = selected + rows * perRow;
+
+        if (to >= 0 && (to < results.length || Math.floor(selected / perRow) < Math.floor((results.length - 1) / perRow)))
+            select(to);
+        else if (to < 0)
+            select(selected % perRow);
+    }
+
+    KipOpenWith {
+        id: openWith
+
+        property var recipe: null
+
+        anchors.fill: parent
+        kipTheme: rootQookbookBody.st.qreep.modules.kip
+        iconFontFamily: rootQookbookBody.st.qreep.iconFontFamily
+        first: [{ id: "platen", label: "Platen", hint: "on the paper, to change it", icon: "󰼭" }]
+        onPicked: option => rootQookbookBody.openRequested(recipe, option)
+    }
+}

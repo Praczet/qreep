@@ -1,17 +1,43 @@
 # Qookbook
 
-Recipes as Logseq pages. So far it takes them in; the page and the shelf to look at them come next.
-
-Nobody here will ever type a recipe in. So you give it a link, and a minute later you have a page with the
-ingredients, the steps in plain English, and a drawing of the whole cooking.
+Your recipes: Logseq pages with `type:: recipe`, on shelves, and the chosen one beside them.
 
 ```bash
-qookbook https://aniagotuje.pl/przepis/gulasz-wolowy     # scripts/qookbook_v0.0.1
+qookbook                                                  # the page
+qookbook https://aniagotuje.pl/przepis/gulasz-wolowy     # a new recipe, scripts/qookbook_v0.0.1
 qookbook ~/Downloads/soup.pdf
-quickshell -c qreep ipc call qreep-qookbook add "https://…"
+quickshell -c qreep ipc call qreep-qookbook toggle       # search "onion garlic", add "https://…"
 ```
 
-Or `/recipe <link or PDF>` in KIP. Go on with what you were doing: a notification says when it is ready, and
+In KIP: `/recipes [words]`, `/recipe <link or PDF>`.
+
+## The page
+
+Type a dish, or what is in the fridge: every word has to be in the recipe, in its name, ingredients, taste, kind or tags.
+
+| Key | |
+| --- | --- |
+| arrows | another recipe |
+| `Enter` | the recipe over the whole page, with the cooking as a diagram; `Esc` goes back |
+| `+`, `-` | for one person more or fewer. A recipe that does not say for how many takes ½, 1½, 2… times |
+| `Tab`, `Shift+Tab` | breakfast, lunch, dinner, up to 30 minutes; the order |
+| `Ctrl+O` | opens the page with Platen, Logseq, nvim, By my heart, By my mind |
+| a link or a path, `Enter` | makes a draft of a new recipe |
+
+In the large view the arrows walk from box to box, and the step stands below in full. Which step belongs to a box is found by its words
+(`belongs` in `recipe_shelf.py`); a box without one, such as Serve, says nothing.
+
+`+` and `-` change only the ingredients. The steps go on saying what the page says ("2 tbsp of the flour"), and the page tells you so.
+Close to an amount, "about 270 g" goes away as well, because it was about the other amount.
+
+What the importer made and nobody has saved yet stands there too, as DRAFT.
+
+## A new recipe
+
+Nobody here will ever type one in. So you give it a link, and a minute later you have a page with the
+ingredients, the steps in plain English, and a drawing of the whole cooking.
+
+Go on with what you were doing: a notification says when it is ready, and
 "Open the draft" shows it in Platen. `Ctrl+Enter` there makes the page; `Esc` keeps the draft, and it stays in Platen's
 list of drafts. Before that, nothing is in Logseq, not even the photo.
 
@@ -58,7 +84,9 @@ Settings in `settings.json`: `qookbook.ai` (`claude`, `codex`, `vibe`, `ollama`)
 
 ## Files
 
-- `Qookbook.qml` takes the links, one at a time, and sends the notification
-- `tools/qookbook/qookbook` does the work: `recipe_source.py` reads the page, `recipe_ai.py` asks and compares, `recipe_page.py` writes
+- `Qookbook.qml` opens the page, takes the links, one at a time, and sends the notification
+- `QookbookPage.qml` is the window, `QookbookBody.qml` everything in it, `QookbookSheet.qml` the large recipe. The last two have no Quickshell: `tests/tst_qookbook.qml`
+- `QookbookAmounts.js` counts the amounts
+- `tools/qookbook/qookbook` does the work: `recipe_source.py` reads the page, `recipe_ai.py` asks and compares, `recipe_page.py` writes, `recipe_shelf.py` reads
 - Platen keeps the draft: a note with `new` is a page that does not exist yet ([platen](../platen/README.md))
 - `tools/qookbook/test_qookbook.py` has made-up pages, no web and no AI

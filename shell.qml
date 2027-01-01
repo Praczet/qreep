@@ -299,13 +299,14 @@ ShellRoot {
         readers: [byMyHeart, byMyMind]
     }
 
-    // Recipes from the web, as drafts in Platen.
+    // Your recipes, and new ones from the web as drafts in Platen.
     QookbookModule.Qookbook {
         id: qookbook
 
         theme: qreepTheme
         osd: osd
         platenController: platen
+        readers: [byMyHeart, byMyMind]
     }
 
     HabloModule.Hablo {

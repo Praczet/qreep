@@ -72,7 +72,7 @@ Adam's Hyprland `binds.lua`, not something Qreep sets.
 | bymyheart | Learn a text by heart while it fades, with a lector | `qreep-bymyheart` | - | [README](modules/bymyheart/README.md) |
 | bymymind | A Markdown file as a mind map, steered by comments in it | `qreep-bymymind` | - | [README](modules/bymymind/README.md) |
 | bymysoul | Diagrams written as text, in any Markdown file | `qreep-bymysoul` | - | [README](modules/bymysoul/README.md) |
-| Qookbook | A link to a recipe becomes a page with ingredients, steps and a drawing | `qreep-qookbook` | - | [README](modules/qookbook/README.md) |
+| Qookbook | Your recipes on shelves, counted for more or fewer people, and the cooking as a diagram. A link becomes a new one | `qreep-qookbook` | - | [README](modules/qookbook/README.md) |
 | Fast Password | Polkit-gated, allowlisted KeePass entry copier | `qreep-fast-password` | `SUPER+SHIFT+L` | [README](modules/fastpassword/README.md) |
 | Focus | countdown that keeps popups quiet | `qreep-focus` | — | [README](modules/focus/README.md) |
 | Hablo | Q-Hablo, the French game | `qreep-hablo` | — | [design and docs](docs/q-hablo.md) |

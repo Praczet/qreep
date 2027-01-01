@@ -51,6 +51,7 @@ QtObject {
             "qreep-bymyheart": "󰋑",
             "qreep-bymymind": "󰧑",
             "qreep-bymysoul": "󱁉",
+            "qreep-qookbook": "󰩰",
             "qreep-displays": "󰍹",
             "qreep-network": "󰛳",
             "qreep-nightlight": "󰖔",
@@ -99,6 +100,7 @@ QtObject {
         { key: "qreep-bymyheart.toggle", group: "surfaces", label: "By my heart: learn a text", icon: "󰋑" },
         { key: "qreep-bymymind.toggle", group: "surfaces", label: "By my mind: a file as a map", icon: "󰧑" },
         { key: "qreep-bymysoul.toggle", group: "surfaces", label: "By my soul: a file's diagrams", icon: "󱁉" },
+        { key: "qreep-qookbook.toggle", group: "surfaces", label: "Qookbook: your recipes", icon: "󰩰" },
         { key: "qreep-places.toggle", group: "surfaces", label: "Places: projects", icon: "󰉋" },
         { key: "qreep-city.toggle", group: "surfaces", label: "City status: the wallpaper's news", icon: "󰅆" },
         { key: "qreep-city.toggleLook", group: "surfaces", label: "City status: cards or old screens", icon: "󰅆" },
@@ -176,7 +178,7 @@ QtObject {
     // Hooks other programs call, duplicates of a curated action, and KIP itself.
     readonly property var hidden: [
         "qreep-kip.*", "osd.*", "qreep-prism.showSection", "qreep-prism.addCombo", "qreep-bloom.*", "qreep-calendar.*", "qreep-monitor-profile.*",
-        "qreep-fast-password.copy", "qreep-places.showWith", "qreep-places.showProject", "qreep-bymyheart.learn", "qreep-bymyheart.read", "qreep-bymymind.read", "qreep-bymysoul.read", "qreep-qookbook.add",
+        "qreep-fast-password.copy", "qreep-places.showWith", "qreep-places.showProject", "qreep-bymyheart.learn", "qreep-bymyheart.read", "qreep-bymymind.read", "qreep-bymysoul.read", "qreep-qookbook.add", "qreep-qookbook.search",
         "*.showMe", "*.hideMe", "*.refresh",
         "qreep-notification.toggle", "qreep-notification.showCenter", "qreep-notification.hideCenter",
         "qreep-notification.togglePopup", "qreep-notification.showPopup", "qreep-notification.hidePopup",

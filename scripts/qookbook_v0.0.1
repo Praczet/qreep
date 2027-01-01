@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
-# Description: Turn a recipe on the web, or in a PDF, into a draft of a Logseq page.
-# Usage: qookbook LINK | FILE.pdf
+# Description: Your recipes; or turn one on the web, or in a PDF, into a draft of a Logseq page.
+# Usage: qookbook [LINK | FILE.pdf]
 # Install: scripts/install, or: install -Dm755 scripts/qookbook_v0.0.1 ~/.local/bin/qookbook
 #
-# Qreep does the work and sends a notification. Nothing is in Logseq before you save the draft in Platen.
+# Without anything it opens the page. For a new recipe Qreep does the work and sends a notification. Nothing is in Logseq before you save the draft in Platen.
 
 set -euo pipefail
 
 case "${1:-}" in
-  "" | -h | --help) sed -n '2,3s/^# //p' "$0"; exit ;;
+  "")
+    if ! quickshell -c qreep ipc call qreep-qookbook showMe; then
+      printf 'qookbook: Qreep did not answer, so there is no page. Start it with: quickshell -c qreep\n' >&2
+      exit 1
+    fi
+    exit
+    ;;
+  -h | --help) sed -n '2,3s/^# //p' "$0"; exit ;;
 esac
 
 if [[ $# -gt 1 ]]; then

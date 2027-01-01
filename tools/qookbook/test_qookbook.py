@@ -99,6 +99,33 @@ class Reading(unittest.TestCase):
             self.assertIn("500 g potatoes", source.read("file://" + str(good).replace(" ", "%20"))["text"])
 
 
+class Shelf(unittest.TestCase):
+    def test_amounts(self):
+        def read(text):
+            one = tool.recipe_shelf.ingredient(text)
+            return one["count"], one["to"], one["unit"], one["said"], one["name"], one["note"]
+
+        for text, wanted in {
+            "1 kg beef for stewing: shoulder or chuck": (1, None, "kg", "1 kg", "beef for stewing", "shoulder or chuck"),
+            "1 big onion, about 200 g": (1, None, "big", "1 big", "onion", "about 200 g"),
+            "4 cloves of garlic": (4, None, "cloves", "4 cloves", "garlic", ""),
+            "1½ tsp salt": (1.5, None, "tsp", "1½ tsp", "salt", ""),
+            "1 1/2 tsp salt": (1.5, None, "tsp", "1 1/2 tsp", "salt", ""),
+            "0,5 l milk (cold)": (0.5, None, "l", "0,5 l", "milk", "cold"),
+            "2-3 eggs": (2, 3, "", "2-3", "eggs", ""),
+            "2 large eggs": (2, None, "large", "2 large", "eggs", ""),
+            "3 limes": (3, None, "", "3", "limes", ""),
+            "a pinch of nutmeg": (None, None, "", "a pinch", "nutmeg", ""),
+            "? pepper": (None, None, "", "?", "pepper", ""),
+            "salt, to taste": (None, None, "", "", "salt", "to taste"),
+            "7UP": (None, None, "", "", "7UP", ""),
+        }.items():
+            self.assertEqual(read(text), wanted, text)
+
+    def test_times(self):
+        self.assertEqual([tool.recipe_shelf.minutes(text) for text in ("1 h 20 min", "45 min", "1.5 h", "a while", "")], [80, 45, 90, 0, 0])
+
+
 class Adding(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -135,6 +162,21 @@ class Adding(unittest.TestCase):
                          "- ## Diagram\n\t- ```bymysoul\n\t  lane Board\n\t  peel: [Peel the potatoes]\n\t  lane Pot\n\t  cook: [Cook | 20 min]\n\n\t  peel -> cook -> (Serve)\n\t  ```\n"
                          "- ## Good to know\n\t- With bread.\n- ## My notes\n\t-\n"
                          "- ## About\n  taste:: salty\n  kind:: soup\n  main:: potatoes\n  cuisine:: Polish\n  effort:: easy\n  equipment:: pot\n  tags:: #Recipes #Cheap #Kids")
+
+    def test_the_shelf_has_pages_and_drafts(self):
+        self.add()
+        (self.base / "graph/pages/Diary.md").write_text("- type:: recipe\n- private\n")
+        (self.base / "graph/pages/Apple tea.md").write_text("type:: recipe\nmealtime:: Breakfast, dinner\ntime:: 5 min\nserves:: 2\n\n- ## Ingredients\n\t- 1 apple\n- ## Steps\n\t- Boil it.\n- ## My notes\n\t- Good.\n")
+        tea, soup = tool.shelf_of(None)["recipes"]
+        self.assertEqual((tea["title"], tea["draft"], tea["meals"], tea["minutes"], tea["serves"], tea["mine"], tea["diagram"], tea["cover"]),
+                         ("Apple tea", False, ["breakfast", "dinner"], 5, "2", ["Good."], None, ""))
+        self.assertEqual(tea["steps"], [{"title": "", "text": "Boil it."}])
+        self.assertEqual((soup["title"], soup["draft"], soup["path"], soup["tips"], Path(soup["cover"]).read_bytes()), ("Potato soup", True, "", ["With bread."], JPEG))
+        self.assertEqual([one["said"] + "|" + one["name"] for one in soup["ingredients"]], ["500 g|potatoes", "2|onions", "|salt"])
+        # Peel belongs to the first step, Cook to the second, and Serve to none.
+        self.assertEqual(soup["diagram"]["steps"], [0, 1, -1])
+        for word in ("potatoes", "salty", "Kids", "Zupa", "Polish"):
+            self.assertIn(word, soup["words"])
 
     def test_the_same_link_is_asked_for_once(self):
         self.add()

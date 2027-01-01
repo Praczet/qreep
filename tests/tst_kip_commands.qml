@@ -9,6 +9,14 @@ TestCase {
         id: kip
     }
 
+    function test_recipe_takes_a_link_and_recipes_needs_nothing() {
+        compare(kip.parse("/recipe https://x.y/a-b").argument, "https://x.y/a-b");
+        compare(kip.parse("/recipe https://x.y/a-b").command.kind, "recipe");
+        compare(kip.parse("/recipes").mode, "ready");
+        compare(kip.parse("/recipes onion garlic").command.kind, "recipes");
+        compare(kip.parse("/recipes onion garlic").argument, "onion garlic");
+    }
+
     function test_books_needs_no_words() {
         for (const text of ["/books", "/shelf"]) {
             compare(kip.parse(text).mode, "ready");
