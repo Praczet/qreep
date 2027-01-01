@@ -12,6 +12,10 @@ TestCase {
     visible: true
     when: windowShown
 
+    // For what is made in a component, where `st: st` would mean itself.
+    readonly property QtObject look: st
+    readonly property QtObject letters: cues
+
     ByMyHeartCues {
         id: cues
     }
@@ -28,6 +32,15 @@ TestCase {
         readonly property color peekColor: "blue"
         readonly property color accentColor: "green"
         readonly property color gapColor: "grey"
+        readonly property color codeColor: "white"
+        readonly property int codePixelSize: 17
+        readonly property string codeFamily: "monospace"
+        readonly property int panePaddingX: 18
+        readonly property int panePaddingY: 12
+        readonly property int paneRadius: 14
+        readonly property color paneTopColor: "grey"
+        readonly property color paneBottomColor: "grey"
+        readonly property color paneRimColor: "grey"
     }
 
     ByMyHeartPassage {
@@ -37,6 +50,28 @@ TestCase {
         st: st
         cues: cues
         steps: [{ text: "The kettle sings," }, { text: "and so do I." }]
+    }
+
+    // The drum makes the next passage in the background, a few lines at a time.
+    Loader {
+        id: later
+
+        active: false
+        asynchronous: true
+        sourceComponent: ByMyHeartPassage {
+            width: 800
+            st: testCase.look
+            cues: testCase.letters
+            reading: true
+            steps: Array.from({ length: 900 }, (_, at) => ({ text: "line " + at, kind: "code", start: at === 0, silent: true }))
+        }
+    }
+
+    function test_a_long_block_made_in_the_background_has_its_pane() {
+        later.active = true;
+        tryCompare(later, "status", Loader.Ready, 20000);
+        tryVerify(() => later.item.panes.length === 1 && later.item.panes[0].length === 900, 2000);
+        later.active = false;
     }
 
     function test_a_poem_has_a_row_per_line_and_prose_flows_on() {

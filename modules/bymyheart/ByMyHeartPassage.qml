@@ -198,6 +198,9 @@ Item {
             id: repeater
 
             model: rootByMyHeartPassage.cells
+            // Made in the background, the lines of a passage come a few at a time, and the last
+            // ones after the passage says it is complete.
+            onItemAdded: Qt.callLater(rootByMyHeartPassage.findPanes)
 
             Item {
                 id: cell
