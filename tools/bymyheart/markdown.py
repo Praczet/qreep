@@ -8,6 +8,7 @@ in a learned text, and a step can also say:
   styles  one mark for each word: b(old), i(talic), c(ode), l(ink) or nothing
   silent  nothing the lector should read
   pictures  the ones that stand after this block, see tools/common/pictures.py
+  diagram  on the first line of a `bymysoul` block: what it draws, see tools/bymysoul/bymysoul
   html    the line in quiet colours, when the code block names its language
   cells   of a table row: small HTML, escaped, with <b> <i> <c> code and <l> link
   columns of the whole table, on every row: [{"letters", "word", "align"}], the longest cell, the
@@ -24,9 +25,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parents[1] / "common"))
+sys.path += [str(Path(__file__).resolve().parents[1] / folder) for folder in ("common", "bymysoul")]
 import codecolour  # noqa: E402
 import pictures  # noqa: E402
+import soul_diagram  # noqa: E402
 
 ROWS = 12
 # Code is easier to read whole, so it may run over, and no piece of it is a line or two.
@@ -39,9 +41,9 @@ CODE_LETTERS = 108
 DOTS = 24
 
 
-def page(source, sentences, folder="."):
+def page(source, sentences, folder=".", name=""):
     """{"title", "passages", "sections"}; `sentences` cuts a paragraph into steps, and
-    pictures are looked for from `folder`."""
+    pictures are looked for from `folder`. `name` is the file's."""
     if not shutil.which("pandoc"):
         raise RuntimeError("pandoc is not installed, and it does the reading. Install it: sudo pacman -S pandoc-cli")
     source = re.sub(r"\A---\n.*?\n---\n", "", pictures.prepare(source.replace("\r\n", "\n")), flags=re.S)
@@ -64,6 +66,13 @@ def page(source, sentences, folder="."):
             blocks.append({"kind": "", "level": 0, "words": [(pictures.name(first["pictures"][0]), "i")], "pictures": []})
         if blocks:
             blocks[0]["pictures"] = first["pictures"] + blocks[0]["pictures"]
+    # A diagram is called after the heading it stands under.
+    above = title
+    for block in blocks:
+        if block["kind"] == "heading":
+            above = " ".join(word for word, _ in block["words"])
+        elif block.get("diagram"):
+            block["diagram"]["title"] = above or Path(name).stem
     return {"title": title} | cut(blocks, sentences)
 
 
@@ -106,8 +115,9 @@ def collect(nodes, blocks, tree, depth):
 def prose(blocks, kind, level, inlines, folder):
     seen, rest = pictures.take(inlines, folder)
     found = words(rest)
-    # Alone they belong to what stands before them, and to their own name when nothing does.
-    if seen and not found and blocks and kind != "heading":
+    # Alone they belong to what stands before them, and to their own name when nothing does, or
+    # when a diagram has that round place already.
+    if seen and not found and blocks and kind != "heading" and not blocks[-1].get("diagram"):
         blocks[-1]["pictures"] += seen
         return
     if seen and not found:
@@ -117,7 +127,12 @@ def prose(blocks, kind, level, inlines, folder):
 
 
 def code(blocks, text, language=""):
-    blocks.append({"kind": "code", "level": 0, "code": (language, text.expandtabs(4).strip("\n")), "pictures": []})
+    text = text.expandtabs(4).strip("\n")
+    blocks.append({"kind": "code", "level": 0, "code": (language, text), "pictures": []})
+    if language == "bymysoul":
+        diagram = soul_diagram.diagram(text)
+        if diagram["nodes"]:
+            blocks[-1]["diagram"] = diagram
 
 
 def table(blocks, body):
@@ -168,8 +183,9 @@ def solid(block):
             found.append((step, 0.3 + 0.7 * max(1, -(-len(step["text"]) // TABLE_LETTERS))))
     for number, (step, _) in enumerate(found):
         step |= {"start": number == 0, "silent": True}
-    if block["pictures"]:
-        found[0][0]["pictures"] = block["pictures"]
+    for one in ("pictures", "diagram"):
+        if block.get(one):
+            found[0][0][one] = block[one]
     return found
 
 

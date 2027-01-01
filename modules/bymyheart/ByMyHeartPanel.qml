@@ -16,11 +16,13 @@ PanelWindow {
     required property QtObject service
     required property QtObject lector
     property string speed: "100"
+    property bool coded: false
     property real presence: 0
 
     signal closeRequested
     signal openRequested(var option)
     signal speedPicked(string speed)
+    signal codedPicked(bool coded)
     signal mapRequested(var place)
 
     anchors {
@@ -110,11 +112,13 @@ PanelWindow {
         service: rootByMyHeartPanel.service
         lector: rootByMyHeartPanel.lector
         speed: rootByMyHeartPanel.speed
+        coded: rootByMyHeartPanel.coded
         entrance: entrance
 
         onCloseRequested: rootByMyHeartPanel.closeRequested()
         onOpenRequested: option => rootByMyHeartPanel.openRequested(option)
         onSpeedPicked: speed => rootByMyHeartPanel.speedPicked(speed)
+        onCodedPicked: coded => rootByMyHeartPanel.codedPicked(coded)
         onMapRequested: place => rootByMyHeartPanel.mapRequested(place)
     }
 }

@@ -70,6 +70,8 @@ word card, or the passage in front. `m` there comes back, with the node you were
 A picture stands left of the text it follows, small and round, and smaller still while the drum
 turns. Click it, or choose it with `i` and press `Enter`: it opens whole, and `←` `→` go on when
 that text has more of them.
+A `bymysoul` code block has a round icon there, and that one opens the diagram on the whole screen: the
+arrows walk in it, `c` shows its code, `Esc` comes back ([bymysoul](../bymysoul/README.md)).
 A book (`type:: book` in Logseq) has its cover beside the title, and whose it is and how far you are
 in the place of the path; `i` gets to the cover after the pictures of the passage. The lector reads
 none of it (`tools/common/book.py`, shared with bymymind).

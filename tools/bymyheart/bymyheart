@@ -236,7 +236,7 @@ def file_page(name, voice="", accent=""):
         raise Problem(f"{name} is larger than 2 MB; that is not something to read here")
     try:
         source = path.read_text(encoding="utf-8")
-        found = markdown.page(source, sentences, path.parent)
+        found = markdown.page(source, sentences, path.parent, path.name)
     except UnicodeDecodeError:
         raise Problem(f"{name} is not a text file")
     except (RuntimeError, subprocess.TimeoutExpired) as error:

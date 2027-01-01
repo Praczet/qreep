@@ -20,6 +20,8 @@ Scope {
     // The file you read as a mind map. shell.qml connects it to bymymind.
     signal mapRequested(string path, var place)
     readonly property string speed: theme.config.choice("bymyheart.speed", "100", ["70", "85", "100"])
+    // One choice for every diagram, here, in bymymind and in bymysoul.
+    readonly property bool coded: theme.config.choice("bymysoul.code", "off", ["off", "on"]) === "on"
 
     ByMyHeartTheme {
         id: heartTheme
@@ -76,11 +78,18 @@ Scope {
             service: heartService
             lector: heartLector
             speed: rootByMyHeart.speed
+            coded: rootByMyHeart.coded
             panelOpen: rootByMyHeart.open
 
             onCloseRequested: rootByMyHeart.hide()
             onOpenRequested: option => rootByMyHeart.openWith(option)
             onMapRequested: place => rootByMyHeart.mapRequested(heartService.text.slug, place)
+            onCodedPicked: coded => {
+                if (coded)
+                    rootByMyHeart.theme.config.set("bymysoul.code", "on");
+                else
+                    rootByMyHeart.theme.config.unset("bymysoul.code");
+            }
             onSpeedPicked: speed => {
                 if (speed === "100")
                     rootByMyHeart.theme.config.unset("bymyheart.speed");

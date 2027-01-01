@@ -29,13 +29,16 @@ FocusScope {
     property bool voicesOpen: false
     property Item wordItem: null
     // Something lies over the page.
-    readonly property real softness: Math.max(help.presence, openWith.presence, view.presence)
+    readonly property real softness: Math.max(help.presence, openWith.presence, view.presence, drawing.presence)
     // The step whose picture `i` chose, `ofCover` for the book's, or -1.
     property int chosen: -1
+    // The code beside an open diagram.
+    property bool coded: false
     readonly property int ofCover: -2
     // The step of the word you clicked last.
     property int askedStep: -1
 
+    signal codedPicked(bool coded)
     signal closeRequested
     // An entry of KipTheme.markdownOpeners, for the file you read.
     signal openRequested(var option)
@@ -113,9 +116,9 @@ FocusScope {
         service.askMeaning(sentence, place);
     }
 
-    // `i`: the next picture of the passage in front, and then the cover.
+    // `i`: the next picture or diagram of the passage in front, and then the cover.
     function chooseNext() {
-        const all = steps.map((step, index) => step.pictures ? index : -1).filter(index => index >= 0).concat(cover.visible ? [ofCover] : []);
+        const all = steps.map((step, index) => step.pictures || step.diagram ? index : -1).filter(index => index >= 0).concat(cover.visible ? [ofCover] : []);
 
         if (all.length === 0)
             return;
@@ -130,7 +133,10 @@ FocusScope {
             return;
         closeWord();
         chosen = step;
-        view.open(step === ofCover ? cover.pictures : steps[step].pictures, round);
+        if (step !== ofCover && steps[step].diagram)
+            drawing.open(steps[step].diagram, round);
+        else
+            view.open(step === ofCover ? cover.pictures : steps[step].pictures, round);
     }
 
     function goTo(index) {
@@ -139,7 +145,7 @@ FocusScope {
     }
 
     function scroll(delta, smooth) {
-        if (text && !voicesOpen)
+        if (text && !voicesOpen && softness === 0)
             cylinder.scroll(delta, smooth);
     }
 
@@ -334,6 +340,8 @@ FocusScope {
         layer.enabled: rootByMyHeartBody.softness > 0
         layer.effect: QySoften {
             amount: rootByMyHeartBody.softness
+            // A diagram has no pane of its own, so the text leaves it the page.
+            kept: drawing.showing ? 0 : 0.5
         }
     }
 
@@ -830,6 +838,18 @@ FocusScope {
 
         anchors.fill: parent
         st: rootByMyHeartBody.st
+    }
+
+    // On the whole screen: a diagram is wider than a column of text.
+    QyDiagramView {
+        id: drawing
+
+        parent: rootByMyHeartBody.parent
+        anchors.fill: parent
+        st: rootByMyHeartBody.st
+        coded: rootByMyHeartBody.coded
+
+        onCodedPicked: coded => rootByMyHeartBody.codedPicked(coded)
     }
 
     KipOpenWith {

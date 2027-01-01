@@ -262,6 +262,16 @@ class Files(unittest.TestCase):
         self.assertEqual([step["start"] for step in rows], [True, False, False, True])
         self.assertNotIn("head", rows[3])
 
+    def test_a_diagram_hangs_on_its_code(self):
+        path = Path(self.folder.name, "my tea.md")
+        Path(self.folder.name, "a.png").touch()
+        path.write_text("```bymysoul\nBoil -> Pour\n```\n\n![cup](a.png)\n\n## Tea\n\n```bymysoul\nBoil\n-> x\n```\n\n```bymysoul\n# later\n```\n")
+        steps = [step for steps in json.loads(self.call("page", str(path)).stdout)["passages"] for step in steps]
+        self.assertEqual([step["diagram"]["title"] for step in steps if "diagram" in step], ["my tea", "Tea"])
+        self.assertEqual(len(steps[0]["diagram"]["nodes"]), 2)
+        # The picture after it keeps a place of its own.
+        self.assertEqual((steps[1]["text"], "pictures" in steps[0], len(steps[1]["pictures"])), ("cup", False, 1))
+
     def test_the_command_sends_the_whole_path(self):
         script = TOOL.parents[2] / "scripts" / "bymyheart_v0.0.1"
         folder = Path(self.folder.name)

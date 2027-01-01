@@ -122,9 +122,9 @@ form  .      .     bad  .     home
 - **Arrows** or `h` `j` `k` `l` walk from element to element; what you are at, and what it is joined to, stays bright
 - A click on an element goes there; `f`, or a click beside everything, is the whole diagram
 - **Tab** the next diagram of the file, `Shift+Tab` back
-- `c` the code beside the diagram, with the line you are at marked. It is remembered, here and in bymymind
+- `c` the code beside the diagram, with the line you are at marked. It is remembered, here, in bymymind and in bymyheart
 - `e` nvim, at this diagram; close it and the page is back, with your changes
-- `m` the whole file in bymymind, where a round icon beside the code opens the diagram
+- `m` the whole file in bymymind. There, and in bymyheart, a round icon beside the code opens the diagram
 - **Drag** moves, the wheel zooms
 - `F1` the keys, `Esc` closes
 
@@ -137,12 +137,11 @@ form  .      .     bad  .     home
   can show a diagram too
 - `tools/common/colours.py` and `components/QyHues.qml` are the colours, shared with bymymind
 - `components/QyDiagramStage.qml` is the eye: walking, dragging, the wheel. `QyDiagramView.qml` is a diagram that opens from a round
-  icon, in bymymind
+  icon, in bymymind and bymyheart
 - `ByMySoulBody.qml` is the page and its keys; `QyDiagramDesk.qml` in `components/` puts the code beside a diagram
 
 ## Not here yet
 
-- A diagram inside bymyheart
 - A `style` part: how all questions look, or one element, in one place
 - Colours in the code, here and in nvim
 - A picture for Logseq

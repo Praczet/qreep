@@ -59,7 +59,7 @@ QyHelp {
                             [["↑", "↓"], "passage, or turn the wheel"],
                             [["space"], "he reads this passage, or stops"],
                             [["click"], "a word, to see what it means"],
-                            [["i"], "choose a picture; enter opens it"],
+                            [["i"], "choose a picture or a diagram; enter opens it"],
                             [["m"], "as a mind map, from here"],
                             [["ctrl", "o"], "open it with something else"],
                             [["esc"], "close"]

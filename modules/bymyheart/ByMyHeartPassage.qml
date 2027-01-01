@@ -102,8 +102,9 @@ Item {
         }).filter(lines => lines.every(line => line !== null));
         pictured = steps.map((step, index) => ({
                     step: index,
-                    pictures: step.pictures || [],
-                    word: step.pictures ? repeater.itemAt(cells.findIndex(cell => cell.number >= 0 && cell.word.step === index)) : null
+                    pictures: step.diagram ? [] : step.pictures || [],
+                    glyph: step.diagram ? "󱁉" : "",
+                    word: step.pictures || step.diagram ? repeater.itemAt(cells.findIndex(cell => cell.number >= 0 && cell.word.step === index)) : null
                 })).filter(one => one.word !== null);
     }
 
@@ -138,7 +139,7 @@ Item {
         }
     }
 
-    // Left of the text, one for each block that has pictures. They do not bend: they get
+    // Left of the text, one for each block that has pictures, or a diagram. They do not bend: they get
     // smaller on the way round.
     Repeater {
         id: rounds
@@ -152,6 +153,7 @@ Item {
             x: -width - 16
             y: spot.y - height / 2
             pictures: modelData.pictures
+            glyph: modelData.glyph
             size: rootByMyHeartPassage.st.pictureSize
             tone: rootByMyHeartPassage.st.accentColor
             iconFontFamily: rootByMyHeartPassage.st.codeFamily

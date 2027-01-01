@@ -1,4 +1,5 @@
 import QtQuick
+import "../../components"
 
 // Sizes and colours of the page. The buttons are the Qy ones and wear QyuiLook.
 QtObject {
@@ -61,6 +62,15 @@ QtObject {
     readonly property color paneTopColor: Qt.alpha(qreep.on_surface, 0.085)
     readonly property color paneBottomColor: Qt.alpha(qreep.on_surface, 0.035)
     readonly property color paneRimColor: Qt.alpha(qreep.on_surface, 0.11)
+    // An open diagram: QyDiagramView.
+    readonly property int glideDuration: 560
+    readonly property color paneColor: Qt.alpha(qreep.on_surface, 0.07)
+    readonly property color markTextColor: qreep.background
+    // Not see-through: arrows end behind a box.
+    readonly property color boxColor: Qt.tint(Qt.alpha(qreep.background, 1), Qt.alpha(qreep.on_surface, 0.075))
+    readonly property QyHues hues: QyHues {
+        accentColor: rootByMyHeartTheme.accentColor
+    }
     readonly property color keywordColor: Qt.lighter(topicColor(accentColor.hsvHue, 0.3, 0.88), 1.12)
     readonly property color valueColor: topicColor(accentColor.hsvHue + 0.14, 0.24, 0.9)
     readonly property color commentColor: Qt.tint(qreep.on_surface, Qt.alpha(qreep.background, 0.42))
