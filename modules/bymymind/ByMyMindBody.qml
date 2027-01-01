@@ -37,6 +37,15 @@ Item {
     // Something lies over the page.
     readonly property real softness: Math.max(help.presence, openWith.presence, view.presence, drawing.presence)
 
+    // Dotted lines: all of them, [{from, to, say}], and the ones that touch where you are, each
+    // with its two ends as far as you can see them.
+    readonly property var links: nodes.reduce((all, node, id) => all.concat((node.links || []).map(link => ({ from: id, to: link.to, say: link.say }))), [])
+    property var ties: []
+    property var boxes: []
+    // The link you took last at a node, and the one that leads back from where it brought you.
+    property var taken: ({})
+    property var back: null
+
     // The place of each topic in the file, as a bead on its branch.
     property bool numbered: false
     // A new map draws itself once in the order it is read: 0 only the title, 1 all of it.
@@ -214,6 +223,8 @@ Item {
                 number: kin.depth === 1 ? rootByMyMindBody.numberOf(index) : 0
                 numbered: rootByMyMindBody.numbered
                 turn: topic
+                tied: rootByMyMindBody.links.some(link => link.from === index || link.to === index)
+                tieHue: tied ? rootByMyMindBody.hueOf(rootByMyMindBody.farEnd(rootByMyMindBody.links.find(link => link.from === index || link.to === index), index)) : hue
 
                 onWidthChanged: Qt.callLater(rootByMyMindBody.arrange)
                 onHeightChanged: Qt.callLater(rootByMyMindBody.arrange)
@@ -225,6 +236,24 @@ Item {
                     rootByMyMindBody.go(index);
                     rootByMyMindBody.lookAt(index);
                 }
+            }
+        }
+
+        Repeater {
+            model: rootByMyMindBody.zen || rootByMyMindBody.typing ? [] : rootByMyMindBody.ties
+
+            ByMyMindLink {
+                required property var modelData
+
+                st: rootByMyMindBody.st
+                geometry: layout
+                boxes: rootByMyMindBody.boxes
+                from: rootByMyMindBody.boxes.find(box => box.id === modelData.start) || null
+                to: rootByMyMindBody.boxes.find(box => box.id === modelData.end) || null
+                fromHue: rootByMyMindBody.hueOf(modelData.link.from)
+                toHue: rootByMyMindBody.hueOf(modelData.link.to)
+                say: modelData.say
+                onPicked: rootByMyMindBody.follow(modelData.link)
             }
         }
     }
@@ -356,6 +385,8 @@ Item {
             else
                 pick(current);
         }
+        else if (event.key === Qt.Key_G)
+            follow(null);
         else if (event.key === Qt.Key_A)
             widen();
         else if (event.key === Qt.Key_F)
@@ -364,6 +395,65 @@ Item {
             toggleZen();
         else
             event.accepted = false;
+    }
+
+    function farEnd(link, id) {
+        return link.from === id ? link.to : link.from;
+    }
+
+    // Folded away: then the nearest above it that you can see.
+    function standIn(id) {
+        while (id > 0 && !seen[id])
+            id = nodes[id].parent;
+        return id;
+    }
+
+    function tie() {
+        const found = [];
+
+        for (const link of links.filter(link => link.from === current || link.to === current)) {
+            const start = standIn(link.from);
+            const end = standIn(link.to);
+            const far = farEnd(link, current);
+            // Which one of the folded ones it is.
+            const name = seen[far] ? "" : nodes[far].brief || nodes[far].text;
+
+            if (start !== end)
+                found.push({ link: link, start: start, end: end, say: [link.say, name].filter(words => words).join("<br>→ ") });
+        }
+        const around = found.length === 0 ? [] : spots.reduce((all, spot, id) => {
+            const box = seen[id] ? garden.itemAt(id) : null;
+
+            if (box) {
+                all.push({ id: id, x: spot.x, y: spot.y, width: box.width, height: box.height, side: kin[id].side, open: isOpen(id) && kin[id].children.length > 0 });
+                if (box.sayWidth > 0)
+                    all.push({ id: -1, x: kin[id].side > 0 ? spot.x - box.sayWidth : spot.x + box.width, y: spot.y + box.height / 2 - box.sayHeight, width: box.sayWidth, height: box.sayHeight });
+            }
+            return all;
+        }, []);
+        // The same lines stay, and do not fade in again.
+        if (JSON.stringify(around) !== JSON.stringify(boxes))
+            boxes = around;
+        if (JSON.stringify(found) !== JSON.stringify(ties))
+            ties = found;
+    }
+
+    // To the other end of a dotted line, unfolded if it must be. The same key leads back, and
+    // after that it takes the next line.
+    function follow(link) {
+        const here = links.filter(link => link.from === current || link.to === current);
+        const from = current;
+
+        if (here.length === 0)
+            return;
+        const returning = link === null && back !== null && back.at === from;
+        const wanted = link || (returning ? back.link : here[(here.indexOf(taken[from]) + 1) % here.length]);
+        const to = farEnd(wanted, from);
+
+        taken[from] = wanted;
+        back = returning ? null : { at: to, link: wanted };
+        service.opened = openedTo(to, service.opened);
+        go(to);
     }
 
     function topicOf(id) {
@@ -431,6 +521,8 @@ Item {
             return layout.under(nodes, current, id) ? -0.38 : -0.52;
         if (current === 0 || id >= nodes.length || current >= nodes.length || layout.related(nodes, id, current))
             return 1;
+        if (ties.some(one => one.start === id || one.end === id))
+            return 1;
         return nodes[id].parent === nodes[current].parent ? 0.75 : 0.25;
     }
 
@@ -451,6 +543,9 @@ Item {
             }
             service.opened = opened;
         }
+        ties = [];
+        taken = {};
+        back = null;
         kin = layout.family(nodes);
         query = "";
         typing = false;
@@ -583,6 +678,7 @@ Item {
         seen = layout.seen(nodes, service.opened || {});
         // The boxes that just appeared are made by the line above, so they have a size now.
         spots = layout.place(kin, seen, id => garden.itemAt(id) || ({ width: 0, height: 0 }));
+        tie();
         if (gliding || !lively)
             look(false);
     }
@@ -680,22 +776,34 @@ Item {
             if (seen[id] && (current === 0 || !zen && id === kin[current].parent || layout.under(nodes, id, current)))
                 wanted.push(id);
         }
-        frame(wanted, current === 0 || zen ? 0.3 : 0.7, always || zen || current === 0);
+        // The other ends of its dotted lines too, unless everything gets too small to read.
+        const far = zen || current === 0 ? [] : ties.reduce((all, one) => all.concat(one.start, one.end), []);
+        const room = bounds(wanted.concat(far));
+        if (far.length > 0 && Math.min((width - st.margin * 2) / (room.right - room.left), (height - st.margin * 2) / (room.bottom - room.top)) >= 0.55)
+            frame(wanted.concat(far), 0.55, always);
+        else
+            frame(wanted, current === 0 || zen ? 0.3 : 0.7, always || zen || current === 0);
     }
 
-    // Moves only when it must: an eye that jumps with every key is an eye that hurts.
-    function frame(ids, least, always) {
-        let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    function bounds(ids) {
+        const found = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
 
         for (const id of ids) {
             const box = garden.itemAt(id);
             if (!box)
                 continue;
-            left = Math.min(left, spots[id].x);
-            right = Math.max(right, spots[id].x + box.width);
-            top = Math.min(top, spots[id].y);
-            bottom = Math.max(bottom, spots[id].y + box.height);
+            found.left = Math.min(found.left, spots[id].x);
+            found.right = Math.max(found.right, spots[id].x + box.width);
+            found.top = Math.min(found.top, spots[id].y);
+            found.bottom = Math.max(found.bottom, spots[id].y + box.height);
         }
+        return found;
+    }
+
+    // Moves only when it must: an eye that jumps with every key is an eye that hurts.
+    function frame(ids, least, always) {
+        const { left, right, top, bottom } = bounds(ids);
+
         if (left > right || width <= 0 || height <= 0)
             return;
 

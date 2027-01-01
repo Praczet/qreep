@@ -133,6 +133,29 @@ class Tree(unittest.TestCase):
         self.assertIn("taal", found["problems"][2])
         self.assertEqual([node.get("say") for node in found["nodes"]], [None, None, "x"])
 
+    def test_a_dotted_line_leads_to_another_node(self):
+        found = grow('# T\n\n## Tea\n\n- Cake, with <b>\n\n## Cake\n<!-- map: teal "on it" ~> tea “see & read” ~> ## T, star -->\n\n'
+                     '## X <!-- map: ~> cake -->\n\n## Y <!-- map: ~> Cake ~> cak -->\n')
+        nodes = {node["plain"]: node for node in found["nodes"]}
+        at = [node["plain"] for node in found["nodes"]].index
+        self.assertEqual(found["problems"], [])
+        cake = nodes["Cake"]
+        self.assertEqual((cake["say"], cake["hints"]), ("on it", ["teal", "star"]))
+        self.assertEqual(cake["links"], [{"to": at("Tea"), "say": "see &amp; read"}, {"to": 0, "say": ""}])
+        self.assertEqual(nodes["X"]["links"][0]["to"], at("Cake"))
+        self.assertEqual([link["to"] for link in nodes["Y"]["links"]], [at("Cake"), at("Cake")])
+        self.assertNotIn("links", nodes["Tea"])
+
+    def test_a_dotted_line_to_nowhere_is_told(self):
+        found = grow('# T\n\n## Branch I <!-- map: ~> Branch I -->\n\n## B <!-- map: ~> Brnch I "x" -->\n\n## C <!-- map: ~> -->\n\n## D <!-- map: ~> Gone "open -->\n\n## Gone <!-- map: hide -->\n')
+        self.assertFalse(any("links" in node for node in found["nodes"]))
+        told = "\n".join(found["problems"])
+        self.assertEqual(len(found["problems"]), 5)
+        self.assertIn("starts with “Brnch I” at “B”, so no dotted line is drawn. Did you mean “Branch I”?", told)
+        self.assertIn("There is no name after ~> at “C”", told)
+        self.assertIn("second quote", told)
+        self.assertIn("“Gone” at “D”", told)
+
     def test_a_diagram_hangs_on_its_code(self):
         found = grow("# T\n\n## Make tea\n\n- How:\n  ```bymysoul\n  Boil -> Pour\n  ```\n\n## B\n\n```sql\nSELECT 1;\n```\n\n```bymysoul\n# later\n```\n")
         tea, sql, empty = [node for node in found["nodes"] if node["kind"] == "code"]

@@ -53,6 +53,30 @@ TestCase {
         compare(said[2].y - said[1].y, 50 + 10 + layout.gaps[1]);
     }
 
+    function test_a_dotted_line_goes_around_what_is_between() {
+        const box = (x, y, more) => Object.assign({ x: x, y: y, width: 100, height: 20, side: 1, open: false }, more);
+        const boxes = [0, 40, 80, 120].map(y => box(0, y));
+        const through = way => Array.from({ length: 101 }, (_, t) => layout.along(way, t / 100)).some(at => boxes.some(one => at.x > one.x && at.x < one.x + one.width && at.y > one.y && at.y < one.y + one.height));
+        const way = layout.route(boxes, boxes[0], boxes[3]);
+
+        verify(!through(way));
+        verify(way.x1 > 100 && way.x2 > 100);
+        // Nor does a long one slip through a thin line of text.
+        const wall = Array.from({ length: 12 }, (_, at) => box(600 + at * 40, -300 + at * 50, { width: 30, height: 14 }));
+        const long = layout.route(wall, box(0, 0), box(1500, 0, { side: -1 }));
+        verify(!Array.from({ length: 2001 }, (_, t) => layout.along(long, t / 2000)).some(at => wall.some(one => at.x > one.x && at.x < one.x + one.width && at.y > one.y && at.y < one.y + one.height)));
+        // What is open on the outside cannot be left there.
+        compare(layout.route(boxes, box(0, 0, { open: true }), boxes[3]).x1, 50);
+        // On the left the outside is the left.
+        verify(layout.route([], box(0, 0, { side: -1, open: false }), box(0, 400, { side: -1 })).cy1 !== 0);
+        compare(layout.doors(box(0, 0, { side: -1 }))[2].x, -28);
+
+        const count = gap => layout.dots(way, gap).split("a1.5 1.5 0 1 0 3").length;
+        const gap = layout.rest(boxes, way, 60, 20);
+        verify(boxes.every(one => gap.x >= one.x + one.width || gap.y >= one.y + one.height || gap.y + gap.height <= one.y));
+        verify(count(gap) < count(null));
+    }
+
     function test_a_folded_branch_hides_everything_below() {
         const nodes = tree([-1, 0, 1, 2]);
 

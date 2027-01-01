@@ -27,6 +27,9 @@ Item {
     property real arrived: 1
     // Its bead: the number, whether you want to see it, and when it is its turn.
     property int number: 0
+    // A dotted line starts or ends here; the mark has the colour of its other end.
+    property bool tied: false
+    property color tieHue: hue
     property bool numbered: false
     property int turn: 0
     // Its place among the brothers on its side, counted from the middle one.
@@ -470,6 +473,25 @@ Item {
             color: rootByMyMindNode.st.markTextColor
             font.pixelSize: rootByMyMindNode.number > 99 ? 9 : 12
             font.weight: Font.DemiBold
+        }
+    }
+
+    Row {
+        visible: rootByMyMindNode.tied
+        x: rootByMyMindNode.kin.depth === 0 ? (rootByMyMindNode.width - width) / 2 : rootByMyMindNode.leftward ? rootByMyMindNode.width - width : 0
+        y: rootByMyMindNode.height + 2
+        spacing: 4
+        opacity: (0.4 + 0.5 * rootByMyMindNode.nearness) * rootByMyMindNode.said
+
+        Repeater {
+            model: 5
+
+            Rectangle {
+                width: 3
+                height: 3
+                radius: 1.5
+                color: rootByMyMindNode.tieHue
+            }
         }
     }
 

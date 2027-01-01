@@ -47,7 +47,8 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 - `<!-- map: hide -->` is not on the map, and nothing below it
 - `<!-- map: teal -->` is the colour of the branch, and of all that hangs on it until a line below names another one: `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple` or `pink`, each as soft as the rest of the map. Without one a topic keeps the colour it gets from your accent <!-- map: teal -->
 - `<!-- map: "with friends" -->` writes that on the branch: why it hangs there, and not only what. A long text is cut short until you stand on it, and `/` finds it too <!-- map: "like this" -->
-- Several at once: `<!-- map: left star "with friends" -->`
+- `<!-- map: ~> Keys "all of them" -->` is a dotted line to another heading, or any other line of the file, with words on it if you like. The start of its name is enough. Both ends have five small dots below them; the line itself shows only while you stand on one. When the other end is folded away, the line goes to the nearest branch you see and says what is in there <!-- map: ~> Keys "like this" -->
+- Several at once: `<!-- map: left star "with friends" -->`. A text after `~>` is for the dotted line, before it for the branch. After the name a comma: `<!-- map: ~> Keys, teal -->`
 - Under a heading the comment can also stand on a line of its own
 - A typo is told at the bottom of the page, with the hints that exist
 
@@ -58,6 +59,7 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 - `o` threads a numbered bead on the branch of every topic, or takes them off. It is remembered
 - **Enter**, `Space` or a click unfolds, and folds again
 - `a` everything open, or only the topics
+- `g` goes to the other end of a dotted line, unfolded if it must be, and back. With more lines it takes them in turn
 - `i` the picture of this node, big; `Enter` too when there is nothing to unfold. `←` `→` when there are more, `Esc` back
 - `i` on a diagram opens it the same way: the arrows walk from element to element, `c` shows the code beside it, here and in bymysoul, `f` is the whole of it, `Esc` or a click beside it back
 - `f` the whole map on the screen
@@ -87,6 +89,7 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 - `ByMyMindLayout.qml` decides where things go
 - `ByMyMindNode.qml` is one node and its branch
 - `ByMyMindRim.qml` is the frame side that branches grow from
+- `ByMyMindLink.qml` is a dotted line with its words; `ByMyMindLayout.route` finds its way
 - `ByMyMindSearch.qml` finds words and marks them
 - `tools/common/book.py` says what a book page is about, here and in bymyheart
 - `tools/common/pictures.py` finds the pictures; `QyPicture` and `QyPictureView` in `components/` draw them, here and in bymyheart

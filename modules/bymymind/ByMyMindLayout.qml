@@ -134,6 +134,116 @@ QtObject {
         return near < corner ? corner * Math.pow(1 - Math.sqrt(near / corner), 2) : 0;
     }
 
+    // A dotted line between two boxes {x, y, width, height, side, open}: of some curves, the one
+    // that runs through the fewest others, and then the shortest. {x1, y1, cx1, cy1, cx2, cy2, x2, y2}
+    function route(boxes, from, to) {
+        const span = Math.hypot(to.x + to.width / 2 - from.x - from.width / 2, to.y + to.height / 2 - from.y - from.height / 2);
+        // Plain numbers: this loop runs a hundred thousand times on a big map.
+        const edges = [];
+        for (const box of boxes)
+            edges.push(box.x - 5, box.x + box.width + 5, box.y - 5, box.y + box.height + 5);
+        const count = edges.length;
+        let best = null;
+        let least = Infinity;
+
+        for (const a of doors(from)) {
+            for (const b of doors(to)) {
+                // Each end bends as much as it likes.
+                for (let bends = 0; bends < 16; bends++) {
+                    const near = Math.max(36, span * [0.3, 0.6, 0.9, 1.2][bends % 4]);
+                    const far = Math.max(36, span * [0.3, 0.6, 0.9, 1.2][bends >> 2]);
+                    const x1 = a.x, y1 = a.y, x2 = b.x, y2 = b.y;
+                    const cx1 = x1 + a.dx * near, cy1 = y1 + a.dy * near, cx2 = x2 + b.dx * far, cy2 = y2 + b.dy * far;
+                    // Close enough that no line of text fits between two of them.
+                    const steps = Math.ceil((span + near + far) / 23);
+                    let cost = 0;
+                    let lastX = x1;
+                    let lastY = y1;
+
+                    for (let step = 1; step <= steps && cost < least; step++) {
+                        const t = step / steps, u = 1 - t;
+                        const p = u * u * u, q = 3 * u * u * t, r = 3 * u * t * t, s = t * t * t;
+                        const x = p * x1 + q * cx1 + r * cx2 + s * x2;
+                        const y = p * y1 + q * cy1 + r * cy2 + s * y2;
+
+                        cost += Math.sqrt((x - lastX) * (x - lastX) + (y - lastY) * (y - lastY));
+                        lastX = x;
+                        lastY = y;
+                        for (let at = 0; at < count; at += 4) {
+                            if (y > edges[at + 2] && y < edges[at + 3] && x > edges[at] && x < edges[at + 1]) {
+                                cost += 220;
+                                break;
+                            }
+                        }
+                    }
+                    if (cost < least) {
+                        least = cost;
+                        best = { x1: x1, y1: y1, cx1: cx1, cy1: cy1, cx2: cx2, cy2: cy2, x2: x2, y2: y2 };
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    // Where a line can leave a box: above, below, and on the outside when nothing is open there.
+    function doors(box) {
+        const middle = box.x + box.width / 2;
+        const found = [{ x: middle, y: box.y - 12, dx: 0, dy: -1 }, { x: middle, y: box.y + box.height + 12, dx: 0, dy: 1 }];
+
+        if (box.side !== 0 && !box.open)
+            found.push({ x: box.side > 0 ? box.x + box.width + 28 : box.x - 28, y: box.y + box.height / 2, dx: box.side, dy: 0 });
+        return found;
+    }
+
+    function along(way, t) {
+        const u = 1 - t;
+        const mix = (a, b, c, d) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+
+        return Qt.point(mix(way.x1, way.cx1, way.cx2, way.x2), mix(way.y1, way.cy1, way.cy2, way.y2));
+    }
+
+    // The place for the words on a line: near its middle, where they cover the least.
+    function rest(boxes, way, width, height) {
+        let best = null;
+        let least = Infinity;
+
+        for (const t of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74]) {
+            const at = along(way, t);
+            const gap = Qt.rect(at.x - width / 2, at.y - height / 2, width, height);
+            const over = boxes.reduce((sum, box) => sum + Math.max(0, Math.min(gap.right, box.x + box.width) - Math.max(gap.left, box.x)) * Math.max(0, Math.min(gap.bottom, box.y + box.height) - Math.max(gap.top, box.y)), 0);
+
+            if (over < least) {
+                least = over;
+                best = gap;
+            }
+        }
+        return best;
+    }
+
+    // The dots of a line and the head of its arrow, as an SVG path. None where its words are.
+    function dots(way, gap) {
+        const size = 1.5;
+        const head = Math.atan2(way.y2 - way.cy2, way.x2 - way.cx2);
+        const corner = (far, turn) => (way.x2 + Math.cos(head + turn) * far).toFixed(1) + " " + (way.y2 + Math.sin(head + turn) * far).toFixed(1);
+        let path = "M" + corner(5, 0) + "L" + corner(6, 2.5) + "L" + corner(6, -2.5) + "Z";
+        let walked = 0;
+        let last = Qt.point(way.x1, way.y1);
+
+        for (let step = 0; step <= 400; step++) {
+            const at = along(way, step / 400);
+
+            walked += Math.hypot(at.x - last.x, at.y - last.y);
+            last = at;
+            if (step > 0 && walked < 8 || Math.hypot(way.x2 - at.x, way.y2 - at.y) < 9)
+                continue;
+            walked = 0;
+            if (!gap || at.x < gap.x || at.x > gap.x + gap.width || at.y < gap.y || at.y > gap.y + gap.height)
+                path += "M" + (at.x - size).toFixed(1) + " " + at.y.toFixed(1) + "a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z";
+        }
+        return path;
+    }
+
     // The next one up or down: the same side and depth, whoever its parent is. Past the last
     // topic it goes straight across to the other side, so the clock has no end.
     function neighbour(kin, seenNodes, id, step) {

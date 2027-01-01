@@ -11,6 +11,7 @@ parent always comes before its children. A node also has:
           in code also <k> keyword, <q> string, <n> number, <r> comment
   brief   the start of it, when the whole is too long for a map
   say     what stands on the branch that leads to it, escaped; sayBrief is the start of a long one
+  links   [{to, say}]: dotted lines to other nodes, by number
   note    under the title only: the sentence the file starts with, or a book's lines
   noteBrief  the start of the note, when it is too long
   mark    "1." in a numbered list
@@ -23,6 +24,7 @@ parent always comes before its children. A node also has:
   hints   from <!-- map: ... -->, see HINTS and tools/common/colours.py; Logseq's `collapsed:: true` is "fold"
 """
 
+import difflib
 import html
 import json
 import re
@@ -268,18 +270,24 @@ class Mapper:
 
     def hint(self, node, comment):
         found = re.fullmatch(r"\s*<!--\s*map:(.*?)-->\s*", comment, flags=re.S)
-        for quoted, curly, word in re.findall(r'"([^"]*)"|“([^”]*)”|([^\s,]+)', found[1]) if found else []:
-            if not word:
-                self.say(node, " ".join((quoted or curly).split()))
+        if not found:
+            return
+        # Up to a quote that never closes.
+        whole = re.match(r'(?:[^"“]|"[^"]*"|“[^”]*”)*', found[1])[0]
+        if whole != found[1]:
+            self.problems.append(f"A text at “{node['plain']}” has no second quote, so it is not shown. "
+                                 'Write it like this: <!-- map: "your text" -->')
+        for piece in re.finditer(r'~>\s*(?P<to>[^"“,]*?)\s*(?:(?P<on>"[^"]*"|“[^”]*”)|(?=,|~>|$))|(?P<say>"[^"]*"|“[^”]*”)|(?P<word>[^\s,]+)', whole):
+            word = piece["word"]
+            if piece["to"] is not None:
+                node.setdefault("links", []).append({"to": squash(piece["to"]).lstrip("# "), "say": html.escape(squash(piece["on"] or "").strip('"“”'))})
+            elif piece["say"]:
+                self.say(node, squash(piece["say"].strip('"“”')))
             elif word in HINTS + colours.NAMES:
                 node["hints"].append(word)
-            elif word[0] in "\"“":
-                self.problems.append(f"The text on the branch of “{node['plain']}” has no second quote, so it is not shown. "
-                                     'Write it like this: <!-- map: "your text" -->')
-                return
-            elif word:
+            else:
                 self.problems.append(f"“{word}” at “{node['plain'] or 'the title'}” is not a map hint, so it does "
-                                     f"nothing. The hints are: {', '.join(HINTS)}; the colours: {', '.join(colours.NAMES)}; and a \"text\" for the branch.")
+                                     f"nothing. The hints are: {', '.join(HINTS)}; the colours: {', '.join(colours.NAMES)}; a \"text\" for the branch; and ~> Another heading for a dotted line to it.")
 
     def say(self, node, text):
         if node["parent"] is None:
@@ -384,7 +392,30 @@ class Mapper:
         for node in reversed(kept):
             if node["parent"] >= 0:
                 kept[node["parent"]]["count"] += node["count"] + 1
+        self.tie(kept)
         return kept
+
+    def tie(self, kept):
+        """Names in the links become numbers. The whole name wins over its start, then a heading over a line."""
+        names = [squash(node["plain"]).casefold() for node in kept]
+        for at, node in enumerate(kept):
+            found = []
+            for link in node.pop("links", []):
+                name = link["to"].casefold()
+                fits = [(kept[to]["kind"] != "heading", names[to] != name, to) for to in range(len(kept))
+                        if name and to != at and names[to].startswith(name)]
+                if fits:
+                    found.append(link | {"to": min(fits, key=lambda one: (one[1], one[0], one[2]))[2]})
+                    continue
+                here = f"at “{node['plain'] or 'the title'}”, so no dotted line is drawn"
+                if not name:
+                    self.problems.append(f"There is no name after ~> {here}. Write it like this: <!-- map: ~> Another heading \"your text\" -->")
+                    continue
+                near = difflib.get_close_matches(name, [one for other, one in enumerate(names) if other != at], 1)
+                self.problems.append(f"Nothing else on this map starts with “{link['to']}” {here}. "
+                                     + (f"Did you mean “{kept[names.index(near[0])]['plain']}”?" if near else "Check the name after ~>."))
+            if found:
+                node["links"] = found
 
     def introduce(self, kept):
         """Loose texts before the first topic are not topics: they gather on one branch."""
@@ -396,6 +427,10 @@ class Mapper:
         for node in tops[:first]:
             node["parent"] = intro
         kept.insert(next(at for at, node in enumerate(kept) if node is tops[0]), intro)
+
+
+def squash(words):
+    return " ".join(words.split())
 
 
 def is_comment(block):
