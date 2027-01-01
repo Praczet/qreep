@@ -126,6 +126,7 @@ class Shelf(unittest.TestCase):
             "1 kg beef for stewing: shoulder or chuck": (1, None, "kg", "1 kg", "beef for stewing", "shoulder or chuck"),
             "1 big onion, about 200 g": (1, None, "big", "1 big", "onion", "about 200 g"),
             "1 level tbsp wheat flour, can be left out": (1, None, "level tbsp", "1 level tbsp", "wheat flour", "can be left out"),
+            "1 pinch of salt": (1, None, "pinch", "1 pinch", "salt", ""),
             "2 heaped tsp cocoa": (2, None, "heaped tsp", "2 heaped tsp", "cocoa", ""),
             "1 level surface": (1, None, "", "1", "level surface", ""),
             "4 cloves of garlic": (4, None, "cloves", "4 cloves", "garlic", ""),

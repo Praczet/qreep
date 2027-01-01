@@ -16,7 +16,7 @@ from recipe_ai import tokens
 
 FRACTIONS = {"½": 1 / 2, "⅓": 1 / 3, "⅔": 2 / 3, "¼": 1 / 4, "¾": 3 / 4, "⅛": 1 / 8}
 NUMBER = rf"\d+(?:[.,]\d+)?(?: ?[{''.join(FRACTIONS)}]|(?: \d+)?/\d+)?|[{''.join(FRACTIONS)}]"
-UNITS = ("kg|g|mg|ml|cl|dl|l|tsp|tbsp|cups?|cloves?|sprigs?|slices?|cans?|tins?|packs?|bunch(?:es)?|handfuls?|sticks?|stalks?|leaf|leaves|"
+UNITS = ("kg|g|mg|ml|cl|dl|l|tsp|tbsp|cups?|cloves?|sprigs?|slices?|cans?|tins?|packs?|bunch(?:es)?|handfuls?|pinch(?:es)?|sticks?|stalks?|leaf|leaves|"
          "pieces?|balls?|heads?|big|small|medium|large")
 AMOUNT = re.compile(rf"(?:about )?({NUMBER})(?: ?(?:-|–|to) ?({NUMBER}))?(?: ?((?:(?:level|heaped|heaping) )?(?:{UNITS}))\b)?(?: (?!of\b)|$| of )", re.I)
 WORDS = re.compile(r"(\?|a pinch|a little|a handful|a few)(?: of)?(?: |$)", re.I)

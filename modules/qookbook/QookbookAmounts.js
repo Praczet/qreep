@@ -4,7 +4,7 @@
 // { count, to, unit, said }. Without a count ("a pinch", "?") nothing is counted.
 
 const PARTS = [[0, ""], [1 / 8, "⅛"], [1 / 4, "¼"], [1 / 3, "⅓"], [1 / 2, "½"], [2 / 3, "⅔"], [3 / 4, "¾"], [1, ""]];
-const MANY = { cup: "cups", clove: "cloves", sprig: "sprigs", slice: "slices", can: "cans", tin: "tins", pack: "packs", bunch: "bunches", handful: "handfuls",
+const MANY = { cup: "cups", clove: "cloves", sprig: "sprigs", slice: "slices", can: "cans", tin: "tins", pack: "packs", bunch: "bunches", handful: "handfuls", pinch: "pinches",
     stick: "sticks", stalk: "stalks", leaf: "leaves", piece: "pieces", ball: "balls", head: "heads" };
 const ONE = Object.keys(MANY).reduce((all, one) => Object.assign(all, { [MANY[one]]: one }), {});
 const FACTORS = [0.5, 1, 1.5, 2, 3, 4, 5, 6];
