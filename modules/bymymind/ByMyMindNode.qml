@@ -107,7 +107,9 @@ Item {
             // Many of them reach into the corners, where the frame curves away from them.
             readonly property real topX: onFrame(fromY - base)
             readonly property real bottomX: onFrame(fromY + base)
-            readonly property real toX: way > 0 ? -8 : rootByMyMindNode.width + 8
+            // To the words, or only just under the bead: it is a little see-through.
+            readonly property real short: 8 + (bead.away + bead.width / 2 - 2 - 8) * Math.min(1, bead.threaded)
+            readonly property real toX: way > 0 ? -short : rootByMyMindNode.width + short
             readonly property real toY: rootByMyMindNode.height / 2
             readonly property real bend: (toX - fromX) * 0.52
             readonly property int depth: Math.min(rootByMyMindNode.kin.depth, 3)
@@ -380,11 +382,13 @@ Item {
 
         readonly property bool wanted: rootByMyMindNode.numbered && rootByMyMindNode.number > 0
         property real threaded: wanted ? 1 : 0
+        // From the words to its middle.
+        readonly property int away: 20
 
         width: rootByMyMindNode.st.beadSize
         height: width
         radius: width / 2
-        x: (rootByMyMindNode.leftward ? rootByMyMindNode.width + 20 : -20) - width / 2
+        x: (rootByMyMindNode.leftward ? rootByMyMindNode.width + away : -away) - width / 2
         y: rootByMyMindNode.height / 2 - height / 2
         visible: threaded > 0.01
         scale: threaded
