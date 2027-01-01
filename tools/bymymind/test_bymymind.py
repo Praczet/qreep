@@ -115,6 +115,14 @@ class Tree(unittest.TestCase):
         self.assertIn("&lt;", node["text"])
         self.assertIn("&#x27;b&#x27;", re.sub(r"</?q>", "", node["text"]))
 
+    def test_a_diagram_hangs_on_its_code(self):
+        found = grow("# T\n\n## Make tea\n\n- How:\n  ```bymysoul\n  Boil -> Pour\n  ```\n\n## B\n\n```sql\nSELECT 1;\n```\n\n```bymysoul\n# later\n```\n")
+        tea, sql, empty = [node for node in found["nodes"] if node["kind"] == "code"]
+        self.assertEqual((tea["diagram"]["title"], len(tea["diagram"]["nodes"]), len(tea["diagram"]["edges"])), ("Make tea", 2, 1))
+        self.assertIn("Boil", tea["text"])
+        self.assertNotIn("diagram", sql)
+        self.assertNotIn("diagram", empty)
+
     def test_a_wrapped_line_loses_nothing(self):
         line = "SELECT " + ", ".join(f"column_{number}" for number in range(20)) + " FROM x; -- <k> & done"
         node = grow(f"## A\n\n```sql\n{line}\n\nSELECT 1;\n```\n")["nodes"][2]

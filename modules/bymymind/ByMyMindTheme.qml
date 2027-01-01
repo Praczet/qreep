@@ -53,6 +53,8 @@ QtObject {
     readonly property int panePaddingY: 11
     readonly property color paneTopColor: Qt.alpha(qreep.on_surface, 0.085)
     readonly property color paneBottomColor: Qt.alpha(qreep.on_surface, 0.035)
+    // For the code beside an open diagram.
+    readonly property color paneColor: Qt.alpha(qreep.on_surface, 0.07)
     readonly property color paneRimColor: Qt.alpha(qreep.on_surface, 0.11)
 
     // The help, on the page's own blur.
@@ -64,6 +66,9 @@ QtObject {
     readonly property color markTextColor: qreep.background
     readonly property color finderColor: Qt.alpha(qreep.background, 0.82)
     readonly property color commentColor: Qt.tint(qreep.on_surface, Qt.alpha(qreep.background, 0.42))
+
+    // Not see-through: the arrows of a diagram end behind a box.
+    readonly property color boxColor: Qt.tint(Qt.alpha(qreep.background, 1), Qt.alpha(qreep.on_surface, 0.075))
 
     readonly property QyHues hues: QyHues {
         accentColor: rootByMyMindTheme.accentColor

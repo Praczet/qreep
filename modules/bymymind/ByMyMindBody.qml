@@ -35,7 +35,7 @@ Item {
     property int hit: 0
     property var before: null
     // Something lies over the page.
-    readonly property real softness: Math.max(help.presence, openWith.presence, view.presence)
+    readonly property real softness: Math.max(help.presence, openWith.presence, view.presence, drawing.presence)
 
     // The place of each topic in the file, as a bead on its branch.
     property bool numbered: false
@@ -43,7 +43,11 @@ Item {
     property real unrolled: 1
     readonly property int topics: kin.length > 0 ? kin[0].children.length : 0
 
+    // The code beside an open diagram.
+    property bool coded: false
+
     signal numberedPicked(bool numbered)
+    signal codedPicked(bool coded)
     signal closeRequested
     // An entry of KipTheme.markdownOpeners, for this file.
     signal openRequested(var option)
@@ -160,6 +164,8 @@ Item {
         layer.enabled: rootByMyMindBody.softness > 0
         layer.effect: QySoften {
             amount: rootByMyMindBody.softness
+            // A diagram has no pane of its own, so the map leaves it the page.
+            kept: drawing.showing ? 0 : 0.5
         }
     }
 
@@ -286,6 +292,16 @@ Item {
         st: rootByMyMindBody.st
     }
 
+    QyDiagramView {
+        id: drawing
+
+        anchors.fill: parent
+        st: rootByMyMindBody.st
+        coded: rootByMyMindBody.coded
+
+        onCodedPicked: coded => rootByMyMindBody.codedPicked(coded)
+    }
+
     readonly property string complaint: service.error || (service.map ? service.map.problems.join("\n") : "")
 
     Keys.onPressed: event => {
@@ -332,7 +348,7 @@ Item {
         else if (event.key === Qt.Key_I)
             lookAt(current);
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-            // Nothing to unfold, so it can only mean the picture.
+            // Nothing to unfold, so it can only mean the picture, or the diagram.
             if (kin[current].children.length === 0)
                 lookAt(current);
             else
@@ -593,11 +609,13 @@ Item {
         go(children[Math.floor((children.length - 1) / 2)]);
     }
 
-    // The small round picture of a node, big.
+    // The small round picture of a node, big; or the diagram of a code block.
     function lookAt(id) {
         const box = garden.itemAt(id);
 
-        if (box && box.round)
+        if (box && box.round && nodes[id].diagram)
+            drawing.open(nodes[id].diagram, box.round);
+        else if (box && box.round)
             view.open(nodes[id].pictures, box.round);
     }
 

@@ -18,6 +18,8 @@ Scope {
     signal left(bool comesBack)
 
     readonly property bool numbered: theme.config.choice("bymymind.numbers", "off", ["off", "on"]) === "on"
+    // One choice for every diagram, here and in bymysoul.
+    readonly property bool coded: theme.config.choice("bymysoul.code", "off", ["off", "on"]) === "on"
 
     // The same file on bymyheart's drum. shell.qml connects the two.
     signal readRequested(string path, var place)
@@ -65,6 +67,7 @@ Scope {
             service: mindService
             panelOpen: rootByMyMind.open
             numbered: rootByMyMind.numbered
+            coded: rootByMyMind.coded
 
             onCloseRequested: rootByMyMind.hide()
             onNumberedPicked: numbered => {
@@ -72,6 +75,12 @@ Scope {
                     rootByMyMind.theme.config.set("bymymind.numbers", "on");
                 else
                     rootByMyMind.theme.config.unset("bymymind.numbers");
+            }
+            onCodedPicked: coded => {
+                if (coded)
+                    rootByMyMind.theme.config.set("bymysoul.code", "on");
+                else
+                    rootByMyMind.theme.config.unset("bymysoul.code");
             }
             onOpenRequested: option => rootByMyMind.openWith(option)
             onBackRequested: mindService.back()

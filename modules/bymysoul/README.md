@@ -120,27 +120,29 @@ form  .      .     bad  .     home
 ## Keys
 
 - **Arrows** or `h` `j` `k` `l` walk from element to element; what you are at, and what it is joined to, stays bright
-- `f`, or a click beside everything: the whole diagram
+- A click on an element goes there; `f`, or a click beside everything, is the whole diagram
 - **Tab** the next diagram of the file, `Shift+Tab` back
-- `c` the code beside the diagram, with the line you are at marked. It is remembered
+- `c` the code beside the diagram, with the line you are at marked. It is remembered, here and in bymymind
 - `e` nvim, at this diagram; close it and the page is back, with your changes
-- `m` the whole file in bymymind
+- `m` the whole file in bymymind, where a round icon beside the code opens the diagram
 - **Drag** moves, the wheel zooms
 - `F1` the keys, `Esc` closes
 
 ## Inside
 
 - `tools/bymysoul/bymysoul` finds the blocks of a file and prints them as JSON; `soul_reading.py` knows the language,
-  `soul_places.py` chooses a row and a column for everything
+  `soul_places.py` chooses a row and a column for everything, and `soul_diagram.py` is the two together
 - `components/QyDiagramLayout.qml` turns those into pixels, when it knows how wide the words are, and finds the way of each arrow
 - `components/QyDiagram.qml` draws it, with `QyDiagramBox.qml` and `QyDiagramArrow.qml`. They know nothing about this page, so others
   can show a diagram too
 - `tools/common/colours.py` and `components/QyHues.qml` are the colours, shared with bymymind
-- `ByMySoulBody.qml` is the page, the keys and the eye that follows you; `ByMySoulCode.qml` the code beside it
+- `components/QyDiagramStage.qml` is the eye: walking, dragging, the wheel. `QyDiagramView.qml` is a diagram that opens from a round
+  icon, in bymymind
+- `ByMySoulBody.qml` is the page and its keys; `QyDiagramDesk.qml` in `components/` puts the code beside a diagram
 
 ## Not here yet
 
-- A diagram inside bymymind and bymyheart
+- A diagram inside bymyheart
 - A `style` part: how all questions look, or one element, in one place
 - Colours in the code, here and in nvim
 - A picture for Logseq

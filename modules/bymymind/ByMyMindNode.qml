@@ -53,8 +53,8 @@ Item {
     // A search has hits folded away in here.
     property bool calling: false
 
-    // Its small round picture, or null.
-    readonly property Item round: node.pictures && body.item ? body.item.round : null
+    // Its small round picture, or the icon of its diagram, or null.
+    readonly property Item round: (node.pictures || node.diagram) && body.item ? body.item.round : null
 
     readonly property real said: Math.max(0, Math.min(1, arrived * 1.8 - 0.8))
 
@@ -205,19 +205,24 @@ Item {
             readonly property bool bound: rootByMyMindNode.node.book === true && picture.visible
             readonly property bool crowned: picture.visible && rootByMyMindNode.kin.depth === 0 && !bound
             readonly property real aside: picture.visible && !crowned ? picture.width + (bound ? 22 : 10) : 0
-            readonly property real wordsHeight: label.height + (note.visible ? note.height + 8 : 0)
+            readonly property real wordsHeight: label.height + (note.visible ? note.height + 8 : 0) + padY * 2
             readonly property real textX: rootByMyMindNode.leftward ? 0 : aside
             readonly property real textY: crowned ? picture.height + 10 : Math.max(0, (picture.visible ? picture.height : 0) - wordsHeight) / 2
 
             width: aside + (mark.visible ? mark.width + 8 : 0) + Math.max(label.width, note.visible ? note.width : 0) + padX * 2
-            height: Math.max(crowned ? 0 : picture.visible ? picture.height : 0, textY + wordsHeight + padY * 2)
+            height: Math.max(crowned ? 0 : picture.visible ? picture.height : 0, textY + wordsHeight)
 
             readonly property int padX: rootByMyMindNode.code ? rootByMyMindNode.st.panePaddingX : 0
             readonly property int padY: rootByMyMindNode.code ? rootByMyMindNode.st.panePaddingY : 0
 
             Rectangle {
+                id: pane
+
                 visible: rootByMyMindNode.code
-                anchors.fill: parent
+                x: parent.textX
+                y: parent.textY
+                width: parent.width - parent.aside
+                height: parent.wordsHeight
                 radius: rootByMyMindNode.st.paneRadius
                 border.width: 1
                 border.color: rootByMyMindNode.st.paneRimColor
@@ -228,8 +233,8 @@ Item {
             }
 
             Rectangle {
-                anchors.fill: parent
                 // The pane is its own frame.
+                anchors.fill: rootByMyMindNode.code ? pane : parent
                 anchors.margins: rootByMyMindNode.code ? 0 : -9
                 radius: 14
                 color: rootByMyMindNode.hue
@@ -264,6 +269,7 @@ Item {
                 x: parent.crowned ? (parent.width - width) / 2 : rootByMyMindNode.leftward ? parent.width - width : 0
                 y: parent.crowned ? 0 : (parent.height - height) / 2
                 pictures: rootByMyMindNode.node.pictures || []
+                glyph: rootByMyMindNode.node.diagram ? "󱁉" : ""
                 size: parent.bound ? rootByMyMindNode.st.coverSize : rootByMyMindNode.st.pictureSize
                 tone: rootByMyMindNode.hue
                 iconFontFamily: rootByMyMindNode.st.codeFamily

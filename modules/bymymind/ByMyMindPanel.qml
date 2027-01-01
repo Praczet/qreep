@@ -15,10 +15,12 @@ PanelWindow {
     required property QtObject st
     required property QtObject service
     property bool numbered: false
+    property bool coded: false
     property real presence: 0
 
     signal closeRequested
     signal numberedPicked(bool numbered)
+    signal codedPicked(bool coded)
     signal openRequested(var option)
     signal linked(string target)
     signal backRequested
@@ -102,9 +104,11 @@ PanelWindow {
         service: rootByMyMindPanel.service
         entrance: entrance
         numbered: rootByMyMindPanel.numbered
+        coded: rootByMyMindPanel.coded
 
         onCloseRequested: rootByMyMindPanel.closeRequested()
         onNumberedPicked: numbered => rootByMyMindPanel.numberedPicked(numbered)
+        onCodedPicked: coded => rootByMyMindPanel.codedPicked(coded)
         onOpenRequested: option => rootByMyMindPanel.openRequested(option)
         onLinked: target => rootByMyMindPanel.linked(target)
         onBackRequested: rootByMyMindPanel.backRequested()

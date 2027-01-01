@@ -11,6 +11,8 @@ Item {
     property color tone: "white"
     property color glassColor: Qt.alpha(tone, 0.16)
     property string iconFontFamily: ""
+    // An icon for something else that opens, such as a diagram, when there are no pictures.
+    property string glyph: ""
     // You are at it.
     property bool chosen: false
     // Where the big one grows out of.
@@ -20,7 +22,7 @@ Item {
 
     signal clicked
 
-    visible: pictures.length > 0
+    visible: pictures.length > 0 || glyph.length > 0
     width: size + (pictures.length > 1 ? Math.round(size * 0.22) : 0)
     height: size
 
@@ -97,7 +99,7 @@ Item {
         Text {
             anchors.centerIn: parent
             visible: !rootQyPicture.shown
-            text: "󰋮"
+            text: rootQyPicture.glyph || "󰋮"
             color: rootQyPicture.tone
             font.family: rootQyPicture.iconFontFamily
             font.pixelSize: rootQyPicture.size * 0.5

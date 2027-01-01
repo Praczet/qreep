@@ -23,7 +23,7 @@ QyHelp {
                     [["o"], "number the topics, or not"],
                     [["drag"], "move the map"],
                     [["wheel"], "nearer, or farther"],
-                    [["i"], "the picture of this node, big; enter does it too"]
+                    [["i"], "the picture or the diagram of this node, big; enter too"]
                 ]
             }
         ],

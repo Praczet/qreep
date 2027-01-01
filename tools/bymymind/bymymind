@@ -16,6 +16,7 @@ parent always comes before its children. A node also has:
   state   "todo", "doing" or "done"
   count   how many nodes hang below it
   pictures  the ones that stand after its words, see tools/common/pictures.py
+  diagram what a `bymysoul` block draws, see tools/bymysoul/bymysoul
   book    true for the title of a `type:: book` page, see tools/common/book.py
   intro   true for the branch that gathers what stands before the first topic
   hints   from <!-- map: ... -->, see HINTS and tools/common/colours.py; Logseq's `collapsed:: true` is "fold"
@@ -31,11 +32,12 @@ from pathlib import Path
 from urllib.parse import unquote
 
 sys.dont_write_bytecode = True
-sys.path.append(str(Path(__file__).resolve().parents[1] / "common"))
+sys.path += [str(Path(__file__).resolve().parents[1] / folder) for folder in ("common", "bymysoul")]
 import book  # noqa: E402
 import codecolour  # noqa: E402
 import colours  # noqa: E402
 import pictures  # noqa: E402
+import soul_diagram  # noqa: E402
 
 HINTS = ("open", "fold", "left", "right", "star", "hide")
 BRIEF = 170
@@ -223,12 +225,23 @@ class Mapper:
     def colour(self, version):
         """Writes the code blocks, all in one go: pandoc takes a moment to start."""
         found = codecolour.colour([(language, text) for _, language, text in self.codes], version, pandoc)
-        for (node, _, _), parts in zip(self.codes, found):
+        for (node, language, text), parts in zip(self.codes, found):
+            if language == "bymysoul":
+                self.draw(node, text)
             lines = [line for _, line in codecolour.lines(parts, CODE_LETTERS)]
             node["text"] = "<br>".join(lines)
             # One line more is not worth a fold.
             if len(lines) > CODE_LINES + 1:
                 node["brief"] = "<br>".join(lines[:CODE_LINES]) + "<br>…"
+
+    def draw(self, node, text):
+        """The diagram of a block, named after the heading it stands under."""
+        above = node["parent"]
+        while above["kind"] != "heading":
+            above = above["parent"]
+        diagram = soul_diagram.diagram(text, above["plain"])
+        if diagram["nodes"]:
+            node["diagram"] = diagram
 
     def fill(self, node, inlines):
         comments = [piece["c"][1] for piece in inlines if piece["t"] == "RawInline"]

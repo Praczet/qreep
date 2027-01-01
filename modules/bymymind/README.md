@@ -21,6 +21,7 @@ A Markdown file as a mind map. You write in the editor; this is for seeing it.
 - **A task** has a ring: empty, half or full. `TODO`, `DOING`, `DONE` and `- [ ]` all count
 - **A long text** is cut short until you stand on it, also the one under the title
 - **A picture** is a small round one beside the text before it. Nothing is fetched from the web, and one that is missing says where it was looked for
+- **A diagram**, a `bymysoul` code block, stays code with a round icon beside it. The icon opens it, drawn. What to write in it is in the [README of bymysoul](../bymysoul/README.md)
 - **A book** (`type:: book` in Logseq) has its cover beside the title, and its properties as two quiet lines: whose it is, and how far you are. The cover is the page's own or the one Platen's shelf fetched
 - **A link** to a Markdown file or a Logseq page opens as the next map
 
@@ -56,6 +57,7 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 - **Enter**, `Space` or a click unfolds, and folds again
 - `a` everything open, or only the topics
 - `i` the picture of this node, big; `Enter` too when there is nothing to unfold. `←` `→` when there are more, `Esc` back
+- `i` on a diagram opens it the same way: the arrows walk from element to element, `c` shows the code beside it, here and in bymysoul, `f` is the whole of it, `Esc` or a click beside it back
 - `f` the whole map on the screen
 - `z` zen: the node you are on fills the screen, with what is open below it, and the rest is a ghost. The arrows still walk; `z` or `Esc` leaves
 - `/` searches while you type: every branch with a hit unfolds, and the hits light up
@@ -86,6 +88,7 @@ An HTML comment at the end of a line. Other readers of the file do not show it.
 - `ByMyMindSearch.qml` finds words and marks them
 - `tools/common/book.py` says what a book page is about, here and in bymyheart
 - `tools/common/pictures.py` finds the pictures; `QyPicture` and `QyPictureView` in `components/` draw them, here and in bymyheart
+- `tools/bymysoul/` reads a diagram; `QyDiagramView` in `components/` opens it
 - `ByMyMindBody.qml` is the map, the keys and the eye that follows you
 
 ## Not here yet <!-- map: left -->
