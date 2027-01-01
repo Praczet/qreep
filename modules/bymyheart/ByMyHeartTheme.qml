@@ -62,6 +62,12 @@ QtObject {
     readonly property color paneTopColor: Qt.alpha(qreep.on_surface, 0.085)
     readonly property color paneBottomColor: Qt.alpha(qreep.on_surface, 0.035)
     readonly property color paneRimColor: Qt.alpha(qreep.on_surface, 0.11)
+    // The table of contents: a rail line, its stations, and how far a side track is.
+    readonly property var stationGaps: [62, 42]
+    readonly property var stationPixelSizes: [26, 20, 17]
+    readonly property int stationWidth: 720
+    readonly property int trackGap: 46
+    readonly property color stationColor: Qt.tint(Qt.alpha(qreep.background, 1), Qt.alpha(qreep.on_surface, 0.5))
     // An open diagram: QyDiagramView.
     readonly property int glideDuration: 560
     readonly property color paneColor: Qt.alpha(qreep.on_surface, 0.07)

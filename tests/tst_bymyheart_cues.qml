@@ -83,6 +83,28 @@ TestCase {
         compare(cues.widths([], 400, 10), []);
     }
 
+    function test_headings_are_stations() {
+        const head = (text, level) => ({ kind: "heading", text: text, level: level });
+        const words = { kind: "text", text: "words" };
+        const stations = cues.contents({ title: "File", passages: [[words], [head("One", 2), words], [words], [words, head("Deep", 4), words], [head("Two", 2), words], [words]] });
+
+        compare(stations.map(one => one.text + one.track + one.passage), ["File00", "One01", "Deep13", "Two04"]);
+        compare([0, 1, 2, 3, 4, 5].map(passage => cues.travelled(stations, passage, 6)), [0, 1, 1.5, 2, 3, 3.5]);
+        // There and back: the wave and the line are the same way.
+        [0, 0.5, 1, 1.2, 2, 2.9, 3, 4, 4.4, 5].forEach(passage => fuzzyCompare(cues.passageAt(stations, cues.travelled(stations, passage, 6), 6), passage, 0.001));
+        compare([cues.raised(0, 0, 4), cues.raised(0, 4, 4), cues.raised(1, 0, 4), cues.raised(1, 4, 4)], [0, 0, 1, 1]);
+        verify(cues.raised(0.5, 0, 4) > cues.raised(0.5, 4, 4));
+        compare([cues.mainStation(stations, 2, 1), cues.mainStation(stations, 2, -1), cues.mainStation(stations, 3, 1), cues.mainStation(stations, 0, -1)], [3, 1, 3, 0]);
+
+        const stops = cues.stops(stations, [60, 40], 50);
+        compare(stops.map(one => [one.x, one.y]), [[0, 0], [0, 60], [50, 100], [0, 160]]);
+        compare(cues.onRail(stops, 1.5), Qt.point(25, 80));
+        compare(cues.rail(4, 2, place => cues.onRail(stops, place)).pop(), Qt.point(50, 100));
+        compare(cues.rail(4, 99, place => cues.onRail(stops, place)).pop().y, 182);
+        compare(cues.contents({ title: "Bare", passages: [[words]] }).length, 1);
+        compare(cues.travelled([], 0, 0), 0);
+    }
+
     function test_a_file_brings_code_lists_and_styles() {
         const words = cues.words([
             { text: "Use the - pot.", kind: "", level: 0, start: true, styles: ["", "", "", "b"] },

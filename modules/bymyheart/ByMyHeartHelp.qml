@@ -57,6 +57,7 @@ QyHelp {
                     {
                         rows: [
                             [["↑", "↓"], "passage, or turn the wheel"],
+                            [["t"], "the headings, as one line; enter goes there"],
                             [["space"], "he reads this passage, or stops"],
                             [["click"], "a word, to see what it means"],
                             [["i"], "choose a picture or a diagram; enter opens it"],

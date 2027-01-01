@@ -60,6 +60,102 @@ QtObject {
         return found;
     }
 
+    // The headings of a file, its title first: [{text, track, passage, step}]. The highest level
+    // below the title is the main track, 0.
+    function contents(text) {
+        const found = [];
+
+        text.passages.forEach((steps, passage) => steps.forEach((step, at) => {
+            if (step.kind === "heading")
+                found.push({ text: step.text, level: step.level, passage: passage, step: at });
+        }));
+        const levels = [...new Set(found.map(one => one.level))].sort((a, b) => a - b);
+
+        return [{ text: text.title, track: 0, passage: 0, step: 0 }].concat(found.map(one => ({ text: one.text, track: Math.min(3, levels.indexOf(one.level)), passage: one.passage, step: one.step })));
+    }
+
+    // How far you are: 2 is at station 2, 2.5 halfway to the next one.
+    function travelled(stations, passage, count) {
+        // The first one in front of you, or else the last one you have passed.
+        const here = stations.findIndex((one, at) => at > 0 && one.passage === passage);
+
+        if (here > 0 || stations.length === 0)
+            return Math.max(0, here);
+        const last = stations.reduce((found, one, at) => one.passage < passage || at === 0 ? at : found, 0);
+        const next = stations[last + 1];
+
+        const end = next ? next.passage : count - 1;
+
+        return last + (passage - stations[last].passage) / Math.max(1, end - stations[last].passage) * (next ? 1 : 0.5);
+    }
+
+    // The other way round: the passage at a place of the line, so the wave can become the line.
+    function passageAt(stations, place, count) {
+        const at = Math.max(0, Math.min(stations.length - 1, Math.floor(place)));
+        const from = stations[at]?.passage ?? 0;
+        const next = stations[at + 1];
+
+        return next ? from + (next.passage - from) * (place - at) : from + (count - 1 - from) * Math.min(1, (place - at) * 2);
+    }
+
+    // How far a place of the line has come while it stands up: its beginning goes first.
+    function raised(presence, place, length) {
+        const part = Math.max(0, Math.min(1, presence * 1.35 - 0.35 * place / Math.max(1, length)));
+
+        return part * part * (3 - 2 * part);
+    }
+
+    // The nearest station on the main track, up or down.
+    function mainStation(stations, from, step) {
+        for (let at = from + step; at >= 0 && at < stations.length; at += step) {
+            if (stations[at].track === 0)
+                return at;
+        }
+        return step < 0 ? 0 : from;
+    }
+
+    // Where the stations stand: [{x, y}]. `gaps` is the room above one, on the main track and off it.
+    function stops(stations, gaps, trackGap) {
+        let y = 0;
+
+        return stations.map((one, at) => {
+            if (at > 0)
+                y += gaps[Math.min(one.track, 1)];
+            return { x: one.track * trackGap, y: y };
+        });
+    }
+
+    // A point of the line; it swings from track to track between two stations.
+    function onRail(stops, place) {
+        if (stops.length === 0)
+            return Qt.point(0, 0);
+        const at = Math.max(0, Math.min(stops.length - 1, Math.floor(place)));
+        const from = stops[at];
+        const to = stops[at + 1];
+        const part = place - at;
+
+        if (part <= 0)
+            return Qt.point(from.x, from.y);
+        // After the last one a little more, for what is read below it.
+        if (!to)
+            return Qt.point(from.x, from.y + 44 * Math.min(1, part));
+        // Straight down, over in the middle, and down again.
+        const t = Math.max(0, Math.min(1, (part - 0.2) / 0.6));
+        return Qt.point(from.x + (to.x - from.x) * t * t * (3 - 2 * t), from.y + (to.y - from.y) * part);
+    }
+
+    // The line from the first station to `end`; `spot(place)` is a point of it.
+    function rail(count, end, spot) {
+        const found = [];
+        const last = Math.max(0, Math.min(end, count - 0.5));
+        const grain = Math.max(8, Math.min(60, Math.round(600 / Math.max(1, count))));
+
+        for (let step = 0; step / grain < last; step++)
+            found.push(spot(step / grain));
+        found.push(spot(last));
+        return found;
+    }
+
     // What lies on a pane, line by line.
     function solid(word) {
         return word.kind === "code" || word.kind === "table";

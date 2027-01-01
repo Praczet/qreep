@@ -29,7 +29,7 @@ FocusScope {
     property bool voicesOpen: false
     property Item wordItem: null
     // Something lies over the page.
-    readonly property real softness: Math.max(help.presence, openWith.presence, view.presence, drawing.presence)
+    readonly property real softness: Math.max(help.presence, openWith.presence, view.presence, drawing.presence, contents.presence)
     // The step whose picture `i` chose, `ofCover` for the book's, or -1.
     property int chosen: -1
     // The code beside an open diagram.
@@ -137,6 +137,12 @@ FocusScope {
             drawing.open(steps[step].diagram, round);
         else
             view.open(step === ofCover ? cover.pictures : steps[step].pictures, round);
+    }
+
+    function openContents() {
+        closeWord();
+        voicesOpen = false;
+        contents.open();
     }
 
     function goTo(index) {
@@ -280,6 +286,8 @@ FocusScope {
             openMap();
         } else if (reading && event.key === Qt.Key_I) {
             chooseNext();
+        } else if (reading && event.key === Qt.Key_T) {
+            openContents();
         } else if (reading && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
             lookAt(chosen);
         } else if (reading) {
@@ -340,8 +348,8 @@ FocusScope {
         layer.enabled: rootByMyHeartBody.softness > 0
         layer.effect: QySoften {
             amount: rootByMyHeartBody.softness
-            // A diagram has no pane of its own, so the text leaves it the page.
-            kept: drawing.showing ? 0 : 0.5
+            // A diagram and the contents have no pane of their own, so the text leaves them the page.
+            kept: drawing.showing || contents.showing ? 0 : 0.5
         }
     }
 
@@ -549,6 +557,10 @@ FocusScope {
             }
 
             ByMyHeartWave {
+                id: wave
+
+                // It is the line of the contents now.
+                opacity: contents.showing ? 0 : 1
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: count > 1
                 st: rootByMyHeartBody.st
@@ -644,7 +656,7 @@ FocusScope {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: rootByMyHeartBody.reading ? "<span style=\"white-space:pre\">↑ ↓  move      space  listen      m  <span style=\"font-size:18px\">" + rootByMyHeartBody.st.mapIcon + "</span>      f1  help      esc  close</span>" : rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–6  fade      ↑ ↓  passage      f1  help" : "enter  said it      p  peek      backspace  back      ↑ ↓  passage      f1  help"
+                text: rootByMyHeartBody.reading ? "<span style=\"white-space:pre\">↑ ↓  move      space  listen      t  contents      m  <span style=\"font-size:18px\">" + rootByMyHeartBody.st.mapIcon + "</span>      f1  help      esc  close</span>" : rootByMyHeartBody.service.stage === 0 ? (rootByMyHeartBody.voiced ? "space  listen      " : "") + "1–6  fade      ↑ ↓  passage      f1  help" : "enter  said it      p  peek      backspace  back      ↑ ↓  passage      f1  help"
                 textFormat: rootByMyHeartBody.reading ? Text.RichText : Text.PlainText
                 color: rootByMyHeartBody.st.faintColor
                 font.pixelSize: 12
@@ -850,6 +862,22 @@ FocusScope {
         coded: rootByMyHeartBody.coded
 
         onCodedPicked: coded => rootByMyHeartBody.codedPicked(coded)
+    }
+
+    // On the whole screen, so a long line runs off its edges.
+    ByMyHeartContents {
+        id: contents
+
+        parent: rootByMyHeartBody.parent
+        anchors.fill: parent
+        st: rootByMyHeartBody.st
+        cues: cues
+        text: rootByMyHeartBody.reading ? rootByMyHeartBody.text : null
+        wave: wave
+        onPicked: (passage, step) => {
+            rootByMyHeartBody.goTo(passage);
+            Qt.callLater(cylinder.follow, step);
+        }
     }
 
     KipOpenWith {
