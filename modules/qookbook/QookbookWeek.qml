@@ -20,6 +20,8 @@ Item {
     property var hand: null
     // The planned meal that is on its way to another place, by its key.
     property string leaving: ""
+    // The days you buy for, { first, last } from 0 to 6, or null.
+    property var period: null
     // The keys that lead here, while Alt is held.
     property bool showKeys: false
     // The meal you are asked about, "How was it?", or null. Then the keyboard is in the line for the answer.
@@ -37,6 +39,7 @@ Item {
     readonly property int discSize: rowHeight - 10
 
     signal picked(int day, int meal, int dish)
+    signal listRequested
     // The mouse takes a planned meal along; x and y are in here.
     signal lifted(var meal)
     signal dragged(real x, real y)
@@ -196,7 +199,7 @@ Item {
             if (rootQookbookWeek.complaint)
                 return rootQookbookWeek.complaint;
             if (!rootQookbookWeek.guide)
-                return rootQookbookWeek.hand ? "Drop it on a day" : "Ctrl+← →  another week";
+                return rootQookbookWeek.hand ? "Drop it on a day" : (rootQookbookWeek.period ? "Ctrl+L  back to the recipe" : "Ctrl+L  shopping list") + "  ·  Ctrl+← →  another week";
             const day = rootQookbookWeek.start + rootQookbookWeek.guide.day;
             const there = Meals.at(rootQookbookWeek.meals, day, rootQookbookWeek.guide.meal);
 
@@ -204,6 +207,23 @@ Item {
                 : rootQookbookWeek.hand && there.some(meal => meal.cook && meal.title === rootQookbookWeek.hand.title) ? rootQookbookWeek.hand.title + " is there already"
                 : rootQookbookWeek.hand ? there.map(meal => meal.title).concat([rootQookbookWeek.hand.title]).join(" + ")
                 : (there.length > 1 ? (rootQookbookWeek.dishAt + 1) + " of " + there.length + ", Tab: the next  ·  " : "") + Meals.said(there[rootQookbookWeek.dishAt] || there[0]));
+        }
+    }
+
+    Rectangle {
+        visible: rootQookbookWeek.period !== null && rootQookbookWeek.period.last >= rootQookbookWeek.period.first
+        x: rootQookbookWeek.labelWidth + (rootQookbookWeek.period ? rootQookbookWeek.period.first : 0) * rootQookbookWeek.dayWidth
+        y: 34
+        width: (rootQookbookWeek.period ? rootQookbookWeek.period.last - rootQookbookWeek.period.first + 1 : 1) * rootQookbookWeek.dayWidth - 4
+        height: parent.height - y
+        radius: 14
+        color: rootQookbookWeek.st.guideColor
+
+        Behavior on width {
+            NumberAnimation {
+                duration: 110
+                easing.type: Easing.OutCubic
+            }
         }
     }
 

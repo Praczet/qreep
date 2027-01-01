@@ -2,12 +2,17 @@
 """Qookbook's recipes.
 
   qookbook add SOURCE    a link to a recipe, the path of a PDF, or the text of a recipe becomes a draft of a Logseq page
-  qookbook shelf         {"recipes": every recipe page, and the drafts, "meals"}, see recipe_shelf.py and meals.py
+  qookbook shelf         {"recipes": every recipe page, and the drafts, "meals", "shopping"}, see recipe_shelf.py, meals.py and shopping.py
   qookbook save PAGE     makes the page of a draft, as Ctrl+Enter in Platen does, and answers like shelf
   qookbook plan TITLE --day 2027-01-04 --meal dinner [--amount "2×"] [--left]
   qookbook move KEY --day 2027-01-05 --meal lunch
   qookbook unplan KEY, cooked KEY, uncooked KEY, rate KEY --stars 4 [--note "less salt"]
                          a planned meal; these six answer with {"meals"}
+  qookbook list JSON --day 2027-01-02       writes the shopping list of that week: {"title", "groups": [[name, [[what, ticked]]]]}
+  qookbook tick THING, untick THING, also THING, drop THING --day 2027-01-02; qookbook home NAME, buy NAME
+                         one thing on it, and what is always at home; these seven answer with {"shopping"}
+  qookbook print JSON --printer NAME        the list on paper, see shopping_paper.py: {"said"}; without a name {"printers"}
+  qookbook code TEXT     {"code": a QR code as SVG, or ""}
 
 Options of add: --provider claude|codex|vibe|ollama, --model NAME.
 
@@ -21,6 +26,7 @@ import importlib.machinery
 import importlib.util
 import json
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -32,6 +38,8 @@ import recipe_ai  # noqa: E402
 import recipe_page  # noqa: E402
 import recipe_shelf  # noqa: E402
 import recipe_source  # noqa: E402
+import shopping  # noqa: E402
+import shopping_paper  # noqa: E402
 from platen_books import BookError, covers, shelf  # noqa: E402
 from platen_books.page import file_name  # noqa: E402
 from recipe_source import RecipeError  # noqa: E402
@@ -55,12 +63,16 @@ def shelf_of(_args):
     notes = platen()
     graph = graph_of(notes)
     recipes = sorted(recipe_shelf.recipes(graph) + recipe_shelf.drafts(notes.all_notes(), graph), key=lambda one: one["title"].lower())
-    return {"recipes": recipes, "meals": meals.read(text_of(meals_page(graph)), recipes)}
+    return {"recipes": recipes, "meals": meals.read(text_of(page_of(graph, meals.PAGE)), recipes), "shopping": shopping_of(page_of(graph, shopping.PAGE))}
 
 
-def meals_page(graph):
+def shopping_of(path):
+    return shopping.read(text_of(path)) | {"path": str(path)}
+
+
+def page_of(graph, name):
     """Logseq does not care about capitals, so neither may this."""
-    return next((path for path in (graph / "pages").glob("*.md") if path.stem.lower() == meals.PAGE.lower()), graph / "pages" / f"{meals.PAGE}.md")
+    return next((path for path in (graph / "pages").glob("*.md") if path.stem.lower() == name.lower()), graph / "pages" / f"{name}.md")
 
 
 def text_of(path):
@@ -84,7 +96,7 @@ def table(args):
     """Changes one meal on the page."""
     notes = platen()
     graph = graph_of(notes)
-    path = meals_page(graph)
+    path = page_of(graph, meals.PAGE)
     text = text_of(path)
     if args.command == "plan":
         text = meals.plan(text, args.source, args.day, args.meal, args.amount, args.left)
@@ -94,6 +106,38 @@ def table(args):
         text = meals.change(text, args.source, args.command, args.stars, args.note)
     notes.write_whole(path, text)
     return {"meals": meals.read(text, recipe_shelf.recipes(graph))}
+
+
+def basket(args):
+    """Changes the page Shopping."""
+    notes = platen()
+    path = page_of(graph_of(notes), shopping.PAGE)
+    text = text_of(path)
+    if args.command == "list":
+        wanted = json.loads(args.source)
+        text = shopping.write(text, args.day, wanted["title"], wanted["groups"])
+    elif args.command in ("tick", "untick"):
+        text = shopping.tick(text, args.day, args.source, args.command == "tick")
+    elif args.command in ("home", "buy"):
+        text = shopping.home(text, args.source, args.command == "home")
+    else:
+        text = {"also": shopping.add, "drop": shopping.drop}[args.command](text, args.day, args.source)
+    notes.write_whole(path, text)
+    return {"shopping": shopping_of(path)}
+
+
+def paper(args):
+    if not args.printer:
+        return {"printers": shopping_paper.printers()}
+    with tempfile.TemporaryDirectory() as folder:
+        sheet = Path(folder) / "shopping.pdf"
+        pages = shopping_paper.pdf(json.loads(args.source), sheet)
+        shopping_paper.print_it(sheet, args.printer)
+    return {"said": f"{'1 page is' if pages == 1 else f'{pages} pages are'} on the way to {args.printer}."}
+
+
+def code(args):
+    return {"code": shopping_paper.code(args.source)}
 
 
 def add(args):
@@ -141,9 +185,13 @@ def add(args):
     return {"page": name, "created": True, "message": "A draft. Check it, then save it with Ctrl+S in Qookbook: before that it is not in Logseq.", "notes": look}
 
 
+COMMANDS = {"add": add, "shelf": shelf_of, "save": save, "print": paper, "code": code} | dict.fromkeys(("list", "tick", "untick", "also", "drop", "home", "buy"), basket)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["add", "shelf", "save", "plan", "move", "unplan", "cooked", "uncooked", "rate"])
+    parser.add_argument("command", choices=["add", "shelf", "save", "plan", "move", "unplan", "cooked", "uncooked", "rate",
+                                            "list", "tick", "untick", "also", "drop", "home", "buy", "print", "code"])
     parser.add_argument("source", nargs="?", default="")
     parser.add_argument("--provider", default="claude")
     parser.add_argument("--model", default="")
@@ -153,9 +201,10 @@ def main():
     parser.add_argument("--left", action="store_true", help="what is left of it, not cooked again")
     parser.add_argument("--stars", type=int, default=0)
     parser.add_argument("--note", help="how it was; an empty one takes the old one away")
+    parser.add_argument("--printer", default="")
     args = parser.parse_args()
     try:
-        print(json.dumps({"add": add, "shelf": shelf_of, "save": save}.get(args.command, table)(args), ensure_ascii=False))
+        print(json.dumps(COMMANDS.get(args.command, table)(args), ensure_ascii=False))
     except (RecipeError, BookError, OSError) as problem:
         sys.exit(f"{problem}")
 

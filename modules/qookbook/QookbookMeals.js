@@ -62,11 +62,15 @@ function date(day, today) {
 
 // "2 to 8 January", "30 January to 5 February".
 function span(start, today) {
-    const first = date(start, today);
-    const last = date(start + 6, today);
+    return stretch(start, start + 6, today);
+}
+
+function stretch(from, to, today) {
+    const first = date(from, today);
+    const last = date(to, today);
     const same = first.replace(/^\d+ /, "") === last.replace(/^\d+ /, "");
 
-    return (same ? first.split(" ")[0] : first) + " to " + last;
+    return from === to ? first : (same ? first.split(" ")[0] : first) + " to " + last;
 }
 
 function name(day) {

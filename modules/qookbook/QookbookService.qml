@@ -2,15 +2,22 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Your recipe pages, the drafts that wait in Platen, and the planned meals, read and written by tools/qookbook.
+// Your recipe pages, the drafts that wait in Platen, the planned meals and the shopping lists, read and written by tools/qookbook.
 Scope {
     id: rootQookbookService
 
     required property string tool
     property var recipes: []
     property var meals: []
+    // See QookbookShopping.js.
+    property var shopping: ({ home: [], lists: {} })
+    property var printers: []
+    // A QR code of the words given to encode(), as SVG.
+    property string code: ""
+    // What just worked, such as a page on its way to a printer.
+    property string said: ""
     property string error: ""
-    // Why the last change of a meal did not happen, or a draft was not saved.
+    // Why the last change did not happen, a draft was not saved, or nothing was printed.
     property string complaint: ""
     // One change after the other, or the second would not see the first.
     property var waiting: []
@@ -27,6 +34,20 @@ Scope {
     function change(words) {
         waiting = waiting.concat([words]);
         next();
+    }
+
+    // wl-copy keeps it when this page is gone.
+    function copy(text) {
+        Quickshell.execDetached(["wl-copy", "--", text]);
+    }
+
+    function findPrinters() {
+        finder.running = true;
+    }
+
+    function encode(text) {
+        encoder.wanted = text;
+        encoder.next();
     }
 
     function next() {
@@ -54,9 +75,10 @@ Scope {
                     throw new Error(refusal.text.trim() || rootQookbookService.tool + " stopped with exit status " + exitCode + ", so nothing was changed.");
                 const answer = JSON.parse(changed.text);
 
-                if (answer.recipes)
-                    rootQookbookService.recipes = answer.recipes;
-                rootQookbookService.meals = answer.meals;
+                for (const part of ["recipes", "meals", "shopping", "said"]) {
+                    if (answer[part])
+                        rootQookbookService[part] = answer[part];
+                }
                 rootQookbookService.complaint = "";
             } catch (failure) {
                 rootQookbookService.complaint = failure.message;
@@ -68,9 +90,49 @@ Scope {
     }
 
     Process {
+        id: finder
+
+        command: [rootQookbookService.tool, "print"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // Nothing came: then there is no printer, and the page says so when you ask for one.
+                rootQookbookService.printers = text.length > 0 ? JSON.parse(text).printers : [];
+            }
+        }
+    }
+
+    Process {
+        id: encoder
+
+        property string wanted: ""
+        property string made: ""
+
+        function next() {
+            if (running || wanted === made)
+                return;
+            made = wanted;
+            rootQookbookService.code = "";
+            if (made.length === 0)
+                return;
+            command = [rootQookbookService.tool, "code", "--", made];
+            running = true;
+        }
+
+        stdout: StdioCollector {
+            id: picture
+        }
+
+        onExited: exitCode => Qt.callLater(() => {
+            if (exitCode === 0 && wanted === made)
+                rootQookbookService.code = JSON.parse(picture.text).code;
+            next();
+        })
+    }
+
+    Process {
         id: reader
 
-        // A meal was changed while it read.
+        // Something was changed while it read.
         property bool old: false
 
         onStarted: old = false
@@ -91,6 +153,7 @@ Scope {
                 if (!reader.old) {
                     rootQookbookService.recipes = shelf.recipes;
                     rootQookbookService.meals = shelf.meals;
+                    rootQookbookService.shopping = shelf.shopping;
                 }
                 rootQookbookService.error = "";
             } catch (failure) {

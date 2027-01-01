@@ -358,5 +358,108 @@ class Adding(unittest.TestCase):
         self.assertEqual(notes, ["On the page, but not in this list: 2 cebule; sól.", "The page gives no amount for: potatoes."])
 
 
+class Shopping(unittest.TestCase):
+    DAY = "2027-01-02"
+    PAGE = ("- my own words\n- Shopping for 19 to 25 December\n  from:: 2026-12-19\n\t- Bread\n\t\t- DONE 1 baguette\n- and more\n")
+    GROUPS = [["Vegetables and fruit", [["1 kg beetroot", False], ["2 onions", False]]], ["Dairy and eggs", [["250 g butter", False]]]]
+    shop = tool.shopping
+
+    def made(self, text=""):
+        return self.shop.write(text, self.DAY, "2 to 8 January 2027", self.GROUPS)
+
+    def test_a_list_is_written_and_read(self):
+        text = self.made()
+        self.assertEqual(text, "- Shopping for 2 to 8 January 2027\n  from:: 2027-01-02\n\t- Vegetables and fruit\n\t\t- TODO 1 kg beetroot\n\t\t- TODO 2 onions\n"
+                               "\t- Dairy and eggs\n\t\t- TODO 250 g butter\n")
+        found = self.shop.read(text)
+        self.assertEqual(found["home"], self.shop.HOME)
+        self.assertEqual(found["lists"][self.DAY][1], {"text": "2 onions", "done": False, "own": False, "count": 2, "unit": "", "said": "2", "name": "onions"})
+        self.assertEqual(self.shop.read(""), {"home": self.shop.HOME, "lists": {}})
+        with self.assertRaisesRegex(source.RecipeError, "is not a day"):
+            self.shop.write("", "soon", "", [])
+
+    def test_the_rest_of_the_page_stays(self):
+        text = self.made(self.PAGE)
+        self.assertEqual(text, self.PAGE.replace("- Shopping for 19", self.made() + "- Shopping for 19"))
+        # Again, and nothing comes twice.
+        self.assertEqual(self.made(text), text)
+        self.assertEqual(sorted(self.shop.read(text)["lists"]), ["2026-12-19", self.DAY])
+
+    def test_ticks_and_own_things_survive_a_new_list(self):
+        text = self.shop.tick(self.made(self.PAGE), self.DAY, "2 onions", True)
+        text = self.shop.add(text, self.DAY, "  coffee,\n the good one ")
+        text = self.shop.add(text, self.DAY, "milk").replace("\t\t- TODO milk\n", "\t\t- DONE milk\n\t\t  two of them\n")
+        new = self.shop.write(text, self.DAY, "2 to 8 January 2027", [["Vegetables and fruit", [["2 onions", False], ["3 kg beetroot", False], ["1 carrot", True]]]])
+        self.assertIn("\t- Vegetables and fruit\n\t\t- DONE 2 onions\n\t\t- TODO 3 kg beetroot\n\t\t- DONE 1 carrot\n\t- Also\n\t\t- TODO coffee, the good one\n\t\t- DONE milk\n\t\t  two of them\n- Shopping for 19", new)
+        self.assertTrue(new.startswith("- my own words\n") and new.endswith("- and more\n"))
+        self.assertEqual([one["text"] for one in self.shop.read(new)["lists"][self.DAY] if one["own"]], ["coffee, the good one", "milk"])
+        self.assertEqual(self.shop.tick(text, self.DAY, "2 onions", False).count("DONE 2 onions"), 0)
+        # What a recipe needs is not thrown away, and your own goes with what hangs below it.
+        self.assertIn("coffee, the good one\n- Shopping for 19", self.shop.drop(new, self.DAY, "milk"))
+        for what, wanted in ((lambda: self.shop.drop(new, self.DAY, "2 onions"), "needed for a recipe"), (lambda: self.shop.tick(new, self.DAY, "1 kg beetroot", True), "changed meanwhile"),
+                             (lambda: self.shop.add(new, self.DAY, "Milk"), "on the list already"), (lambda: self.shop.add(self.PAGE, self.DAY, "tea"), "no list for that week"),
+                             (lambda: self.shop.add(new, self.DAY, " "), "nothing to put")):
+            with self.assertRaisesRegex(source.RecipeError, wanted):
+                what()
+
+    def test_a_list_changed_in_logseq(self):
+        # Spaces, another order, a note and a clock.
+        text = ("type:: x\n\n- Shopping\n  from:: 2027-01-02\n  - also\n    - NOW tea\n      :LOGBOOK:\n      :END:\n  - Bread\n    - DONE 2 rolls\n")
+        self.assertEqual([(one["text"], one["done"], one["own"]) for one in self.shop.read(text)["lists"][self.DAY]], [("tea", False, True), ("2 rolls", True, False)])
+        new = self.shop.add(text, self.DAY, "salt")
+        self.assertIn("      :END:\n\t\t- TODO salt\n  - Bread", new)
+        self.assertTrue(self.shop.write(text, self.DAY, "x", [["Bread", [["2 rolls", False]]]]).startswith("type:: x\n\n- Shopping for x\n  from:: 2027-01-02\n\t- Bread\n\t\t- DONE 2 rolls\n  - also\n    - NOW tea\n"))
+
+    def test_what_is_always_at_home(self):
+        text = self.shop.home(self.PAGE, "honey, runny", True)
+        self.assertTrue(text.startswith("- At home: salt, pepper, ") and text.split("\n")[0].endswith("baking soda, honey runny"))
+        text = self.shop.home(text, "Salt", False)
+        self.assertEqual(self.shop.read(text)["home"][0], "pepper")
+        self.assertEqual(text.split("\n", 1)[1], self.PAGE)
+        self.assertEqual(self.shop.read("- At home:\n")["home"], [])
+        self.assertEqual(self.shop.home("type:: x\n\n- a\n", "tea", True).split("\n")[2][:15], "- At home: salt")
+
+    def test_the_sheet_of_paper(self):
+        paper = tool.shopping_paper
+        sheet = {"title": "2 to 8 January", "dishes": "Beef goulash", "home": ["salt, 1 tsp"],
+                 "groups": [["Vegetables and fruit", [{"said": "1½", "name": "żółte papryki"}] * 30], ["Bread", [{"said": "", "name": "a very long name " * 8}] * 20]]}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "x.pdf"
+            try:
+                pages = paper.pdf(sheet, path)
+            except source.RecipeError as problem:
+                self.skipTest(str(problem))
+            self.assertEqual(pages, 2)
+            self.assertTrue(path.read_bytes().startswith(b"%PDF"))
+            self.assertEqual(paper.pdf({**sheet, "groups": sheet["groups"][:1]}, path), 1)
+
+    def test_printing(self):
+        sheet = json.dumps({"title": "x", "dishes": "", "home": [], "groups": []})
+        said = {"lpstat": "FollowMe\nAt_home\n"}
+
+        def run(command, **_more):
+            self.ran.append(command)
+            return argparse.Namespace(returncode=self.fails, stdout=said.get(command[0], ""), stderr="no paper")
+
+        self.ran, self.fails = [], 0
+        with mock.patch.object(tool.shopping_paper.subprocess, "run", run), mock.patch.object(tool.shopping_paper.shutil, "which", lambda name: name), \
+                mock.patch.object(tool.shopping_paper, "pdf", lambda _sheet, path: path.write_bytes(b"") or 2):
+            self.assertEqual(tool.paper(argparse.Namespace(source="", printer="")), {"printers": ["FollowMe", "At_home"]})
+            self.assertEqual(tool.paper(argparse.Namespace(source=sheet, printer="At_home")), {"said": "2 pages are on the way to At_home."})
+            self.assertEqual(self.ran[-1][:3], ["lp", "-d", "At_home"])
+            with self.assertRaisesRegex(source.RecipeError, "no printer Gone"):
+                tool.paper(argparse.Namespace(source=sheet, printer="Gone"))
+            self.assertNotEqual(self.ran[-1][0], "lp")
+            self.fails = 1
+            with self.assertRaisesRegex(source.RecipeError, "At_home did not take the list: no paper"):
+                tool.paper(argparse.Namespace(source=sheet, printer="At_home"))
+
+    def test_the_code(self):
+        self.assertEqual(tool.shopping_paper.code(" "), "")
+        self.assertEqual(tool.shopping_paper.code("x" * 1401), "")
+        if tool.shopping_paper.shutil.which("qrencode"):
+            self.assertTrue(tool.shopping_paper.code("- 1½ kg żurek").startswith("<svg"))
+
+
 if __name__ == "__main__":
     unittest.main()

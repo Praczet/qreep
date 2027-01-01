@@ -13,7 +13,7 @@ QtObject {
     readonly property bool isDraft: recipe !== null && recipe.draft
 
     readonly property var all: [
-        { group: "Recipe", icon: "󰆓", short: "w", title: isDraft ? "Save the draft in Logseq" : "Save (only a draft needs it)", keys: "Ctrl+S", words: "write logseq keep", run: () => desk.save() },
+        { group: "Recipe", icon: "󰆓", short: "w", title: desk.listing ? "Save the shopping list in Logseq" : isDraft ? "Save the draft in Logseq" : "Save (only a draft needs it)", keys: "Ctrl+S", words: "write logseq keep", run: () => desk.save() },
         { group: "Recipe", icon: "󰃭", short: "plan", title: "Put it on a day", keys: "Ctrl+D", words: "day date week meal cook", run: () => desk.carry() },
         { group: "Recipe", icon: "󰏫", short: "e", title: "Open the page with…", keys: "Ctrl+O", words: "edit change platen logseq nvim heart mind", run: () => desk.chooseOpener() },
         { group: "Recipe", icon: "󰊓", short: "full", title: desk.large ? "Back to the shelves" : "Show it large, with its diagram", keys: "Ctrl+R", words: "big zoom steps shelf", run: () => desk.large = !desk.large && recipe !== null },
@@ -22,7 +22,10 @@ QtObject {
         { group: "Week", icon: "󰸗", short: "week", title: desk.walking ? "Leave the week" : "Walk through the week", keys: "Ctrl+W", words: "meals planned calendar cooked", run: () => desk.walking ? desk.leave() : desk.walk(null) },
         { group: "Week", icon: "󰐕", short: "add", title: "Add a dish to " + Meals.short(desk.week + desk.dayAt) + ", " + Meals.MEALS[desk.mealAt], keys: desk.walking ? "A" : "", words: "another recipe beside choose", run: () => desk.choose() },
         { group: "Week", icon: "󰁔", short: "next", title: "The week after", keys: "Ctrl+→", words: "later", run: () => desk.week += 7 },
-        { group: "Week", icon: "󰁍", short: "prev", title: "The week before", keys: "Ctrl+←", words: "earlier previous", run: () => desk.week -= 7 }
+        { group: "Week", icon: "󰁍", short: "prev", title: "The week before", keys: "Ctrl+←", words: "earlier previous", run: () => desk.week -= 7 },
+        { group: "Shopping", icon: "󰒚", short: "list", title: desk.listing ? "Back to the recipe" : "Shopping list for this week", keys: "Ctrl+L", words: "buy shop ingredients needed", run: () => desk.listing ? desk.listing = false : desk.toList() },
+        { group: "Shopping", icon: "󰆏", short: "copy", title: "Copy the shopping list", keys: "", words: "clipboard send phone buy", run: () => desk.copyList() },
+        { group: "Shopping", icon: "󰐪", short: "print", title: "Print the shopping list", keys: "Ctrl+P", words: "paper buy", run: () => desk.askPrinter() }
     ].concat(desk.filters.map((filter, at) => ({ group: "Shelves", icon: "󰈲", short: "", title: "Show " + filter.name, keys: "", words: "filter recipes", run: () => desk.show(at) })), [
         { group: "Shelves", icon: "󰒺", short: "sort", title: "Order: " + desk.orders[(desk.orderAt + 1) % desk.orders.length].name, keys: "Shift+Tab", words: "title quickest", run: () => desk.turnOrder() },
         { group: "Shelves", icon: "󰅖", short: "q", title: "Close Qookbook", keys: "Esc", words: "quit exit", run: () => desk.closeRequested() }

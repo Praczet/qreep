@@ -1,6 +1,6 @@
 # Qookbook
 
-Your recipes: Logseq pages with `type:: recipe`, on shelves, the chosen one beside them, and the week you cook them in below.
+Your recipes: Logseq pages with `type:: recipe`, on shelves, the chosen one beside them, the week you cook them in below, and what to buy for it.
 
 ```bash
 qookbook                                                  # the page
@@ -27,6 +27,7 @@ Type a dish, or what is in the fridge: every word has to be in the recipe, in it
 | `Ctrl+V`, `Enter` | makes a draft of a new recipe from what you copied |
 | `Ctrl+S`, or `:w` | saves a draft: now it is a page in Logseq, and it can be planned |
 | `:`, or `Ctrl+/` | all commands, as in vim: `:plan`, `:week`, `:e`, `:q` |
+| `Ctrl+L` | the shopping list for the week on show |
 | hold `Ctrl` or `Alt` | every place shows the key that leads to it, as in Places |
 | `Ctrl+1` to `Ctrl+9` | a recipe on the shelf |
 | `Ctrl+F`, `Ctrl+W`, `Ctrl+R` | the search, the week, the recipe over the whole page |
@@ -86,6 +87,46 @@ Two settings in `settings.json`, and only for this week. Every other calendar he
 | `qookbook.weekStart` | the first day, `monday` without it |
 | `qookbook.myWeek` | `2027-01-02`: any day of a week in which you cook. Every second week from there is yours, and the page opens on the next one. Without it, all are |
 
+## The shopping list
+
+`Ctrl+L` adds up what the meals of that week need, in the order of a shop, and says which dish it is for. Nothing is bought for what is
+only eaten up, for what is cooked already, or for a day that is over.
+
+| Key | |
+| --- | --- |
+| `↑`, `↓` | another thing |
+| `Space` | you have it. The first time this saves the list |
+| `H` | it is always at home, or not any more |
+| `A` | something no recipe needs, such as coffee; `Delete` takes it off again |
+| `←`, `→` | for fewer or more days, when you shop twice a week |
+| `Ctrl+S` | saves it in Logseq, `Ctrl+O` opens that page |
+| `Ctrl+C` | copies what is still to buy |
+| `Ctrl+P` | prints it, after you said on which printer. It remembers that one |
+
+The phone reads the code beside it and has the list as text. A list with more than 1400 letters has no code.
+
+What is always at home stands below, with how much the recipes need. `Space` there puts it on the list this once.
+
+Two onions in one recipe and 350 g in another are 800 g when a page says what an onion weighs, and `2 + 350 g` when none does. Spoons of
+flour, sugar, butter and salt become grams beside grams. Half a lemon is one lemon. A `?` stays a `?`. Water is not bought.
+
+It lies on the Logseq page `Shopping`, so you can tick it off there too:
+
+```
+- At home: salt, pepper, olive oil
+- Shopping for 2 to 8 January 2027
+  from:: 2027-01-02
+	- Vegetables and fruit
+		- TODO 1 kg beetroot
+		- DONE 2 onions
+	- Also
+		- TODO coffee
+```
+
+When the plan changes, the page says so and `Ctrl+S` writes the list again. A tick stays as long as it is enough: two onions ticked off
+are enough for one, and for three it says "you ticked off 2 onions". What is under `Also` is yours and stays. What you write anywhere
+else inside that list does not. `At home` is a line you can change; without it there is a usual one (`HOME` in `shopping.py`).
+
 ## A new recipe
 
 Nobody here will ever type one in. So you paste it: a link, the path of a PDF, or all of the text, from a mail or a chat.
@@ -135,6 +176,7 @@ Settings in `settings.json`: `qookbook.ai` (`claude`, `codex`, `vibe`, `ollama`)
 
 - A scan, or a photo of a book: there is no text in it
 - A site that lets no programs in: save the page as a PDF in the browser and give it that. A PDF brings no photo along
+- Say what things cost, or find every shelf: what it does not know is under `Other things` (`AISLES` in `QookbookShopping.js`)
 - The same link twice: it opens what you have. Text has no link, so pasting it twice makes a second draft
 
 ## Files
@@ -144,6 +186,7 @@ Settings in `settings.json`: `qookbook.ai` (`claude`, `codex`, `vibe`, `ollama`)
 - `QookbookAmounts.js` counts the amounts, `QookbookMeals.js` the days
 - `QookbookCommands.qml` are the commands; the pane they stand in is Platen's `PlatenPalette.qml`
 - `QookbookWeek.qml` draws the week; `QookbookBody.qml` has its keys
+- `QookbookShopping.js` adds up and sorts the list, `QookbookList.qml` draws it; `shopping.py` keeps the page `Shopping`, `shopping_paper.py` makes the sheet (Pango and Cairo) and the code (`qrencode`)
 - `QookbookDrag.qml` tells a click from a drag, `QookbookPlate.qml` is a dish as a round photo; the key caps are `PlacesKeyCap.qml` from Places
 - `tools/qookbook/qookbook` does the work: `recipe_source.py` reads the page, `recipe_ai.py` asks and compares, `recipe_page.py` writes, `recipe_shelf.py` reads, `meals.py` keeps the page `Meals`
 - Platen keeps the draft: a note with `new` is a page that does not exist yet ([platen](../platen/README.md))

@@ -4,6 +4,7 @@ import "../components"
 import "../modules/qookbook"
 import "../modules/qookbook/QookbookAmounts.js" as Amounts
 import "../modules/qookbook/QookbookMeals.js" as Meals
+import "../modules/qookbook/QookbookShopping.js" as Shopping
 
 // Qookbook's page, with made-up recipes and without the shell.
 TestCase {
@@ -28,7 +29,14 @@ TestCase {
         readonly property string iconFontFamily: "monospace"
         // Cooking weeks start on Saturday, and the one from 2 January 2027 is ours.
         readonly property QtObject config: QtObject {
+            property var kept: ({})
+
+            function set(key, value) {
+                kept = Object.assign({}, kept, { [key]: value });
+            }
             function get(key, fallback) {
+                if (kept[key] !== undefined)
+                    return kept[key];
                 return key === "qookbook.myWeek" ? "2027-01-02" : fallback;
             }
 
@@ -95,7 +103,21 @@ TestCase {
         property string complaint: ""
         property bool loading: false
         property bool adding: false
+        property var shopping: ({ home: ["salt"], lists: {}, path: "" })
+        property var printers: ["Office", "Home"]
+        property string code: ""
+        property string encoded: ""
+        property string said: ""
+        property string copied: ""
 
+        function copy(text) {
+            copied = text;
+        }
+        function findPrinters() {
+        }
+        function encode(text) {
+            encoded = text;
+        }
         function change(words) {
             asked = asked.concat([words.join(" ")]);
         }
@@ -135,6 +157,10 @@ TestCase {
         kitchen.meals = [];
         kitchen.asked = [];
         kitchen.complaint = "";
+        kitchen.said = "";
+        kitchen.copied = "";
+        kitchen.shopping = { home: ["salt"], lists: {}, path: "/notes/pages/Shopping.md" };
+        desktop.config.kept = {};
         kitchen.recipes = [
             recipe("Goulash", { meals: ["lunch", "dinner"], minutes: 180, time: "3 h", words: "Goulash Gulasz wołowy beef red pepper onion", ingredients: [{ count: 1, to: null, unit: "kg", said: "1 kg", name: "beef", note: "" }],
                 steps: [{ title: "Cut", text: "it." }, { title: "Boil", text: "it <long>." }],
@@ -670,6 +696,196 @@ TestCase {
         verify(shelf.walking);
         mouseClick(week, at(1, 1).x, at(1, 1).y);
         verify(shelf.choosing);
+    }
+
+    // As recipe_shelf.py reads "2 big onions, about 400 g".
+    function some(count, unit, name, note) {
+        return { count: count, to: null, unit: unit, said: count === null ? unit : (count + " " + unit).trim(), name: name, note: note || "" };
+    }
+
+    function test_shopping_data() {
+        return [
+            { tag: "the same twice", all: [some(1, "big", "onion"), some(1, "big", "onion")], said: "2 big", name: "onions" },
+            { tag: "two sizes", all: [some(1, "big", "onion"), some(2, "small", "onions")], said: "3", name: "onion" },
+            { tag: "half a one", all: [some(0.5, "", "lemon")], said: "1", name: "lemon" },
+            { tag: "two halves", all: [some(0.5, "", "lemon"), some(0.5, "", "lemon")], said: "1", name: "lemon" },
+            { tag: "pieces and weight", all: [some(1, "big", "onion", "about 200 g"), some(1, "", "onions"), some(350, "g", "onion")], said: "750 g", name: "onions" },
+            { tag: "nobody knows what one weighs", all: [some(2, "", "onions"), some(350, "g", "onion")], said: "2 + 350 g", name: "onions" },
+            { tag: "weights", all: [some(900, "g", "beef"), some(0.5, "kg", "beef")], said: "1.4 kg", name: "beef" },
+            { tag: "spoons", all: [some(2, "tsp", "honey"), some(1, "heaped tbsp", "honey")], said: "1⅔ tbsp", name: "honey" },
+            { tag: "spoons and a bottle", all: [some(2, "tbsp", "cream"), some(200, "ml", "cream")], said: "230 ml", name: "cream" },
+            { tag: "flour in spoons", all: [some(2, "level tbsp", "flour"), some(250, "g", "plain flour")], said: "265 g", name: "flour" },
+            { tag: "a pinch more", all: [some(null, "a pinch", "sugar"), some(1, "pinch", "sugar"), some(100, "g", "sugar")], said: "100 g", name: "sugar" },
+            { tag: "only a pinch", all: [some(null, "a pinch", "sugar")], said: "a pinch", name: "sugar" },
+            { tag: "nobody knows how much", all: [some(null, "?", "cream")], said: "?", name: "cream" },
+            { tag: "as the page says it", all: [some(227, "g", "butter")], said: "227 g", name: "butter" },
+            { tag: "garlic both ways", all: [some(3, "", "garlic cloves"), some(2, "cloves", "garlic")], said: "5 cloves", name: "garlic" }
+        ];
+    }
+
+    function test_shopping(data) {
+        const list = Shopping.needed(data.all.map((entry, at) => meal("R" + at, "2027-01-02", "dinner")), data.all.map((entry, at) => recipe("R" + at, { ingredients: [entry] })));
+
+        compare(list.things.length, 1);
+        compare(list.things[0].said, data.said);
+        if (data.tag !== "two sizes")
+            compare(list.things[0].name, data.name);
+    }
+
+    function test_the_shop_data() {
+        return ["ripe tomatoes>Vegetables and fruit", "tomato paste>Dry and tins", "red pepper>Vegetables and fruit", "pepper>Oil, spices and baking", "black pepper>Oil, spices and baking",
+            "beef for stewing>Meat and fish", "beef stock>Dry and tins", "eggs>Dairy and eggs", "egg noodles>Dry and tins", "coconut milk>Dry and tins", "bay leaves>Oil, spices and baking",
+            "cloves>Oil, spices and baking", "garlic>Vegetables and fruit", "garlic powder>Oil, spices and baking", "nutmeg>Oil, spices and baking", "potatoes>Vegetables and fruit",
+            "potato starch>Oil, spices and baking", "green beans>Vegetables and fruit", "kidney beans>Dry and tins", "butternut squash>Vegetables and fruit", "sweet potatoes>Vegetables and fruit",
+            "red wine>Drinks", "red wine vinegar>Oil, spices and baking", "breadcrumbs>Dry and tins", "fresh thyme>Vegetables and fruit", "dried thyme>Oil, spices and baking",
+            "cherry tomatoes>Vegetables and fruit", "cream cheese>Dairy and eggs", "ham>Meat and fish", "a candle>Other things"].map(line => ({ tag: line, name: line.split(">")[0], aisle: line.split(">")[1] }));
+    }
+
+    function test_the_shop(data) {
+        compare(Shopping.aisle(data.name), data.aisle);
+    }
+
+    function test_enough() {
+        const thing = Shopping.needed([meal("R", "2027-01-02", "dinner")], [recipe("R", { ingredients: [some(1, "", "onion")] })]).things;
+        const had = (count, unit, name) => [Object.assign(some(count, unit, name), { text: (count + " " + unit + " " + name), done: true, own: false })];
+
+        // Two were bought, one was cooked: nobody has to go again.
+        verify(Shopping.rows(thing, had(2, "", "onions"), [])[0].done);
+        verify(!Shopping.rows(thing, had(200, "g", "onions"), [])[0].done);
+        compare(Shopping.rows(thing, had(200, "g", "onions"), [])[0].before, "200 g onions");
+        const beef = [Object.assign({}, thing[0], { key: "beef", name: "beef", count: 1500, unit: "g", said: "1.5 kg", text: "1.5 kg beef" })];
+
+        verify(Shopping.rows(beef, had(1.5, "kg", "beef"), [])[0].done);
+        compare(Shopping.rows(beef, had(1, "kg", "beef"), [])[0].before, "1 kg beef");
+        verify(!Shopping.rows(beef, had(1, "kg", "pork"), [])[0].before);
+        // Of butter or oil one is enough.
+        compare(Shopping.atHome("lard or frying oil", ["Oil", "salt", "lard"]), ["Oil", "lard"]);
+        compare(Shopping.atHome("red pepper", ["pepper"]), null);
+        verify(Shopping.isWater("lukewarm water") && !Shopping.isWater("sparkling water") && !Shopping.isWater("watermelon"));
+    }
+
+    function test_shopping_list() {
+        const shelf = page();
+        const list = findChild(shelf, "list");
+        const state = findChild(shelf, "state");
+
+        kitchen.recipes = kitchen.recipes.map(one => one.title !== "Goulash" ? one : Object.assign({}, one, { ingredients: [some(1, "kg", "beef"), some(500, "ml", "water"), some(1, "tsp", "salt"), some(2, "", "onions")] }));
+        kitchen.meals = [meal("Goulash", "2027-01-02", "dinner", { amount: "2×" }), meal("Goulash", "2027-01-03", "lunch", { cook: false }), meal("Pancakes", "2027-01-04", "breakfast"), meal("Goulash", "2027-01-09", "dinner")];
+        keyClick("l", Qt.ControlModifier);
+        verify(shelf.listing && list.visible);
+        // What is left over is not bought again, and neither is next week. Pancakes has no ingredients.
+        compare(shelf.rows.map(row => row.text), ["4 onions", "2 kg beef", "2 tsp salt"]);
+        compare(shelf.needs.missing, ["Pancakes"]);
+        compare(findChild(shelf, "week").period, { first: 0, last: 6 });
+        compare(shelf.listDays, "2 to 8 January");
+        verify(state.text.includes("Not in Logseq yet"));
+        compare(kitchen.encoded, "Shopping for 2 to 8 January\n\nVegetables and fruit\n- 4 onions\n\nMeat and fish\n- 2 kg beef");
+        // The first tick saves the list.
+        keyClick(Qt.Key_Space);
+        compare(kitchen.asked, ['list --day 2027-01-02 -- {"title":"2 to 8 January 2027","groups":[["Vegetables and fruit",[["4 onions",false]]],["Meat and fish",[["2 kg beef",false]]]]}', "tick --day 2027-01-02 -- 4 onions"]);
+        const there = (count, unit, name, done, own) => Object.assign(some(count, unit, name), { text: ((count || "") + " " + unit + " " + name).trim().replace("  ", " "), done: done, own: own });
+        const saved = (...entries) => kitchen.shopping = Object.assign({}, kitchen.shopping, { lists: { "2027-01-02": entries } });
+
+        kitchen.asked = [];
+        saved(there(4, "", "onions", true, false), there(2, "kg", "beef", false, false), there(null, "", "coffee", false, true));
+        verify(state.text.startsWith("In Logseq"));
+        compare(shelf.rows.map(row => row.text + row.done), ["4 onionstrue", "2 kg beeffalse", "coffeefalse", "2 tsp saltfalse"]);
+        verify(!kitchen.encoded.includes("onions") && kitchen.encoded.endsWith("Also\n- coffee"));
+        keyClick(Qt.Key_Space);
+        keyClick(Qt.Key_Down);
+        keyClick("h");
+        keyClick(Qt.Key_Delete);
+        verify(kitchen.complaint.startsWith("beef is for Goulash"));
+        verify(state.text.startsWith("beef is for Goulash"));
+        keyClick(Qt.Key_Down);
+        keyClick(Qt.Key_Delete);
+        keyClick(Qt.Key_Down);
+        keyClick("h");
+        keyClick(Qt.Key_Space);
+        compare(kitchen.asked, ["untick --day 2027-01-02 -- 4 onions", "home -- beef", "drop --day 2027-01-02 -- coffee", "buy -- salt", "also --day 2027-01-02 -- salt"]);
+        // For fewer days: now it is another list than the saved one.
+        kitchen.asked = [];
+        keyClick(Qt.Key_Left);
+        compare(shelf.lastDay, 5);
+        compare(shelf.listDays, "2 to 7 January");
+        kitchen.meals = [meal("Goulash", "2027-01-02", "dinner")];
+        verify(state.text.includes("not what you saved"));
+        compare(shelf.rows[0].text, "2 onions");
+        verify(shelf.rows[0].done);
+        keyClick("s", Qt.ControlModifier);
+        verify(kitchen.asked[0].includes('[["2 onions",true]]'));
+        keyClick(Qt.Key_Escape);
+        verify(!shelf.listing);
+        compare(shelf.current.title, "Goulash");
+    }
+
+    function test_own_things_copy_and_print() {
+        const shelf = page();
+        const list = findChild(shelf, "list");
+        const state = findChild(shelf, "state");
+
+        keyClick("l", Qt.ControlModifier);
+        compare(shelf.rows.length, 0);
+        for (const wanted of ["c", "p", "s"]) {
+            keyClick(wanted, Qt.ControlModifier);
+            verify(kitchen.complaint.length > 0);
+        }
+        compare(kitchen.asked.length, 0);
+        keyClick("a");
+        const line = findChild(shelf, "more");
+
+        verify(line.activeFocus);
+        // All of them are letters here.
+        for (const letter of "ham a-h")
+            keyClick(letter);
+        keyClick(Qt.Key_Return);
+        compare(kitchen.asked[1], "also --day 2027-01-02 -- ham a-h");
+        verify(shelf.adding);
+        compare(line.text, "");
+        keyClick(Qt.Key_Escape);
+        verify(!shelf.adding && shelf.listing);
+        kitchen.shopping = Object.assign({}, kitchen.shopping, { lists: { "2027-01-02": [{ text: "tea", said: "", count: null, unit: "", name: "tea", done: false, own: true }] } });
+        kitchen.asked = [];
+        keyClick("c", Qt.ControlModifier);
+        compare(kitchen.copied, "Shopping for 2 to 8 January\n\nAlso\n- tea");
+        verify(state.text.startsWith("Copied"));
+        // It asks first, and remembers the printer.
+        keyClick("p", Qt.ControlModifier);
+        verify(state.text.includes("‹ Office ›"));
+        keyClick(Qt.Key_Escape);
+        compare(shelf.printerAt, -1);
+        verify(shelf.listing);
+        keyClick("p", Qt.ControlModifier);
+        keyClick(Qt.Key_Right);
+        verify(state.text.includes("‹ Home ›"));
+        compare(kitchen.asked.length, 0);
+        keyClick(Qt.Key_Return);
+        verify(kitchen.asked[0].startsWith('print --printer Home -- {"title":"Shopping for 2 to 8 January"'));
+        keyClick("p", Qt.ControlModifier);
+        verify(state.text.includes("‹ Home ›"));
+        keyClick(Qt.Key_Escape);
+        kitchen.printers = [];
+        keyClick("p", Qt.ControlModifier);
+        verify(kitchen.complaint.includes("no printer"));
+        kitchen.printers = ["Office", "Home"];
+        // Every way out of it.
+        keyClick("w", Qt.ControlModifier);
+        verify(shelf.walking && !shelf.listing);
+        keyClick("l", Qt.ControlModifier);
+        verify(!shelf.walking && shelf.listing);
+        keyClick("2", Qt.ControlModifier);
+        verify(!shelf.listing);
+        compare(shelf.current.title, "Pancakes");
+        keyClick("l", Qt.ControlModifier);
+        keyClick("f", Qt.ControlModifier);
+        verify(!shelf.listing);
+        keyClick("g");
+        compare(shelf.query, "g");
+        keyClick("l", Qt.ControlModifier);
+        keyClick("r", Qt.ControlModifier);
+        verify(shelf.large && !shelf.listing);
+        keyClick("l", Qt.ControlModifier);
+        verify(!shelf.large && shelf.listing);
     }
 
     function test_how_was_it() {
