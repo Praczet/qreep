@@ -17,11 +17,11 @@ history.
 
 **IN PROGRESS, 2027-01-01: Qookbook, recipes in Qreep** (QuestLog `qookbook`). The importer is committed (`f7f7f85`, `4eb33a7`, `3404cbc`). Adam: GWS, build the page.
 - The page is committed (`67ed6cd`).
-- Now: the planner. Planned meals are blocks on one Logseq page, `Meals`: `TODO Cook [[Beef goulash]] for dinner` with `SCHEDULED: <2027-01-04 Mon>`; done is the history.
-  `tools/qookbook/meals.py` reads and writes them, `QookbookWeek.qml` is the week under the shelves, `Ctrl+D` plans the chosen recipe.
+- Committed: a recipe can be pasted, as a link, a file or its text (`7fec74c`); the week of meals on the Logseq page `Meals` (`dd8874e`).
+- Now: "How was it?". `Space` or `1` to `5` on a meal opens a line for the words; `meals.py` writes them behind the meal. First action: `git diff modules/qookbook tools/qookbook`.
 - Adam, 2027-01-01: a cooking week starts on a day of his choice, Saturday for now, and every second week is his (the next one from 2 January 2027), the other is his partner's.
-  Settings `qookbook.weekStart` and `qookbook.myWeek`. All other calendars stay on Monday.
-- After the planner: the shopping list (`shopping-idea.png`).
+  Settings `qookbook.weekStart` and `qookbook.myWeek`, both set in his `settings.json`. All other calendars stay on Monday.
+- After that: the shopping list (`shopping-idea.png`), then an interview for a recipe that is written down nowhere.
 - Verify: `tools/qookbook/test_qookbook.py`, a QML test of the body, pictures drawn off-screen, `scripts/check`. After an interruption: `git status`, then the newest file in `modules/qookbook/`.
 
 **DONE, 2027-01-01: tasks in both, and a journal page** (QuestLog `bymy-tasks`; `db1562a`, `87de223`). `tools/common/logseq.py` reads tasks for both, `components/QyTask.qml`

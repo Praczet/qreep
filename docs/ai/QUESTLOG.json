@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T17:16:11Z",
+  "updatedAt": "2027-01-01T17:37:34Z",
   "updatedBy": "claude",
   "quests": [
     {
@@ -9,7 +9,7 @@
       "status": "active",
       "actor": "adam",
       "note": "Text first, a GUI later, left to right. Nothing is committed before Adam has seen it.",
-      "updatedAt": "2027-01-01T17:16:11Z",
+      "updatedAt": "2027-01-01T17:37:34Z",
       "steps": [
         {"title": "Sketch one recipe", "summary": "A goulash as a throwaway picture, to judge the look.", "status": "done", "actor": "claude"},
         {"title": "Test the automatic places", "summary": "Our own rows and columns, a grid in the text, no Graphviz.", "status": "done", "actor": "claude"},
@@ -31,7 +31,7 @@
       "status": "active",
       "actor": "adam",
       "note": "Adam listens to a series again from book 1 when a new part comes out. finished:: has one date, so the book leaves the year before.",
-      "updatedAt": "2027-01-01T17:16:11Z",
+      "updatedAt": "2027-01-01T17:37:34Z",
       "steps": [
         {"title": "Propose the property", "summary": "A list with every time, and what the shelf, the statistics and the template do with it.", "status": "done", "actor": "claude"},
         {"title": "Adam: agree on history::", "summary": "history:: has every date with its medium; finished:: stays the last one. Count every time in the statistics.", "status": "done", "actor": "adam"},
@@ -46,7 +46,7 @@
       "status": "active",
       "actor": "claude",
       "note": "Adam will not type recipes in: an AI makes them from a PDF or a link. What he cooked goes to Logseq, then to the calendar or dashboard.",
-      "updatedAt": "2027-01-01T17:16:11Z",
+      "updatedAt": "2027-01-01T17:37:34Z",
       "steps": [
         {"title": "Talk: what a recipe page looks like", "summary": "Adam wants: mealtime (breakfast, lunch, dinner: none, some or all), and a last heading with data to search by, such as salty or sweet, filled in by the AI.", "status": "done", "actor": "adam"},
         {"title": "The first recipe", "summary": "pages/Beef goulash.md in Logseq, from aniagotuje.pl, and a mock-up in .ai/previews/qookbook/. Adam, 2027-01-01: GWS.", "status": "done", "actor": "claude"},
@@ -56,8 +56,11 @@
         {"title": "Drawings of the page and the shopping list", "summary": "Like the book shelf, split 50/50, with the week below and the list to print or to scan: .ai/previews/qookbook.", "status": "done", "actor": "claude"},
         {"title": "The page of Qookbook", "summary": "Shelf and recipe 50/50, search, meals, + and - for the portions. Enter: the recipe over the whole page, with the full step on its box.", "status": "done", "actor": "claude"},
         {"title": "Commit it", "summary": "67ed6cd. Adam: his next cooking week starts on Saturday 2 January 2027.", "status": "done", "actor": "claude"},
-        {"title": "Plan a meal for a day", "summary": "One page, Meals: TODO Cook [[Beef goulash]] with SCHEDULED. Done is the history. A cooking week starts on a chosen day (Saturday), and every second one is his.", "status": "active", "actor": "claude"},
-        {"title": "The shopping list of a period", "summary": "Amounts added up, sorted by aisle, what is at home apart; save, copy, print, a QR code for the phone.", "status": "todo", "actor": "claude"}
+        {"title": "Paste a recipe: a link, a file or its text", "summary": "7fec74c. Adam, 2027-01-01.", "status": "done", "actor": "claude"},
+        {"title": "Plan a meal for a day", "summary": "dd8874e. The week below the shelves, kept on the Logseq page Meals.", "status": "done", "actor": "claude"},
+        {"title": "How was it?", "summary": "One line to type in after a meal is cooked, kept behind it on the page Meals.", "status": "active", "actor": "claude"},
+        {"title": "The shopping list of a period", "summary": "Amounts added up, sorted by aisle, what is at home apart; save, copy, print, a QR code for the phone.", "status": "todo", "actor": "claude"},
+        {"title": "Interview for a recipe that is written down nowhere", "summary": "As with books in Platen: one question at a time, and then a draft.", "status": "todo", "actor": "claude"}
       ]
     },
     {
@@ -66,7 +69,7 @@
       "status": "done",
       "actor": "claude",
       "note": "One reader for both tools: tools/common/logseq.py.",
-      "updatedAt": "2027-01-01T17:16:11Z",
+      "updatedAt": "2027-01-01T17:37:34Z",
       "steps": [
         {"title": "Tasks", "summary": "TODO, DOING, DONE, CANCELED and - [ ] mean the same in By my heart and By my mind, with the same ring.", "status": "done", "actor": "claude", "commit": "db1562a"},
         {"title": "A journal page", "summary": "By my heart knows the journal folder (bymyheart.journal) and shows the day like a diary.", "status": "done", "actor": "claude", "commit": "87de223"},
@@ -79,7 +82,7 @@
       "status": "done",
       "actor": "claude",
       "note": "Adam: different in each, and the same at the same time. Everywhere: t opens, arrows choose, Enter goes there, t or Esc goes back.",
-      "updatedAt": "2027-01-01T17:16:11Z",
+      "updatedAt": "2027-01-01T17:37:34Z",
       "steps": [
         {"title": "By my heart", "summary": "The wave below the text stands up and becomes a rail line; the headings are its stations.", "status": "done", "actor": "claude", "commit": "6e7bd52"},
         {"title": "By my mind", "summary": "The same map with only the headings.", "status": "done", "actor": "claude", "commit": "d6b1d4c"},
@@ -94,7 +97,7 @@
       "actor": "claude",
       "doc": "modules/bymymind/README.md",
       "note": "In the hint that is there already: a text in quotes. The dotted links show only when you stand on one end.",
-      "updatedAt": "2027-01-01T17:16:11Z",
+      "updatedAt": "2027-01-01T17:37:34Z",
       "steps": [
         {"title": "Text on a branch", "summary": "Read it, give the branch room for it, draw it, find it with /.", "status": "done", "actor": "claude", "commit": "6ec4a90"},
         {"title": "Adam: look and say commit", "summary": "Adam, 2027-01-01: commit, and build the links.", "status": "done", "actor": "adam"},
@@ -110,7 +113,7 @@
       "actor": "claude",
       "doc": "modules/bymyheart/README.md",
       "note": "Adam saw a block cut before its last line, a missing pane, and a table as plain text.",
-      "updatedAt": "2027-01-01T17:16:11Z",
+      "updatedAt": "2027-01-01T17:37:34Z",
       "steps": [
         {"title": "Panes that are always there", "summary": "Passages made in the background lost theirs; with a test.", "status": "done", "actor": "claude", "commit": "02250b1"},
         {"title": "Code in one piece", "summary": "Up to 18 rows, and never a piece of fewer than four lines.", "status": "done", "actor": "claude", "commit": "638b44e"},
@@ -125,7 +128,7 @@
       "actor": "claude",
       "doc": "modules/bymymind/README.md",
       "note": "Adam, 2027-01-01: the beads stay a choice (o); a colon shows a number on every open node, and :1.1.2 goes there.",
-      "updatedAt": "2027-01-01T17:16:11Z",
+      "updatedAt": "2027-01-01T17:37:34Z",
       "steps": [
         {"title": "Talk it through", "summary": "What a number does, topics above 9, and whether the beads must be on.", "status": "done", "actor": "adam"},
         {"title": "Build it", "summary": "ByMyMindBody.qml, the help and the README.", "status": "done", "actor": "claude", "commit": "bbc0bdf"},
