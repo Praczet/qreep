@@ -73,10 +73,14 @@ TestCase {
         verify(layout.route([], box(0, 0, { side: -1, open: false }), box(0, 400, { side: -1 })).cy1 !== 0);
         compare(layout.doors(box(0, 0, { side: -1 }))[2].x, -28);
 
-        const count = gap => layout.dots(way, gap).split("a1.5 1.5 0 1 0 3").length;
+        const count = gaps => layout.dots(way, gaps).split("a1.5 1.5 0 1 0 3").length;
         const gap = layout.rest(boxes, way, 60, 20);
         verify(boxes.every(one => gap.x >= one.x + one.width || gap.y >= one.y + one.height || gap.y + gap.height <= one.y));
-        verify(count(gap) < count(null));
+        verify(count([gap]) < count([]));
+
+        const straight = { x1: 0, y1: 0, cx1: 100, cy1: 0, cx2: 200, cy2: 0, x2: 300, y2: 0 };
+        fuzzyCompare(layout.restNear(straight, false, 100, 40, 20).x, 80, 3);
+        fuzzyCompare(layout.restNear(straight, true, 100, 40, 20).x, 180, 3);
     }
 
     function test_every_node_has_an_address() {

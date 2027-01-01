@@ -56,6 +56,7 @@ Item {
     readonly property var links: nodes.reduce((all, node, id) => all.concat((node.links || []).map(link => ({ from: id, to: link.to, say: link.say }))), [])
     property var ties: []
     property var boxes: []
+    property var gaps: []
     // The link you took last at a node, and the one that leads back from where it brought you.
     property var taken: ({})
     property var back: null
@@ -265,19 +266,28 @@ Item {
         }
 
         Repeater {
-            model: rootByMyMindBody.zen || rootByMyMindBody.typing || rootByMyMindBody.counting ? [] : rootByMyMindBody.ties
+            id: lines
+
+            model: rootByMyMindBody.typing || rootByMyMindBody.counting ? [] : rootByMyMindBody.ties
 
             ByMyMindLink {
                 required property var modelData
+                required property int index
 
                 st: rootByMyMindBody.st
                 geometry: layout
+                fading: rootByMyMindBody.zen && rootByMyMindBody.current > 0
+                backwards: modelData.back
+                rank: index
+                gaps: rootByMyMindBody.gaps
                 boxes: rootByMyMindBody.boxes
                 from: rootByMyMindBody.boxes.find(box => box.id === modelData.start) || null
                 to: rootByMyMindBody.boxes.find(box => box.id === modelData.end) || null
                 fromHue: rootByMyMindBody.hueOf(modelData.link.from)
                 toHue: rootByMyMindBody.hueOf(modelData.link.to)
-                say: modelData.say
+                // Where it goes, when you cannot see that.
+                say: [modelData.link.say, fading || modelData.folded ? (modelData.back ? "← " : "→ ") + modelData.name : ""].filter(words => words).join("<br>")
+                onGapChanged: Qt.callLater(rootByMyMindBody.collect)
                 onPicked: rootByMyMindBody.follow(modelData.link)
             }
         }
@@ -465,11 +475,9 @@ Item {
             const start = standIn(link.from);
             const end = standIn(link.to);
             const far = farEnd(link, current);
-            // Which one of the folded ones it is.
-            const name = seen[far] ? "" : nodes[far].brief || nodes[far].text;
 
             if (start !== end)
-                found.push({ link: link, start: start, end: end, say: [link.say, name].filter(words => words).join("<br>→ ") });
+                found.push({ link: link, start: start, end: end, back: link.to === current, folded: !seen[far], name: nodes[far].brief || nodes[far].text });
         }
         const around = found.length === 0 ? [] : spots.reduce((all, spot, id) => {
             const box = seen[id] ? garden.itemAt(id) : null;
@@ -486,6 +494,18 @@ Item {
             boxes = around;
         if (JSON.stringify(found) !== JSON.stringify(ties))
             ties = found;
+    }
+
+    function collect() {
+        const found = [];
+
+        for (let at = 0; at < lines.count; at++) {
+            const gap = lines.itemAt(at)?.gap;
+
+            if (gap)
+                found.push(gap);
+        }
+        gaps = found;
     }
 
     // To the other end of a dotted line, unfolded if it must be. The same key leads back, and

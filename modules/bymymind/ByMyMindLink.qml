@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 
 // A dotted line from one thing on the map to another, with its words on it. There only while
-// you stand on one of its ends.
+// you stand on one of its ends. In zen only its start, which fades: the other end is a ghost.
 Item {
     id: rootByMyMindLink
 
@@ -16,9 +16,17 @@ Item {
     property color fromHue: st.accentColor
     property color toHue: st.accentColor
     property string say: ""
+    // Where the words of all the lines are: no dots there.
+    property var gaps: []
+    property bool fading: false
+    // You stand on the end with the arrow.
+    property bool backwards: false
+    // Lines that fade start close together, so their words stand one further than the other.
+    property int rank: 0
+    readonly property color farHue: backwards ? fromHue : toHue
 
     readonly property var way: from && to ? geometry.route(boxes, from, to) : null
-    readonly property var gap: way && say.length > 0 ? geometry.rest(boxes, way, label.width + 16, label.height + 8) : null
+    readonly property var gap: way && say.length > 0 ? fading ? geometry.restNear(way, backwards, 100 + rank * 52, label.width + 16, label.height + 8) : geometry.rest(boxes, way, label.width + 16, label.height + 8) : null
 
     signal picked
 
@@ -39,20 +47,38 @@ Item {
 
         ShapePath {
             strokeWidth: -1
-            fillGradient: LinearGradient {
-                x1: rootByMyMindLink.way?.x1 ?? 0
-                y1: rootByMyMindLink.way?.y1 ?? 0
-                x2: rootByMyMindLink.way?.x2 ?? 1
-                y2: rootByMyMindLink.way?.y2 ?? 1
-
-                GradientStop { position: 0; color: rootByMyMindLink.fromHue }
-                GradientStop { position: 1; color: rootByMyMindLink.toHue }
-            }
+            fillGradient: rootByMyMindLink.fading ? fade : blend
 
             PathSvg {
-                path: rootByMyMindLink.way ? rootByMyMindLink.geometry.dots(rootByMyMindLink.way, rootByMyMindLink.gap) : ""
+                path: rootByMyMindLink.way ? rootByMyMindLink.geometry.dots(rootByMyMindLink.way, rootByMyMindLink.gaps) : ""
             }
         }
+    }
+
+    LinearGradient {
+        id: blend
+
+        x1: rootByMyMindLink.way?.x1 ?? 0
+        y1: rootByMyMindLink.way?.y1 ?? 0
+        x2: rootByMyMindLink.way?.x2 ?? 1
+        y2: rootByMyMindLink.way?.y2 ?? 1
+
+        GradientStop { position: 0; color: rootByMyMindLink.fromHue }
+        GradientStop { position: 1; color: rootByMyMindLink.toHue }
+    }
+
+    RadialGradient {
+        id: fade
+
+        centerX: (rootByMyMindLink.backwards ? rootByMyMindLink.way?.x2 : rootByMyMindLink.way?.x1) ?? 0
+        centerY: (rootByMyMindLink.backwards ? rootByMyMindLink.way?.y2 : rootByMyMindLink.way?.y1) ?? 0
+        focalX: centerX
+        focalY: centerY
+        centerRadius: 230 + rootByMyMindLink.rank * 52
+
+        GradientStop { position: 0; color: rootByMyMindLink.farHue }
+        GradientStop { position: 0.3; color: Qt.alpha(rootByMyMindLink.farHue, 0.8) }
+        GradientStop { position: 1; color: Qt.alpha(rootByMyMindLink.farHue, 0) }
     }
 
     Text {
@@ -66,7 +92,7 @@ Item {
         textFormat: Text.RichText
         wrapMode: Text.Wrap
         horizontalAlignment: Text.AlignHCenter
-        color: Qt.lighter(rootByMyMindLink.toHue, 1.12)
+        color: Qt.lighter(rootByMyMindLink.fading ? rootByMyMindLink.farHue : rootByMyMindLink.toHue, 1.12)
         font.pixelSize: rootByMyMindLink.st.sayPixelSize
         font.italic: true
 

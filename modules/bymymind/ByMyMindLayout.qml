@@ -222,8 +222,22 @@ QtObject {
         return best;
     }
 
-    // The dots of a line and the head of its arrow, as an SVG path. None where its words are.
-    function dots(way, gap) {
+    // The same for a line that fades: `away` from the end you stand on.
+    function restNear(way, backwards, away, width, height) {
+        let last = along(way, backwards ? 1 : 0);
+        let walked = 0;
+
+        for (let step = 1; step <= 200 && walked < away; step++) {
+            const at = along(way, backwards ? 1 - step / 200 : step / 200);
+
+            walked += Math.hypot(at.x - last.x, at.y - last.y);
+            last = at;
+        }
+        return Qt.rect(last.x - width / 2, last.y - height / 2, width, height);
+    }
+
+    // The dots of a line and the head of its arrow, as an SVG path. None in the `gaps`, where words are.
+    function dots(way, gaps) {
         const size = 1.5;
         const head = Math.atan2(way.y2 - way.cy2, way.x2 - way.cx2);
         const corner = (far, turn) => (way.x2 + Math.cos(head + turn) * far).toFixed(1) + " " + (way.y2 + Math.sin(head + turn) * far).toFixed(1);
@@ -239,7 +253,7 @@ QtObject {
             if (step > 0 && walked < 8 || Math.hypot(way.x2 - at.x, way.y2 - at.y) < 9)
                 continue;
             walked = 0;
-            if (!gap || at.x < gap.x || at.x > gap.x + gap.width || at.y < gap.y || at.y > gap.y + gap.height)
+            if (!gaps.some(gap => at.x > gap.x && at.x < gap.x + gap.width && at.y > gap.y && at.y < gap.y + gap.height))
                 path += "M" + (at.x - size).toFixed(1) + " " + at.y.toFixed(1) + "a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z";
         }
         return path;
