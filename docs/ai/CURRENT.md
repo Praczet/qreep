@@ -12,6 +12,9 @@ history.
 
 ## Now
 
+**DONE, 2027-01-01: Bluetooth pairing that is saved** (QuestLog `bluetooth-pairing`, `7a50244`). Adam forgot a real speaker and
+paired it again from Qreep: it works. Details are in the network README.
+
 **DONE, 2027-01-01: status files** (QuestLog `status-tracking`; Adam asked for the EOS approach here and in wildpaper).
 Added `docs/ai/CURRENT.md`, `QUESTLOG.json`, `QUESTLOG.md`, and `scripts/questlog-check`, which `scripts/check` now runs.
 `AGENTS.md` has the rules. A local, untracked SessionStart hook in `.claude/settings.local.json` shows Now, Waiting and Next when a

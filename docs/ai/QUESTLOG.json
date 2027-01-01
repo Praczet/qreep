@@ -1,8 +1,22 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T09:53:53Z",
+  "updatedAt": "2027-01-01T10:18:03Z",
   "updatedBy": "claude",
   "quests": [
+    {
+      "id": "bluetooth-pairing",
+      "title": "Bluetooth: pairing that is saved",
+      "status": "done",
+      "actor": "claude",
+      "doc": "modules/bar/features/network/README.md",
+      "note": "A speaker kept dropping because Qreep never saved its pairing key.",
+      "updatedAt": "2027-01-01T10:18:03Z",
+      "steps": [
+        {"title": "Pair, trust, connect, and show failures", "summary": "BluetoothPairing.qml, its test, and the Network window.", "status": "done", "actor": "claude"},
+        {"title": "Adam: pair a real speaker from Qreep", "summary": "First try dropped once; fixed. The second try works.", "status": "done", "actor": "adam"},
+        {"title": "Commit", "summary": "Yes, 2027-01-01.", "status": "done", "actor": "claude", "commit": "7a50244"}
+      ]
+    },
     {
       "id": "status-tracking",
       "title": "Status files: CURRENT.md and QuestLog",
