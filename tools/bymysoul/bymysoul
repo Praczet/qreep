@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""The diagrams of a Markdown file: every ```bymysoul block, read and put in its place.
+
+Usage: bymysoul FILE.md     prints {"title", "path", "diagrams"} as JSON
+
+Read-only. A diagram is {"title", "line", "code", "nodes", "edges", "lanes", "problems"}:
+  nodes   {"key", "text", "shape", "time", "colour", "bare", "strong", "lane", "line", "along", "col", "row", "span"}
+          shape is "step", "end", "question", "data" or "file"; `along` is its place in the order, 0 to 1
+  edges   {"from", "to", "say", "while", "slot"}, with the numbers of two nodes; `slot` only when `while`
+  lanes   {"name", "colour", "row", "rows"}, from top to bottom
+  line    counted from 0: of a diagram in the file, of a node in the code
+The language is in modules/bymysoul/README.md; soul_reading.py knows it, soul_places.py finds the cells.
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import soul_places  # noqa: E402
+import soul_reading  # noqa: E402
+
+FENCE = re.compile(r"^(\s*(?:[-*+]\s+)?)(`{3,}|~{3,})\s*([\w-]*)")
+EXAMPLE = "```bymysoul\n(start) -> [process] -> (done)\n```"
+
+
+def blocks(source):
+    """[(heading above it, line, code)]. A block inside another fence is only an example of one."""
+    lines, found, heading, at = source.split("\n"), [], "", 0
+    while at < len(lines):
+        fence = FENCE.match(lines[at])
+        if not fence:
+            title = re.match(r"\s*(?:[-*+]\s+)?#{1,6}\s+(.*)$", lines[at])
+            if title:
+                heading = re.sub(r"\s*<!--.*?-->", "", title[1]).strip()
+            at += 1
+            continue
+        end = at + 1
+        while end < len(lines) and not (lines[end].strip().startswith(fence[2]) and not lines[end].strip().strip(fence[2][0])):
+            end += 1
+        if fence[3] == "bymysoul":
+            # In a Logseq bullet the code is indented as far as the words of the bullet.
+            deep = len(fence[1])
+            code = [line[deep:] if not line[:deep].strip() else line.lstrip() for line in lines[at + 1:end]]
+            found.append((heading, at, "\n".join(code)))
+        at = end + 1
+    return found
+
+
+def diagram(code, title="", line=0):
+    found = soul_reading.read(code)
+    soul_places.place(found)
+    nodes = found["nodes"]
+    number = {key: at for at, key in enumerate(nodes)}
+    order = sorted(nodes, key=lambda key: (nodes[key]["col"], nodes[key]["row"]))
+    return {
+        "title": title, "line": line, "code": code.rstrip("\n"),
+        "nodes": [{"key": key, "along": order.index(key) / max(1, len(order) - 1)}
+                  | {name: value for name, value in node.items() if name != "under"} for key, node in nodes.items()],
+        "edges": [edge | {"from": number[edge["from"]], "to": number[edge["to"]]} for edge in found["edges"]],
+        "lanes": found["lanes"], "problems": found["problems"],
+    }
+
+
+def read(path):
+    found = blocks(path.read_text(encoding="utf-8").replace("\r\n", "\n"))
+    if not found:
+        raise ValueError(f"{path} has no diagram. Write one between these two lines:\n{EXAMPLE}")
+    return {"title": path.stem, "path": str(path), "diagrams": [diagram(code, title or path.stem, line) for title, line, code in found]}
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0 if len(sys.argv) == 2 else 2
+    path = Path(sys.argv[1]).expanduser().resolve()
+    try:
+        print(json.dumps(read(path), ensure_ascii=False))
+    except FileNotFoundError:
+        print(f"There is no file {path}, so there is no diagram. Check the name.", file=sys.stderr)
+        return 1
+    except (OSError, UnicodeDecodeError) as problem:
+        print(f"{path} could not be read: {problem}", file=sys.stderr)
+        return 1
+    except ValueError as problem:
+        print(problem, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

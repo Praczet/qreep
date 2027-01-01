@@ -20,6 +20,7 @@ qreep/
 │   ├── bloom/
 │   ├── bymyheart/
 │   ├── bymymind/
+│   ├── bymysoul/
 │   ├── city/
 │   ├── clipboard/
 │   ├── dashboard/
@@ -200,6 +201,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/bloom/README.md` | `865c8af` | `2026-10-23` |
 | `modules/bymyheart/README.md` | `66d28db` | `2026-12-30` |
 | `modules/bymymind/README.md` | `ec62c22` | `2026-12-31` |
+| `modules/bymysoul/README.md` | `7296caa` | `2027-01-01` |
 | `modules/city/README.md` | `f21f01d` | `2026-12-29` |
 | `modules/clipboard/README.md` | `865c8af` | `2026-10-23` |
 | `modules/dashboard/README.md` | `16e4636` | `2026-12-16` |

@@ -7,6 +7,7 @@ import "modules/backup" as BackupModule
 import "modules/notification" as NotificationModule
 import "modules/bymyheart" as ByMyHeartModule
 import "modules/bymymind" as ByMyMindModule
+import "modules/bymysoul" as ByMySoulModule
 import "modules/city" as CityModule
 import "modules/clipboard" as ClipboardModule
 import "modules/dashboard" as DashboardModule
@@ -319,6 +320,14 @@ ShellRoot {
         theme: qreepTheme
         kipController: kip
         onReadRequested: (path, place) => byMyHeart.openAt(path, place, byMyMind.hide)
+    }
+
+    // The diagrams of a Markdown file, written as text.
+    ByMySoulModule.ByMySoul {
+        id: byMySoul
+
+        theme: qreepTheme
+        onMapRequested: path => byMyMind.openAt(path, null, byMySoul.hide)
     }
 
     NightLightModule.NightLight {

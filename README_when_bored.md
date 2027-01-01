@@ -71,6 +71,7 @@ Adam's Hyprland `binds.lua`, not something Qreep sets.
 | Expose | map of all workspaces with real previews and search | `qreep-expose` | `SUPER+Tab` | [README](modules/expose/README.md) |
 | bymyheart | Learn a text by heart while it fades, with a lector | `qreep-bymyheart` | - | [README](modules/bymyheart/README.md) |
 | bymymind | A Markdown file as a mind map, steered by comments in it | `qreep-bymymind` | - | [README](modules/bymymind/README.md) |
+| bymysoul | Diagrams written as text, in any Markdown file | `qreep-bymysoul` | - | [README](modules/bymysoul/README.md) |
 | Fast Password | Polkit-gated, allowlisted KeePass entry copier | `qreep-fast-password` | `SUPER+SHIFT+L` | [README](modules/fastpassword/README.md) |
 | Focus | countdown that keeps popups quiet | `qreep-focus` | — | [README](modules/focus/README.md) |
 | Hablo | Q-Hablo, the French game | `qreep-hablo` | — | [design and docs](docs/q-hablo.md) |

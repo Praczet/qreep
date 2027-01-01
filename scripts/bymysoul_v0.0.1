@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Description: Show the diagrams of a Markdown file or a Logseq page in Qreep.
+# Usage: bymysoul [FILE.md | "Logseq page"]    without a name: the last file again
+# Install: scripts/install, or: install -Dm755 scripts/bymysoul_v0.0.1 ~/.local/bin/bymysoul
+#
+# Read-only, and nothing about the file is kept.
+
+set -euo pipefail
+
+call() {
+  if ! quickshell -c qreep ipc call qreep-bymysoul "$@" >/dev/null 2>&1; then
+    printf 'bymysoul: Qreep did not answer, so nothing opened. Start it with: quickshell -c qreep\n' >&2
+    exit 1
+  fi
+}
+
+case "${1:-}" in
+  "") call showMe; exit ;;
+  -h | --help) sed -n '2,3s/^# //p' "$0"; exit ;;
+esac
+
+if [[ $# -gt 1 ]]; then
+  printf 'bymysoul: one file at a time. Has the name a space? Put it in quotes.\n' >&2
+  exit 2
+fi
+
+pages="${QREEP_LOGSEQ_PAGES:-${HOME}/Notes/Logseq/pages}"
+file="$1"
+[[ -f "${file}" ]] || file="${pages}/${1//\//___}.md"
+if [[ ! -f "${file}" ]]; then
+  printf 'bymysoul: there is no file %s, and no page with that name in %s\n' "$1" "${pages}" >&2
+  exit 1
+fi
+call read "$(realpath -- "${file}")"
