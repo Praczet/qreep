@@ -214,7 +214,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/expose/README.md` | `a627541` | `2026-12-21` |
 | `modules/fastpassword/README.md` | `ebceb11` | `2026-12-29` |
 | `modules/focus/README.md` | `0c55a71` | `2026-12-21` |
-| `modules/kip/README.md` | `7fec74c` | `2027-01-01` |
+| `modules/kip/README.md` | `f7dd14c` | `2027-01-01` |
 | `modules/nightlight/README.md` | `7a3d9b3` | `2026-11-06` |
 | `modules/notification/README.md` | `0c55a71` | `2026-12-21` |
 | `modules/orbit/README.md` | `7765957` | `2026-11-06` |
@@ -222,7 +222,7 @@ The hash below is the repo commit the docs were synchronized against. If docs ar
 | `modules/places/README.md` | `ec62c22` | `2026-12-31` |
 | `modules/polkit/README.md` | `63f3bf5` | `2026-07-15` |
 | `modules/prism/README.md` | `fcd38ff` | `2026-10-19` |
-| `modules/qookbook/README.md` | `dd8874e` | `2027-01-01` |
+| `modules/qookbook/README.md` | `fe57021` | `2027-01-01` |
 | `modules/qyui/README.md` | `52fcacb` | `2026-11-04` |
 | `modules/questlog/README.md` | `d1eb7fa` | `2026-12-21` |
 | `modules/resume/README.md` | `ec62c22` | `2026-12-31` |
