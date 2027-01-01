@@ -12,11 +12,10 @@ history.
 
 ## Now
 
-**IN PROGRESS, 2027-01-01: `t`, a table of contents in all three** (QuestLog `bymy-toc`). `t` opens, arrows choose, `Enter` goes there, `t` or
-`Esc` goes back. By my heart: the headings as stations of one rail line. By my mind: the same map with only the headings. By my soul: a graph
+**DONE, 2027-01-01: `t`, a table of contents in all three** (QuestLog `bymy-toc`; `6e7bd52`, `d6b1d4c`, `4ee7fb1`). `t` opens, arrows choose, `Enter` goes there, `t` or
+`Esc` goes back. By my heart: the wave stands up and becomes a rail line with the
+headings as stations. By my mind: the same map with only the headings. By my soul: a graph
 of the graphs, each box with its diagram in small. Adam put the `style` part of By my soul aside for it.
-- Verify: `scripts/check`, pictures, and the pages drawn exactly as before while it is closed.
-After an interruption: `git status`, then `scripts/check`.
 
 **DONE, 2027-01-01: dotted links and numbers in By my mind** (`97c98af`, `bbc0bdf`, `4e483b4`). `<!-- map: ~> Branch I "text" -->` and `g`; `:1.1.2`.
 In zen a dotted line only starts, and fades. Details are in the module README.
