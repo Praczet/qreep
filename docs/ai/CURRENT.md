@@ -23,9 +23,7 @@ shows it.
 
 ## Waiting on Adam
 
-| What | Why it waits |
-| --- | --- |
-| Push `main` | 37 commits ahead of `origin/main` on 2027-01-01, the status files included |
+Nothing.
 
 ## Next
 
@@ -47,4 +45,4 @@ Both come from the local notes in `.ai/memories/` (November 2026) and were not c
 
 ## Updated
 
-2027-01-01 (Claude): first checkpoint, built from the Git log, `AGENTS.md`, and the local notes.
+2027-01-01 (Claude): `main` pushed up to `45a2460`. Before: first checkpoint, built from the Git log, `AGENTS.md`, and the local notes.
