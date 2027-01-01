@@ -379,6 +379,22 @@ FocusScope {
             onClicked: rootByMyHeartBody.lookAt(rootByMyHeartBody.ofCover)
         }
 
+        Text {
+            readonly property var day: rootByMyHeartBody.text && rootByMyHeartBody.text.day || null
+
+            visible: day !== null
+            x: -width - 20
+            y: titles.y + (titles.height - height) / 2
+            text: day ? day.day : ""
+            color: rootByMyHeartBody.st.accentColor
+            font.pixelSize: rootByMyHeartBody.st.dayPixelSize
+            font.weight: Font.Light
+            opacity: rootByMyHeartBody.entrance.shown(0)
+            transform: Translate {
+                y: rootByMyHeartBody.entrance.rise(0)
+            }
+        }
+
         Column {
             id: titles
 
@@ -393,7 +409,8 @@ FocusScope {
                 height: implicitHeight
                 st: rootByMyHeartBody.st
                 cues: cues
-                title: rootByMyHeartBody.text ? rootByMyHeartBody.text.title : ""
+                // The number of the day stands beside it already.
+                title: rootByMyHeartBody.text ? rootByMyHeartBody.text.day?.weekday ?? rootByMyHeartBody.text.title : ""
                 speaking: rootByMyHeartBody.lector.sayingTitle
                 onWordClicked: (word, item) => {
                     rootByMyHeartBody.askedStep = -1;

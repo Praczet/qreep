@@ -10,6 +10,9 @@ QtObject {
 
     readonly property string tool: Quickshell.shellDir + "/tools/bymyheart/bymyheart"
 
+    // A page from this folder is a day.
+    property string journal: ""
+
     property var texts: []
     property var accents: []
     property var text: null
@@ -53,6 +56,7 @@ QtObject {
     property Process asker: Process {
         property var job: null
 
+        environment: ({ QREEP_JOURNAL: rootByMyHeartService.journal })
         stdinEnabled: true
         stdout: StdioCollector {
             id: answer
@@ -85,6 +89,7 @@ QtObject {
         property string slug: ""
         property int passage: -1
 
+        environment: ({ QREEP_JOURNAL: rootByMyHeartService.journal })
         stdout: SplitParser {
             onRead: line => {
                 const step = JSON.parse(line);

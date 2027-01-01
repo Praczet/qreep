@@ -43,9 +43,10 @@ CODE_LETTERS = 108
 DOTS = 24
 
 
-def page(source, sentences, folder=".", name=""):
+def page(source, sentences, folder=".", name="", diary=False):
     """{"title", "passages", "sections"}; `sentences` cuts a paragraph into steps, and
-    pictures are looked for from `folder`. `name` is the file's."""
+    pictures are looked for from `folder`. `name` is the file's. A `diary` has its day for a
+    title, and its top bullets are paragraphs: Logseq puts one in front of everything."""
     if not shutil.which("pandoc"):
         raise RuntimeError("pandoc is not installed, and it does the reading. Install it: sudo pacman -S pandoc-cli")
     source, title = logseq.prepare(pictures.prepare(source.replace("\r\n", "\n")))
@@ -57,7 +58,11 @@ def page(source, sentences, folder=".", name=""):
                               lambda text, before, after: pandoc(["-f", before, "-t", after], text))
     for block, parts in zip(codes, found):
         block["lines"] = codecolour.lines(parts, CODE_LETTERS)
-    if blocks and blocks[0]["kind"] == "heading" and blocks[0]["level"] == 1:
+    if diary:
+        for block in blocks:
+            if block["kind"] == "item" and block["level"] == 0 and block["words"][0] == ("•", ""):
+                block |= {"kind": "", "words": block["words"][1:]}
+    elif blocks and blocks[0]["kind"] == "heading" and blocks[0]["level"] == 1:
         first = blocks.pop(0)
         title = " ".join(word for word, _ in first["words"])
         # The title does not lie on the drum, so its pictures go to what follows it.

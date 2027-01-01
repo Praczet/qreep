@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for the bymyheart tool. Made-up texts, a throwaway folder, no real voice."""
 
+import datetime
 import http.server
 import importlib.machinery
 import importlib.util
@@ -18,6 +19,7 @@ TOOL = Path(__file__).with_name("bymyheart")
 loader = importlib.machinery.SourceFileLoader("bymyheart", str(TOOL))
 tool = importlib.util.module_from_spec(importlib.util.spec_from_loader("bymyheart", loader))
 loader.exec_module(tool)
+import logseq  # noqa: E402  (the tool knows where tools/common is)
 
 
 class Sentences(unittest.TestCase):
@@ -218,6 +220,27 @@ class Files(unittest.TestCase):
         self.assertEqual([(step["text"], step.get("state")) for step in steps],
                          [("TODO", None), ("☐ Call the house at home.", "todo"), ("And then write them a letter.", "todo"), ("☐ d", "todo"), ("☐ e", "done"), ("☐ f", "doing"),
                           ("☐ g", "canceled"), ("• DONE", None), ("• x", None)])
+
+    def test_a_journal_page_is_a_day(self):
+        folder = Path(self.folder.name, "journals")
+        folder.mkdir()
+        path = folder / "2026_12_31.md"
+        path.write_text("- Quiet.\n\t- tea\n- TODO sleep\n")
+        self.env["QREEP_JOURNAL"] = str(folder)
+        page = json.loads(self.call("page", str(path)).stdout)
+        self.assertEqual((page["title"], page["day"]["day"], page["day"]["weekday"]), ("Thursday, 31 December 2026", "31", "Thursday"))
+        self.assertTrue(page["author"].startswith("December 2026 · week 53"))
+        self.assertEqual([(step["text"], step["kind"]) for step in page["passages"][0]], [("Quiet.", ""), ("• tea", "item"), ("☐ sleep", "item")])
+        # The same name somewhere else is a file.
+        other = Path(self.folder.name, "2026_12_31.md")
+        other.write_text("- Quiet.\n")
+        page = json.loads(self.call("page", str(other)).stdout)
+        self.assertEqual((page["title"], page["day"], page["passages"][0][0]["text"]), ("2026_12_31", None, "• Quiet."))
+
+    def test_how_long_ago_a_day_was(self):
+        today = datetime.date(2027, 1, 1)
+        said = [logseq.ago(datetime.date(*day), today) for day in ((2027, 1, 1), (2026, 12, 31), (2026, 12, 28), (2026, 12, 20), (2026, 1, 1), (2024, 1, 1), (2027, 1, 2))]
+        self.assertEqual(said, ["today", "yesterday", "4 days ago", "", "a year ago today", "3 years ago today", "tomorrow"])
 
     def test_pictures_go_with_the_words_before_them(self):
         path = Path(self.folder.name, "tea.md")

@@ -78,6 +78,9 @@ main ones, `Enter` or a click gets off there, `t` or `Esc` goes back. In a text 
 *Together*.
 A task has the ring of bymymind in front of it, and what is done goes quiet: `TODO`, `DOING`, `DONE`, `CANCELED`, `- [ ]` and
 `- [x]` (`tools/common/logseq.py`, shared with bymymind).
+A page from the journal folder is a day: its number stands beside the weekday, with the month, the week and how long ago it
+was below, and its top bullets are paragraphs. The folder is `bymyheart.journal` in `settings.json`; without it,
+`~/Notes/Logseq/journals`.
 A book (`type:: book` in Logseq) has its cover beside the title, and whose it is and how far you are
 in the place of the path; `i` gets to the cover after the pictures of the passage. The lector reads
 none of it (`tools/common/book.py`, shared with bymymind).

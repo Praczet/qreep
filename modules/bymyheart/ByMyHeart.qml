@@ -31,6 +31,8 @@ Scope {
 
     ByMyHeartService {
         id: heartService
+
+        journal: String(rootByMyHeart.theme.config.get("bymyheart.journal", heartTheme.kip.logseqGraphDir + "/journals"))
     }
 
     ByMyHeartLector {

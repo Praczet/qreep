@@ -31,10 +31,13 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import markdown  # noqa: E402
 import book  # noqa: E402  (markdown knows where tools/common is)
+import logseq  # noqa: E402
 import meaning  # noqa: E402
 
 ROOT = Path(os.environ.get("QREEP_BYMYHEART_ROOT", Path.home() / "Data/qreep/bymyheart"))
 LOGSEQ_PAGES = Path(os.environ.get("QREEP_LOGSEQ_PAGES", Path.home() / "Notes/Logseq/pages"))
+# A page from here is a day. Qreep sends what its settings say.
+JOURNAL = os.environ.get("QREEP_JOURNAL", str(Path.home() / "Notes/Logseq/journals"))
 LECTOR = Path(__file__).resolve().with_name("lector.py")
 
 # `model` is Pocket TTS, `ipa` is espeak-ng. The voices are recordings of people who
@@ -234,9 +237,10 @@ def file_page(name, voice="", accent=""):
         raise Problem(f"There is no file {name}")
     if path.stat().st_size > 2_000_000:
         raise Problem(f"{name} is larger than 2 MB; that is not something to read here")
+    day = logseq.day(path, JOURNAL)
     try:
         source = path.read_text(encoding="utf-8")
-        found = markdown.page(source, sentences, path.parent, path.name)
+        found = markdown.page(source, sentences, path.parent, path.name, day is not None)
     except UnicodeDecodeError:
         raise Problem(f"{name} is not a text file")
     except (RuntimeError, subprocess.TimeoutExpired) as error:
@@ -248,7 +252,7 @@ def file_page(name, voice="", accent=""):
         for step in steps_:
             audio = None if step.get("silent") else audio_path(text, spoken(text, step["text"]))
             step["audio"] = str(audio) if audio and audio.exists() else ""
-    known = book.about(source.replace("\r\n", "\n"), path) or {"title": "", "lines": [], "pictures": []}
+    known = {"title": day["title"], "lines": [day["line"]], "pictures": []} if day else book.about(source.replace("\r\n", "\n"), path) or {"title": "", "lines": [], "pictures": []}
     folder = str(path.parent)
     home = str(Path.home())
     return {
@@ -256,6 +260,7 @@ def file_page(name, voice="", accent=""):
         "reading": True,
         "title": known["title"] or found["title"] or path.stem,
         "pictures": known["pictures"],
+        "day": day,
         # Whose it is; for a file, where it is.
         "author": " · ".join(known["lines"]) or ("~" + folder[len(home):] if folder.startswith(home) else folder) + "/" + path.name,
         "accent": text["accent"],
