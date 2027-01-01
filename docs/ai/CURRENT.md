@@ -12,6 +12,15 @@ history.
 
 ## Now
 
+**IN PROGRESS, 2027-01-01: Qookbook, recipes in Qreep** (QuestLog `qookbook`). Adam said GWS to the format and the mock-up (`.ai/previews/qookbook/goulash-idea.png`).
+- A recipe is a Logseq page with `type:: recipe`; `pages/Beef goulash.md` in his graph is the pattern. `mealtime` at the top, the data to search by under the last heading, About.
+- Now: the importer, `tools/qookbook/`. A link or a PDF in, a draft out; nothing is in Logseq before he saves it. And a recipe gets its photo and facts beside the title in By my heart, as a book does.
+- Verify: `tools/qookbook/test_qookbook.py` with made-up pages, `scripts/check`, then his goulash link once for real.
+- After an interruption: `git status`, then the newest file in `tools/qookbook/`.
+
+**DONE, 2027-01-01: tasks in both, and a journal page** (QuestLog `bymy-tasks`; `db1562a`, `87de223`). `tools/common/logseq.py` reads tasks for both, `components/QyTask.qml`
+draws the ring, and By my heart shows a page from the journal folder (`bymyheart.journal`) as a day.
+
 **DONE, 2027-01-01: `t`, a table of contents in all three** (QuestLog `bymy-toc`; `6e7bd52`, `d6b1d4c`, `4ee7fb1`). `t` opens, arrows choose, `Enter` goes there, `t` or
 `Esc` goes back. By my heart: the wave stands up and becomes a rail line with the
 headings as stations. By my mind: the same map with only the headings. By my soul: a graph
