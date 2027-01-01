@@ -15,7 +15,7 @@ parent always comes before its children. A node also has:
   note    under the title only: the sentence the file starts with, or a book's lines
   noteBrief  the start of the note, when it is too long
   mark    "1." in a numbered list
-  state   "todo", "doing" or "done"
+  state   "todo", "doing", "done" or "canceled"
   count   how many nodes hang below it
   pictures  the ones that stand after its words, see tools/common/pictures.py
   diagram what a `bymysoul` block draws, see tools/bymysoul/bymysoul
@@ -39,6 +39,7 @@ sys.path += [str(Path(__file__).resolve().parents[1] / folder) for folder in ("c
 import book  # noqa: E402
 import codecolour  # noqa: E402
 import colours  # noqa: E402
+import logseq  # noqa: E402
 import pictures  # noqa: E402
 import soul_diagram  # noqa: E402
 
@@ -48,13 +49,11 @@ BRIEF = 170
 SAY = 44
 CODE_LETTERS = 76
 CODE_LINES = 4
-STATES = {"TODO": "todo", "LATER": "todo", "WAITING": "todo", "DOING": "doing", "NOW": "doing",
-          "DONE": "done", "☐": "todo", "☒": "done"}
 
 
 def grow(source, path):
     known = book.about(source.replace("\r\n", "\n"), Path(path))
-    source, title = prepare(source)
+    source, title = logseq.prepare(pictures.prepare(source.replace("\r\n", "\n")))
     tree = json.loads(pandoc(source))
     return Mapper(Path(path)).map(tree["blocks"], title, tree["pandoc-api-version"], known)
 
@@ -67,35 +66,6 @@ def pandoc(source, before="gfm+wikilinks_title_after_pipe", after="json"):
     if done.returncode != 0:
         raise RuntimeError("pandoc could not read it: " + done.stderr.strip())
     return done.stdout
-
-
-def prepare(source):
-    """Without front matter and Logseq's bookkeeping; code blocks are left alone."""
-    source = re.sub(r"\A---\n.*?\n---\n", "", pictures.prepare(source.replace("\r\n", "\n")), flags=re.S)
-    kept, title, fence, logbook = [], "", "", False
-    for line in source.split("\n"):
-        bare = re.sub(r"^\s*(?:[-*+] )?\s*", "", line)
-        ticks = re.match(r"`{3,}|~{3,}", bare)
-        if fence:
-            if ticks and ticks[0].startswith(fence) and not bare.strip("`~ "):
-                fence = ""
-            kept.append(line)
-            continue
-        if ticks:
-            fence = ticks[0]
-        elif logbook or bare == ":LOGBOOK:":
-            logbook = bare != ":END:"
-            continue
-        elif found := re.match(r"([\w-]+):: ?(.*)$", bare):
-            if found[1] == "title":
-                title = found[2].strip()
-            if found[1] == "collapsed" and found[2].strip() == "true" and kept:
-                kept[-1] += " <!-- map: fold -->"
-            continue
-        elif re.match(r"(SCHEDULED|DEADLINE): <", bare):
-            continue
-        kept.append(line)
-    return "\n".join(kept), title
 
 
 class Mapper:
@@ -187,9 +157,9 @@ class Mapper:
             self.keep(home, first["c"])
             return
         if first["t"] in ("Para", "Plain"):
-            node = self.fill(self.add(home, "text"), first["c"])
+            node = self.fill(self.add(home, "text"), first["c"], True)
         elif first["t"] == "Header":
-            node = self.fill(self.add(home, "heading"), first["c"][2])
+            node = self.fill(self.add(home, "heading"), first["c"][2], True)
         else:
             self.walk(blocks, home)
             return
@@ -248,14 +218,15 @@ class Mapper:
         if diagram["nodes"]:
             node["diagram"] = diagram
 
-    def fill(self, node, inlines):
+    def fill(self, node, inlines, listed=False):
         comments = [piece["c"][1] for piece in inlines if piece["t"] == "RawInline"]
         inlines = self.keep(node, [piece for piece in inlines if piece["t"] != "RawInline"])
         # Somebody has to be there to hang on.
         if not inlines and node.get("pictures"):
             inlines = [{"t": "Str", "c": pictures.name(node["pictures"][0])}]
-        if inlines and inlines[0]["t"] == "Str" and inlines[0]["c"] in STATES:
-            node["state"] = STATES[inlines[0]["c"]]
+        # Only a list item can be a task: "## TODO" is a heading.
+        if listed and inlines and inlines[0]["t"] == "Str" and (state := logseq.state(inlines[0]["c"], inlines[1:])):
+            node["state"] = state
             inlines = inlines[1:]
         while inlines and inlines[0]["t"] == "Space":
             inlines = inlines[1:]

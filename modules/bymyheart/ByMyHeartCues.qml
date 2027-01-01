@@ -32,6 +32,8 @@ QtObject {
                     word.level = step.level;
                     word.style = step.styles ? step.styles[number] || "" : "";
                     word.start = step.start && number === 0;
+                    if (step.state)
+                        word.state = step.state;
                 }
                 found.push(word);
                 number += 1;

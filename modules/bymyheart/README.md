@@ -76,6 +76,8 @@ arrows walk in it, `c` shows its code, `Esc` comes back ([bymysoul](../bymysoul/
 as its stations. It swings out for the deeper ones and is solid up to where you are. The arrows go from station to station, `←` `→` only to the
 main ones, `Enter` or a click gets off there, `t` or `Esc` goes back. In a text you learn `t` is still
 *Together*.
+A task has the ring of bymymind in front of it, and what is done goes quiet: `TODO`, `DOING`, `DONE`, `CANCELED`, `- [ ]` and
+`- [x]` (`tools/common/logseq.py`, shared with bymymind).
 A book (`type:: book` in Logseq) has its cover beside the title, and whose it is and how far you are
 in the place of the path; `i` gets to the cover after the pictures of the passage. The lector reads
 none of it (`tools/common/book.py`, shared with bymymind).

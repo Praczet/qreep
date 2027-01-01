@@ -18,7 +18,7 @@ A Markdown file as a mind map. You write in the editor; this is for seeing it.
 - **A list, a paragraph, a code block** hangs on the heading above it
 - **A line that ends with a colon** carries the list below it
 - **A table** gives one node per row, named by its first cell
-- **A task** has a ring: empty, half or full. `TODO`, `DOING`, `DONE` and `- [ ]` all count
+- **A task** has a ring: empty, with a dot, full, or crossed out. Logseq's `TODO`, `DOING`, `DONE`, `CANCELED` and Markdown's `- [ ]` and `- [x]` all count, on a list item that says something
 - **A long text** is cut short until you stand on it, also the one under the title
 - **A picture** is a small round one beside the text before it. Nothing is fetched from the web, and one that is missing says where it was looked for
 - **A diagram**, a `bymysoul` code block, stays code with a round icon beside it. The icon opens it, drawn. What to write in it is in the [README of bymysoul](../bymysoul/README.md)

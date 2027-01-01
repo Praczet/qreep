@@ -59,6 +59,7 @@ QtObject {
     readonly property int pictureGutter: 84
     // The cover of a book, in the same gutter beside its title.
     readonly property int coverSize: 60
+    readonly property int taskSize: 15
     readonly property color paneTopColor: Qt.alpha(qreep.on_surface, 0.085)
     readonly property color paneBottomColor: Qt.alpha(qreep.on_surface, 0.035)
     readonly property color paneRimColor: Qt.alpha(qreep.on_surface, 0.11)

@@ -301,7 +301,7 @@ Item {
                 onClicked: rootByMyMindNode.pictured()
             }
 
-            // A number, or the ring of a task: empty, half, full.
+            // A number, or the ring of a task.
             Item {
                 id: mark
 
@@ -320,24 +320,11 @@ Item {
                     font.pixelSize: rootByMyMindNode.st.textPixelSize
                 }
 
-                Rectangle {
+                QyTask {
                     visible: rootByMyMindNode.node.state !== undefined
                     y: 5
-                    width: 11
-                    height: 11
-                    radius: 6
-                    color: rootByMyMindNode.node.state === "done" ? rootByMyMindNode.hue : "transparent"
-                    border.width: 1.5
-                    border.color: rootByMyMindNode.hue
-
-                    Rectangle {
-                        visible: rootByMyMindNode.node.state === "doing"
-                        anchors.centerIn: parent
-                        width: 5
-                        height: 5
-                        radius: 3
-                        color: rootByMyMindNode.hue
-                    }
+                    task: rootByMyMindNode.node.state || ""
+                    tone: rootByMyMindNode.hue
                 }
             }
 
@@ -356,11 +343,12 @@ Item {
                 wrapMode: Text.Wrap
                 lineHeight: rootByMyMindNode.heading ? 1.1 : 1.25
                 horizontalAlignment: depth === 0 && !parent.bound ? Text.AlignHCenter : Text.AlignLeft
-                color: rootByMyMindNode.node.state === "done" ? rootByMyMindNode.st.dimColor : depth === 1 && rootByMyMindNode.heading || rootByMyMindNode.star ? Qt.lighter(rootByMyMindNode.hue, 1.12) : rootByMyMindNode.st.textColor
+                color: ["done", "canceled"].includes(rootByMyMindNode.node.state) ? rootByMyMindNode.st.dimColor : depth === 1 && rootByMyMindNode.heading || rootByMyMindNode.star ? Qt.lighter(rootByMyMindNode.hue, 1.12) : rootByMyMindNode.st.textColor
                 font.family: rootByMyMindNode.node.kind === "code" ? rootByMyMindNode.st.codeFamily : Qt.application.font.family
                 font.pixelSize: rootByMyMindNode.node.kind === "code" ? rootByMyMindNode.st.codePixelSize : (rootByMyMindNode.heading || depth === 0 ? rootByMyMindNode.st.headingPixelSizes[Math.min(depth, 2)] : rootByMyMindNode.st.textPixelSize) + (rootByMyMindNode.star ? 3 : 0)
                 // No ligatures: "<!--" must look like what you have to type.
                 font.features: ({ calt: 0, liga: 0 })
+                font.strikeout: rootByMyMindNode.node.state === "canceled"
                 font.weight: depth === 0 ? Font.Light : rootByMyMindNode.heading ? Font.Medium : Font.Normal
 
                 // The narrowest box with the same number of lines: no lonely last word, and

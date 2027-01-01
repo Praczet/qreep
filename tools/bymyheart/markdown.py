@@ -6,6 +6,7 @@ in a learned text, and a step can also say:
   level   of a heading, or how deep a list item sits
   start   it begins a new block
   styles  one mark for each word: b(old), i(talic), c(ode), l(ink) or nothing
+  state   of a task, on all its steps: "todo", "doing", "done" or "canceled"
   silent  nothing the lector should read
   pictures  the ones that stand after this block, see tools/common/pictures.py
   diagram  on the first line of a `bymysoul` block: what it draws, see tools/bymysoul/bymysoul
@@ -27,6 +28,7 @@ from pathlib import Path
 
 sys.path += [str(Path(__file__).resolve().parents[1] / folder) for folder in ("common", "bymysoul")]
 import codecolour  # noqa: E402
+import logseq  # noqa: E402
 import pictures  # noqa: E402
 import soul_diagram  # noqa: E402
 
@@ -46,9 +48,7 @@ def page(source, sentences, folder=".", name=""):
     pictures are looked for from `folder`. `name` is the file's."""
     if not shutil.which("pandoc"):
         raise RuntimeError("pandoc is not installed, and it does the reading. Install it: sudo pacman -S pandoc-cli")
-    source = re.sub(r"\A---\n.*?\n---\n", "", pictures.prepare(source.replace("\r\n", "\n")), flags=re.S)
-    # Logseq keeps properties in the text; they are not for reading.
-    source = re.sub(r"^[ \t]*(?:- )?[\w-]+::(?: .*)?(?:\n|\Z)", "", source, flags=re.M)
+    source, title = logseq.prepare(pictures.prepare(source.replace("\r\n", "\n")))
     tree = json.loads(pandoc(["-f", "gfm", "-t", "json"], source))
     blocks = []
     collect(tree["blocks"], blocks, tree | {"folder": folder}, 0)
@@ -57,7 +57,6 @@ def page(source, sentences, folder=".", name=""):
                               lambda text, before, after: pandoc(["-f", before, "-t", after], text))
     for block, parts in zip(codes, found):
         block["lines"] = codecolour.lines(parts, CODE_LETTERS)
-    title = ""
     if blocks and blocks[0]["kind"] == "heading" and blocks[0]["level"] == 1:
         first = blocks.pop(0)
         title = " ".join(word for word, _ in first["words"])
@@ -101,9 +100,12 @@ def collect(nodes, blocks, tree, depth):
                 collect(item, blocks, tree, depth + 1)
                 if len(blocks) > before and blocks[before]["kind"] == "":
                     mark = f"{first + number}." if kind == "OrderedList" else "•"
-                    # A task list brings its own box.
-                    own = blocks[before]["words"][0][0] in ("☐", "☒")
-                    blocks[before] |= {"kind": "item", "level": depth, "words": ([] if own else [(mark, "")]) + blocks[before]["words"]}
+                    said = blocks[before]["words"]
+                    state = "" if said[0][1] else logseq.state(said[0][0], said[1:])
+                    if state:
+                        # The page draws a ring there.
+                        mark, said = "☐", said[1:]
+                    blocks[before] |= {"kind": "item", "level": depth, "state": state, "words": [(mark, "")] + said}
         elif kind == "BlockQuote":
             collect(body, blocks, tree, depth)
         elif kind in ("Div", "Figure"):
@@ -276,6 +278,8 @@ def cut(blocks, sentences):
         for number, part in enumerate(parts):
             size = len(part.split())
             step = {"text": part, "kind": block["kind"], "level": block["level"], "start": number == 0}
+            if block.get("state"):
+                step["state"] = block["state"]
             if any(marks[:size]):
                 step["styles"] = marks[:size]
             if number == 0 and block["pictures"]:

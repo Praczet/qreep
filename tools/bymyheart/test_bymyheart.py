@@ -211,6 +211,14 @@ class Files(unittest.TestCase):
         self.assertEqual(page["pictures"][0]["path"], str(graph / "assets/p.jpg"))
         self.assertEqual([step["text"] for step in page["passages"][0]], ["A", "• One."])
 
+    def test_tasks_of_logseq_and_of_markdown_are_the_same(self):
+        path = Path(self.folder.name, "x.md")
+        path.write_text("# T\n\n## TODO\n\n- TODO Call the house at home. And then write them a letter.\n  SCHEDULED: <2027-01-04 Mon>\n- [ ] d\n- [x] e\n- DOING f\n\t- CANCELED g\n- DONE\n- x\n")
+        steps = json.loads(self.call("page", str(path)).stdout)["passages"][0]
+        self.assertEqual([(step["text"], step.get("state")) for step in steps],
+                         [("TODO", None), ("☐ Call the house at home.", "todo"), ("And then write them a letter.", "todo"), ("☐ d", "todo"), ("☐ e", "done"), ("☐ f", "doing"),
+                          ("☐ g", "canceled"), ("• DONE", None), ("• x", None)])
+
     def test_pictures_go_with_the_words_before_them(self):
         path = Path(self.folder.name, "tea.md")
         Path(self.folder.name, "a.png").touch()

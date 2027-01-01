@@ -101,6 +101,16 @@ class Tree(unittest.TestCase):
         self.assertEqual([node.get("mark") for node in found["nodes"][2:4]], ["3.", "4."])
         self.assertEqual([node.get("state") for node in found["nodes"][4:]], ["done", "todo"])
 
+    def test_the_tasks_of_logseq(self):
+        found = grow("- TODO a\n  SCHEDULED: <2027-01-04 Mon>\n- DOING b\n- DONE c\n- CANCELED d\n- WAIT e\n- IN-PROGRESS f\n")
+        self.assertEqual([(node["plain"], node.get("state")) for node in found["nodes"][1:]],
+                         [("a", "todo"), ("b", "doing"), ("c", "done"), ("d", "canceled"), ("e", "todo"), ("f", "doing")])
+
+    def test_a_word_that_is_no_task(self):
+        found = grow("# T\n\n## TODO\n\n- DONE\n- x\n\n## B\n\nNOW we go.\n")
+        self.assertEqual([(node["plain"], node.get("state")) for node in found["nodes"][1:]],
+                         [("TODO", None), ("DONE", None), ("x", None), ("B", None), ("NOW we go.", None)])
+
     def test_code_keeps_its_shape(self):
         found = grow("## A\n\n```\nkey:: value\n  a < b\n1\n2\n3\n4\n```\n")
         node = found["nodes"][2]

@@ -214,6 +214,9 @@ Item {
                 readonly property bool isCode: word.kind === "code"
                 readonly property bool isTable: word.kind === "table"
                 readonly property bool isHeading: word.kind === "heading"
+                // The mark of a task is a ring.
+                readonly property bool isTask: word.state !== undefined && word.start === true
+                readonly property bool isOver: word.state === "done" || word.state === "canceled"
                 readonly property int size: isCode ? rootByMyHeartPassage.st.codePixelSize : isHeading ? rootByMyHeartPassage.st.headingPixelSizes[Math.min(2, word.level - 1)] : word.style === "c" ? Math.round(rootByMyHeartPassage.pixelSize * 0.84) : rootByMyHeartPassage.pixelSize
 
                 // Every word bends with its row: the drum is round, not a tilted card.
@@ -241,7 +244,7 @@ Item {
                 Item {
                     id: place
 
-                    width: cell.word.indent ? cell.word.indent : cell.index < 0 || cell.isCode || cell.isTable ? flow.width : whole.implicitWidth + (space.advanceWidth - noSpace.advanceWidth)
+                    width: cell.word.indent ? cell.word.indent : cell.index < 0 || cell.isCode || cell.isTable ? flow.width : (cell.isTask ? rootByMyHeartPassage.st.taskSize + 4 : whole.implicitWidth) + (space.advanceWidth - noSpace.advanceWidth)
                     // One pixel: a Flow skips an item without a height.
                     height: cell.index < 0 ? cell.word.gap || 1 : cell.isTable ? Math.max(1, row.height) : Math.round(cell.isCode ? cell.size * 1.45 : (cell.isHeading ? cell.size : rootByMyHeartPassage.pixelSize) * rootByMyHeartPassage.st.lineHeight)
                     opacity: rootByMyHeartPassage.spokenStep < 0 || rootByMyHeartPassage.spokenStep === cell.word.step ? 1 : 0.32
@@ -259,15 +262,16 @@ Item {
 
                         x: cell.isCode ? rootByMyHeartPassage.st.panePaddingX : 0
                         anchors.verticalCenter: parent.verticalCenter
-                        text: colours ? rootByMyHeartPassage.coloured(cell.word.html) : cell.isTable ? "" : cell.word.text
+                        text: colours ? rootByMyHeartPassage.coloured(cell.word.html) : cell.isTable || cell.isTask ? "" : cell.word.text
                         textFormat: colours ? Text.RichText : Text.PlainText
-                        color: cell.peeked ? rootByMyHeartPassage.st.peekColor : rootByMyHeartPassage.front && wordMouse.containsMouse && cell.look === "full" && cell.word.spoken ? rootByMyHeartPassage.st.accentColor : cell.isCode || cell.word.style === "c" ? rootByMyHeartPassage.st.codeColor : rootByMyHeartPassage.st.textColor
+                        color: cell.peeked ? rootByMyHeartPassage.st.peekColor : rootByMyHeartPassage.front && wordMouse.containsMouse && cell.look === "full" && cell.word.spoken ? rootByMyHeartPassage.st.accentColor : cell.isOver ? rootByMyHeartPassage.st.dimColor : cell.isCode || cell.word.style === "c" ? rootByMyHeartPassage.st.codeColor : rootByMyHeartPassage.st.textColor
                         font.family: cell.isCode || cell.word.style === "c" ? rootByMyHeartPassage.st.codeFamily : Qt.application.font.family
                         font.features: cell.isCode || cell.word.style === "c" ? ({ calt: 0, liga: 0 }) : ({})
                         font.pixelSize: cell.size
                         font.weight: cell.word.style === "b" ? Font.DemiBold : cell.isCode || cell.word.style === "c" ? Font.Normal : Font.Light
                         font.italic: cell.word.style === "i"
                         font.underline: cell.word.style === "l"
+                        font.strikeout: cell.word.state === "canceled"
                         opacity: cell.look === "full" ? 1 : 0
 
                         // Words go one here, one there, not in a row. They come back at once.
@@ -282,6 +286,17 @@ Item {
                                     easing.type: Easing.OutCubic
                                 }
                             }
+                        }
+                    }
+
+                    Loader {
+                        active: cell.isTask
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        sourceComponent: QyTask {
+                            task: cell.word.state
+                            tone: rootByMyHeartPassage.st.accentColor
+                            size: rootByMyHeartPassage.st.taskSize
                         }
                     }
 

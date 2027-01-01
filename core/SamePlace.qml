@@ -9,7 +9,7 @@ QtObject {
 
     // Without what the two show differently: bullets, numbers of a list, task marks, cell borders.
     function squash(words) {
-        return words.replace(/^\s*(?:[•☐☒]|\d+[.)])\s+/, "").replace(/^(?:TODO|DOING|DONE|NOW|LATER|WAITING)\s+/, "").toLowerCase().replace(/[\s"'`“”‘’…•·|+=:.,;()\[\]_-]+/g, "");
+        return words.replace(/^\s*(?:[•☐☒]|\d+[.)])\s+/, "").replace(/^(?:TODO|DOING|DONE|NOW|LATER|WAITING|WAIT|IN-PROGRESS|CANCELED|CANCELLED)\s+/, "").toLowerCase().replace(/[\s"'`“”‘’…•·|+=:.,;()\[\]_-]+/g, "");
     }
 
     // Which of `texts` has the beginning of `words`: looked for from `from` on, then before it.
